@@ -1,0 +1,151 @@
+import { useState, useRef, useEffect, useId } from "react";
+import { cropGeometry, effectivePpi, initialCrop } from "@/lib/workshop";
+import { imageDimensions } from "@/lib/workshop-image";
+
+type Props = {
+  width: number;
+  height: number;
+  label: string;
+  onChange: (url: string | null) => void;
+};
+export default function PhotoEditor({ width, height, label, onChange }: Props) {
+  const id = useId(),
+    sequence = useRef(0),
+    canvas = useRef<HTMLCanvasElement>(null);
+  const [photo, setPhoto] = useState<ImageBitmap | null>(null),
+    [crop, setCrop] = useState(initialCrop),
+    [error, setError] = useState("");
+  useEffect(
+    () => () => {
+      photo?.close();
+    },
+    [photo],
+  );
+  useEffect(
+    () => () => {
+      sequence.current++;
+    },
+    [],
+  );
+  const callback = useRef(onChange);
+  callback.current = onChange;
+  useEffect(() => {
+    const c = canvas.current;
+    if (!photo || !c) {
+      callback.current(null);
+      return;
+    }
+    const source = photo,
+      ctx = c.getContext("2d");
+    if (!ctx) return;
+    const px = Math.min(1800, Math.ceil((width / 25.4) * 300));
+    c.width = px;
+    c.height = Math.max(1, Math.round((px * height) / width));
+    const { scale, dx, dy } = cropGeometry(source.width, source.height, c.width, c.height, crop);
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.save();
+    ctx.translate(c.width / 2 + dx, c.height / 2 + dy);
+    ctx.rotate((crop.angle * Math.PI) / 180);
+    ctx.scale(scale, scale);
+    ctx.drawImage(source, -source.width / 2, -source.height / 2);
+    ctx.restore();
+    let active = true;
+    let url: string | undefined;
+    c.toBlob((b) => {
+      if (!active || !b) return;
+      url = URL.createObjectURL(b);
+      callback.current(url);
+    }, "image/png");
+    return () => {
+      active = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [photo, crop, width, height]);
+  async function accept(file?: File) {
+    if (!file) return;
+    const seq = ++sequence.current;
+    try {
+      if (file.size > 8 * 1024 * 1024) throw new Error("Fișierul depășește 8 MB.");
+      imageDimensions(new Uint8Array(await file.arrayBuffer()), file.type);
+      const decoded = await createImageBitmap(file, { imageOrientation: "from-image" });
+      if (seq !== sequence.current) {
+        decoded.close();
+        return;
+      }
+      setPhoto(decoded);
+      setCrop(initialCrop);
+      setError("");
+    } catch (e) {
+      if (seq === sequence.current)
+        setError(e instanceof Error ? e.message : "Imaginea nu poate fi deschisă.");
+    }
+  }
+  const ppi = photo ? Math.floor(effectivePpi(photo.width, photo.height, width, height, crop)) : 0;
+  return (
+    <section aria-label={label} className="work-photo">
+      <label
+        htmlFor={id}
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => {
+          e.preventDefault();
+          void accept(e.dataTransfer.files[0]);
+        }}
+      >
+        <strong>{label}</strong>
+        <span>Alege sau trage o fotografie · JPG, PNG · maximum 8 MB</span>
+        <input
+          id={id}
+          type="file"
+          accept="image/png,image/jpeg"
+          onChange={(e) => void accept(e.target.files?.[0])}
+        />
+      </label>
+      {error && <p role="alert">{error}</p>}
+      {photo && (
+        <>
+          <canvas ref={canvas} aria-label={"Încadrare " + label} />
+          <div className="work-crop">
+            {(["zoom", "x", "y"] as const).map((field, i) => (
+              <label key={field}>
+                {["Apropiere", "Orizontal", "Vertical"][i]}
+                <input
+                  type="range"
+                  min={field === "zoom" ? 1 : -1}
+                  max={field === "zoom" ? 4 : 1}
+                  step=".01"
+                  value={crop[field]}
+                  onChange={(e) => setCrop({ ...crop, [field]: Number(e.target.value) })}
+                />
+              </label>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => setCrop({ ...crop, angle: (crop.angle + 90) % 360 })}
+          >
+            Rotește 90°
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              sequence.current++;
+              setPhoto(null);
+              setCrop(initialCrop);
+            }}
+          >
+            Elimină fotografia
+          </button>
+          <p role="status">
+            {ppi} PPI la dimensiunea profilului.{" "}
+            {ppi < 80
+              ? "Rezoluție insuficientă pentru imprimare."
+              : ppi < 180
+                ? "Imaginea poate apărea mai puțin clară."
+                : "Detaliu potrivit pentru această suprafață."}
+          </p>
+        </>
+      )}
+    </section>
+  );
+}

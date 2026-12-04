@@ -1,0 +1,225 @@
+.workshop {
+  max-width: 1390px;
+  margin: auto;
+  padding: clamp(22px, 5vw, 70px) clamp(16px, 4vw, 60px);
+  color: var(--foreground);
+  line-height: 1.55;
+}
+.workshop header {
+  margin-bottom: 2rem;
+}
+.workshop header > a,
+.work-caption span,
+.workshop small {
+  font-size: 0.86rem;
+}
+.workshop h1,
+.workshop h2,
+.work-caption strong {
+  font-family: Georgia, serif;
+}
+.workshop h1 {
+  font-size: clamp(2.4rem, 5vw, 4.6rem);
+  line-height: 1.08;
+  letter-spacing: -0.043em;
+  font-weight: 500;
+  margin: 0.65rem 0;
+}
+.workshop h1 em {
+  color: inherit;
+  font-weight: 400;
+}
+.work-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(290px, 1fr);
+  gap: clamp(20px, 4vw, 60px);
+  align-items: start;
+}
+.work-left {
+  position: sticky;
+  top: 5rem;
+  min-width: 0;
+}
+.work-preview {
+  background: #e8e2d9;
+  color: #332b24;
+  border-radius: 20px;
+  overflow: hidden;
+}
+.work-stage {
+  position: relative;
+  aspect-ratio: 1.27;
+}
+.work-stage > img,
+.work-canvas,
+.work-canvas canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.work-stage > [hidden] {
+  display: none;
+}
+.work-canvas {
+  position: absolute;
+  inset: 0;
+}
+.work-switch {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  display: flex;
+  gap: 4px;
+}
+.work-preview button,
+.work-preview select,
+.work-mobile,
+.work-photo button {
+  font: inherit;
+  border: 1px solid #796a5645;
+  border-radius: 8px;
+  background: #fffcf6;
+  color: #35291d;
+  padding: 0.42rem 0.68rem;
+  cursor: pointer;
+}
+.work-switch button[aria-pressed="true"] {
+  background: #3e342c;
+  color: white;
+}
+.work-camera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 0.7rem;
+  font-size: 0.84rem;
+}
+.work-preview:fullscreen .work-stage {
+  height: 88vh;
+  aspect-ratio: auto;
+}
+.work-caption,
+.work-total > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  margin-top: 0.7rem;
+}
+.work-controls section {
+  margin-bottom: 1.4rem;
+  border-bottom: 1px solid #997d5c55;
+  padding-bottom: 1.1rem;
+}
+.work-controls h2 {
+  font-size: 1.6rem;
+  margin: 0 0 0.6rem;
+}
+.work-controls select,
+.work-photo > label {
+  display: block;
+  width: 100%;
+  border: 1px solid #927d6266;
+  border-radius: 10px;
+  padding: 0.65rem;
+  color: inherit;
+  background: var(--background);
+}
+.work-controls select option {
+  color: #222;
+  background: white;
+}
+.work-controls audio,
+.work-photo canvas {
+  max-width: 100%;
+  margin-top: 0.7rem;
+}
+.work-photo > label {
+  border-style: dashed;
+}
+.work-photo label span,
+.work-extra small,
+.work-photo input[type="file"] {
+  display: block;
+}
+.work-photo canvas {
+  display: block;
+  max-height: 160px;
+}
+.work-photo button {
+  margin-right: 0.4rem;
+  font-size: 0.84rem;
+}
+.work-extra {
+  display: flex;
+  align-items: baseline;
+  gap: 0.65rem;
+  padding: 0.65rem 0;
+}
+.work-extra span {
+  flex: 1;
+}
+.work-extra b {
+  white-space: nowrap;
+  font-size: 0.85rem;
+}
+.work-extra small {
+  font-size: 0.82rem;
+}
+.work-price {
+  border-top: 1px solid #997d5c55;
+  font-size: 1.25rem;
+  padding-top: 0.45rem;
+}
+.work-crop label {
+  display: flex;
+  justify-content: space-between;
+}
+.work-mobile {
+  display: none;
+}
+.work-flat {
+  display: flex;
+}
+.work-flat figure {
+  padding: 0.5rem;
+}
+.work-flat img {
+  max-height: 110px;
+}
+.workshop :focus-visible {
+  outline: 3px solid #798ce7;
+  outline-offset: 3px;
+}
+@media (max-width: 760px) {
+  .work-grid {
+    display: block;
+  }
+  .work-left {
+    position: relative;
+    top: 0;
+    margin-bottom: 1.1rem;
+  }
+  .work-mobile {
+    display: block;
+    margin-bottom: 0.5rem;
+  }
+  .work-collapsed {
+    display: none;
+  }
+  .work-stage {
+    height: min(42vh, 340px);
+    aspect-ratio: auto;
+  }
+  .work-caption {
+    display: block;
+  }
+  .work-caption span {
+    display: block;
+  }
+  .work-controls audio {
+    width: 100%;
+  }
+}

@@ -1,6 +1,7 @@
 import { safeErrorMetadata } from "@/server/security/logging";
 import { handleReviews } from "./reviews";
 import { handleSecurityCenter } from "./security-center";
+import { handleWorkshop } from "./workshop";
 import { handlePersonalization } from "./personalization";
 import { currentReviewer, handleReviewAccount } from "../review-accounts";
 import { handleCustomerBilling } from "./customer-billing";
@@ -233,6 +234,9 @@ export async function handleApiRequest(
   if (loyaltyResponse) return loyaltyResponse;
   const reviewsResponse = await handleReviews(request, env);
   if (reviewsResponse) return reviewsResponse;
+
+  const workshopResponse = await handleWorkshop(request, env);
+  if (workshopResponse) return workshopResponse;
 
   const personalizationResponse = await handlePersonalization(request, env);
   if (personalizationResponse) return personalizationResponse;

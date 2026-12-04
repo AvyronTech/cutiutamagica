@@ -554,6 +554,15 @@ function ProductPage() {
             )}
           </div>
 
+          {["kitten", "hp-keeper", "got-winter", "halloween", "sunshine"].includes(product.id) && (
+            <Link
+              className="product-checkout-link mt-3 inline-flex"
+              to="/personalizeaza"
+              search={{ model: product.id }}
+            >
+              Personalizează un corp ca acesta
+            </Link>
+          )}
           {available && isInCart && (
             <Link
               to="/comanda"

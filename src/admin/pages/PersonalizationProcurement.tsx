@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ExternalLink, RefreshCw, Sparkles } from "lucide-react";
+import { WorkshopProfiles } from "./WorkshopProfiles";
 import { useState } from "react";
 import { getPersonalizationProcurement } from "@/lib/personalization-admin.functions";
 import { formatPersonalizationPrice } from "@/lib/personalization";
@@ -79,6 +80,7 @@ export default function PersonalizationProcurement() {
           </a>
         </div>
       </header>
+      <WorkshopProfiles />
       {error && (
         <p
           role="alert"
