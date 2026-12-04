@@ -33,8 +33,11 @@ import {
   getAdminSettingsData,
   getAdminStatisticsData,
   dismissAdminNotification,
+  findAdminOrder,
   listAdminNotifications,
   listAdminOrders,
+  searchAdminOrders,
+  orderChannelCounts,
   listAdminProducts,
   markAdminNotificationRead,
   markAllAdminNotificationsRead,
@@ -57,6 +60,28 @@ export const getAdminOrders = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     assertPermission(context.admin, "orders.read");
     return { orders: await listAdminOrders(env.DB) };
+  });
+
+export const getOrderSections = createServerFn({ method: "GET" })
+  .middleware([requireAdminAuth])
+  .handler(async ({ context }) => {
+    assertPermission(context.admin, "orders.read");
+    return orderChannelCounts(env.DB);
+  });
+
+export const getOrderPage = createServerFn({ method: "GET" })
+  .middleware([requireAdminAuth])
+  .validator(
+    z.object({
+      section: z.string().min(1).max(80),
+      search: z.string().trim().max(160),
+      status: z.enum([...ADMIN_ORDER_STATUSES, "Toate"]),
+      cursor: z.object({ placedAt: z.string().max(60), id: z.string().min(1).max(200) }).optional(),
+    }),
+  )
+  .handler(async ({ context, data }) => {
+    assertPermission(context.admin, "orders.read");
+    return searchAdminOrders(env.DB, data);
   });
 
 export const getAdminProducts = createServerFn({ method: "GET" })
@@ -413,6 +438,14 @@ export const getCommerceOperations = createServerFn({ method: "GET" })
   });
 
 const invoiceOrderInput = z.object({ orderId: z.string().regex(/^[\w-]{1,100}$/) });
+
+export const getAdminOrder = createServerFn({ method: "GET" })
+  .middleware([requireAdminAuth])
+  .validator(invoiceOrderInput)
+  .handler(async ({ context, data }) => {
+    assertPermission(context.admin, "orders.read");
+    return findAdminOrder(env.DB, data.orderId);
+  });
 
 export const issueInvoice = createServerFn({ method: "POST" })
   .middleware([requireAdminAuth])

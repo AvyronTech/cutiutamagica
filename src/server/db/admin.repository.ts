@@ -202,6 +202,81 @@ export async function listAdminOrders(db: D1Database, limit = 200): Promise<Admi
   return result.results.map(mapOrder);
 }
 
+export async function findAdminOrder(db: D1Database, orderId: string): Promise<AdminOrder | null> {
+  const row = await db
+    .prepare(`${ORDER_SELECT} WHERE vo.id = ?1 LIMIT 1`)
+    .bind(orderId)
+    .first<DbRow>();
+  return row ? mapOrder(row) : null;
+}
+
+export async function orderChannelCounts(db: D1Database) {
+  const { results } = await db
+    .prepare(
+      `
+    SELECT c.code, c.name, c.channel_type AS kind, COUNT(o.id) AS count
+    FROM sales_channels c LEFT JOIN orders o ON o.channel_id=c.id
+    GROUP BY c.id ORDER BY c.name`,
+    )
+    .all<{ code: string; name: string; kind: string; count: number }>();
+  return results;
+}
+
+export async function searchAdminOrders(
+  db: D1Database,
+  input: {
+    section: string;
+    search: string;
+    status: AdminOrderStatus | "Toate";
+    cursor?: { placedAt: string; id: string };
+  },
+) {
+  const clauses: string[] = [];
+  const params: string[] = [];
+  if (input.section === "marketplaces") {
+    clauses.push(
+      "vo.channel_id IN (SELECT id FROM sales_channels WHERE channel_type='marketplace')",
+    );
+  } else if (input.section !== "all") {
+    clauses.push("vo.channel_code=?");
+    params.push(input.section);
+  }
+  if (input.search) {
+    // SQLite lower() folds ASCII only. Preserve Romanian case-insensitive search.
+    const normalized = ["Ă", "Â", "Î", "Ș", "Ț"].reduce(
+      (sql, c) => `replace(${sql},'${c}','${c.toLowerCase()}')`,
+      "lower(coalesce(vo.customer_name,'') || ' ' || vo.order_number || ' ' || coalesce(vo.products_summary,''))",
+    );
+    clauses.push(`instr(${normalized}, ?) > 0`);
+    params.push(input.search.toLocaleLowerCase("ro-RO"));
+  }
+  if (input.status !== "Toate") {
+    clauses.push(`CASE WHEN vo.order_status='cancelled' THEN 'Anulată'
+      WHEN vo.fulfillment_status='returned' THEN 'Returnată'
+      WHEN vo.fulfillment_status='delivered' THEN 'Livrată'
+      WHEN vo.fulfillment_status='shipped' THEN 'Expediată'
+      WHEN vo.order_status IN ('confirmed','processing') OR vo.fulfillment_status IN ('reserved','picking','packed') THEN 'Procesare'
+      ELSE 'Nouă' END = ?`);
+    params.push(input.status);
+  }
+  if (input.cursor) {
+    clauses.push("(vo.placed_at,vo.id) < (?,?)");
+    params.push(input.cursor.placedAt, input.cursor.id);
+  }
+  const query =
+    db.prepare(`${ORDER_SELECT} ${clauses.length ? "WHERE " + clauses.join(" AND ") : ""}
+    ORDER BY vo.placed_at DESC, vo.id DESC LIMIT 51`);
+  const { results } = await (params.length ? query.bind(...params) : query).all<DbRow>();
+  const last = results[49];
+  return {
+    orders: results.slice(0, 50).map(mapOrder),
+    next:
+      results.length > 50
+        ? { placedAt: stringValue(last.placed_at), id: stringValue(last.id) }
+        : null,
+  };
+}
+
 export interface CreateAdminOrderInput {
   channelCode: string;
   customerName: string;

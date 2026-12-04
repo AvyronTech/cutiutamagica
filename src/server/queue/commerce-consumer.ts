@@ -48,6 +48,7 @@ type CommerceQueueMessage =
   | AvyronQueueMessage
   | TrendyolPollMessage
   | ScheduledMaintenanceMessage
+  | { version: 7; type: "marketplace.owner_email"; orderId: string }
   | { version: 7; type: "marketplace.invoice"; orderId: string }
   | { version: 7; type: "emag.poll" };
 
@@ -231,6 +232,9 @@ export async function consumeCommerceEvents(batch: MessageBatch<unknown>, env: E
         if (work.type === "marketplace.invoice" && typeof work.orderId === "string") {
           const { processMarketplaceInvoice } = await import("../services/marketplace-invoices");
           await processMarketplaceInvoice(env as CommerceEnv, work.orderId);
+        } else if (work.type === "marketplace.owner_email" && typeof work.orderId === "string") {
+          const { deliverMarketplaceOrderEmail } = await import("./marketplace-order-email");
+          await deliverMarketplaceOrderEmail(env, work.orderId);
         } else if (work.type === "emag.poll") {
           const { pollEmagOrders } = await import("../services/emag-orders");
           await pollEmagOrders(env as CommerceEnv);

@@ -26,6 +26,7 @@ import { Route as PoliticaDeConfidentialitateRouteImport } from './routes/politi
 import { Route as PovesteRouteImport } from './routes/poveste'
 import { Route as ProdusCutiutaMuzicalaChar123slugChar125RouteImport } from './routes/produs-cutiuta-muzicala-{$slug}'
 import { Route as ProduseRouteImport } from './routes/produse'
+import { Route as RetragereRouteImport } from './routes/retragere'
 import { Route as ReturRouteImport } from './routes/retur'
 import { Route as SitemapProductsDotxmlRouteImport } from './routes/sitemap-products[.]xml'
 import { Route as SitemapDottxtRouteImport } from './routes/sitemap[.]txt'
@@ -158,6 +159,11 @@ const ProdusCutiutaMuzicalaChar123slugChar125Route =
 const ProduseRoute = ProduseRouteImport.update({
   id: '/produse',
   path: '/produse',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RetragereRoute = RetragereRouteImport.update({
+  id: '/retragere',
+  path: '/retragere',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ReturRoute = ReturRouteImport.update({
@@ -440,6 +446,7 @@ export interface FileRoutesByFullPath {
   '/poveste': typeof PovesteRoute
   '/produs-cutiuta-muzicala-{$slug}': typeof ProdusCutiutaMuzicalaChar123slugChar125Route
   '/produse': typeof ProduseRoute
+  '/retragere': typeof RetragereRoute
   '/retur': typeof ReturRoute
   '/sitemap-products.xml': typeof SitemapProductsDotxmlRoute
   '/sitemap.txt': typeof SitemapDottxtRoute
@@ -504,6 +511,7 @@ export interface FileRoutesByTo {
   '/poveste': typeof PovesteRoute
   '/produs-cutiuta-muzicala-{$slug}': typeof ProdusCutiutaMuzicalaChar123slugChar125Route
   '/produse': typeof ProduseRoute
+  '/retragere': typeof RetragereRoute
   '/retur': typeof ReturRoute
   '/sitemap-products.xml': typeof SitemapProductsDotxmlRoute
   '/sitemap.txt': typeof SitemapDottxtRoute
@@ -568,6 +576,7 @@ export interface FileRoutesById {
   '/poveste': typeof PovesteRoute
   '/produs-cutiuta-muzicala-{$slug}': typeof ProdusCutiutaMuzicalaChar123slugChar125Route
   '/produse': typeof ProduseRoute
+  '/retragere': typeof RetragereRoute
   '/retur': typeof ReturRoute
   '/sitemap-products.xml': typeof SitemapProductsDotxmlRoute
   '/sitemap.txt': typeof SitemapDottxtRoute
@@ -634,6 +643,7 @@ export interface FileRouteTypes {
     | '/poveste'
     | '/produs-cutiuta-muzicala-{$slug}'
     | '/produse'
+    | '/retragere'
     | '/retur'
     | '/sitemap-products.xml'
     | '/sitemap.txt'
@@ -698,6 +708,7 @@ export interface FileRouteTypes {
     | '/poveste'
     | '/produs-cutiuta-muzicala-{$slug}'
     | '/produse'
+    | '/retragere'
     | '/retur'
     | '/sitemap-products.xml'
     | '/sitemap.txt'
@@ -761,6 +772,7 @@ export interface FileRouteTypes {
     | '/poveste'
     | '/produs-cutiuta-muzicala-{$slug}'
     | '/produse'
+    | '/retragere'
     | '/retur'
     | '/sitemap-products.xml'
     | '/sitemap.txt'
@@ -827,6 +839,7 @@ export interface RootRouteChildren {
   PovesteRoute: typeof PovesteRoute
   ProdusCutiutaMuzicalaChar123slugChar125Route: typeof ProdusCutiutaMuzicalaChar123slugChar125Route
   ProduseRoute: typeof ProduseRoute
+  RetragereRoute: typeof RetragereRoute
   ReturRoute: typeof ReturRoute
   SitemapProductsDotxmlRoute: typeof SitemapProductsDotxmlRoute
   SitemapDottxtRoute: typeof SitemapDottxtRoute
@@ -955,6 +968,13 @@ declare module '@tanstack/react-router' {
       path: '/produse'
       fullPath: '/produse'
       preLoaderRoute: typeof ProduseRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/retragere': {
+      id: '/retragere'
+      path: '/retragere'
+      fullPath: '/retragere'
+      preLoaderRoute: typeof RetragereRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/retur': {
@@ -1415,6 +1435,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProdusCutiutaMuzicalaChar123slugChar125Route:
     ProdusCutiutaMuzicalaChar123slugChar125Route,
   ProduseRoute: ProduseRoute,
+  RetragereRoute: RetragereRoute,
   ReturRoute: ReturRoute,
   SitemapProductsDotxmlRoute: SitemapProductsDotxmlRoute,
   SitemapDottxtRoute: SitemapDottxtRoute,

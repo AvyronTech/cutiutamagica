@@ -20,6 +20,16 @@ describe("commerce operations contracts", () => {
     expect(returnRequestInputSchema.safeParse(returnRequest).success).toBe(true);
   });
 
+  it("accepts a withdrawal without a reason while requiring a description for damage", () => {
+    for (const reason of [undefined, "", " "]) {
+      expect(returnRequestInputSchema.safeParse({ ...returnRequest, reason }).success).toBe(true);
+      expect(
+        returnRequestInputSchema.safeParse({ ...returnRequest, requestType: "damaged", reason })
+          .success,
+      ).toBe(false);
+    }
+  });
+
   it("requires explicit policy consent", () => {
     expect(
       returnRequestInputSchema.safeParse({ ...returnRequest, policyAccepted: false }).success,

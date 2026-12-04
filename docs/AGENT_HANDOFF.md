@@ -1,5 +1,16 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Comenzi pe platforme și retragere online · 5 decembrie 2026
+
+Ramura locală `codex/comenzi-retur-20261205` pornește din `cc44ccb`. Fișierele principale sunt `Orders.tsx`, `admin.repository.ts`, `integrations/resend.ts`, `queue/marketplace-order-email.ts`, `ReturnForm.tsx` și rutele `retur.tsx` și `retragere.tsx`.
+
+- E-mailul intern identifică magazinul sau platforma în subiect și antet. Include produsele, plata, clientul, livrarea și accesul la comandă. Modelul folosește date sintetice și transport simulat. [Desktop](handoff/2026-12-05-comenzi-retur/email-desktop.png) · [Mobil](handoff/2026-12-05-comenzi-retur/email-mobil.png)
+- Dashboardul listează comenzile înregistrate în D1, cu secțiuni pentru toate comenzile, magazin, marketplace-uri și fiecare platformă. Căutarea, paginarea și exportul folosesc filtrele selectate. Comenzile istorice apar la consultare. Numai comenzile marketplace noi și active intră în fluxul de e-mail. [Desktop](handoff/2026-12-05-comenzi-retur/comenzi-desktop.png) · [Mobil](handoff/2026-12-05-comenzi-retur/comenzi-mobil.png)
+- Formularul din landing și politica de la `/retur` oferă retur fără motiv și trimit spre `/retragere`. Formularul dedicat vizează întreaga comandă. După verificarea datelor și confirmare, clientul poate salva dovada cu data și ora primirii. Confirmarea prin e-mail folosește transportul tranzacțional configurat. [Desktop](handoff/2026-12-05-comenzi-retur/retur-desktop.png) · [Mobil](handoff/2026-12-05-comenzi-retur/retur-mobil.png) · [Cerințele NETOPIA](https://support.netopia-payments.com/hc/ro/articles/44125672265105) · [OUG 34/2014, ANPC](https://anpc.ro/wp-content/uploads/2023/02/Ordonanta-de-urgenta-34-2014-din-Lege-5.html)
+- Migrarea `0097_marketplace_order_notifications.sql` reia alertele interne dezvoltate anterior. `0098_marketplace_order_email.sql` înregistrează evenimentul de e-mail în aceeași tranzacție cu noua comandă. Coada livrează notificarea, iar verificarea orară recuperează evenimentele în așteptare. Un rezultat incert rămâne pentru reconciliere.
+- D1 local a aplicat ambele migrări și a trecut verificarea cheilor externe. La publicare trebuie aplicate în ordine înaintea Workerului. Livrarea într-o căsuță poștală reală și evaluarea NETOPIA rămân de verificat după publicare.
+- Verificările locale au trecut pentru TypeScript, lint, 564 de teste în 91 de fișiere, build, verificarea bindingurilor de producție și `cf:deploy:dry`. Browserul a parcurs retragerea, descărcarea confirmării, formularul din landing, secțiunile dashboardului și deschiderea comenzii din link la 390 și 1440 px. Autentificarea, catalogul și coșul au fost verificate pe aceleași dimensiuni. Paginile de retur și lista comenzilor încap și la 320 px.
+
 ## Pregătirea publicării fluxurilor comerciale — 11 noiembrie 2026
 
 - Verificări de producție pentru Stripe, ramburs, Trendyol, Oblio și schema D1, plus recuperarea Stripe când webhookul întârzie. [Pașii de publicare și dovezile](handoff/2026-11-11-commerce-release-preflight.md).

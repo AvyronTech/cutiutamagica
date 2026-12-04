@@ -26,7 +26,11 @@ import {
   completeStripeCardSetup,
   removeStripeCard,
 } from "./services/customer-stripe-cards";
-import { sendOrderConfirmation, sendOrderOwnerNotification } from "./integrations/resend";
+import {
+  sendReturnAcknowledgementForId,
+  sendOrderConfirmation,
+  sendOrderOwnerNotification,
+} from "./integrations/resend";
 import { evaluateCheckoutCode, issuePostDeliveryReferral } from "./services/referrals";
 import {
   awardMagicStarsForApprovedReview,
@@ -379,6 +383,48 @@ describe("secure checkout", () => {
     expect((await issuePostDeliveryReferral(env.DB, referred.orderId)).advocateReward).toBeNull();
   });
 
+  it("registers and acknowledges a reason-free withdrawal just once on retry", async () => {
+    const created = await order();
+    const enqueue = vi.fn(async () => {});
+    env.COMMERCE_EVENTS = { send: enqueue } as unknown as Queue;
+    const send = vi.fn(async (_message: EmailMessageBuilder) => ({ messageId: "local-return" }));
+    env.EMAIL = { send } as unknown as SendEmail;
+    const declaration = {
+      submissionKey: crypto.randomUUID(),
+      orderNumber: created.orderNumber,
+      customerName: "Test Local",
+      email: "test@example.test",
+      requestType: "withdrawal",
+      preferredResolution: "refund",
+      policyAccepted: true,
+    };
+    const submit = () =>
+      handleCommerceApi(request("/api/v1/returns", declaration), env, {} as ExecutionContext);
+    const first = await submit(),
+      repeat = await submit();
+    expect(first?.status).toBe(201);
+    expect(repeat?.status).toBe(200);
+    const receipt = (
+      (await first!.json()) as { data: { returnNumber: string; submittedAt: string } }
+    ).data;
+    expect(((await repeat!.json()) as { data: unknown }).data).toMatchObject({
+      returnNumber: receipt.returnNumber,
+      submittedAt: receipt.submittedAt,
+    });
+    expect(enqueue).toHaveBeenCalledTimes(1);
+    const saved = sqlite
+      .prepare("SELECT id FROM return_requests WHERE order_id=?")
+      .get(created.orderId)!;
+    await sendReturnAcknowledgementForId(env, String(saved.id));
+    const email = send.mock.calls[0][0];
+    expect(email.text).toContain(created.orderNumber);
+    expect(email.text).toContain("Înregistrată la:");
+    expect(email.text).not.toContain("\\n");
+    expect(
+      sqlite.prepare("SELECT reason FROM return_requests WHERE order_id=?").all(created.orderId),
+    ).toEqual([{ reason: "Retragere fără motiv" }]);
+  });
+
   it("sends one idempotent internal order email to the configured owner inbox", async () => {
     env.RESEND_API_KEY = "re_test_fixture";
     const created = await order();
@@ -399,6 +445,10 @@ describe("secure checkout", () => {
     const body = JSON.parse(String(init.body));
     expect(body.to).toEqual(["cutiutamagicaofficial@gmail.com"]);
     expect(body.subject).toContain(created.orderNumber);
+    expect(body.subject).toMatch(/^\[Magazin online\]/);
+    expect(body.text.startsWith("Magazin online")).toBe(true);
+    expect(body.html).toContain("Produse comandate</h2>");
+    expect(body.html).toContain("/admin/orders?orderId=" + created.orderId);
     expect(body.text).toContain("panoul intern Cutiuța Magică");
     expect(body.text).toContain("Stare plată:");
     expect(new Headers(init.headers).get("idempotency-key")).toBe(

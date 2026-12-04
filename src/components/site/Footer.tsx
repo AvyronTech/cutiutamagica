@@ -20,6 +20,7 @@ const navGroups = [
       { to: "/comanda", label: "Comandă" },
       { to: "/livrare", label: "Livrare" },
       { to: "/retur", label: "Retur și garanție" },
+      { to: "/retragere", label: "Retrageți-vă din contract aici" },
       { to: "/cont", label: "Contul meu" },
       { to: "/magic-rewards", label: "Magic Rewards" },
     ],

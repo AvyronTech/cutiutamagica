@@ -1,0 +1,163 @@
+.withdrawal-page {
+  max-width: 76rem;
+  margin: auto;
+  padding: 2rem clamp(1rem, 4vw, 3rem) 4rem;
+}
+.return-scene {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #221a15;
+  color: #fff3dd;
+  border-radius: 1.25rem;
+  padding: clamp(2rem, 6vw, 5rem);
+  box-shadow: 0 12px 36px #20130e24;
+}
+.return-scene::before {
+  content: "";
+  position: absolute;
+  inset: -3%;
+  z-index: -2;
+  background: url("/scenes/music-box-world.webp") center 60% / cover;
+  transform: perspective(65rem) rotateY(-2deg) scale(1.05);
+}
+.return-scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(95deg, #1d1513fc 4%, #24150ff0 32%, #26191099 59%, #21181118);
+}
+.return-scene > div {
+  max-width: 35rem;
+}
+.return-scene h1,
+.withdrawal-form h2,
+.withdrawal-note h2,
+.withdrawal-note h3 {
+  font-family: var(--font-display), Georgia, serif;
+}
+.return-scene h1 {
+  font-size: clamp(2.75rem, 6vw, 5.25rem);
+  line-height: 1.04;
+  margin: 0.6rem 0 1rem;
+}
+.return-scene p {
+  max-width: 32rem;
+  line-height: 1.65;
+}
+.return-scene a,
+.withdrawal-note a,
+.withdrawal-form a {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.return-scene-policy a {
+  display: inline-block;
+  margin-top: 1rem;
+  font-weight: 600;
+}
+.return-breadcrumb {
+  font-size: 0.875rem;
+  color: #ffdfae;
+}
+.withdrawal-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(1.5rem, 5vw, 4rem);
+  margin: 2rem 0 0;
+}
+.withdrawal-form {
+  min-width: 0;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  background: var(--card);
+  color: var(--card-foreground);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  overflow-wrap: anywhere;
+}
+.withdrawal-form h2,
+.withdrawal-note h2 {
+  font-size: 2rem;
+  line-height: 1.15;
+}
+.withdrawal-form p,
+.withdrawal-note p {
+  line-height: 1.6;
+  margin: 0.65rem 0 1rem;
+  font-size: 0.94rem;
+}
+.withdrawal-fields {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 1.3rem 0;
+}
+.withdrawal-fields label {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.withdrawal-fields :is(input, textarea, select) {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.8rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  padding: 0.55rem 0.7rem;
+  font: inherit;
+  font-weight: 400;
+  background: var(--background);
+  color: var(--foreground);
+}
+.withdrawal-wide {
+  grid-column: 1/-1;
+}
+.withdrawal-submit {
+  background: #604023;
+  color: #fff8e9;
+  border-radius: 0.55rem;
+  padding: 0.8rem 1.4rem;
+  font-weight: 600;
+}
+.withdrawal-submit:disabled {
+  opacity: 0.65;
+}
+.withdrawal-form dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.5rem 1rem;
+  margin: 1rem 0;
+  font-size: 0.9rem;
+}
+.withdrawal-form dt {
+  color: var(--muted-foreground);
+}
+.withdrawal-note h3 {
+  font-size: 1.45rem;
+  margin-top: 1.25rem;
+}
+.return-dialog-shared .withdrawal-form {
+  margin-top: 0.7rem;
+}
+.return-dialog-shared .return-policy-link {
+  margin-right: 2.5rem;
+}
+@media (max-width: 700px) {
+  .withdrawal-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .return-scene::before {
+    background-image: url("/scenes/music-box-world-mobile.webp");
+  }
+  .return-scene::after {
+    background: linear-gradient(95deg, #201610f7, #291a12cd 66%, #291a128c);
+  }
+}
+@media (max-width: 500px) {
+  .withdrawal-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

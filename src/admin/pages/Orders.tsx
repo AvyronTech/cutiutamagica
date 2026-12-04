@@ -1,6 +1,6 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState, useEffect } from "react";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
   AlertCircle,
@@ -22,7 +22,6 @@ import {
   XCircle,
   Clock,
   Plus,
-  Store,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -33,7 +32,9 @@ import {
 } from "@/lib/admin-contracts";
 import {
   createAdminOrderEntry,
-  getAdminOrders,
+  getAdminOrder,
+  getOrderPage,
+  getOrderSections,
   getAdminProducts,
   issueAdminSmartShipAwb,
   reconcileAdminSmartShipAwb,
@@ -101,17 +102,6 @@ const SALES_CHANNELS = [
   },
 ] as const;
 
-const DISPLAY_CHANNELS = [
-  ...SALES_CHANNELS,
-  {
-    code: "trendyol",
-    label: "Trendyol",
-    platform: "Trendyol",
-    kind: "API oficial · FAN Courier",
-    color: "bg-orange-400",
-  },
-];
-
 function StatusIcon({ status }: { status: AdminOrderStatus }) {
   switch (status) {
     case "Nouă":
@@ -153,7 +143,7 @@ function PlatformBadge({ platform }: { platform: string }) {
     <span
       className={`rounded px-2 py-0.5 text-[10px] font-medium ${PLATFORM_COLORS[platform] ?? "bg-slate-700 text-slate-200"}`}
     >
-      {platform}
+      {platform === "Cutiuța Magică" ? "Magazin online" : platform}
     </span>
   );
 }
@@ -707,9 +697,17 @@ function exportOrdersCsv(orders: AdminOrder[]): void {
   URL.revokeObjectURL(url);
 }
 
-export default function Orders() {
+export default function Orders({
+  orderId,
+  clearOrderLink,
+}: {
+  orderId?: string;
+  clearOrderLink: () => void;
+}) {
   const queryClient = useQueryClient();
-  const fetchOrders = useServerFn(getAdminOrders);
+  const fetchOrders = useServerFn(getOrderPage);
+  const fetchSections = useServerFn(getOrderSections);
+  const fetchOrder = useServerFn(getAdminOrder);
   const fetchProducts = useServerFn(getAdminProducts);
   const createOrder = useServerFn(createAdminOrderEntry);
   const changeOrderStatus = useServerFn(updateAdminOrderStatus);
@@ -717,17 +715,51 @@ export default function Orders() {
   const reconcileAwb = useServerFn(reconcileAdminSmartShipAwb);
   const refreshTracking = useServerFn(refreshAdminSmartShipTracking);
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedPlatform, setSelectedPlatform] = useState("Toate");
-  const [selectedStatus, setSelectedStatus] = useState("Toate");
-  const [selectedOrder, setSelectedOrder] = useState<AdminOrder | null>(null);
+  const [section, setSection] = useState("all");
+  const [search, setSearch] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setSearch(searchTerm.trim()), 200);
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
+  const [selectedStatus, setSelectedStatus] = useState<AdminOrderStatus | "Toate">("Toate");
+  const [activeOrder, setSelectedOrder] = useState<AdminOrder | null>(null);
   const [showFilters, setShowFilters] = useState(false);
+  const [operationsOpen, setOperationsOpen] = useState(false);
   const [showCreate, setShowCreate] = useState(false);
 
-  const ordersQuery = useQuery({
-    queryKey: ["admin", "orders"],
-    queryFn: () => fetchOrders(),
+  const filters = { section, search, status: selectedStatus };
+  const sectionsQuery = useQuery({
+    queryKey: ["admin", "orders", "sections"],
+    queryFn: () => fetchSections(),
     staleTime: 30_000,
   });
+  const ordersQuery = useInfiniteQuery({
+    queryKey: ["admin", "orders", "list", filters],
+    initialPageParam: undefined as { placedAt: string; id: string } | undefined,
+    queryFn: ({ pageParam }) => fetchOrders({ data: { ...filters, cursor: pageParam } }),
+    getNextPageParam: (last) => last.next ?? undefined,
+    staleTime: 30_000,
+  });
+  const [exporting, setExporting] = useState(false);
+  async function exportSelection() {
+    if (exporting) return;
+    setExporting(true);
+    try {
+      const first = await fetchOrders({ data: filters });
+      const rows = [...first.orders];
+      let next = first.next;
+      while (next) {
+        const page = await fetchOrders({ data: { ...filters, cursor: next } });
+        rows.push(...page.orders);
+        next = page.next;
+      }
+      exportOrdersCsv(rows);
+    } catch {
+      toast.error("Exportul nu a putut fi finalizat.");
+    } finally {
+      setExporting(false);
+    }
+  }
   const productsQuery = useQuery({
     queryKey: ["admin", "products"],
     queryFn: () => fetchProducts(),
@@ -759,10 +791,9 @@ export default function Orders() {
           expectedVersion: order.version,
         },
       }),
-    onSuccess: ({ order }) => {
-      queryClient.setQueryData<{ orders: AdminOrder[] }>(["admin", "orders"], (current) => ({
-        orders: (current?.orders ?? []).map((entry) => (entry.id === order.id ? order : entry)),
-      }));
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "orders"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "order", orderId] });
       queryClient.invalidateQueries({ queryKey: ["admin", "dashboard"] });
       toast.success("Statusul comenzii a fost actualizat");
     },
@@ -775,37 +806,45 @@ export default function Orders() {
     },
   });
 
-  const orders = useMemo(() => ordersQuery.data?.orders ?? [], [ordersQuery.data?.orders]);
-  const platforms = useMemo(
-    () => Array.from(new Set(orders.map((order) => order.platform))).sort(),
-    [orders],
-  );
-  const normalizedSearch = searchTerm.trim().toLocaleLowerCase("ro-RO");
-  const filteredOrders = orders.filter((order) => {
-    const matchesSearch =
-      !normalizedSearch ||
-      [order.customer, order.orderNumber, order.products].some((value) =>
-        value.toLocaleLowerCase("ro-RO").includes(normalizedSearch),
-      );
-    const matchesPlatform = selectedPlatform === "Toate" || order.platform === selectedPlatform;
-    const matchesStatus = selectedStatus === "Toate" || order.status === selectedStatus;
-    return matchesSearch && matchesPlatform && matchesStatus;
+  const orders = ordersQuery.data?.pages.flatMap((page) => page.orders) ?? [];
+  const listedOrder = orderId ? orders.find((order) => order.id === orderId) : null;
+  const linkedOrder = useQuery({
+    queryKey: ["admin", "order", orderId],
+    queryFn: () => fetchOrder({ data: { orderId: orderId! } }),
+    enabled: Boolean(orderId && !listedOrder && !ordersQuery.isPending),
+    retry: false,
   });
-  const channelCounts = new Map(
-    DISPLAY_CHANNELS.map((channel) => [
-      channel.code,
-      orders.filter((order) => order.channelCode === channel.code).length,
-    ]),
-  );
-
+  const selectedOrder = activeOrder ?? listedOrder ?? linkedOrder.data;
+  const closeOrder = () => {
+    setSelectedOrder(null);
+    if (orderId) clearOrderLink();
+  };
+  const channels = sectionsQuery.data ?? [];
+  const marketplaces = channels
+    .filter((c) => c.kind === "marketplace")
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "ro"));
+  const tabs = [
+    { code: "all", name: "Toate comenzile", count: channels.reduce((sum, c) => sum + c.count, 0) },
+    {
+      code: "website",
+      name: "Magazin online",
+      count: channels.find((c) => c.code === "website")?.count ?? 0,
+    },
+    {
+      code: "marketplaces",
+      name: "Marketplace-uri",
+      count: marketplaces.reduce((sum, c) => sum + c.count, 0),
+    },
+    ...marketplaces,
+    ...channels.filter((c) => c.code !== "website" && c.kind !== "marketplace" && c.count > 0),
+  ];
+  const sectionName = tabs.find((tab) => tab.code === section)?.name;
   return (
     <div className="space-y-3 md:space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-xl font-bold text-white md:text-2xl">Comenzi</h1>
-          <p className="mt-1 text-xs text-slate-400 md:text-sm">
-            {filteredOrders.length} comenzi din sursa centrală D1
-          </p>
+          <p className="mt-1 text-xs text-slate-400 md:text-sm">{sectionName}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button
@@ -817,7 +856,7 @@ export default function Orders() {
           </button>
           <button
             type="button"
-            onClick={() => ordersQuery.refetch()}
+            onClick={() => queryClient.invalidateQueries({ queryKey: ["admin", "orders"] })}
             disabled={ordersQuery.isFetching}
             className="flex items-center gap-2 rounded-lg border border-[#334155] bg-[#1E293B] px-3 py-2.5 text-xs font-medium text-slate-200 disabled:opacity-50"
           >
@@ -826,45 +865,38 @@ export default function Orders() {
           </button>
           <button
             type="button"
-            onClick={() => exportOrdersCsv(filteredOrders)}
-            disabled={filteredOrders.length === 0}
+            onClick={exportSelection}
+            disabled={orders.length === 0 || exporting}
             className="flex items-center gap-2 rounded-lg border border-[#334155] bg-[#1E293B] px-3 py-2.5 text-xs font-medium text-slate-200 disabled:opacity-40"
           >
-            <Download className="h-4 w-4" /> Export CSV
+            <Download className="h-4 w-4" /> {exporting ? "Se exportă…" : "Export CSV"}
           </button>
         </div>
       </div>
 
-      <TrendyolOperations />
-      <MarketplaceFiscalOperations />
+      {orderId && !selectedOrder && (linkedOrder.isError || linkedOrder.data === null) && (
+        <p className="text-sm text-amber-200" role="alert">
+          Comanda din notificare nu poate fi deschisă. Reîncarcă pagina sau verifică lista.
+        </p>
+      )}
 
-      <section>
-        <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
-          <Store className="h-4 w-4" /> Canale comerciale
-        </div>
-        <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-7">
-          {DISPLAY_CHANNELS.map((channel) => (
-            <button
-              type="button"
-              key={channel.code}
-              onClick={() =>
-                setSelectedPlatform(channelCounts.get(channel.code) ? channel.platform : "Toate")
-              }
-              className="glass-card rounded-xl p-3 text-left transition hover:border-purple-400/40"
-            >
-              <div className="flex items-center justify-between">
-                <span className={`h-2.5 w-2.5 rounded-full ${channel.color}`} />
-                <strong className="text-lg text-white">
-                  {channelCounts.get(channel.code) ?? 0}
-                </strong>
-              </div>
-              <p className="mt-3 text-xs font-semibold text-slate-200">{channel.label}</p>
-              <p className="mt-0.5 text-[10px] text-slate-500">{channel.kind}</p>
-            </button>
-          ))}
-        </div>
-      </section>
-
+      <nav className="flex flex-wrap gap-2" aria-label="Secțiuni comenzi">
+        {tabs.map((tab) => (
+          <button
+            key={tab.code}
+            type="button"
+            aria-pressed={section === tab.code}
+            onClick={() => setSection(tab.code)}
+            className="rounded-lg border border-slate-600 px-3 py-2 text-sm text-slate-200 aria-pressed:border-purple-400 aria-pressed:bg-purple-900 aria-pressed:text-white"
+          >
+            {tab.name}
+            {sectionsQuery.isSuccess && <span className="ml-2 text-xs">{tab.count}</span>}
+          </button>
+        ))}
+      </nav>
+      {sectionsQuery.isError && (
+        <p role="alert">Secțiunile pe platforme nu au putut fi încărcate.</p>
+      )}
       <div className="glass-card rounded-xl p-3 md:p-4">
         <div className="flex flex-col gap-3">
           <div className="flex gap-2">
@@ -872,6 +904,7 @@ export default function Orders() {
               <span className="sr-only">Caută o comandă</span>
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
+                maxLength={160}
                 type="search"
                 placeholder="Caută client, număr sau produs..."
                 value={searchTerm}
@@ -890,18 +923,9 @@ export default function Orders() {
           </div>
           <div className={`flex-col gap-2 md:flex md:flex-row ${showFilters ? "flex" : "hidden"}`}>
             <select
-              value={selectedPlatform}
-              onChange={(event) => setSelectedPlatform(event.target.value)}
-              className="rounded-lg border border-[#334155] bg-[#0F172A] px-3 py-2.5 text-sm text-slate-200"
-            >
-              <option value="Toate">Toate canalele</option>
-              {platforms.map((platform) => (
-                <option key={platform}>{platform}</option>
-              ))}
-            </select>
-            <select
+              aria-label="Starea comenzii"
               value={selectedStatus}
-              onChange={(event) => setSelectedStatus(event.target.value)}
+              onChange={(event) => setSelectedStatus(event.target.value as typeof selectedStatus)}
               className="rounded-lg border border-[#334155] bg-[#0F172A] px-3 py-2.5 text-sm text-slate-200"
             >
               <option value="Toate">Toate statusurile</option>
@@ -923,7 +947,7 @@ export default function Orders() {
         <div className="py-16 text-center text-sm text-slate-400">Se încarcă comenzile...</div>
       ) : (
         <div className="space-y-2 md:space-y-3">
-          {filteredOrders.map((order) => (
+          {orders.map((order) => (
             <button
               type="button"
               key={order.id}
@@ -948,7 +972,8 @@ export default function Orders() {
                     <p className="text-[10px] text-slate-500">{order.date}</p>
                   </div>
                   <StatusBadge status={order.status} />
-                  {order.paymentMethod === "card" &&
+                  {!(order.channelCode === "emag" && order.id.startsWith("emag-")) &&
+                    order.paymentMethod === "card" &&
                     order.paymentStatus !== "paid" &&
                     order.status !== "Anulată" && (
                       <span className="inline-flex rounded-md border border-amber-400/30 bg-amber-400/10 px-2 py-1 text-[10px] text-amber-200 md:text-xs">
@@ -963,7 +988,7 @@ export default function Orders() {
         </div>
       )}
 
-      {!ordersQuery.isLoading && filteredOrders.length === 0 && (
+      {ordersQuery.isSuccess && orders.length === 0 && (
         <div className="py-16 text-center">
           <Package className="mx-auto mb-3 h-14 w-14 text-slate-700" />
           <p className="text-sm text-slate-400">Nu există comenzi pentru filtrul selectat.</p>
@@ -971,10 +996,32 @@ export default function Orders() {
         </div>
       )}
 
+      {ordersQuery.hasNextPage && (
+        <button
+          className="rounded-lg border border-slate-600 px-4 py-2 text-white"
+          disabled={ordersQuery.isFetchingNextPage}
+          onClick={() => ordersQuery.fetchNextPage()}
+        >
+          Încarcă mai multe comenzi
+        </button>
+      )}
+      <details
+        className="glass-card rounded-xl p-4 text-slate-200"
+        onToggle={(e) => setOperationsOpen(e.currentTarget.open)}
+      >
+        <summary className="cursor-pointer">Sincronizare și documente marketplace</summary>
+        {operationsOpen && (
+          <>
+            <TrendyolOperations />
+            <MarketplaceFiscalOperations />
+          </>
+        )}
+      </details>
+
       {selectedOrder && (
         <OrderDetailPanel
           order={selectedOrder}
-          onClose={() => setSelectedOrder(null)}
+          onClose={closeOrder}
           onUpdateStatus={async (status) => {
             await statusMutation.mutateAsync({ order: selectedOrder, status });
           }}
@@ -988,7 +1035,7 @@ export default function Orders() {
               await queryClient.invalidateQueries({ queryKey: ["admin", "business-hub"] });
               toast.success(`AWB ${result.awb} a fost înregistrat.`);
             } catch (error) {
-              setSelectedOrder(null);
+              closeOrder();
               await ordersQuery.refetch();
               toast.error("AWB-ul nu a fost confirmat", {
                 description: error instanceof Error ? error.message : "Verifică la SmartShip.",
