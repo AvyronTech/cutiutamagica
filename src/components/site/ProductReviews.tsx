@@ -162,7 +162,7 @@ export function ProductReviews({
     }
   }
   return (
-    <section className="product-reviews" aria-labelledby={`${id}-title`}>
+    <section id="recenzii" className="product-reviews scroll-mt-24" aria-labelledby={`${id}-title`}>
       <div className="product-reviews-heading">
         <div>
           <p className="catalog-eyebrow">Păreri și mici povești</p>

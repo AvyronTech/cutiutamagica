@@ -1,3 +1,4 @@
+import { enqueueOrderEmails } from "../queue/order-email";
 import {
   trendyolCredentials,
   trendyolRequest,
@@ -94,6 +95,7 @@ async function importOne(
     )
       .bind(number, result.reviewCode || "OK", result.reviewCode ? "open" : "resolved")
       .run();
+    if (!result.replayed) await enqueueOrderEmails(env, result.orderId);
     return result;
   } catch (e) {
     const code = trendyolReviewCode(e);

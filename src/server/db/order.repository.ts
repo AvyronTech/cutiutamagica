@@ -331,6 +331,7 @@ export async function createWebsiteOrder(
     promotionCode: input.promotionCode ?? null,
     expectedTotalBani: input.expectedTotalBani ?? null,
     shippingOption: input.shippingOption,
+    ...(input.declineReviewEmail ? { declineReviewEmail: true } : {}),
     checkoutConsentVersion: input.checkoutConsentVersion,
     items: normalizedItems,
   };
@@ -823,6 +824,15 @@ export async function createWebsiteOrder(
         JSON.stringify({ source: "website.checkout", idempotencyKey: input.idempotencyKey }),
         nowIso,
       ),
+    ...(input.declineReviewEmail
+      ? [
+          db
+            .prepare(
+              "INSERT INTO order_tags(order_id,tag,created_at) VALUES(?1,'review_email_declined',?2)",
+            )
+            .bind(orderId, nowIso),
+        ]
+      : []),
     ...(shipping.pending
       ? [
           db

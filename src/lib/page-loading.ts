@@ -163,7 +163,7 @@ export function pageStoryProfile(pathname: string): PageStoryProfile {
   if (pathname === "/ghid-cadouri-personalizate") return profiles.gifts;
   if (pathname === "/magic-rewards") return profiles.rewards;
   if (pathname === "/cont") return profiles.account;
-  if (pathname === "/retur") return profiles.care;
+  if (pathname === "/retur" || pathname === "/retragere") return profiles.care;
   if (pathname === "/termeni-de-utilizare" || pathname === "/politica-de-confidentialitate")
     return profiles.legal;
   return profiles.home;

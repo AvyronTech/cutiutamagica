@@ -43,18 +43,21 @@ export function renderEmailTemplate(
   };
 }
 
+export function escapeEmailHtml(value: string) {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
 export function emailTextToHtml(text: string): string {
-  const escape = (value: string) =>
-    value
-      .replaceAll("&", "&amp;")
-      .replaceAll("<", "&lt;")
-      .replaceAll(">", "&gt;")
-      .replaceAll('"', "&quot;")
-      .replaceAll("'", "&#039;");
   const paragraphs = text
     .split(/\n{2,}/)
     .map(
-      (paragraph) => `<p style="margin:0 0 16px">${escape(paragraph).replaceAll("\n", "<br>")}</p>`,
+      (paragraph) =>
+        `<p style="margin:0 0 16px">${escapeEmailHtml(paragraph).replaceAll("\n", "<br>")}</p>`,
     )
     .join("");
   return `<div style="font-family:Inter,system-ui,sans-serif;color:#3c2d24;max-width:600px;margin:auto;line-height:1.6"><div style="border-top:4px solid #c89545;padding:28px 8px">${paragraphs}</div></div>`;

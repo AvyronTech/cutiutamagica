@@ -4,26 +4,33 @@ import { z } from "zod";
 export const PAYMENT_METHODS = ["cash_on_delivery", "card", "bank_transfer"] as const;
 export const SHIPPING_OPTIONS = ["home_delivery", "easybox", "manual_confirmation"] as const;
 
-export const returnRequestInputSchema = z.object({
-  website: z.string().max(0).optional().default(""),
-  orderNumber: z.string().trim().min(5).max(80),
-  customerName: z.string().trim().min(2).max(120),
-  email: z.string().trim().email().max(254),
-  phone: z
-    .union([z.literal(""), z.string().trim().min(8).max(30)])
-    .optional()
-    .default(""),
-  requestType: z.enum(["withdrawal", "nonconformity", "damaged", "wrong_item", "other"]),
-  preferredResolution: z.enum(["refund", "replacement", "repair", "price_reduction"]),
-  reason: z.string().trim().min(3).max(240),
-  details: z.string().trim().max(2_000).optional().default(""),
-  itemIds: z.array(z.string().trim().min(1).max(128)).max(40).optional().default([]),
-  policyAccepted: z.literal(true),
-});
+export const returnRequestInputSchema = z
+  .object({
+    website: z.string().max(0).optional().default(""),
+    submissionKey: z.uuid().optional(),
+    orderNumber: z.string().trim().min(5).max(80),
+    customerName: z.string().trim().min(2).max(120),
+    email: z.string().trim().email().max(254),
+    phone: z
+      .union([z.literal(""), z.string().trim().min(8).max(30)])
+      .optional()
+      .default(""),
+    requestType: z.enum(["withdrawal", "nonconformity", "damaged", "wrong_item", "other"]),
+    preferredResolution: z.enum(["refund", "replacement", "repair", "price_reduction"]),
+    reason: z.string().trim().max(240).optional().default(""),
+    details: z.string().trim().max(2_000).optional().default(""),
+    itemIds: z.array(z.string().trim().min(1).max(128)).max(40).optional().default([]),
+    policyAccepted: z.literal(true),
+  })
+  .refine((data) => data.requestType === "withdrawal" || data.reason.length >= 3, {
+    path: ["reason"],
+    message: "Descrie situația în cel puțin trei caractere.",
+  });
 
 export type ReturnRequestInput = z.infer<typeof returnRequestInputSchema>;
 
 export interface ReturnRequestPublicResult {
+  submittedAt: string;
   returnNumber: string;
   publicToken: string;
   status: string;

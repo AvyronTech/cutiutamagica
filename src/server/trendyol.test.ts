@@ -24,13 +24,15 @@ import { emagAttachInvoice, emagAttachments } from "./integrations/emag";
 import { handleMarketplaceFiscal } from "./api/marketplace-fiscal";
 import { sendMarketplaceInvoice } from "./services/marketplace-invoices";
 import { readFiscalPdf, safeOblioPdfUrl } from "./services/fiscal-pdf";
-import { updateOrderStatus } from "./db/admin.repository";
+import { deliverOrderEmail } from "./queue/order-email";
+import { searchAdminOrders, orderChannelCounts, updateOrderStatus } from "./db/admin.repository";
 vi.mock("@/lib/admin-auth", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/admin-auth")>()),
   authenticateAdminRequest: vi.fn(),
 }));
 vi.mock("cloudflare:workers", () => ({ env: {} }));
-vi.mock("./services/growth-settings", () => ({
+vi.mock("./services/growth-settings", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./services/growth-settings")>()),
   credential: vi.fn(async (_env, provider: string) =>
     provider === "emag"
       ? JSON.stringify({ username: "test-api@example.test", password: "synthetic-only" })
@@ -157,6 +159,91 @@ const stock = () =>
     )
     .get();
 describe("Trendyol official V2 order and shared inventory", () => {
+  it("creates one linked admin alert per active marketplace order without resetting it on resync", async () => {
+    const pkg = normalizeTrendyolPackage(raw(), "123");
+    const { orderId } = await importTrendyolOrder(db, [pkg]);
+    const notifications = sql.prepare(
+      "SELECT title, action_url, read_at FROM admin_notifications WHERE entity_id=?",
+    );
+    expect(notifications.all(orderId)).toEqual([
+      {
+        title: "Comandă nouă Trendyol",
+        action_url: `/admin/orders?orderId=${orderId}`,
+        read_at: null,
+      },
+    ]);
+    sql
+      .prepare("UPDATE admin_notifications SET read_at='2026-11-14T10:00:00Z' WHERE entity_id=?")
+      .run(orderId);
+    await importTrendyolOrder(db, [{ ...pkg, lastModified: pkg.lastModified + 1 }]);
+    expect(notifications.all(orderId)).toEqual([
+      {
+        title: "Comandă nouă Trendyol",
+        action_url: `/admin/orders?orderId=${orderId}`,
+        read_at: "2026-11-14T10:00:00Z",
+      },
+    ]);
+    const rejected = normalizeTrendyolPackage(
+      { ...raw(), orderNumber: "9981", shipmentPackageId: 10002, status: "Cancelled" },
+      "123",
+    );
+    const historical = await importTrendyolOrder(db, [rejected]);
+    expect(notifications.all(historical.orderId)).toEqual([]);
+  });
+
+  it("lists both marketplaces together and by channel and sends each owner email once", async () => {
+    const trendyol = await importTrendyolOrder(db, [normalizeTrendyolPackage(raw(), "123")]);
+    const emag = await importEmagOrder(db, emagOrder(), false);
+    const filters = { search: "", status: "Toate" as const };
+    for (const section of ["all", "marketplaces"]) {
+      expect(
+        (await searchAdminOrders(db, { ...filters, section })).orders.map((o) => o.id).sort(),
+      ).toEqual([trendyol.orderId, emag.orderId].sort());
+    }
+    expect(
+      (await searchAdminOrders(db, { ...filters, section: "trendyol" })).orders.map((o) => o.id),
+    ).toEqual([trendyol.orderId]);
+    expect((await searchAdminOrders(db, { ...filters, section: "olx" })).orders).toHaveLength(0);
+    expect(await orderChannelCounts(db)).toContainEqual(
+      expect.objectContaining({ code: "emag", count: 1 }),
+    );
+    const send = vi.fn(async (_message: EmailMessageBuilder) => ({
+      messageId: crypto.randomUUID(),
+    }));
+    const env = { DB: db, EMAIL: { send }, PUBLIC_SITE_URL: "https://shop.test" } as unknown as Env;
+    for (const id of [trendyol.orderId, emag.orderId]) {
+      await Promise.all([
+        deliverOrderEmail(env, id, "marketplace.owner_email"),
+        deliverOrderEmail(env, id, "marketplace.owner_email"),
+      ]);
+      await deliverOrderEmail(env, id, "marketplace.owner_email");
+    }
+    expect(send.mock.calls.map(([m]) => m.subject)).toEqual([
+      expect.stringMatching(/^\[Trendyol\]/),
+      expect.stringMatching(/^\[eMAG Marketplace\]/),
+    ]);
+  });
+
+  it("backfills previously imported active orders without creating more on later sync", async () => {
+    sql.exec("DROP TRIGGER marketplace_order_notification_on_insert");
+    const pkg = normalizeTrendyolPackage(raw(), "123");
+    const trendyol = await importTrendyolOrder(db, [pkg]);
+    const emag = await importEmagOrder(db, emagOrder(), false);
+    const notifications = sql.prepare(
+      "SELECT entity_id FROM admin_notifications WHERE notification_type='order'",
+    );
+    expect(notifications.all()).toEqual([]);
+    sql.exec(
+      readFileSync("cloudflare/d1/migrations/0097_marketplace_order_notifications.sql", "utf8"),
+    );
+    await importTrendyolOrder(db, [pkg]);
+    await importEmagOrder(db, emagOrder(), false);
+    expect(notifications.all()).toEqual([
+      { entity_id: trendyol.orderId },
+      { entity_id: emag.orderId },
+    ]);
+  });
+
   it("refuses own-courier AWBs and manual status overrides for platform-managed orders", async () => {
     const r = await importTrendyolOrder(db, [normalizeTrendyolPackage(raw(), "123")]);
     const f = vi.fn();

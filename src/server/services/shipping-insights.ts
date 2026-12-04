@@ -116,7 +116,7 @@ export async function getAdminShippingInsightsData(db: D1Database): Promise<Admi
 export async function refreshSmartShipTracking(
   env: CommerceEnv,
   shipmentId: string,
-  actorId: string,
+  actorId: string | null,
 ) {
   const shipment = await env.DB.prepare(
     `SELECT id,order_id,awb,status FROM shipments
@@ -154,8 +154,8 @@ export async function refreshSmartShipTracking(
        shipped_at=CASE WHEN ?2='in_transit'
          THEN COALESCE(shipped_at,?4) ELSE shipped_at END,
        delivered_at=CASE WHEN ?2='delivered' THEN COALESCE(delivered_at,?4)
-         ELSE delivered_at END,updated_at=?4 WHERE id=?1`,
-    ).bind(shipment.id, tracking.status, tracking.trackingUrl, now),
+         ELSE delivered_at END,updated_at=?4,tracking_checked_at=?4 WHERE id=?1 AND status=?5`,
+    ).bind(shipment.id, tracking.status, tracking.trackingUrl, now, shipment.status),
     ...eventStatements,
     env.DB.prepare(
       `INSERT INTO audit_log(id,actor_admin_user_id,action,entity_type,entity_id,before_json,
@@ -176,4 +176,37 @@ export async function refreshSmartShipTracking(
     checkedAt: now,
     eventsReceived: tracking.events.length,
   };
+}
+
+export async function enqueueTrackingChecks(env: CommerceEnv) {
+  const shipments = await env.DB.prepare(
+    `SELECT s.id FROM shipments s JOIN orders o ON o.id=s.order_id
+    WHERE s.provider='smartship' AND s.awb IS NOT NULL AND o.channel_id='channel_website'
+    AND o.order_status!='cancelled' AND o.fulfillment_status NOT IN ('returned','delivered')
+    AND s.status IN ('label_created','picked_up','in_transit','exception')
+    AND (s.tracking_checked_at IS NULL OR julianday(s.tracking_checked_at)<julianday('now','-50 minutes'))
+    ORDER BY s.tracking_checked_at,s.created_at,s.id LIMIT 50`,
+  ).all<{ id: string }>();
+  if (shipments.results.length)
+    await env.COMMERCE_EVENTS.sendBatch(
+      shipments.results.map(({ id }) => ({
+        body: { version: 7, type: "shipping.tracking", shipmentId: id },
+      })),
+    );
+}
+
+export async function checkCustomerShipment(env: CommerceEnv, shipmentId: string) {
+  const shipment = await env.DB.prepare(
+    `UPDATE shipments SET tracking_checked_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')
+    WHERE id=?1 AND provider='smartship' AND awb IS NOT NULL AND status IN ('label_created','picked_up','in_transit','exception')
+    AND (tracking_checked_at IS NULL OR julianday(tracking_checked_at)<julianday('now','-50 minutes'))
+    AND EXISTS(SELECT 1 FROM orders WHERE id=shipments.order_id AND channel_id='channel_website'
+      AND order_status!='cancelled' AND fulfillment_status NOT IN ('returned','delivered')) RETURNING order_id`,
+  )
+    .bind(shipmentId)
+    .first<{ order_id: string }>();
+  if (!shipment) return;
+  await refreshSmartShipTracking(env, shipmentId, null);
+  const { enqueueOrderEmails } = await import("../queue/order-email");
+  await enqueueOrderEmails(env, shipment.order_id);
 }

@@ -46,7 +46,8 @@ function sitemapEntries(products: SitemapProduct[]) {
         .filter((image): image is string => Boolean(image)),
     })),
     { path: "/ghid-cadouri-personalizate", lastmod: "2026-10-04" },
-    { path: "/retur", lastmod: "2026-10-04" },
+    { path: "/retur", lastmod: "2026-12-05" },
+    { path: "/retragere", lastmod: "2026-12-05" },
     ...products.map((p) => {
       const productDate = date(p.updatedAt);
       return {

@@ -60,7 +60,13 @@ async function handleCreateReturn(
     );
   }
   const result = await createReturnRequest(env.DB, parsed.data);
-  if (await hasEmailTransport(env)) {
+  if (
+    !result.replayed &&
+    (await hasEmailTransport(env).catch((error) => {
+      console.error("return.email_transport_check_failed", safeErrorMetadata(error));
+      return false;
+    }))
+  ) {
     try {
       await env.COMMERCE_EVENTS.send({
         version: 3,
@@ -89,8 +95,8 @@ async function handleCreateReturn(
       );
     }
   }
-  const { returnId: _returnId, ...publicResult } = result;
-  return json({ data: publicResult }, { status: 201 });
+  const { returnId: _returnId, replayed, ...publicResult } = result;
+  return json({ data: publicResult }, { status: replayed ? 200 : 201 });
 }
 
 export async function handleCommerceApi(

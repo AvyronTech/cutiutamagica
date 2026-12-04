@@ -137,7 +137,7 @@ function returnNumber(): string {
 export async function createReturnRequest(
   db: D1Database,
   input: ReturnRequestInput,
-): Promise<ReturnRequestPublicResult & { returnId: string }> {
+): Promise<ReturnRequestPublicResult & { returnId: string; replayed: boolean }> {
   const phone = normalizePhone(input.phone);
   const order = await db
     .prepare(
@@ -204,7 +204,12 @@ export async function createReturnRequest(
   }
 
   const id = crypto.randomUUID();
-  const publicToken = crypto.randomUUID();
+  // A retry of the same declaration uses the existing unique token hash. Earlier clients
+  // without a submission key continue to receive a fresh, server-generated token.
+  const publicToken = input.submissionKey
+    ? await digestHex("SHA-256", JSON.stringify([order.id, input]))
+    : crypto.randomUUID();
+  const tokenHash = await digestHex("SHA-256", publicToken);
   const number = returnNumber();
   const shippingPayer = ["nonconformity", "damaged", "wrong_item"].includes(input.requestType)
     ? "merchant"
@@ -229,14 +234,14 @@ export async function createReturnRequest(
       .bind(
         id,
         number,
-        await digestHex("SHA-256", publicToken),
+        tokenHash,
         order.id,
         order.customer_id,
         input.requestType,
         input.customerName,
         input.email.toLowerCase(),
         phone,
-        input.reason,
+        input.reason || "Retragere fără motiv",
         input.details || null,
         input.preferredResolution,
         deliveredAt,
@@ -287,8 +292,38 @@ export async function createReturnRequest(
         .bind(crypto.randomUUID(), id, item.id, item.quantity),
     );
   }
-  await db.batch(statements);
+  try {
+    await db.batch(statements);
+  } catch (error) {
+    if (!input.submissionKey) throw error;
+    const existing = await db
+      .prepare(
+        `SELECT id, return_number, submitted_at, status, eligibility_status
+      FROM return_requests WHERE order_id=?1 AND public_token_hash=?2`,
+      )
+      .bind(order.id, tokenHash)
+      .first<{
+        id: string;
+        return_number: string;
+        submitted_at: string;
+        status: string;
+        eligibility_status: string;
+      }>();
+    if (!existing) throw error;
+    return {
+      replayed: true,
+      returnId: existing.id,
+      returnNumber: existing.return_number,
+      publicToken,
+      submittedAt: existing.submitted_at,
+      status: existing.status,
+      eligibilityStatus: existing.eligibility_status,
+      message: "Această cerere a fost deja înregistrată. Păstrează confirmarea de primire.",
+    };
+  }
   return {
+    replayed: false,
+    submittedAt: nowIso,
     returnId: id,
     returnNumber: number,
     publicToken,

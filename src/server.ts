@@ -273,6 +273,14 @@ export default {
     // Reuse the account's existing hourly trigger. Delayed queue deliveries isolate
     // backup/security D1 and CPU budgets from commercial scheduled work.
     const { enqueueScheduledMaintenance } = await import("./server/queue/scheduled-maintenance");
+    const { enqueueOrderEmails } = await import("./server/queue/order-email");
+    ctx.waitUntil(enqueueOrderEmails(env));
+    const { enqueueTrackingChecks } = await import("./server/services/shipping-insights");
+    ctx.waitUntil(
+      enqueueTrackingChecks(env).catch((error: unknown) =>
+        console.error("shipping.tracking_queue_failed", safeErrorMetadata(error)),
+      ),
+    );
     const { enqueueTrendyolPolls } = await import("./server/services/trendyol-sync");
     ctx.waitUntil(
       enqueueTrendyolPolls(env).catch((error: unknown) => {

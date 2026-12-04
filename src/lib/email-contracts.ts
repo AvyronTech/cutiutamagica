@@ -38,6 +38,7 @@ export const emailTemplateCodeSchema = z.enum([
   "order_confirmation",
   "order_owner_notification",
   "order_shipped",
+  "order_review",
   "return_acknowledgement",
   "return_owner_notification",
 ]);
@@ -71,9 +72,10 @@ export const emailTestSchema = z.object({
 export type EmailChannel = z.infer<typeof emailTestSchema>["channel"];
 
 export const allowedTemplateVariables: Record<EmailTemplateCode, string[]> = {
-  order_confirmation: ["customer_name", "order_number", "total"],
+  order_confirmation: ["customer_name", "order_number", "total", "listening_note"],
   order_owner_notification: ["order_number", "total", "details"],
-  order_shipped: ["customer_name", "order_number"],
+  order_shipped: ["customer_name", "order_number", "delivery_note"],
+  order_review: ["customer_name", "order_number", "listening_note"],
   return_acknowledgement: ["customer_name", "return_number"],
   return_owner_notification: ["return_number", "order_number", "request_type", "customer_name"],
 };

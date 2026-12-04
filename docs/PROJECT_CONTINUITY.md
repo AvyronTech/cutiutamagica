@@ -1,5 +1,7 @@
 # Continuitatea proiectului Cutiuța Magică
 
+5 decembrie 2026, comenzile pe platforme, retragerea online și e-mailurile pentru clienți au fost publicate în producție. D1 a aplicat migrările 0097–0099 și verificarea cheilor externe a trecut. Domeniul public a trecut probele de retur și acces la recenzii și cont la 390 și 1440 px. [Versiunea activă și rezultatele verificărilor sunt consemnate în PR #108](https://github.com/AvyronTech/cutiutamagica/pull/108).
+
 11 noiembrie 2026, [pregătirea publicării fluxurilor comerciale](handoff/2026-11-11-commerce-release-preflight.md): schema 95 și checkout Stripe/ramburs verificate live. Revizia locală adaugă recuperarea confirmării Stripe și include migrarea 0096 pentru marketplace.
 
 11 noiembrie 2026, local: [Fluxul fiscal Oblio, Trendyol și eMAG RO](handoff/2026-11-11-marketplace-fiscal-sync.md), cu schema **0096**, imprimare în fișa comenzii și transmitere configurabilă. eMAG 3P este condiționat de utilizatorul API și ieșirea IP autorizată; eMAG 2P rămâne în configurația proprie. Revizia nu este publicată.

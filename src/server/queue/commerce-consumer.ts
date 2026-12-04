@@ -48,7 +48,13 @@ type CommerceQueueMessage =
   | AvyronQueueMessage
   | TrendyolPollMessage
   | ScheduledMaintenanceMessage
+  | {
+      version: 7;
+      type: "marketplace.owner_email" | "customer.review" | "customer.shipped";
+      orderId: string;
+    }
   | { version: 7; type: "marketplace.invoice"; orderId: string }
+  | { version: 7; type: "shipping.tracking"; shipmentId: string }
   | { version: 7; type: "emag.poll" };
 
 type OutboxRow = Record<string, string | number | null>;
@@ -225,12 +231,28 @@ async function processMessage(db: D1Database, outboxId: string): Promise<"ack" |
 
 export async function consumeCommerceEvents(batch: MessageBatch<unknown>, env: Env): Promise<void> {
   for (const message of batch.messages) {
-    const work = message.body as { version?: unknown; type?: unknown; orderId?: unknown } | null;
+    const work = message.body as {
+      version?: unknown;
+      type?: unknown;
+      orderId?: unknown;
+      shipmentId?: unknown;
+    } | null;
     if (work?.version === 7) {
       try {
         if (work.type === "marketplace.invoice" && typeof work.orderId === "string") {
           const { processMarketplaceInvoice } = await import("../services/marketplace-invoices");
           await processMarketplaceInvoice(env as CommerceEnv, work.orderId);
+        } else if (
+          (work.type === "marketplace.owner_email" ||
+            work.type === "customer.review" ||
+            work.type === "customer.shipped") &&
+          typeof work.orderId === "string"
+        ) {
+          const { deliverOrderEmail } = await import("./order-email");
+          await deliverOrderEmail(env, work.orderId, work.type);
+        } else if (work.type === "shipping.tracking" && typeof work.shipmentId === "string") {
+          const { checkCustomerShipment } = await import("../services/shipping-insights");
+          await checkCustomerShipment(env, work.shipmentId);
         } else if (work.type === "emag.poll") {
           const { pollEmagOrders } = await import("../services/emag-orders");
           await pollEmagOrders(env as CommerceEnv);
