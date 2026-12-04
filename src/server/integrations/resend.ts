@@ -1,4 +1,10 @@
 import {
+  STORE_CONTACT,
+  customerOrderSnapshot,
+  customerOrderItems,
+  customerOrderContent,
+} from "../services/customer-order-email";
+import {
   fetchWithTimeout,
   logProviderOperation,
   type CommerceEnv,
@@ -20,6 +26,7 @@ type SendEmailInput = {
   html: string;
   text: string;
   channel?: EmailChannel;
+  customerCorrespondence?: boolean;
   resendOnly?: boolean;
   idempotencyKey: string;
   entityType: string;
@@ -88,10 +95,14 @@ export async function sendEmail(env: CommerceEnv, input: SendEmailInput): Promis
   const environment = env.APP_ENV === "production" ? "production" : "sandbox";
   if (await wasAlreadySent(env, input.idempotencyKey)) return;
 
+  const from = input.customerCorrespondence
+    ? STORE_CONTACT
+    : fromAddress(settings, input.channel ?? "default");
+  const replyTo = input.customerCorrespondence ? STORE_CONTACT : settings.replyToEmail;
   const cloudflare = async () => {
     if (!env.EMAIL) throw new SafeTransportFallback("Cloudflare Email Sending nu este configurat.");
     try {
-      const configuredSender = fromAddress(settings, input.channel ?? "default");
+      const configuredSender = from;
       const sender = ["contact@cutiutamagica.eu", "comenzi@cutiutamagica.eu"].includes(
         configuredSender,
       )
@@ -103,14 +114,16 @@ export async function sendEmail(env: CommerceEnv, input: SendEmailInput): Promis
           email: sender,
         },
         to: input.to,
-        replyTo: settings.replyToEmail,
+        replyTo,
         subject: input.subject,
         html: input.html,
         text: input.text,
-        headers: {
-          "X-Cutiuta-Entity": input.entityType,
-          "X-Cutiuta-Idempotency-Key": input.idempotencyKey,
-        },
+        headers: input.customerCorrespondence
+          ? {}
+          : {
+              "X-Cutiuta-Entity": input.entityType,
+              "X-Cutiuta-Idempotency-Key": input.idempotencyKey,
+            },
       });
       await logProviderOperation(env.DB, {
         provider: "cloudflare_email",
@@ -172,9 +185,9 @@ export async function sendEmail(env: CommerceEnv, input: SendEmailInput): Promis
           "idempotency-key": input.idempotencyKey,
         },
         body: JSON.stringify({
-          from: `${settings.senderName} <${fromAddress(settings, input.channel ?? "default")}>`,
+          from: `${settings.senderName} <${from}>`,
           to: [input.to],
-          reply_to: settings.replyToEmail,
+          reply_to: replyTo,
           subject: input.subject,
           html: input.html,
           text: input.text,
@@ -243,51 +256,89 @@ export async function sendEmail(env: CommerceEnv, input: SendEmailInput): Promis
   }
 }
 
-export async function sendOrderConfirmation(env: CommerceEnv, orderId: string): Promise<void> {
-  const [settings, template] = await Promise.all([
+async function sendCustomerOrderEmail(
+  env: CommerceEnv,
+  orderId: string,
+  kind: "order_confirmation" | "order_shipped" | "order_review",
+) {
+  const [settings, template, order] = await Promise.all([
     getEmailSettings(env.DB),
-    getEmailTemplate(env.DB, "order_confirmation"),
+    getEmailTemplate(env.DB, kind),
+    customerOrderSnapshot(env.DB, orderId),
   ]);
-  if (!settings.customerEmailsEnabled || !template?.enabled) return;
-  const row = await env.DB.prepare(
-    `SELECT order_number, customer_name, customer_email, total_bani, currency
-     FROM orders WHERE id = ?1`,
+  if (!settings.customerEmailsEnabled || !template?.enabled || !order?.customer_email) return;
+  if (
+    kind === "order_shipped" &&
+    ((order.fulfillment_status !== "shipped" && !order.in_transit) ||
+      order.arrived ||
+      ["returned", "delivered"].includes(order.fulfillment_status))
   )
-    .bind(orderId)
-    .first<{
-      order_number: string;
-      customer_name: string;
-      customer_email: string | null;
-      total_bani: number;
-      currency: string;
-    }>();
-  if (!row?.customer_email) return;
-  const accepted = await env.DB.prepare(
-    `SELECT 1 AS accepted FROM orders WHERE id=?1 AND order_status!='cancelled'
-     AND (payment_method_requested!='card' OR (payment_status='paid' AND paid_bani=total_bani))`,
+    return;
+  if (
+    kind === "order_review" &&
+    (order.declined ||
+      order.suppressed ||
+      order.return_requested ||
+      order.returned ||
+      order.fulfillment_status === "returned" ||
+      (order.fulfillment_status !== "delivered" && (!order.arrived || order.outstanding)))
   )
-    .bind(orderId)
-    .first<{ accepted: number }>();
-  if (!accepted) return;
-  const total = (row.total_bani / 100).toLocaleString("ro-RO", {
+    return;
+  const items = await customerOrderItems(env.DB, orderId);
+  const quantity = items.reduce((sum, i) => sum + i.quantity, 0);
+  const melody = items.length === 1 ? items[0].melody_name?.trim() : "";
+  let listeningNote = "Ne bucurăm că ai ales să duci o bucățică din atelierul nostru mai departe.";
+  if (kind === "order_review") {
+    listeningNote = melody
+      ? `Ai apucat să asculți „${melody}”? Suntem curioși cum ți s-a părut la prima rotire a manivelei.`
+      : items.length === 1
+        ? `Cum ți s-a părut „${items[0].product_name}” când ai deschis coletul?`
+        : "Sperăm că deschiderea coletului ți-a adus un moment frumos.";
+  } else if (melody)
+    listeningNote = `Ai ales „${melody}”. Sperăm ca primele note să îți aducă aceeași bucurie cu care pregătim cutiuța.`;
+  else if (quantity > 1)
+    listeningNote = `Pregătim cu grijă cele ${quantity} produse pe care le-ai ales. Mai jos le găsești pe fiecare, împreună cu detaliile livrării.`;
+  else if (items.length === 1)
+    listeningNote = `Ne bucurăm că ai ales „${items[0].product_name}”. Mai jos găsești detaliile pe care le păstrăm pentru comanda ta.`;
+  const total = (order.total_bani / 100).toLocaleString("ro-RO", {
     style: "currency",
-    currency: row.currency,
+    currency: order.currency,
   });
   const rendered = renderEmailTemplate(template, {
-    customer_name: row.customer_name,
-    order_number: row.order_number,
+    customer_name: order.customer_name.trim(),
+    order_number: order.order_number,
     total,
+    listening_note: listeningNote,
+    delivery_note:
+      order.shipping_option_requested === "easybox"
+        ? "Pentru ridicarea din easybox, așteaptă mesajul curierului cu instrucțiunile de acces."
+        : "Curierul îți va aduce coletul la adresa aleasă. Sperăm să te bucure de la prima notă.",
   });
+  const key = {
+    order_confirmation: "order-confirmation",
+    order_shipped: "order-shipped",
+    order_review: "order-review",
+  }[kind];
   await sendEmail(env, {
-    to: row.customer_email,
+    to: order.customer_email,
     channel: "orders",
+    customerCorrespondence: true,
     subject: rendered.subject,
-    idempotencyKey: `order-confirmation/${orderId}`,
-    entityType: "order",
+    ...customerOrderContent(kind, order, items, rendered.text, env.PUBLIC_SITE_URL),
+    idempotencyKey: `${key}/${orderId}`,
+    entityType: kind === "order_confirmation" ? "order" : kind,
     entityId: orderId,
-    text: rendered.text,
-    html: emailTextToHtml(rendered.text),
   });
+}
+
+export function sendOrderConfirmation(env: CommerceEnv, orderId: string) {
+  return sendCustomerOrderEmail(env, orderId, "order_confirmation");
+}
+export function sendOrderShippedNotification(env: CommerceEnv, orderId: string) {
+  return sendCustomerOrderEmail(env, orderId, "order_shipped");
+}
+export function sendOrderReviewInvitation(env: CommerceEnv, orderId: string) {
+  return sendCustomerOrderEmail(env, orderId, "order_review");
 }
 
 export async function sendOrderOwnerNotification(env: CommerceEnv, orderId: string): Promise<void> {
@@ -469,55 +520,6 @@ export async function sendOrderOwnerNotification(env: CommerceEnv, orderId: stri
       <div style="background:#382a22;color:#fff4df;padding:20px 24px"><strong>${escapeEmailHtml(source)}</strong>
       <h1 style="font-size:23px;margin:6px 0">Comandă nouă ${escapeEmailHtml(order.order_number)}</h1></div>
       <div style="padding:0 24px 24px">${htmlBody}<p style="margin-top:24px"><a style="color:#604023" href="${escapeEmailHtml(url.href)}">Deschide comanda în panoul intern</a></p></div></div>`,
-  });
-}
-
-export async function sendOrderShippedNotification(
-  env: CommerceEnv,
-  orderId: string,
-): Promise<void> {
-  const [settings, template, order] = await Promise.all([
-    getEmailSettings(env.DB),
-    getEmailTemplate(env.DB, "order_shipped"),
-    env.DB.prepare(
-      `SELECT order_number,customer_name,customer_email,fulfillment_status,
-      payment_method_requested,payment_status,paid_bani,total_bani
-      FROM orders WHERE id=?1`,
-    )
-      .bind(orderId)
-      .first<{
-        order_number: string;
-        customer_name: string;
-        customer_email: string | null;
-        fulfillment_status: string;
-        payment_method_requested: string;
-        payment_status: string;
-        paid_bani: number;
-        total_bani: number;
-      }>(),
-  ]);
-  if (
-    !settings.customerEmailsEnabled ||
-    !template?.enabled ||
-    !order?.customer_email ||
-    order.fulfillment_status !== "shipped" ||
-    (order.payment_method_requested === "card" &&
-      (order.payment_status !== "paid" || order.paid_bani !== order.total_bani))
-  )
-    return;
-  const rendered = renderEmailTemplate(template, {
-    customer_name: order.customer_name,
-    order_number: order.order_number,
-  });
-  await sendEmail(env, {
-    to: order.customer_email,
-    channel: "orders",
-    subject: rendered.subject,
-    idempotencyKey: `order-shipped/${orderId}`,
-    entityType: "order_shipped",
-    entityId: orderId,
-    text: rendered.text,
-    html: emailTextToHtml(rendered.text),
   });
 }
 

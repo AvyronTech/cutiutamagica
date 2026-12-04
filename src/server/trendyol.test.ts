@@ -24,7 +24,7 @@ import { emagAttachInvoice, emagAttachments } from "./integrations/emag";
 import { handleMarketplaceFiscal } from "./api/marketplace-fiscal";
 import { sendMarketplaceInvoice } from "./services/marketplace-invoices";
 import { readFiscalPdf, safeOblioPdfUrl } from "./services/fiscal-pdf";
-import { deliverMarketplaceOrderEmail } from "./queue/marketplace-order-email";
+import { deliverOrderEmail } from "./queue/order-email";
 import { searchAdminOrders, orderChannelCounts, updateOrderStatus } from "./db/admin.repository";
 vi.mock("@/lib/admin-auth", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/admin-auth")>()),
@@ -213,10 +213,10 @@ describe("Trendyol official V2 order and shared inventory", () => {
     const env = { DB: db, EMAIL: { send }, PUBLIC_SITE_URL: "https://shop.test" } as unknown as Env;
     for (const id of [trendyol.orderId, emag.orderId]) {
       await Promise.all([
-        deliverMarketplaceOrderEmail(env, id),
-        deliverMarketplaceOrderEmail(env, id),
+        deliverOrderEmail(env, id, "marketplace.owner_email"),
+        deliverOrderEmail(env, id, "marketplace.owner_email"),
       ]);
-      await deliverMarketplaceOrderEmail(env, id);
+      await deliverOrderEmail(env, id, "marketplace.owner_email");
     }
     expect(send.mock.calls.map(([m]) => m.subject)).toEqual([
       expect.stringMatching(/^\[Trendyol\]/),

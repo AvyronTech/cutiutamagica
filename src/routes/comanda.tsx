@@ -162,6 +162,7 @@ function OrderPage() {
   const paymentChoiceTouched = useRef(false);
   const [shippingOption, setShippingOption] = useState<ShippingOption>("home_delivery");
   const [easyboxLocker, setEasyboxLocker] = useState<EasyboxLocker | null>(null);
+  const [declineReviewEmail, setDeclineReviewEmail] = useState(false);
   const [consent, setConsent] = useState(false);
   const [paymentProvider, setPaymentProvider] = useState<PaymentProvider>("stripe");
   const [pendingPayment, setPendingPayment] = useState<PendingPayment | null>(null);
@@ -609,6 +610,7 @@ function OrderPage() {
           easyboxLockerId: shippingOption === "easybox" ? easyboxLocker?.id : undefined,
           promotionCode: activePromotion?.code,
           expectedTotalBani: Math.round((productsAfterCode + (shippingCost ?? 0)) * 100),
+          declineReviewEmail,
           checkoutConsentAccepted: true,
           checkoutConsentVersion: config.policies.checkoutConsentVersion,
           items: itemsDetailed.map((item) => ({ productId: item.id, quantity: item.qty })),
@@ -1405,6 +1407,19 @@ function OrderPage() {
                         </Link>
                         .
                       </span>
+                    </label>
+                    <p className="text-xs leading-relaxed text-muted-foreground">
+                      Îți trimitem confirmarea și vești despre livrare la adresa din comandă. După
+                      livrare, îți scriem o dată pentru a afla cum ți s-a părut cutiuța.
+                    </p>
+                    <label className="flex items-start gap-3 text-xs leading-relaxed">
+                      <input
+                        type="checkbox"
+                        checked={declineReviewEmail}
+                        onChange={(e) => setDeclineReviewEmail(e.target.checked)}
+                        className="h-5 w-5 shrink-0"
+                      />
+                      Prefer să primesc doar confirmarea comenzii și actualizarea de livrare.
                     </label>
                     <input
                       name="website"

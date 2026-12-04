@@ -14,6 +14,8 @@ import { checkConnection, syncTraffic } from "./services/traffic-integrations";
 import { readAnalyticsOverview, readCommerceOverview } from "./services/analytics-overview";
 import { readTrafficOverview } from "./services/traffic-overview";
 import {
+  checkCustomerShipment,
+  enqueueTrackingChecks,
   getAdminShippingInsightsData,
   refreshSmartShipTracking,
 } from "./services/shipping-insights";
@@ -367,7 +369,7 @@ describe("growth and commerce integration", () => {
   });
   it("refreshes one AWB twice without duplicating tracking events", async () => {
     const { db, sql, actor } = database();
-    const channel = sql.prepare("SELECT id FROM sales_channels LIMIT 1").get() as { id: string };
+    const channel = { id: "channel_website" };
     sql
       .prepare(
         `INSERT INTO orders(id,order_number,public_token,idempotency_key,channel_id,
@@ -382,7 +384,12 @@ describe("growth and commerce integration", () => {
        VALUES('shipment-tracking','order-tracking','smartship','AWB123','AWB123','label_created')`,
       )
       .run();
-    const env = { DB: db, INTEGRATION_ENCRYPTION_KEY: btoa("s".repeat(32)) } as CommerceEnv;
+    const sendBatch = vi.fn(async () => undefined);
+    const env = {
+      DB: db,
+      COMMERCE_EVENTS: { sendBatch },
+      INTEGRATION_ENCRYPTION_KEY: btoa("s".repeat(32)),
+    } as unknown as CommerceEnv;
     await storeCredential(env, "smartship", "test-smartship-key", actor);
     vi.stubGlobal(
       "fetch",
@@ -410,7 +417,12 @@ describe("growth and commerce integration", () => {
         ),
       ),
     );
-    await refreshSmartShipTracking(env, "shipment-tracking", actor);
+    await enqueueTrackingChecks(env);
+    expect(sendBatch).toHaveBeenCalledWith([
+      { body: { version: 7, type: "shipping.tracking", shipmentId: "shipment-tracking" } },
+    ]);
+    await checkCustomerShipment(env, "shipment-tracking");
+    await checkCustomerShipment(env, "shipment-tracking");
     await refreshSmartShipTracking(env, "shipment-tracking", actor);
     expect(
       sql.prepare("SELECT status,tracking_url FROM shipments WHERE id='shipment-tracking'").get(),

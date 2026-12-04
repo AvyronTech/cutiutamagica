@@ -1,4 +1,4 @@
-import { enqueueMarketplaceOrderEmails } from "../queue/marketplace-order-email";
+import { enqueueOrderEmails } from "../queue/order-email";
 import { z } from "zod";
 import { bani } from "../integrations/trendyol";
 import {
@@ -486,7 +486,7 @@ export async function syncEmagOrder(env: CommerceEnv, id: number, actorId: strin
     attachments.some((a) => a.type === 1),
     actorId,
   );
-  if (result.orderId) await enqueueMarketplaceOrderEmails(env, result.orderId);
+  if (result.orderId) await enqueueOrderEmails(env, result.orderId);
   await env.DB.prepare("DELETE FROM emag_sync_issues WHERE external_id=?").bind(id).run();
   return result;
 }
@@ -551,7 +551,7 @@ export async function pollEmagOrders(env: CommerceEnv) {
           raw,
           attachments.some((a) => a.type === 1),
         );
-        if (result.orderId) await enqueueMarketplaceOrderEmails(env, result.orderId);
+        if (result.orderId) await enqueueOrderEmails(env, result.orderId);
         if (!result.reviewCode)
           await env.DB.prepare("DELETE FROM emag_sync_issues WHERE external_id=?").bind(id).run();
       } catch (error) {

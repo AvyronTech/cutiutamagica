@@ -1,5 +1,15 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Corespondența cu clienții magazinului · 5 decembrie 2026
+
+Pe ramura locală `codex/comenzi-retur-20261205`, `customer-order-email.ts` și `integrations/resend.ts` compun confirmarea comenzii, mesajul de expediere și invitația la recenzie. Toate folosesc adresa publică de contact și telefonul magazinului. Invitația trimite la recenziile fiecărui produs public și la formularul de acces pentru crearea contului. Clientul poate refuza invitația la checkout.
+
+- Migrarea D1 `0099_customer_order_correspondence.sql` păstrează șabloanele editate și programează notificările în aceeași tranzacție cu schimbarea stării comenzii sau coletului. Aplicați migrările 0097–0099 în ordine înainte de publicare.
+- `queue/order-email.ts`, `queue/commerce-consumer.ts` și `services/shipping-insights.ts` leagă urmărirea SmartShip, actualizările din dashboard și coada cu deduplicare. Verificarea orară procesează până la 50 de expedieri active. Invitația devine eligibilă la 48 de ore de la înregistrarea livrării. Retururile, preferințele și anulările sunt reverificate înainte de expediere.
+- Capturi cu date de test pentru [confirmare desktop](handoff/2026-12-05-emailuri-clienti/confirmation-desktop.png) și [mobil](handoff/2026-12-05-emailuri-clienti/confirmation-mobil.png), [expediere desktop](handoff/2026-12-05-emailuri-clienti/shipped-desktop.png) și [mobil](handoff/2026-12-05-emailuri-clienti/shipped-mobil.png), [recenzie desktop](handoff/2026-12-05-emailuri-clienti/review-desktop.png) și [mobil](handoff/2026-12-05-emailuri-clienti/review-mobil.png).
+- Verificările locale au acoperit TypeScript, lint, 566 de teste, build, simularea publicării și integritatea D1. La 390 și 1440 px au fost verificate formularul de acces, catalogul, coșul, secțiunea de recenzii, preferința de la checkout și lista de comenzi. Transportul de test a capturat mesajele local.
+- Resend este deja selectat în configurația de producție. Publicarea Workerului, migrarea în producție și confirmarea primirii noilor modele într-un inbox real sunt pași rămași.
+
 ## Comenzi pe platforme și retragere online · 5 decembrie 2026
 
 Ramura locală `codex/comenzi-retur-20261205` pornește din `cc44ccb`. Fișierele principale sunt `Orders.tsx`, `admin.repository.ts`, `integrations/resend.ts`, `queue/marketplace-order-email.ts`, `ReturnForm.tsx` și rutele `retur.tsx` și `retragere.tsx`.

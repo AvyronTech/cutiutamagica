@@ -31,6 +31,7 @@ export const websiteOrderInputSchema = z
       .regex(/^[A-Z0-9-]{4,40}$/)
       .optional(),
     expectedTotalBani: z.number().int().nonnegative().max(100_000_000).optional(),
+    declineReviewEmail: z.boolean().optional(),
     checkoutConsentAccepted: z.literal(true),
     checkoutConsentVersion: z.string().trim().min(1).max(30),
     items: z

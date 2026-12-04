@@ -31,6 +31,7 @@ import {
   sendOrderConfirmation,
   sendOrderOwnerNotification,
 } from "./integrations/resend";
+import { deliverOrderEmail } from "./queue/order-email";
 import { evaluateCheckoutCode, issuePostDeliveryReferral } from "./services/referrals";
 import {
   awardMagicStarsForApprovedReview,
@@ -471,12 +472,12 @@ describe("secure checkout", () => {
 
     expect(send).toHaveBeenCalledTimes(1);
     expect(send.mock.calls[0][0]).toMatchObject({
-      from: { email: "comenzi@cutiutamagica.eu", name: "Cutiuța Magică" },
+      from: { email: "contact@cutiutamagica.eu", name: "Cutiuța Magică" },
       to: "test@example.test",
       replyTo: "contact@cutiutamagica.eu",
       subject: `Comanda ${created.orderNumber} a ajuns la noi ✨`,
     });
-    expect(send.mock.calls[0][0].text).toContain("Pregătim cu grijă următorii pași");
+    expect(send.mock.calls[0][0].text).toContain("În comanda ta");
     expect(send.mock.calls[0][0].text).toContain("\n\n");
     expect(
       sqlite
@@ -485,6 +486,74 @@ describe("secure checkout", () => {
         )
         .get(`order-confirmation/${created.orderId}`)!.status,
     ).toBe("succeeded");
+  });
+
+  it("uses courier handover and the final delivered parcel to send each customer update once", async () => {
+    const send = vi.fn(async (_message: EmailMessageBuilder) => ({
+      messageId: crypto.randomUUID(),
+    }));
+    env.EMAIL = { send } as unknown as SendEmail;
+    const { orderId } = await order();
+    sqlite
+      .prepare("UPDATE orders SET payment_status='paid',paid_bani=total_bani WHERE id=?")
+      .run(orderId);
+    for (const id of ["parcel-1", "parcel-2"])
+      sqlite
+        .prepare(
+          "INSERT INTO shipments(id,order_id,status,provider,tracking_url) VALUES(?,?,'label_created','smartship','https://smartship.ro/tracking/123')",
+        )
+        .run(id, orderId);
+    await deliverOrderEmail(env, orderId, "customer.shipped");
+    expect(send).not.toHaveBeenCalled();
+    sqlite.exec("UPDATE shipments SET status='in_transit' WHERE id='parcel-1'");
+    await Promise.all([
+      deliverOrderEmail(env, orderId, "customer.shipped"),
+      deliverOrderEmail(env, orderId, "customer.shipped"),
+    ]);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0][0].text).toContain("https://smartship.ro/tracking/123");
+    sqlite.exec("UPDATE shipments SET status='delivered' WHERE id='parcel-1'");
+    const reviewJob = () =>
+      sqlite
+        .prepare(
+          "SELECT available_at FROM outbox_events WHERE aggregate_id=? AND destination='customer.review'",
+        )
+        .get(orderId);
+    expect(reviewJob()).toBeUndefined();
+    const delivered = new Date().toISOString();
+    sqlite
+      .prepare("UPDATE shipments SET status='delivered',delivered_at=? WHERE id='parcel-2'")
+      .run(delivered);
+    expect(reviewJob()?.available_at).toBe(
+      new Date(Date.parse(delivered) + 48 * 3600000).toISOString(),
+    );
+    await deliverOrderEmail(env, orderId, "customer.review");
+    expect(send).toHaveBeenCalledTimes(1);
+    sqlite
+      .prepare(
+        "UPDATE outbox_events SET available_at='2000-01-01' WHERE aggregate_id=? AND destination='customer.review'",
+      )
+      .run(orderId);
+    await deliverOrderEmail(env, orderId, "customer.review");
+    await deliverOrderEmail(env, orderId, "customer.review");
+    expect(send).toHaveBeenCalledTimes(2);
+    const review = send.mock.calls[1][0];
+    expect(review.text).toContain("/produs-cutiuta-muzicala-harry-potter-hedwig#recenzii");
+    expect(review.text).toContain("/auth?role=client");
+    expect(review.html).toContain("tel:+40734605742");
+    expect(review.html).not.toMatch(/Strada Test|\/admin\/|office@|cutiutamagicaofficial/);
+  });
+
+  it("respects the checkout preference on manual delivery", async () => {
+    const { orderId } = await createWebsiteOrder(env.DB, { ...input(), declineReviewEmail: true });
+    sqlite.prepare("UPDATE orders SET fulfillment_status='delivered' WHERE id=?").run(orderId);
+    expect(
+      sqlite
+        .prepare(
+          "SELECT id FROM outbox_events WHERE destination='customer.review' AND aggregate_id=?",
+        )
+        .get(orderId),
+    ).toBeUndefined();
   });
 
   it("never emails an unpaid card checkout", async () => {
