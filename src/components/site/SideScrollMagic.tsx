@@ -84,7 +84,7 @@ export function SideScrollMagic() {
     <nav className="magic-scroll-rail" aria-label="Navigare rapidă">
       <Link to="/" className="magic-rail-emblem" aria-label="Cutiuța Magică — Acasă">
         <span className="magic-rail-aura" aria-hidden />
-        <BrandMark className="magic-rail-box" />
+        <BrandMark className="magic-rail-box" sizes="(max-width: 640px) 42px, 54px" />
         <Music2 className="magic-rail-note magic-rail-note--one" aria-hidden />
         <span className="magic-rail-note magic-rail-note--two" aria-hidden>
           ♪

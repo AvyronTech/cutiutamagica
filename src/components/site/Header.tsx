@@ -11,7 +11,7 @@ import {
   PackageOpen,
   ChevronDown,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useShop } from "@/store/shop";
@@ -19,13 +19,15 @@ import { reviewApi, type Reviewer } from "@/lib/reviews";
 
 import { BrandMark } from "./BrandMark";
 import { SoundToggle } from "./SoundToggle";
-import { MiniCart } from "./MiniCart";
 import { FloatingCartButton } from "./FloatingCartButton";
 import type { WidgetSide } from "@/lib/floating-widgets";
 import { isProductPath } from "@/lib/product-url";
 
+const MiniCart = lazy(() => import("./MiniCart").then(({ MiniCart }) => ({ default: MiniCart })));
+
 export function Header() {
   const { totalQty } = useShop();
+  const [cartRequested, setCartRequested] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [panel, setPanel] = useState<"language" | "menu" | null>(null);
   const profileOpen = panel !== null;
@@ -69,6 +71,7 @@ export function Header() {
     cartTrigger.current = trigger;
     setCartSide(side);
     window.dispatchEvent(new Event("cutiuta:cart-open"));
+    setCartRequested(true);
     setCartOpen(true);
   };
   const restoreCartFocus = () => {
@@ -241,7 +244,7 @@ export function Header() {
                 className="absolute inset-0 rounded-full bg-[radial-gradient(circle,rgba(218,170,91,.52),transparent_68%)] blur-md"
               />
               <BrandMark
-                sizes="56px"
+                sizes="(max-width: 374px) 38px, (max-width: 639px) 44px, 56px"
                 className="relative h-full w-full drop-shadow-[0_3px_8px_rgba(120,80,40,0.4)]"
               />
             </span>
@@ -411,12 +414,16 @@ export function Header() {
         </div>
       </div>
 
-      <MiniCart
-        open={cartOpen}
-        onClose={closeCart}
-        side={cartSide}
-        onRestoreFocus={restoreCartFocus}
-      />
+      {cartRequested && (
+        <Suspense fallback={null}>
+          <MiniCart
+            open={cartOpen}
+            onClose={closeCart}
+            side={cartSide}
+            onRestoreFocus={restoreCartFocus}
+          />
+        </Suspense>
+      )}
       {pathname !== "/cont" && (
         <FloatingCartButton
           pathname={pathname}

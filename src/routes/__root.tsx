@@ -12,6 +12,7 @@ import {
 import { Toaster } from "sonner";
 import { lazy, Suspense, useEffect } from "react";
 
+import englishCss from "../styles-english.css?url";
 import appCss from "../styles.css?url";
 import { ShopProvider } from "@/store/shop";
 import { Header } from "@/components/site/Header";
@@ -151,7 +152,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:image", content: DEFAULT_SOCIAL_IMAGE },
     ],
     links: [
-      { rel: "stylesheet", href: appCss },
       { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
       { rel: "icon", type: "image/png", sizes: "32x32", href: "/favicon-32.png" },
@@ -243,6 +243,7 @@ function RootShell({ children }: { children: React.ReactNode }) {
               "let seen=false;try{seen=sessionStorage.getItem('cutiuta:cinematic-intro:v3')==='1'}catch{};if(seen||navigator.connection?.saveData||navigator.hardwareConcurrency<=2||navigator.deviceMemory<=2||matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('story-intro-seen');else if(!new URLSearchParams(location.search).has('story-preview'))setTimeout(()=>document.documentElement.classList.add('story-intro-timeout'),700)",
           }}
         />
+        <link rel="stylesheet" href={/^\/en(?:\/|$)/.test(path) ? englishCss : appCss} />
         <HeadContent />
       </head>
       <body>

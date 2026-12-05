@@ -1,3 +1,6 @@
+import scene440 from "@/assets/mobile/music-box-world-440.avif";
+import scene768 from "@/assets/mobile/music-box-world-768.avif";
+import scene1035 from "@/assets/mobile/music-box-world-1035.avif";
 import { englishStore, type EnglishPath } from "@/data/english-store";
 import { seoHead } from "@/lib/seo-head";
 import { productPath } from "@/lib/product-url";
@@ -23,7 +26,18 @@ export function EnglishStorePage({
   return (
     <article className="english-store">
       <header>
-        <img src={page.scene} alt="" fetchPriority="high" />
+        {path === "/en" ? (
+          <picture>
+            <source
+              type="image/avif"
+              srcSet={`${scene440} 440w, ${scene768} 768w, ${scene1035} 1035w`}
+              sizes="(max-width: 1180px) 94vw, 1110px"
+            />
+            <img src={page.scene} alt="" width="1035" height="800" fetchPriority="high" />
+          </picture>
+        ) : (
+          <img src={page.scene} alt="" fetchPriority="high" />
+        )}
         <div>
           <h1>{page.title}</h1>
           <p>{page.intro}</p>

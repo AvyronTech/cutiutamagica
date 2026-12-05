@@ -5,7 +5,27 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import { defineConfig } from "vite";
 import tsConfigPaths from "vite-tsconfig-paths";
 
+// English editorial routes use the same cascade and controls, but do not mount
+// the Romanian product, checkout, studio or account layouts.
+const otherLayouts =
+  /^\.(?:product-(?:world|discovery|delivery|detail|review|share|card|related|about|addon)|checkout-|customer-|about-(?:box|opening|us)|assembly-|personalization-|landing-|catalog-|admin-|spotlight-|gift-guide-|upcoming-|privacy-policy|hero-|page-story-loader)/;
+
 export default defineConfig({
+  css: {
+    postcss: {
+      plugins: [
+        {
+          postcssPlugin: "english-editorial-styles",
+          OnceExit(root, { result }) {
+            if (!result.opts.from?.split("?")[0].endsWith("/styles-english.css")) return;
+            root.walkRules((rule) => {
+              if (rule.selectors.every((selector) => otherLayouts.test(selector))) rule.remove();
+            });
+          },
+        },
+      ],
+    },
+  },
   build: {
     rollupOptions: {
       output: {

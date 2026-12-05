@@ -40,6 +40,15 @@
   font-style: normal;
   font-display: swap;
   font-weight: 400;
+  src: url("./assets/mobile/cormorant-garamond-ro-400-normal.woff2?no-inline")
+    format("woff2");
+  unicode-range: U+0102-0103, U+0218-021B, U+015E-015F, U+0162-0163;
+}
+@font-face {
+  font-family: "Cormorant Garamond";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
   src: url("@fontsource/cormorant-garamond/files/cormorant-garamond-latin-400-normal.woff2")
     format("woff2");
   unicode-range:
@@ -62,6 +71,15 @@
   font-style: normal;
   font-display: swap;
   font-weight: 600;
+  src: url("./assets/mobile/cormorant-garamond-ro-600-normal.woff2?no-inline")
+    format("woff2");
+  unicode-range: U+0102-0103, U+0218-021B, U+015E-015F, U+0162-0163;
+}
+@font-face {
+  font-family: "Cormorant Garamond";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
   src: url("@fontsource/cormorant-garamond/files/cormorant-garamond-latin-600-normal.woff2")
     format("woff2");
   unicode-range:
@@ -78,6 +96,15 @@
   unicode-range:
     U+0100-02ff, U+0304, U+0308, U+0329, U+1e00-1eff, U+2020, U+20a0-20ab, U+20ad-20cf, U+2113,
     U+2c60-2c7f, U+a720-a7ff;
+}
+@font-face {
+  font-family: "Cormorant Garamond";
+  font-style: italic;
+  font-display: swap;
+  font-weight: 400;
+  src: url("./assets/mobile/cormorant-garamond-ro-400-italic.woff2?no-inline")
+    format("woff2");
+  unicode-range: U+0102-0103, U+0218-021B, U+015E-015F, U+0162-0163;
 }
 @font-face {
   font-family: "Cormorant Garamond";
@@ -644,6 +671,15 @@
     U+0100-02ba, U+02bd-02c5, U+02c7-02cc, U+02ce-02d7, U+02dd-02ff, U+0304, U+0308, U+0329,
     U+1d00-1dbf, U+1e00-1e9f, U+1ef2-1eff, U+2020, U+20a0-20ab, U+20ad-20c0, U+2113, U+2c60-2c7f,
     U+a720-a7ff;
+}
+@font-face {
+  font-family: "Inter Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("./assets/mobile/inter-ro-wght-normal.woff2?no-inline")
+    format("woff2-variations");
+  unicode-range: U+0102-0103, U+0218-021B, U+015E-015F, U+0162-0163;
 }
 
 @custom-variant dark (&:is(.dark *));
@@ -21481,6 +21517,9 @@ body:has(.privacy-policy) .page-back-dock {
   align-items: end;
   background: #34251f;
   color: #fff4dd;
+}
+.english-store header picture {
+  display: contents;
 }
 .english-store header img {
   position: absolute;
