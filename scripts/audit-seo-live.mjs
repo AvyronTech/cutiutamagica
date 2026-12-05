@@ -173,10 +173,14 @@ async function main() {
     const description = attribute(meta(body, "name", "description") || "", "content");
     const robotsMeta = attribute(meta(body, "name", "robots") || "", "content");
     const image = attribute(meta(body, "property", "og:image") || "", "content");
-    if (image && previews.has(image))
+    const pathname = new URL(url).pathname;
+    const english = /^\/en(?:\/|$)/.test(pathname);
+    const productPath = pathname.replace(/^\/en\/music-box\//, "/produs-cutiuta-muzicala-");
+    const previousPreview = previews.get(image);
+    if (image && previousPreview && previousPreview !== productPath)
       problems.push(`Imagine de distribuire comună: ${url} și ${previews.get(image)}`);
-    previews.set(image, url);
-    const product = productUrls.includes(url);
+    previews.set(image, productPath);
+    const product = productUrls.includes(new URL(productPath, site).href);
     const nodes = structuredData(body, url);
     const productData = nodes.find((node) => node?.["@type"] === "Product");
     if (response.status !== 200 || response.url !== url)
@@ -188,8 +192,13 @@ async function main() {
       problems.push(`${url}: pagina trebuie să aibă un singur H1.`);
     if (!response.headers.get("content-type")?.includes("text/html"))
       problems.push(`${url}: tipul răspunsului nu este HTML.`);
-    if (!/^ro(?:-|$)/i.test(attribute(body.match(/<html\b[^>]*>/i)?.[0] || "", "lang")))
-      problems.push(`${url}: limba română nu este declarată.`);
+    const expectedLanguage = english ? "en" : "ro";
+    if (
+      attribute(body.match(/<html\b[^>]*>/i)?.[0] || "", "lang")
+        .toLowerCase()
+        .split("-")[0] !== expectedLanguage
+    )
+      problems.push(`${url}: limba declarată trebuie să fie ${expectedLanguage}.`);
     if (
       !robotsMeta.includes("index") ||
       robotsMeta.includes("noindex") ||

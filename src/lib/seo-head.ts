@@ -1,5 +1,5 @@
 import { storeHref, storeText } from "@/i18n/storefront";
-import { languagePair } from "./store-languages";
+import { englishPaths, languagePair } from "./store-languages";
 export const SITE_ORIGIN = "https://cutiutamagica.eu";
 export const DEFAULT_SOCIAL_IMAGE = `${SITE_ORIGIN}/scenes/catalog-atelier.webp`;
 
@@ -32,7 +32,10 @@ export function seoHead({
   imageAlt = storeText(imageAlt);
   const url = absoluteUrl(path);
   const pair = languagePair(path);
-  const socialImage = absoluteUrl(image);
+  const englishCard = pair && path === pair.en && englishPaths[pair.ro];
+  const socialImage = absoluteUrl(
+    englishCard ? "/partajare/" + englishCard.slice(1).replaceAll("/", "-") + ".jpg" : image,
+  );
 
   return {
     meta: [

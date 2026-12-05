@@ -711,7 +711,7 @@ Paginile publice folosesc titlul, descrierea și imaginea din HTML-ul randat pe 
 
 ## Pagini în engleză și audiții pe prima pagină
 
-Rutele principale au perechi RO/EN în src/lib/store-languages.ts. Textele și fotografiile în engleză sunt definite în src/data/english-store.ts. La adăugarea unei perechi, actualizează sitemap-core.xml și adaugă cardul JPEG în public/partajare. Fiecare versiune are canonical propriu și alternative reciproce ro, en și x-default. Limba dispozitivului ghidează prima intrare pe pagina principală. Linkurile directe păstrează limba indicată de URL. Catalogul englezesc afișează disponibilitatea și prețurile din magazin. Configuratorul, fișele individuale și operațiunile de comandă sunt în română.
+Pagina principală, catalogul, fișele de produs, configuratorul, prezentarea mecanismului, livrarea și returul folosesc aceleași componente în română și engleză. Perechile de URL-uri sunt în `src/lib/store-languages.ts`, iar traducerile în `src/i18n/en.json`. Pentru o pagină principală bilingvă verifică sitemapul, adresele canonical, alternativele reciproce și imaginea de distribuire din `public/partajare`. Fișa produsului folosește fotografia din catalog în ambele limbi. Contul și checkoutul sunt în română. Cele trei rute editoriale englezești retrase redirecționează permanent la paginile românești corespunzătoare.
 
 În colecțiile de pe landing, fiecare card cu înregistrare publică permite audiția la cerere. Cardul citește asocierea media din aceeași sursă ca pagina produsului. Datele despre fișiere sunt solicitate când cardul se apropie de zona vizibilă, iar fișierul audio începe să se încarce la comandă.
 

@@ -1,7 +1,7 @@
 import { storeText } from "@/i18n/storefront";
 import { isEnglishStore } from "@/i18n/storefront";
 import { languagePair } from "@/lib/store-languages";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { BrandMark } from "./BrandMark";
 import avyronLogo from "@/assets/avyron-footer.webp";
 import { PHONE_DISPLAY, PHONE_TEL } from "@/lib/whatsapp";
@@ -81,6 +81,9 @@ function footerInvitation(path: string) {
 
 export function Footer({ pathname }: { pathname: string }) {
   const pair = languagePair(pathname);
+  const suffix = useRouterState({
+    select: ({ location }) => location.searchStr + (location.hash ? "#" + location.hash : ""),
+  });
   const otherLanguage = isEnglishStore() ? "ro" : "en";
   const invitation = footerInvitation(pathname);
   const year = new Date().getFullYear();
@@ -149,7 +152,7 @@ export function Footer({ pathname }: { pathname: string }) {
           <FooterTrustBadges />
           {pair && (
             <a
-              href={pair[otherLanguage]}
+              href={pair[otherLanguage] + suffix}
               hrefLang={otherLanguage}
               lang={otherLanguage}
               onClick={() => {

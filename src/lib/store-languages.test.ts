@@ -11,6 +11,12 @@ describe("English storefront discovery", () => {
       );
       for (const path of [ro, en]) {
         const head = seoHead({ path, title: "Test", description: "Test" });
+        if (path === en)
+          expect(head.meta).toContainEqual({
+            property: "og:image",
+            content:
+              "https://cutiutamagica.eu/partajare/" + en.slice(1).replaceAll("/", "-") + ".jpg",
+          });
         for (const [hrefLang, route] of [
           ["ro", ro],
           ["en", en],
