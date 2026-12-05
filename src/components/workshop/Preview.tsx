@@ -21,7 +21,6 @@ export default function Preview({
     previousBody = useRef(body.slug),
     engine = useRef<ReturnType<typeof createWorkshopModel> | null>(null);
   const [mode, setMode] = useState(false),
-    [photograph, setPhotograph] = useState(false),
     [ready, setReady] = useState(false),
     [error, setError] = useState(""),
     [view, setView] = useState<View>("Ansamblu"),
@@ -29,8 +28,8 @@ export default function Preview({
   useEffect(() => {
     const changed = previousBody.current !== body.slug;
     previousBody.current = body.slug;
-    if ((inside || outside || changed) && !photograph && !error) setMode(true);
-  }, [body.slug, inside, outside, photograph, error]);
+    if ((inside || outside || changed) && !error) setMode(true);
+  }, [body.slug, inside, outside, error]);
   useEffect(() => {
     const node = host.current;
     if (!node || !mode) return;
@@ -79,11 +78,7 @@ export default function Preview({
     };
   }, [body, mode]);
   useEffect(() => {
-    if (ready)
-      engine.current?.texture(
-        "inside",
-        inside ?? (body.slug === "kitten" ? "/produse/kitten/card.webp" : null),
-      );
+    if (ready) engine.current?.texture("inside", inside ?? `/atelier/${body.slug}-1.jpg`);
   }, [inside, body, ready, mode]);
   useEffect(() => {
     if (ready) engine.current?.texture("outside", outside);
@@ -113,21 +108,8 @@ export default function Preview({
   return (
     <div ref={panel} className="work-preview">
       <div className="work-stage">
-        <img
-          hidden={active}
-          src={
-            !photograph &&
-            !error &&
-            !inside &&
-            !outside &&
-            body.slug === "kitten" &&
-            body.version <= 2
-              ? "/atelier/kitten-studio.webp"
-              : photo
-          }
-          alt={body.name}
-        />
-        {!mode && !photograph && !error && (
+        <img hidden={active} src={photo} alt={body.name} />
+        {!mode && !error && (
           <button
             className="work-start"
             onClick={() => {
@@ -139,28 +121,6 @@ export default function Preview({
           </button>
         )}
         <div className="work-canvas" hidden={!mode} ref={host} />
-        <div className="work-switch">
-          <button
-            aria-pressed={mode}
-            onClick={() => {
-              requested3d.current = true;
-              setPhotograph(false);
-              setMode(true);
-            }}
-          >
-            3D
-          </button>
-          <button
-            aria-pressed={photograph || !!error}
-            onClick={() => {
-              setPhotograph(true);
-              setMode(false);
-              setReady(false);
-            }}
-          >
-            Fotografie
-          </button>
-        </div>
       </div>
       {!active && (inside || outside) && (
         <div className="work-flat">

@@ -2169,7 +2169,7 @@ describe("atelierul comercial", () => {
     sqlite
       .prepare("INSERT INTO review_sessions VALUES(?,?,?)")
       .run(await digest(token), uid, Math.floor(Date.now() / 1000) + 3600);
-    sqlite.exec(`INSERT INTO studio_profile_versions SELECT product_id,2,json_set(profile_json,'$.labelWidth',48,'$.labelHeight',24),1,'test',CURRENT_TIMESTAMP FROM studio_profile_versions WHERE product_id='product_kitten';
+    sqlite.exec(`INSERT INTO studio_profile_versions SELECT product_id,version+1,json_set(profile_json,'$.labelWidth',48,'$.labelHeight',24),1,'test',CURRENT_TIMESTAMP FROM studio_profile_versions WHERE product_id='product_kitten' ORDER BY version DESC LIMIT 1;
    INSERT INTO studio_materials(id,code,name,unit,on_hand) VALUES('mat','QA-UNIT','Suport de test','buc',4);
    INSERT INTO studio_recipes VALUES('mat','body:kitten',1),('mat','studio-wrap',1);
    UPDATE studio_compatibility SET verified=1 WHERE body_product_id='product_kitten' AND mechanism_variant_id='variant_sunshine_standard';
@@ -2193,7 +2193,7 @@ describe("atelierul comercial", () => {
     const post = async (extra: Record<string, unknown>) => {
       const r = request("/api/v1/workshop/configurations", {
         body: "kitten",
-        version: 2,
+        version: 3,
         melody: "sunshine",
         inside,
         outside,

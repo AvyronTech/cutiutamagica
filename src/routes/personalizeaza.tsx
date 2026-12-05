@@ -75,9 +75,11 @@ function WorkshopPage() {
   useEffect(() => select(model), [model]);
   const data = query.data,
     body =
-      data?.bodies.find((b) => b.slug === (selected ?? model)) ??
+      data?.bodies.find(
+        (b) => ["kitten", "sunshine"].includes(b.slug) && b.slug === (selected ?? model),
+      ) ??
       data?.bodies.find((b) => b.slug === "kitten") ??
-      data?.bodies[0];
+      data?.bodies.find((b) => b.slug === "sunshine");
   return (
     <main className="workshop">
       <header>
@@ -156,6 +158,7 @@ function Editor({
     [extraIds, setExtras] = useState<string[]>(draft?.extras ?? []),
     [playing, setPlaying] = useState(false),
     [compact, setCompact] = useState(false);
+  const [savedOriginal, keepOriginal] = useState(draft?.original ?? null);
   const [savedInner, keepInner] = useState(draft?.inside ?? null),
     [savedOuter, keepOuter] = useState(draft?.outside ?? null),
     [revision, setRevision] = useState(draft?.revision ?? 0);
@@ -197,7 +200,7 @@ function Editor({
           : url
             ? await upload(await (await fetch(url)).blob())
             : null;
-      let originalId: string | null = draft?.original ?? null;
+      let originalId: string | null = savedOriginal;
       if (extraIds.includes("studio-restore") && (original || (!saveDraft && !originalId))) {
         if (!original) throw Error("Alege fotografia originală pentru restaurare.");
         const c = document.createElement("canvas");
@@ -280,6 +283,8 @@ function Editor({
     );
     select(next);
   }
+  const name = `Cutiuță Muzicală Personalizată (${body.slug === "kitten" ? "Bej" : "Negru"}) (${selected?.title ?? "Alege melodia"})`;
+  const [progress, setProgress] = useState(0);
   const player = useRef<HTMLAudioElement>(null);
   return (
     <div className="work-grid">
@@ -301,8 +306,7 @@ function Editor({
           />
         </div>
         <div className="work-caption">
-          <strong>{body.name}</strong>
-          <span>{p.finish}</span>
+          <strong>{name}</strong>
         </div>
       </div>
       <div className="work-controls">
@@ -311,11 +315,13 @@ function Editor({
           <label>
             Model și finisaj
             <select value={body.slug} onChange={(e) => changeBody(e.target.value)}>
-              {data.bodies.map((b) => (
-                <option key={b.slug} value={b.slug}>
-                  {b.name} · {b.profile.finish}
-                </option>
-              ))}
+              {data.bodies
+                .filter((b) => ["kitten", "sunshine"].includes(b.slug))
+                .map((b) => (
+                  <option key={b.slug} value={b.slug}>
+                    {b.slug === "kitten" ? "Bej" : "Negru"}
+                  </option>
+                ))}
             </select>
           </label>
         </section>
@@ -330,6 +336,7 @@ function Editor({
                   onChange={(e) => {
                     player.current?.pause();
                     setPlaying(false);
+                    setProgress(0);
                     setMelody(e.target.value);
                   }}
                 >
@@ -341,17 +348,37 @@ function Editor({
                 </select>
               </label>
               {audio.data?.url ? (
-                <audio
-                  key={melody}
-                  ref={player}
-                  aria-label={"Ascultă " + selected?.title}
-                  controls
-                  preload="none"
-                  src={audio.data.url}
-                  onPlay={() => setPlaying(true)}
-                  onPause={() => setPlaying(false)}
-                  onEnded={() => setPlaying(false)}
-                />
+                <>
+                  <audio
+                    key={melody}
+                    ref={player}
+                    aria-label={"Ascultă " + selected?.title}
+                    onTimeUpdate={(e) => {
+                      const a = e.currentTarget;
+                      setProgress(a.duration ? a.currentTime / a.duration : 0);
+                    }}
+                    preload="none"
+                    src={audio.data.url}
+                    onPlay={() => setPlaying(true)}
+                    onPause={() => setPlaying(false)}
+                    onEnded={() => {
+                      setPlaying(false);
+                      setProgress(0);
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const a = player.current;
+                      if (!a) return;
+                      if (playing) a.pause();
+                      else void a.play().catch(() => setStatus("Audiția nu poate porni momentan."));
+                    }}
+                  >
+                    {playing ? "Pauză" : "Ascultă melodia"}
+                  </button>{" "}
+                  <progress max={1} value={progress} aria-label="Progres audiție" />
+                </>
               ) : (
                 <small>{audio.isLoading ? "Se verifică audiția…" : "Audiție indisponibilă."}</small>
               )}
@@ -362,7 +389,16 @@ function Editor({
         </section>
         <section>
           <h2>Imaginea interioară</h2>
-          {savedInner && <button onClick={() => keepInner(null)}>Elimină imaginea salvată</button>}
+          {savedInner && (
+            <button
+              onClick={() => {
+                keepInner(null);
+                keepOriginal(null);
+              }}
+            >
+              Elimină imaginea salvată
+            </button>
+          )}
           <DesignPicker
             options={designs}
             value={insideDesign}
@@ -395,7 +431,17 @@ function Editor({
               width={p.innerWidth}
               height={p.innerDepth}
               onOriginal={setOriginal}
-              onChange={setInside}
+              onRemove={() => {
+                keepOriginal(null);
+                keepInner(null);
+              }}
+              onChange={(url) => {
+                if (url) {
+                  keepInner(null);
+                  keepOriginal(null);
+                }
+                setInside(url);
+              }}
             />
           )}
         </section>
@@ -437,7 +483,10 @@ function Editor({
               label="Fotografia de pe exterior"
               width={p.outerWidth}
               height={p.outerDepth}
-              onChange={setOutside}
+              onChange={(url) => {
+                if (url) keepOuter(null);
+                setOutside(url);
+              }}
             />
           )}
         </section>
@@ -469,9 +518,7 @@ function Editor({
             Salvează ciorna în cont
           </button>
           <p role="status">{status}</p>
-          <p>
-            {p.finish} · {selected?.title ?? "Mecanism în verificare"}
-          </p>
+          <p>{name}</p>
           <p>
             Interior ·{" "}
             {insideDesign

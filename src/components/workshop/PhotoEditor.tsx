@@ -6,10 +6,18 @@ type Props = {
   width: number;
   height: number;
   label: string;
+  onRemove?: () => void;
   onOriginal?: (image: ImageBitmap | null) => void;
   onChange: (url: string | null) => void;
 };
-export default function PhotoEditor({ width, height, label, onChange, onOriginal }: Props) {
+export default function PhotoEditor({
+  width,
+  height,
+  label,
+  onChange,
+  onOriginal,
+  onRemove,
+}: Props) {
   const id = useId(),
     sequence = useRef(0),
     canvas = useRef<HTMLCanvasElement>(null);
@@ -94,6 +102,16 @@ export default function PhotoEditor({ width, height, label, onChange, onOriginal
         setError(e instanceof Error ? e.message : "Imaginea nu poate fi deschisă.");
     }
   }
+  const inputRef = useRef<HTMLInputElement>(null);
+  function clear() {
+    sequence.current++;
+    onRemove?.();
+    if (inputRef.current) inputRef.current.value = "";
+    setPhoto(null);
+    callback.current(null);
+    setCrop(initialCrop);
+    setError("");
+  }
   const ppi = photo ? Math.floor(effectivePpi(photo.width, photo.height, width, height, crop)) : 0;
   return (
     <section aria-label={label} className="work-photo">
@@ -108,10 +126,11 @@ export default function PhotoEditor({ width, height, label, onChange, onOriginal
         <strong>{label}</strong>
         <span>Alege sau trage o fotografie · JPG, PNG · maximum 8 MB</span>
         <input
+          ref={inputRef}
           id={id}
           type="file"
           accept="image/png,image/jpeg"
-          onChange={(e) => void accept(e.target.files?.[0])}
+          onChange={(e) => (e.target.files?.[0] ? void accept(e.target.files[0]) : clear())}
         />
       </label>
       {error && <p role="alert">{error}</p>}
@@ -139,14 +158,7 @@ export default function PhotoEditor({ width, height, label, onChange, onOriginal
           >
             Rotește 90°
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              sequence.current++;
-              setPhoto(null);
-              setCrop(initialCrop);
-            }}
-          >
+          <button type="button" onClick={clear}>
             Elimină fotografia
           </button>
           <p role="status">

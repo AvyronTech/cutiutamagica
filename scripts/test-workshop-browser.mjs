@@ -97,13 +97,17 @@ for (const [name, engine, options] of variants) {
         assert.notDeepEqual(await canvas.screenshot(), before, "rotația schimbă imaginea randată");
       }
     }
-    await page.getByRole("button", { name: "Fotografie", exact: true }).click();
+    assert.equal(await page.getByRole("button", { name: "Fotografie", exact: true }).count(), 0);
+    assert.deepEqual(await model.locator("option").allTextContents(), ["Bej", "Negru"]);
     // Use a supported PNG from the store. The printed image and bitmap remain local.
     await page
       .locator("input[type=file]")
       .first()
       .setInputFiles(resolve("public/atelier/designs/universe.png"));
     await page.locator(".work-photo canvas").first().waitFor();
+    await page.getByRole("button", { name: "Elimină fotografia" }).click();
+    assert.equal(await page.locator("input[type=file]").first().inputValue(), "");
+    assert.equal(await page.locator(".work-photo canvas").count(), 0);
     const audio = page.locator("audio");
     if ((await audio.count()) && engine === chromium) {
       assert.ok(
@@ -123,8 +127,8 @@ for (const [name, engine, options] of variants) {
           return original.call(this, type, ...args);
         };
       });
-      await fallback.goto(new URL("/personalizeaza?model=hp-keeper", origin).href);
-      assert.equal(await fallback.getByLabel("Model și finisaj").inputValue(), "hp-keeper");
+      await fallback.goto(new URL("/personalizeaza?model=sunshine", origin).href);
+      assert.equal(await fallback.getByLabel("Model și finisaj").inputValue(), "sunshine");
       await fallback
         .getByRole("button", { name: "Explorează în 3D" })
         .evaluate((button) => button.click());

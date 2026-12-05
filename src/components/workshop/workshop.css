@@ -275,3 +275,13 @@
   background: #392e25;
   color: white;
 }
+.work-photo input::file-selector-button {
+  background: #463426;
+  color: white;
+  border: 0;
+  border-radius: 0.45rem;
+  padding: 0.62rem 0.95rem;
+  font: inherit;
+  cursor: pointer;
+  margin-right: 0.6rem;
+}

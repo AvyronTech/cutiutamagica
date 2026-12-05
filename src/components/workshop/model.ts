@@ -168,16 +168,38 @@ export function createWorkshopModel(
           (z * (d - t)) / 2,
         );
   }
+  const engraved = material(0xffffff, 0.82);
+  new T.TextureLoader().load(`/atelier/${body.slug}-0.jpg`, (map) => {
+    if (disposed) {
+      map.dispose();
+      return;
+    }
+    map.colorSpace = T.SRGBColorSpace;
+    map.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    textures.add(map);
+    engraved.map = map;
+    engraved.needsUpdate = true;
+    invalidate();
+  });
+  for (let i = 0; i < 4; i++) {
+    const front = i % 2 === 0;
+    const panel = mesh(
+      base,
+      new T.PlaneGeometry((front ? w : d) - 2 * t, h - t),
+      engraved,
+      Math.sin((i * Math.PI) / 2) * (w / 2 + 0.03),
+      (h + t) / 2,
+      Math.cos((i * Math.PI) / 2) * (d / 2 + 0.03),
+    );
+    panel.rotation.y = (i * Math.PI) / 2;
+  }
   const lid = new T.Group();
   lid.position.set(0, h, -d / 2);
   base.add(lid);
   box(lid, wood, w, p.lid, d, 0, p.lid / 2, d / 2);
   const art = (outer: boolean) => {
     const m = material(0xffffff, 0.84);
-    const g = new T.PlaneGeometry(
-      outer ? p.outerWidth : p.innerWidth,
-      outer ? p.outerDepth : p.innerDepth,
-    );
+    const g = new T.PlaneGeometry(outer ? p.outerWidth : w, outer ? p.outerDepth : d);
     const o = mesh(lid, g, m, 0, outer ? p.lid + 0.08 : -0.08, d / 2);
     o.rotation.x = outer ? -Math.PI / 2 : Math.PI / 2;
     o.visible = false;
@@ -230,12 +252,55 @@ export function createWorkshopModel(
   box(base, steel, w * 0.53, t * 0.66, d * 0.095, 0, mount + d * 0.12, d * 0.24);
   for (const x of [-w * 0.2, w * 0.2])
     cylinder(base, dark, t * 0.46, t * 0.23, x, mount + d * 0.12 + t * 0.39, d * 0.24);
+  const drive = new T.Group();
+  base.add(drive);
+  for (const part of base.children.slice(
+    base.children.indexOf(barrel),
+    base.children.indexOf(drive),
+  ))
+    drive.add(part);
+  drive.rotation.y = -Math.PI / 2;
+  for (let i = 0; i < 24; i++) {
+    const angle = (i * Math.PI) / 12;
+    const tooth = box(
+      barrel,
+      steel,
+      0.95,
+      0.8,
+      1.15,
+      w * 0.245,
+      Math.sin(angle) * d * 0.145,
+      Math.cos(angle) * d * 0.145,
+    );
+    tooth.rotation.x = -angle;
+  }
+  cylinder(barrel, steel, d * 0.14, 1.1, w * 0.245, 0, 0, "x");
+  cylinder(barrel, steel, t * 0.45, w * 0.66, 0, 0, 0, "x");
+  const shaftZ = w * 0.245;
+  cylinder(base, steel, t * 0.36, w * 0.8, w * 0.1, mount + d * 0.27, shaftZ, "x");
+  const thread = Array.from(
+    { length: 97 },
+    (_, i) =>
+      new T.Vector3(
+        (i / 96 - 0.5) * w * 0.18,
+        Math.cos((i * Math.PI) / 8) * t * 0.55,
+        Math.sin((i * Math.PI) / 8) * t * 0.55,
+      ),
+  );
+  mesh(
+    base,
+    new T.TubeGeometry(new T.CatmullRomCurve3(thread), 96, t * 0.12, 5, false),
+    steel,
+    d * 0.1,
+    mount + d * 0.27,
+    shaftZ,
+  );
   const crank = new T.Group();
-  crank.position.set(w / 2, mount + d * 0.15, -d * 0.1);
+  crank.position.set(w / 2, mount + d * 0.27, shaftZ);
   base.add(crank);
   cylinder(crank, steel, t * 0.4, w * 0.16, w * 0.075, 0, 0, "x");
   box(crank, steel, t * 0.75, h * 0.44, t * 0.75, w * 0.15, h * 0.2, 0);
-  cylinder(crank, wood, t * 0.85, w * 0.13, w * 0.215, h * 0.405, 0, "x");
+  cylinder(crank, steel, t * 0.85, w * 0.13, w * 0.215, h * 0.405, 0, "x");
   if (p.crankSide === "left") {
     crank.position.x = -w / 2;
     crank.rotation.y = Math.PI;
@@ -297,6 +362,18 @@ export function createWorkshopModel(
   );
   floor.rotation.x = -Math.PI / 2;
   floor.castShadow = false;
+  let lidFrom = 0,
+    lidTo = 0,
+    lidStart = 0;
+  const startEye = new T.Vector3(),
+    endEye = new T.Vector3(),
+    startTarget = new T.Vector3(),
+    endTarget = new T.Vector3();
+  let cameraStart: number | null = null,
+    hasView = false;
+  controls.addEventListener("start", () => {
+    cameraStart = null;
+  });
   let playing = false,
     visible = false,
     disposed = false,
@@ -311,6 +388,17 @@ export function createWorkshopModel(
       crank.rotation.x += step;
       barrel.rotation.x += step * 0.4;
     }
+    const u = reduced.matches ? 1 : Math.min(1, Math.max(0, (now - lidStart) / 1050));
+    lid.rotation.x = lidFrom + (lidTo - lidFrom) * u * u * (3 - 2 * u);
+    if (u < 1) invalidate();
+    if (cameraStart !== null) {
+      const f = reduced.matches ? 1 : Math.min(1, Math.max(0, (now - cameraStart) / 900)),
+        eased = f * f * (3 - 2 * f);
+      controls.target.lerpVectors(startTarget, endTarget, eased);
+      camera.position.lerpVectors(startEye, endEye, eased);
+      if (f < 1) invalidate();
+      else cameraStart = null;
+    }
     last = now;
     controls.update();
     renderer.render(scene, camera);
@@ -320,7 +408,9 @@ export function createWorkshopModel(
     if (!frame && !disposed && visible && !document.hidden) frame = requestAnimationFrame(render);
   }
   function open(on: boolean) {
-    lid.rotation.x = on ? (-p.opening * Math.PI) / 180 : 0;
+    lidFrom = lid.rotation.x;
+    lidTo = on ? (-p.opening * Math.PI) / 180 : 0;
+    lidStart = performance.now();
     invalidate();
   }
   function view(v: View) {
@@ -334,10 +424,19 @@ export function createWorkshopModel(
     };
     const [x, y, z] = positions[v];
     floor.visible = v !== "Dedesubt";
-    controls.target.set(0, h * (v === "Dedesubt" ? 0.2 : v === "Mecanism" ? 0.47 : 0.87), 0);
-    camera.position
-      .copy(controls.target)
+    endTarget.set(0, h * (v === "Dedesubt" ? 0.2 : v === "Mecanism" ? 0.47 : 0.87), 0);
+    endEye
+      .copy(endTarget)
       .add(new T.Vector3(x, y, z).multiplyScalar(max * (v === "Ansamblu" ? 1.6 : 1.25)));
+    if (!hasView || reduced.matches) {
+      camera.position.copy(endEye);
+      controls.target.copy(endTarget);
+      hasView = true;
+    } else {
+      startEye.copy(camera.position);
+      startTarget.copy(controls.target);
+      cameraStart = performance.now();
+    }
     controls.update();
     invalidate();
   }
@@ -419,23 +518,10 @@ export function createWorkshopModel(
           map.dispose();
           return;
         }
-        const uv = face.geometry.getAttribute("uv");
-        const coordinates =
-          url === "/produse/kitten/card.webp"
-            ? [
-                [168 / 480, 1 - 34 / 480],
-                [376 / 480, 1 - 53 / 480],
-                [148 / 480, 1 - 194 / 480],
-                [344 / 480, 1 - 216 / 480],
-              ]
-            : [
-                [0, 1],
-                [1, 1],
-                [0, 0],
-                [1, 0],
-              ];
-        coordinates.forEach(([u, v], i) => uv.setXY(i, u, v));
-        uv.needsUpdate = true;
+        const panelRatio = side === "inside" ? w / d : p.outerWidth / p.outerDepth;
+        const imageRatio = map.image.width / map.image.height;
+        map.repeat.set(Math.min(1, panelRatio / imageRatio), Math.min(1, imageRatio / panelRatio));
+        map.offset.set((1 - map.repeat.x) / 2, (1 - map.repeat.y) / 2);
         map.colorSpace = T.SRGBColorSpace;
         map.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
         textures.add(map);
