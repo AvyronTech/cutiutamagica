@@ -64,13 +64,22 @@ for (const [name, engine, options] of variants) {
       ready.waitFor(),
       page.getByText("Previzualizare fotografică activă.").waitFor(),
     ]);
+    const automatic3D = await ready.isVisible();
+    if (!automatic3D) {
+      await page.getByRole("button", { name: "3D", exact: true }).click();
+      await Promise.race([
+        ready.waitFor(),
+        page.getByText("Previzualizare fotografică activă.").waitFor(),
+      ]);
+      if (name === "chromium") await ready.waitFor();
+    }
     const three = await ready.isVisible();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
     const stats = await page.evaluate(() => ({
       ...window.workshopMetrics,
       ttfb: Math.round(performance.getEntriesByType("navigation")[0].responseStart),
     }));
-    console.log(name, JSON.stringify({ ...stats, three }));
+    console.log(name, JSON.stringify({ ...stats, automatic3D, three }));
     if (out) await page.screenshot({ path: resolve(out, name + ".png") });
     if (three) {
       await ready.click();

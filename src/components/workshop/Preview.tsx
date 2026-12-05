@@ -17,6 +17,7 @@ export default function Preview({
 }) {
   const host = useRef<HTMLDivElement>(null),
     panel = useRef<HTMLDivElement>(null),
+    requested3d = useRef(false),
     engine = useRef<ReturnType<typeof createWorkshopModel> | null>(null);
   const [mode, setMode] = useState(true),
     [ready, setReady] = useState(false),
@@ -29,10 +30,29 @@ export default function Preview({
     let active = true;
     setReady(false);
     setError("");
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("webgl2", {
+      antialias: true,
+      alpha: false,
+      powerPreference: "low-power",
+      failIfMajorPerformanceCaveat: !requested3d.current,
+    });
+    const debug = context?.getExtension("WEBGL_debug_renderer_info");
+    const software =
+      debug &&
+      /swiftshader|llvmpipe|softpipe|software rasterizer|microsoft basic render/i.test(
+        String(context?.getParameter(debug.UNMASKED_RENDERER_WEBGL)),
+      );
+    if (!context || (software && !requested3d.current)) {
+      context?.getExtension("WEBGL_lose_context")?.loseContext();
+      setMode(false);
+      setError("Previzualizare fotografică activă.");
+      return;
+    }
     import("./model")
       .then(({ createWorkshopModel }) => {
         if (!active) return;
-        engine.current = createWorkshopModel(node, body, () => {
+        engine.current = createWorkshopModel(node, body, context, () => {
           setError("Previzualizare fotografică activă.");
           setMode(false);
         });
@@ -46,7 +66,8 @@ export default function Preview({
       });
     return () => {
       active = false;
-      engine.current?.dispose();
+      if (engine.current) engine.current.dispose();
+      else context.getExtension("WEBGL_lose_context")?.loseContext();
       engine.current = null;
     };
   }, [body, mode]);
@@ -88,7 +109,13 @@ export default function Preview({
         <img hidden={active} src={photo} alt={body.name} />
         <div className="work-canvas" hidden={!mode} ref={host} />
         <div className="work-switch">
-          <button aria-pressed={mode} onClick={() => setMode(true)}>
+          <button
+            aria-pressed={mode}
+            onClick={() => {
+              requested3d.current = true;
+              setMode(true);
+            }}
+          >
             3D
           </button>
           <button

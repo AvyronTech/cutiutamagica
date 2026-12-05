@@ -36,13 +36,20 @@ function grain() {
   map.colorSpace = T.SRGBColorSpace;
   return map;
 }
-export function createWorkshopModel(host: HTMLElement, body: WorkshopBody, lost: () => void) {
+export function createWorkshopModel(
+  host: HTMLElement,
+  body: WorkshopBody,
+  context: WebGL2RenderingContext,
+  lost: () => void,
+) {
   const p = body.profile,
     w = p.width,
     d = p.depth,
     h = p.height - p.lid,
     t = p.wall;
   const renderer = new T.WebGLRenderer({
+    canvas: context.canvas as HTMLCanvasElement,
+    context,
     antialias: true,
     alpha: false,
     powerPreference: "low-power",
