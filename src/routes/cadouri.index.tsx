@@ -8,7 +8,7 @@ export const Route = createFileRoute("/cadouri/")({
   component: GiftHub,
   head: () => {
     const seo = seoHead({
-      title: "Idei de cadouri cu poveste și cutiuțe muzicale | Cutiuța Magică",
+      title: "Cadouri muzicale pentru aniversări, Crăciun și Secret Santa | Cutiuța Magică",
       description:
         "Ghiduri de cadouri după ocazie, persoană și pasiune: aniversări, cuplu, părinți, colegi, iubitori de pisici, Harry Potter și fantasy.",
       path: "/cadouri",
@@ -73,10 +73,21 @@ function GiftHub() {
     <article className="gift-guide-page">
       <header>
         <span className="catalog-eyebrow">Pasiuni · persoane · ocazii</span>
-        <h1>Idei de cadouri care au ceva de spus.</h1>
+        <h1>Idei de cadouri muzicale după persoană și ocazie.</h1>
         <p>
           Începe cu persoana: ce citește, ce ascultă, ce colecționează? O cutiuță muzicală din lemn
           devine un dar personal atunci când melodia și ilustrația au o legătură cu ea.
+        </p>
+        <p>
+          Pregătești un dar în doi?{" "}
+          <Link to="/cadouri/$ocazie" params={{ ocazie: "aniversare-cuplu" }}>
+            Alege o melodie pentru aniversarea de cuplu
+          </Link>
+          . Pentru schimbul de cadouri de la birou, începe cu{" "}
+          <Link to="/cadouri/$ocazie" params={{ ocazie: "secret-santa" }}>
+            ideile de Secret Santa pentru colegi
+          </Link>
+          .
         </p>
       </header>
       {giftGuideGroups.map((group) => {

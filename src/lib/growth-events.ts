@@ -1,3 +1,4 @@
+import { googleShopEvent } from "./google-analytics";
 import { analyticsAllowed } from "./cookie-consent";
 
 export const GROWTH_EVENT_NAMES = [
@@ -54,6 +55,17 @@ export function trackGrowthEvent(name: GrowthEventName, options: GrowthEventOpti
     } catch {
       /* Telemetry remains best-effort when storage is restricted. */
     }
+  }
+  if (name === "add_to_cart" || name === "product_view" || name === "checkout_start") {
+    const item = options.productSlug?.startsWith("studio-") ? "personalizat" : options.productSlug;
+    googleShopEvent(
+      name === "product_view" ? "view_item" : name === "checkout_start" ? "begin_checkout" : name,
+      {
+        currency: "RON",
+        ...(typeof options.value === "number" ? { value: options.value } : {}),
+        ...(item ? { items: [{ item_id: item, quantity: options.quantity ?? 1 }] } : {}),
+      },
+    );
   }
   const payload = JSON.stringify({
     name,

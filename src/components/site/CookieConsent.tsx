@@ -60,7 +60,8 @@ export function CookieConsent() {
           Cookie-uri, pe scurt.
         </h2>
         <span>
-          Cele necesare funcționării sunt mereu active. Pentru experiență și marketing, alegi tu.
+          Cele necesare funcționării sunt mereu active. Poți permite statistici de utilizare prin
+          Google Analytics și Metricool. Marketingul are o setare separată.
         </span>
 
         {settingsOpen && (

@@ -16,6 +16,8 @@ describe("adaptive visual effects", () => {
   });
 
   it("keeps scenes readable without decorative motion when resources are constrained", () => {
+    expect(visualEffectsTier({ hardwareConcurrency: 2 })).toBe("minimal");
+    expect(visualEffectsTier({ effectiveType: "3g" })).toBe("balanced");
     expect(visualEffectsTier({ saveData: true })).toBe("minimal");
     expect(visualEffectsTier({ effectiveType: "2g" })).toBe("minimal");
     expect(visualEffectsTier({ deviceMemory: 2 })).toBe("minimal");

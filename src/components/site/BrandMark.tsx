@@ -4,10 +4,12 @@ function BrandMarkImpl({
   className = "",
   sizes = "128px",
   priority = false,
+  lazy = false,
 }: {
   className?: string;
   sizes?: string;
   priority?: boolean;
+  lazy?: boolean;
 }) {
   return (
     <span className={`music-box-mark ${className}`} aria-hidden="true">
@@ -19,7 +21,7 @@ function BrandMarkImpl({
         width={800}
         height={800}
         decoding="async"
-        loading={priority ? "eager" : undefined}
+        loading={priority ? "eager" : lazy ? "lazy" : undefined}
         fetchPriority={priority ? "high" : undefined}
         className="music-box-mark__image"
       />

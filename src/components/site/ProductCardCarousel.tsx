@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import useEmblaCarousel from "embla-carousel-react";
+import { currentVisualEffectsTier } from "@/lib/visual-performance";
 import { useReducedMotion } from "framer-motion";
 import AutoScroll from "embla-carousel-auto-scroll";
 import { ArrowLeft, ArrowRight, Pause, Play } from "lucide-react";
@@ -21,7 +22,10 @@ export function ProductCardCarousel({
   continuous?: boolean;
   hideArrows?: boolean;
 }) {
-  const reduced = useReducedMotion();
+  const reducedMotion = useReducedMotion();
+  const [capable, setCapable] = useState(false);
+  useEffect(() => setCapable(currentVisualEffectsTier() === "full"), []);
+  const reduced = reducedMotion || !capable;
   const root = useRef<HTMLDivElement>(null);
   const [paused, setPaused] = useState(false);
   const autoScroll = useMemo(

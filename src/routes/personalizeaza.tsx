@@ -16,13 +16,12 @@ export const Route = createFileRoute("/personalizeaza")({
   component: WorkshopPage,
   head: () =>
     seoHead({
-      title: "Atelier de cutiuțe muzicale personalizate | Cutiuța Magică",
+      title: "Cutiuță muzicală personalizată cu fotografie și melodie la alegere | Cutiuța Magică",
       description:
         "Alege corpul, ascultă melodia și încadrează fotografia pe capacul unei cutiuțe muzicale personalizate în atelierul 3D Cutiuța Magică.",
       path: "/personalizeaza",
       image: "/produse/kitten/card.webp",
       imageAlt: "Cutiuța muzicală cu Pisicuță și Lună",
-      robots: "noindex, nofollow",
     }),
 });
 const money = (bani: number) =>
@@ -81,13 +80,17 @@ function WorkshopPage() {
       data?.bodies.find((b) => b.slug === "kitten") ??
       data?.bodies.find((b) => b.slug === "sunshine");
   return (
-    <main className="workshop">
+    <div className="workshop">
       <header>
         <Link to="/produse">Colecția de cutiuțe</Link>
         <h1>
-          Atelierul de <em>personalizare</em>
+          Cutiuța muzicală <em>personalizată</em>
         </h1>
-        <p>Alege lemnul, ascultă mecanismul și așază pe capac o fotografie dragă.</p>
+        <p>
+          Alege o cutiuță din lemn bej sau negru, ascultă melodiile și așază fotografia ta pe capac.
+          Poți încerca și o imagine din colecția atelierului, apoi verifici cadoul în
+          previzualizarea 3D.
+        </p>
         <button onClick={() => void resume()}>Reia ciorna din cont</button>{" "}
         <small role="status">{draftMessage}</small>
       </header>
@@ -112,7 +115,7 @@ function WorkshopPage() {
           <button onClick={() => void query.refetch()}>Reîncearcă</button>
         </p>
       )}
-    </main>
+    </div>
   );
 }
 function Editor({

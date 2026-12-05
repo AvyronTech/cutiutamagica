@@ -64,7 +64,7 @@ const xml = [
   '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
   ...paths.map(
     (path) =>
-      `  <url><loc>https://cutiutamagica.eu${path}</loc><lastmod>${updated.text}</lastmod></url>`,
+      `  <url><loc>https://cutiutamagica.eu${path}</loc><lastmod>${path === "/cadouri" ? "2026-12-05" : updated.text}</lastmod></url>`,
   ),
   "</urlset>",
   "",

@@ -1,3 +1,4 @@
+import { googleShopEvent } from "@/lib/google-analytics";
 import { ReturnBenefit } from "@/components/workshop/ReturnBenefit";
 import { storefrontRequest } from "@/lib/storefront-request";
 import type { PaymentProvider } from "@/lib/checkout-settings";
@@ -81,6 +82,20 @@ const emptyForm = {
 };
 const inputClass =
   "mt-1.5 w-full rounded-xl border border-border bg-card/90 px-3 py-2.5 text-base outline-none transition focus:border-[color:var(--gold)] focus:ring-2 focus:ring-[color:var(--gold)]/20 sm:text-sm";
+
+function measurePurchase(order: WebsiteOrderPublicResult, items: { id: string; qty: number }[]) {
+  // The analytics transaction identifier is the order UUID, never its access token.
+  googleShopEvent("purchase", {
+    transaction_id: order.orderId,
+    currency: order.currency,
+    value: order.subtotal - order.discount,
+    shipping: order.shipping,
+    items: items.map((item) => ({
+      item_id: item.id.startsWith("studio-") ? "personalizat" : item.id,
+      quantity: item.qty,
+    })),
+  });
+}
 
 function money(value: number, currency = "RON") {
   return new Intl.NumberFormat("ro-RO", { style: "currency", currency }).format(value);
@@ -491,6 +506,7 @@ function OrderPage() {
               submissionBody.current = null;
             }}
             onPaid={() => {
+              measurePurchase(pendingPayment.order, pendingPayment.items);
               // Consume only purchased quantities; preserve other items added after checkout began.
               for (const purchased of pendingPayment.items) {
                 const current = itemsDetailed.find((i) => i.id === purchased.id);
@@ -651,6 +667,7 @@ function OrderPage() {
         return;
       }
       checkoutFinished.current = true;
+      measurePurchase(result, itemsDetailed);
       setConfirmation(result);
       clearCart();
     } catch (error) {

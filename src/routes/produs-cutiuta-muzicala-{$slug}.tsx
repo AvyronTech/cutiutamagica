@@ -162,7 +162,7 @@ export const Route = createFileRoute("/produs-cutiuta-muzicala-{$slug}")({
                   url,
                   seller: { "@id": "https://cutiutamagica.eu/#organization" },
                   hasMerchantReturnPolicy: {
-                    "@id": "https://cutiutamagica.eu/retur#policy",
+                    "@id": "https://cutiutamagica.eu/livrare#retur",
                   },
                   shippingDetails: offerShippingDetails(loaderData.shippingPolicy),
                 }

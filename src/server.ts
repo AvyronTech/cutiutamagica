@@ -53,7 +53,7 @@ function withOperationalHeaders(
     env.APP_ENV !== "production" ||
     url.pathname === "/comanda" ||
     url.pathname === "/cont" ||
-    url.pathname === "/personalizeaza" ||
+    (url.pathname === "/personalizeaza" && url.searchParams.has("model")) ||
     url.hostname === API_HOSTNAME ||
     url.hostname === (env as Env & { ADMIN_HOSTNAME?: string }).ADMIN_HOSTNAME ||
     url.hostname === APP_HOSTNAME ||

@@ -26,7 +26,7 @@ export const Route = createFileRoute("/produse")({
   loader: ({ context }) => loadStorefrontPricing(context.queryClient),
   head: ({ loaderData }) => {
     const seo = seoHead({
-      title: "Cutiuțe muzicale cu manivelă din lemn | Cutiuța Magică",
+      title: "Cutiuțe muzicale din lemn cu manivelă | Cutiuța Magică",
       description:
         "Descoperă cutiuțe muzicale din lemn cu manivelă și mecanism mecanic clasic, potrivite pentru cadou, aniversări și fanii poveștilor îndrăgite.",
       path: "/produse",
@@ -108,7 +108,13 @@ function ProductsPage() {
     <div className="catalog-world" data-collection={search.collection ?? "all"}>
       <section className="catalog-intro" aria-labelledby="catalog-title">
         <picture className="catalog-scenery" aria-hidden="true">
+          <source
+            media="(max-width: 640px)"
+            type="image/avif"
+            srcSet="/scenes/catalog-atelier-mobile.avif"
+          />
           <source media="(max-width: 640px)" srcSet="/scenes/catalog-atelier-mobile.webp" />
+          <source type="image/avif" srcSet="/scenes/catalog-atelier.avif" />
           <img
             src="/scenes/catalog-atelier.webp"
             width="1672"
@@ -122,16 +128,17 @@ function ProductsPage() {
             <Music2 size={14} aria-hidden="true" /> Lemn · manivelă · melodie
           </span>
           <h1 id="catalog-title">
-            Găsește cutiuța
-            <br />
-            <em>care spune povestea ta.</em>
+            Cutiuțe muzicale <em>din lemn cu manivelă</em>
           </h1>
           <p>
             Explorează cutiuțe muzicale din lemn, cu manivelă. Alege după melodie, temă sau persoana
             căreia vrei să-i dăruiești un moment.
           </p>
           <span className="catalog-intro-note">
-            Descoperă colecțiile și caută povestea potrivită mai jos.
+            Vrei un cadou cu fotografia ta?{" "}
+            <Link to="/personalizeaza" className="underline">
+              Creează o cutiuță muzicală personalizată.
+            </Link>
           </span>
         </div>
       </section>

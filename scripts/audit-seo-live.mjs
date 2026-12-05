@@ -274,7 +274,7 @@ async function main() {
   const excludedPaths = [
     "/cont",
     "/comanda",
-    "/personalizeaza",
+    "/personalizeaza?model=kitten",
     "/auth",
     "/termeni-de-utilizare",
     "/politica-de-confidentialitate",
