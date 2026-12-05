@@ -467,6 +467,7 @@ export default function AssemblyStory() {
           currentPointerY = 0;
         let progress = -1;
         let slowFrames = 0;
+        let overloadedFrames = 0;
         const crankPosition = new T.Vector3();
         function render(time: number) {
           raf = 0;
@@ -487,6 +488,17 @@ export default function AssemblyStory() {
           if (progress < 0 || gap > 0.3 || gap < 0.0007) progress = target;
           else progress += (target - progress) * (1 - Math.exp(-Math.max(1 / 60, elapsed) * 22));
           const p = progress;
+          if (
+            gap > 0.001 &&
+            frameTime > 100 &&
+            frameTime < 2500 &&
+            renderer.getPixelRatio() <= 0.65
+          ) {
+            if (++overloadedFrames >= 5) {
+              setFailed(true);
+              return;
+            }
+          } else overloadedFrames = 0;
           if (gap > 0.001 && frameTime > 40 && frameTime < 2500) {
             if (++slowFrames >= 3) {
               renderer.setPixelRatio(Math.max(0.5, renderer.getPixelRatio() * 0.75));
