@@ -32,6 +32,7 @@ export function renderLlmsTxt(products: LlmsProduct[]): string {
     link("Catalogul de cutiuțe muzicale", "/produse", "Produse și disponibilitate actuală."),
     link("Despre Cutiuța Magică", "/despre-cutiuta", "Povestea și selecția magazinului."),
     link("Despre firma vânzătoare", "/despre-noi", "Date despre operatorul magazinului."),
+    link("Personalizează Cutiuța", "/personalizeaza", "Alege finisajul, melodia și fotografia de pe capac."),
     link("Magic Rewards", "/magic-rewards", "Regulile programului de fidelitate."),
     link(
       "Livrare",

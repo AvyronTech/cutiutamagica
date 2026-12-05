@@ -11,13 +11,15 @@ export const Route = createFileRoute("/retur")({
       description:
         "Consultă condițiile de retur și garanție pentru cutiuța ta muzicală și trimite online o cerere de retur.",
       path: "/retur",
+      image: "/produse/sunshine/2.webp",
+      imageAlt: "Cutiuța muzicală deschisă, cu melodia You Are My Sunshine și manivela în lateral",
     }),
   component: ReturnsPage,
 });
 function ReturnsPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-10 px-4 py-10 md:py-16">
-      <header className="return-scene return-scene-policy">
+      <header className="return-scene return-scene-policy policy-retur">
         <div>
           <h1>Retur și garanție</h1>
           <p>

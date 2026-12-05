@@ -1,5 +1,12 @@
 # Verificarea magazinului public, 5 decembrie 2026
 
+## Structura finală a magazinului
+
+`/livrare` prezintă transportul la adresă și la easybox. `/retur` conține condițiile de retur, garanția și formularul. `/retragere` răspunde cu HTTP 301 către `/retur#formular-retur`. Ambele pagini canonice apar în navigarea publică, sitemapul principal și directorul `/llms.txt`, alături de configuratorul comercial `/personalizeaza`.
+
+La verificarea din 5 decembrie, Search Console afișa succes pentru cele trei sitemapuri XML individuale și pentru lista text. Raportul de indexare era actualizat la 30 noiembrie. Fotografiile și măsurătorile din secțiunile anterioare de livrare sunt istorice.
+
+
 Versiunea publică pornește din `bccb4d1`, cu schema D1 99. [PR 109](https://github.com/AvyronTech/cutiutamagica/pull/109) conține schimbările de magazin. Previzualizarea atelierului rulează la http://127.0.0.1:8098/personalizeaza cu schema locală 111. Această livrare nu necesită migrații.
 
 ## Indexare și căutare

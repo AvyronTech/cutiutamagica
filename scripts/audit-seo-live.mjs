@@ -104,6 +104,17 @@ async function main() {
     problems.push("Lista text diferă de sitemapurile XML.");
   }
 
+  for (const path of ["/personalizeaza", "/livrare", "/retur"]) {
+    if (!resources.get("/llms.txt").includes(new URL(path, site).href))
+      problems.push("llms.txt: lipsește " + path);
+  }
+  const legacyReturn = await request(new URL("/retragere", site), { redirect: "manual" });
+  if (
+    legacyReturn.response.status !== 301 ||
+    new URL(legacyReturn.response.headers.get("location") || "/", site).href !==
+      new URL("/retur#formular-retur", site).href
+  )
+    problems.push("/retragere: destinație incorectă.");
   const robots = resources.get("/robots.txt");
   for (const path of [...sitemapPaths, "/sitemap.txt"]) {
     if (!robots.includes(`Sitemap: ${new URL(path, site).href}`)) {
@@ -146,6 +157,12 @@ async function main() {
   );
   const pages = await mapLimited(uniqueUrls, async (url) => {
     const { response, body } = await request(url);
+    const footer =
+      body.match(/<nav\b[^>]*\baria-label="Navigare subsol"[^>]*>([\s\S]*?)<\/nav>/i)?.[1] || "";
+    for (const path of ["/produse", "/personalizeaza", "/livrare", "/retur"]) {
+      if (!footer.includes('href="' + path + '"'))
+        problems.push(url + ": lipsește din subsol " + path);
+    }
     const canonical = attribute(link(body, "canonical") || "", "href");
     const title = body.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1]?.trim() || "";
     const description = attribute(meta(body, "name", "description") || "", "content");

@@ -64,7 +64,7 @@ function DeliveryPage() {
   const freeLabel = freeShippingLabel(Route.useLoaderData());
   return (
     <div className="mx-auto max-w-4xl space-y-10 px-4 py-10 md:py-16">
-      <header className="return-scene return-scene-policy">
+      <header className="return-scene return-scene-policy policy-livrare">
         <div>
           <h1>Livrarea comenzii</h1>
           <p>Alege livrarea la adresă sau la easybox și află cum urmărești coletul.</p>

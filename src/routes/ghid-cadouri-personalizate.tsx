@@ -5,13 +5,13 @@ import { seoHead } from "@/lib/seo-head";
 const URL = "https://cutiutamagica.eu/ghid-cadouri-personalizate";
 const TITLE = "Ghid cadou: cum alegi o cutiuță muzicală cu manivelă";
 const DESC =
-  "Află cum alegi o cutiuță muzicală cadou după melodie, temă și ocazie. Ghid pentru modele din lemn cu manivelă și mecanism mecanic manual.";
+  "Alege o cutiuță muzicală din lemn după melodia care vă leagă. Descoperă modele cu manivelă și cum poți pune o fotografie pe capac.";
 
 const faq = [
   {
     question: "Cum funcționează o cutiuță muzicală cu manivelă?",
     answer:
-      "Manivela acționează mecanic mecanismul muzical. Nu sunt necesare baterii, iar ritmul depinde de viteza cu care este rotită manivela.",
+      "Când rotești manivela, pinii cilindrului ating lamelele metalice și se aude melodia. Dacă încetinești mișcarea, încetinește și cântecul.",
   },
   {
     question: "Cum aleg melodia potrivită pentru cadou?",
@@ -59,7 +59,7 @@ export const Route = createFileRoute("/ghid-cadouri-personalizate")({
             },
             mainEntityOfPage: URL,
             inLanguage: "ro-RO",
-            dateModified: "2026-10-04",
+            dateModified: "2026-12-05",
           }),
         },
       ],
@@ -120,6 +120,17 @@ function GuidePage() {
             </li>
           </ul>
         </section>
+
+        <aside className="mt-8 rounded-xl border border-border p-5">
+          <h2 className="font-display text-xl">Un cadou cu fotografia voastră</h2>
+          <p className="mt-2">
+            O fotografie din prima voastră călătorie sau un portret de familie își poate găsi locul
+            pe capac. Alege finisajul și ascultă melodia înainte să te hotărăști.
+          </p>
+          <Link className="mt-3 inline-block underline" to="/personalizeaza">
+            Personalizează Cutiuța
+          </Link>
+        </aside>
 
         <section className="mt-10 space-y-4">
           <h2 className="flex items-center gap-2 font-display text-2xl text-foreground">

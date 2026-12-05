@@ -1,5 +1,11 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Structura publică și verificarea SEO · 5 decembrie 2026
+
+Magazinul folosește pagini separate pentru [livrare](https://cutiutamagica.eu/livrare) și [retur și garanție](https://cutiutamagica.eu/retur). Formularul este la `/retur#formular-retur`. Ruta `/retragere` trimite un 301 către formular. Configuratorul comercial este la `/personalizeaza`. Subsolul comun conține aceste trei destinații și folosește o invitație adaptată paginii.
+
+La schimbarea unei rute publice, verifică metadatele rutei, legăturile magazinului, `public/sitemap-core.xml`, lista din `src/lib/seo-sitemap.ts` și directorul public `src/lib/seo-llms.ts`. Rulează `node scripts/audit-seo-live.mjs` după publicare. Auditul compară sitemapurile XML și text, verifică paginile, subsolurile, imaginile și datele pentru produse. Starea indexării efective se citește separat din Search Console.
+
 ## Atelierul de personalizare și producție · 5 decembrie 2026
 
 Implementarea pe ramura dedicată, manualul în română, probele PDF și verificările pentru lansare sunt în [dosarul tehnic al atelierului](handoff/atelier-production.md).

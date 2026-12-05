@@ -35,9 +35,49 @@ const navGroups = [
   },
 ] as const;
 
+const invitations = {
+  workshop: {
+    title: "Ce fotografie ai pune pe capac?",
+    to: "/personalizeaza",
+    label: "Personalizează Cutiuța",
+  },
+  delivery: {
+    title: "Vrei să afli cum ajunge cadoul la tine?",
+    to: "/livrare",
+    label: "Vezi opțiunile de livrare",
+  },
+  returns: {
+    title: "Ai nevoie de ajutor după ce ai deschis coletul?",
+    to: "/retur",
+    label: "Retur și garanție",
+  },
+  guide: {
+    title: "Ce melodie i-ar aminti de tine?",
+    to: "/ghid-cadouri-personalizate",
+    label: "Găsește un cadou pe gustul său",
+  },
+  catalog: {
+    title: "Pentru cine alegi următoarea melodie?",
+    to: "/produse",
+    label: "Descoperă cutiuțele muzicale",
+  },
+} as const;
+
+function footerInvitation(path: string) {
+  if (path === "/livrare" || path === "/cont") return invitations.returns;
+  if (path === "/comanda" || path === "/personalizeaza") return invitations.delivery;
+  if (
+    path === "/produse" ||
+    path.startsWith("/produs-cutiuta-muzicala-") ||
+    path === "/despre-cutiuta"
+  )
+    return invitations.workshop;
+  if (path === "/" || path === "/despre-noi") return invitations.guide;
+  return invitations.catalog;
+}
+
 export function Footer({ pathname }: { pathname: string }) {
-  const workshopLink = pathname === "/produse" || pathname.startsWith("/produs-cutiuta-muzicala-");
-  const orderHelp = pathname === "/comanda" || pathname === "/cont";
+  const invitation = footerInvitation(pathname);
   const year = new Date().getFullYear();
   return (
     <footer className="magic-footer text-[color:var(--cream)]">
@@ -53,24 +93,10 @@ export function Footer({ pathname }: { pathname: string }) {
             <p>O cutiuță din lemn, o manivelă și o melodie pentru cineva drag.</p>
             <div className="magic-footer-invitation">
               <div className="magic-footer-invitation-copy">
-                <h2>
-                  {orderHelp
-                    ? "Ai nevoie de ajutor cu o comandă?"
-                    : workshopLink
-                      ? "Ce fotografie ai pune pe capac?"
-                      : "Ce melodie ai alege pentru cineva drag?"}
-                </h2>
+                <h2>{invitation.title}</h2>
               </div>
-              <Link
-                to={orderHelp ? "/livrare" : workshopLink ? "/personalizeaza" : "/produse"}
-                className="magic-footer-cta"
-              >
-                {orderHelp
-                  ? "Livrarea comenzii"
-                  : workshopLink
-                    ? "Personalizează Cutiuța"
-                    : "Explorează cutiuțele muzicale"}{" "}
-                <span aria-hidden>↗</span>
+              <Link to={invitation.to} className="magic-footer-cta">
+                {invitation.label} <span aria-hidden>↗</span>
               </Link>
             </div>
           </div>

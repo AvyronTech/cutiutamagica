@@ -161,3 +161,30 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.policy-livrare::before {
+  background-image: image-set(
+    url("/scenes/livrare-960.avif") type("image/avif"),
+    url("/scenes/footer-atelier-960.webp") type("image/webp")
+  );
+}
+.policy-retur::before {
+  background-image: image-set(
+    url("/scenes/retur-960.avif") type("image/avif"),
+    url("/produse/sunshine/2.webp") type("image/webp")
+  );
+}
+@media (max-width: 600px) {
+  .policy-livrare::before {
+    background-image: image-set(
+      url("/scenes/livrare-480.avif") type("image/avif"),
+      url("/scenes/footer-atelier-960.webp") type("image/webp")
+    );
+  }
+  .policy-retur::before {
+    background-image: image-set(
+      url("/scenes/retur-480.avif") type("image/avif"),
+      url("/produse/sunshine/2-thumb.webp") type("image/webp")
+    );
+  }
+}

@@ -20448,7 +20448,7 @@ body:has(.chat-widget[data-open="true"]) .floating-contacts {
 
 /* Keep the invitation directly under the brand introduction. */
 .magic-footer {
-  background: linear-gradient(150deg, #151b1a, #101718 62%, #111817);
+  background: linear-gradient(150deg, #30251d, #211c18 62%, #191613);
 }
 .magic-footer-details {
   width: min(1120px, calc(100% - 32px));
