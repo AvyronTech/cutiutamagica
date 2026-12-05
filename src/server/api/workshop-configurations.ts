@@ -1,3 +1,4 @@
+import { workshopMelodyTitle } from "@/lib/workshop";
 import { mediaApprovalSql, localMediaPreview } from "../media-policy";
 import { z } from "zod";
 import {
@@ -272,7 +273,7 @@ export async function handleWorkshopFiles(request: Request, env: Env) {
       finish: profile.finish,
       profile,
       version: d.version,
-      melody: row.melody,
+      melody: workshopMelodyTitle(d.melody, row.melody),
       mechanism: d.melody,
       inside: d.inside,
       outside: d.outside,

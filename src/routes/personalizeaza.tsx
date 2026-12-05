@@ -333,7 +333,7 @@ function Editor({
           {options.length ? (
             <>
               <label>
-                Mecanism compatibil
+                Alege melodia
                 <select
                   value={melody}
                   onChange={(e) => {
@@ -448,50 +448,55 @@ function Editor({
             />
           )}
         </section>
-        <section>
-          <h2>Detalii de atelier</h2>
-          {extras.map((e) => (
-            <label className="work-extra" key={e.id}>
-              <input
-                type="checkbox"
-                checked={extraIds.includes(e.id)}
-                onChange={(event) =>
-                  setExtras(
-                    event.target.checked ? [...extraIds, e.id] : extraIds.filter((x) => x !== e.id),
-                  )
-                }
+        <section className="work-finishing">
+          <details>
+            <summary>Detalii de atelier</summary>
+            {extras.length === 0 && <p>Momentan nu sunt disponibile opțiuni suplimentare.</p>}
+            {extras.map((e) => (
+              <label className="work-extra" key={e.id}>
+                <input
+                  type="checkbox"
+                  checked={extraIds.includes(e.id)}
+                  onChange={(event) =>
+                    setExtras(
+                      event.target.checked
+                        ? [...extraIds, e.id]
+                        : extraIds.filter((x) => x !== e.id),
+                    )
+                  }
+                />
+                <span>
+                  <strong>{e.name}</strong>
+                  <small>{e.description}</small>
+                </span>
+                <b>+{money(e.price)}</b>
+              </label>
+            ))}
+            {hasExterior && savedOuter && (
+              <button onClick={() => keepOuter(null)}>Elimină imaginea exterioară salvată</button>
+            )}
+            {hasExterior && (
+              <DesignPicker
+                options={designs}
+                value={outsideDesign}
+                select={setOutsideDesign}
+                width={p.outerWidth}
+                height={p.outerDepth}
+                onImage={setOuterArt}
               />
-              <span>
-                <strong>{e.name}</strong>
-                <small>{e.description}</small>
-              </span>
-              <b>+{money(e.price)}</b>
-            </label>
-          ))}
-          {hasExterior && savedOuter && (
-            <button onClick={() => keepOuter(null)}>Elimină imaginea exterioară salvată</button>
-          )}
-          {hasExterior && (
-            <DesignPicker
-              options={designs}
-              value={outsideDesign}
-              select={setOutsideDesign}
-              width={p.outerWidth}
-              height={p.outerDepth}
-              onImage={setOuterArt}
-            />
-          )}
-          {hasExterior && !outsideDesign && (
-            <PhotoEditor
-              label="Fotografia de pe exterior"
-              width={p.outerWidth}
-              height={p.outerDepth}
-              onChange={(url) => {
-                if (url) keepOuter(null);
-                setOutside(url);
-              }}
-            />
-          )}
+            )}
+            {hasExterior && !outsideDesign && (
+              <PhotoEditor
+                label="Fotografia de pe exterior"
+                width={p.outerWidth}
+                height={p.outerDepth}
+                onChange={(url) => {
+                  if (url) keepOuter(null);
+                  setOutside(url);
+                }}
+              />
+            )}
+          </details>
         </section>
         <section>
           <h2>Design realizat în atelier</h2>

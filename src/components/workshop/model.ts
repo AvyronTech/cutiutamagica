@@ -199,7 +199,8 @@ export function createWorkshopModel(
   base.add(lid);
   box(lid, wood, w, p.lid, d, 0, p.lid / 2, d / 2);
   const art = (outer: boolean) => {
-    const m = material(0xffffff, 0.84);
+    const m = new T.MeshBasicMaterial({ color: 0xf6f3ef, toneMapped: false });
+    mats.add(m);
     const g = new T.PlaneGeometry(outer ? p.outerWidth : w, outer ? p.outerDepth : d);
     const o = mesh(lid, g, m, 0, outer ? p.lid + 0.08 : -0.08, d / 2);
     o.rotation.x = outer ? -Math.PI / 2 : Math.PI / 2;
@@ -354,6 +355,7 @@ export function createWorkshopModel(
     const [x, y, z] = positions[v];
     floor.visible = v !== "Dedesubt";
     endTarget.set(0, h * (v === "Dedesubt" ? 0.2 : v === "Mecanism" ? 0.47 : 0.87), 0);
+    if (v === "Interior") endTarget.set(0, h + d * 0.3, -d * 0.36);
     endEye
       .copy(endTarget)
       .add(new T.Vector3(x, y, z).multiplyScalar(max * (v === "Ansamblu" ? 1.6 : 1.25)));
@@ -431,7 +433,7 @@ export function createWorkshopModel(
   function texture(side: keyof typeof faces, url: string | null) {
     const token = ++pending[side],
       face = faces[side],
-      m = face.material as T.MeshStandardMaterial;
+      m = face.material as T.MeshBasicMaterial;
     if (m.map) {
       textures.delete(m.map);
       m.map.dispose();
@@ -449,7 +451,8 @@ export function createWorkshopModel(
         }
         const panelRatio = side === "inside" ? w / d : p.outerWidth / p.outerDepth;
         const imageRatio = map.image.width / map.image.height;
-        map.repeat.set(Math.min(1, panelRatio / imageRatio), Math.min(1, imageRatio / panelRatio));
+        // Preserve the confirmed composition. Clamp the outermost texels into the narrow edge allowance.
+        map.repeat.set(Math.max(1, panelRatio / imageRatio), Math.max(1, imageRatio / panelRatio));
         map.offset.set((1 - map.repeat.x) / 2, (1 - map.repeat.y) / 2);
         map.colorSpace = T.SRGBColorSpace;
         map.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());

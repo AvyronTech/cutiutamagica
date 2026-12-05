@@ -27,16 +27,10 @@ import fs from "node:fs";
           }),
         ),
       );
-      for (const [old, id] of [
-        ["/retur", "retur"],
-        ["/retragere", "formular-retur"],
-      ]) {
-        const resp = await p.request.get(base + old, { maxRedirects: 0 });
-        assert.equal(resp.status(), 301);
-        assert.ok(resp.headers().location.endsWith("/livrare#" + id), resp.headers().location);
-        await p.goto(base + old);
-        await p.locator("#" + id).waitFor();
-      }
+      const redirect = await p.request.get(base + "/retragere", { maxRedirects: 0 });
+      assert.equal(redirect.status(), 301);
+      assert.ok(redirect.headers().location.endsWith("/retur#formular-retur"));
+      await p.goto(base + "/retur");
       const f = p.locator("#formular-retur form");
       assert.equal(await f.count(), 1);
       assert.equal(await f.getAttribute("method"), "post");

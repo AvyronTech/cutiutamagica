@@ -158,7 +158,7 @@ function AboutUs() {
             Vezi Cutiuțele <ArrowUpRight aria-hidden />
           </Link>
           <Link className="magic-button magic-button--outline" to="/personalizeaza">
-            Personalizează Acum
+            Personalizează Cutiuța
           </Link>
         </div>
       </section>

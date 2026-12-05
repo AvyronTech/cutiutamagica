@@ -134,10 +134,7 @@ for (const [name, engine, options] of variants) {
         .evaluate((button) => button.click());
       await fallback.getByText("Previzualizare fotografică activă.").waitFor();
       assert.equal(
-        await fallback
-          .getByLabel("Mecanism compatibil")
-          .locator('option[value="hp-keeper"]')
-          .count(),
+        await fallback.getByLabel("Alege melodia").locator('option[value="hp-keeper"]').count(),
         0,
       );
     }

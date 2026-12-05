@@ -1,22 +1,7 @@
 import { storefrontRequest } from "@/lib/storefront-request";
-import {
-  CHAT_POSITION_KEY,
-  CHAT_SIDE_KEY,
-  clampChatPosition,
-  DEFAULT_CHAT_SIDE,
-  parseChatPosition,
-  preferredChatSide,
-  publishChatPlacement,
-  type ChatBubblePosition,
-} from "@/lib/floating-widgets";
+import { DEFAULT_CHAT_SIDE, publishChatPlacement } from "@/lib/floating-widgets";
 import { useLocation } from "@tanstack/react-router";
-import {
-  useEffect,
-  useRef,
-  useState,
-  type FormEvent,
-  type PointerEvent as ReactPointerEvent,
-} from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { LoaderCircle, MessageCircle, Send, Sparkles, X } from "lucide-react";
 
 type PublicChatConfig = {
@@ -47,7 +32,6 @@ type ChatSession = { conversationId: string; accessToken: string };
 
 const SESSION_KEY = "cutiuta:chat-session:v1";
 const VISITOR_KEY = "cutiuta:chat-visitor:v1";
-const SIDE_KEY = CHAT_SIDE_KEY;
 
 function loadSession(): ChatSession | null {
   try {
@@ -86,7 +70,7 @@ export function ChatWidget() {
   const pathname = useLocation().pathname;
   const [config, setConfig] = useState<PublicChatConfig | null>(null);
   const [open, setOpen] = useState(false);
-  const [side, setSide] = useState<"left" | "right">(DEFAULT_CHAT_SIDE);
+  const side = DEFAULT_CHAT_SIDE;
   const [session, setSession] = useState<ChatSession | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [message, setMessage] = useState("");
@@ -95,16 +79,6 @@ export function ChatWidget() {
   const [consent, setConsent] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
-  const [bubblePosition, setBubblePosition] = useState<ChatBubblePosition | null>(null);
-  const [dragging, setDragging] = useState(false);
-  const pointer = useRef<{
-    id: number;
-    startX: number;
-    startY: number;
-    originX: number;
-    originY: number;
-    moved: boolean;
-  } | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const widgetRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLElement>(null);
@@ -117,25 +91,6 @@ export function ChatWidget() {
       .then((data) => {
         if (!active) return;
         setConfig(data);
-        let stored: string | null = null;
-        try {
-          stored = localStorage.getItem(SIDE_KEY);
-        } catch {
-          /* Private browsing can block persistence. */
-        }
-        // Poziția inițială este o regulă de interfață a site-ului. Păstrăm doar
-        // alegerea explicită a vizitatorului, nu configurații vechi din D1.
-        setSide(preferredChatSide(stored, DEFAULT_CHAT_SIDE));
-        try {
-          const savedPosition = parseChatPosition(localStorage.getItem(CHAT_POSITION_KEY));
-          if (savedPosition) {
-            const next = clampChatPosition(savedPosition, window.innerWidth, window.innerHeight);
-            setBubblePosition(next);
-            setSide(next.x + 22 < window.innerWidth / 2 ? "left" : "right");
-          }
-        } catch {
-          /* Private browsing can block persistence. */
-        }
         setSession(loadSession());
       })
       .catch(() => setConfig(null));
@@ -201,28 +156,6 @@ export function ChatWidget() {
   useEffect(() => {
     setOpen(false);
   }, [pathname]);
-
-  const hasCustomBubblePosition = bubblePosition !== null;
-  useEffect(() => {
-    if (!hasCustomBubblePosition) return;
-    let frame = 0;
-    const keepInsideViewport = () => {
-      frame = 0;
-      setBubblePosition((current) =>
-        current ? clampChatPosition(current, window.innerWidth, window.innerHeight) : current,
-      );
-    };
-    const schedule = () => {
-      if (!frame) frame = window.requestAnimationFrame(keepInsideViewport);
-    };
-    window.addEventListener("resize", schedule);
-    window.visualViewport?.addEventListener("resize", schedule);
-    return () => {
-      if (frame) window.cancelAnimationFrame(frame);
-      window.removeEventListener("resize", schedule);
-      window.visualViewport?.removeEventListener("resize", schedule);
-    };
-  }, [hasCustomBubblePosition]);
 
   useEffect(() => {
     if (!open) return;
@@ -345,71 +278,6 @@ export function ChatWidget() {
   function submit(event: FormEvent) {
     event.preventDefault();
     void sendMessage(message);
-  }
-
-  function pointerDown(event: ReactPointerEvent<HTMLButtonElement>) {
-    if (!event.isPrimary || event.button !== 0) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    pointer.current = {
-      id: event.pointerId,
-      startX: event.clientX,
-      startY: event.clientY,
-      originX: rect.left,
-      originY: rect.top,
-      moved: false,
-    };
-    setDragging(true);
-    event.currentTarget.setPointerCapture(event.pointerId);
-  }
-
-  function pointerMove(event: ReactPointerEvent<HTMLButtonElement>) {
-    if (!pointer.current || pointer.current.id !== event.pointerId) return;
-    const deltaX = event.clientX - pointer.current.startX;
-    const deltaY = event.clientY - pointer.current.startY;
-    if (Math.hypot(deltaX, deltaY) > 5) pointer.current.moved = true;
-    if (!pointer.current.moved) return;
-    event.preventDefault();
-    setBubblePosition(
-      clampChatPosition(
-        { x: pointer.current.originX + deltaX, y: pointer.current.originY + deltaY },
-        window.innerWidth,
-        window.innerHeight,
-      ),
-    );
-  }
-
-  function pointerUp(event: ReactPointerEvent<HTMLButtonElement>) {
-    const state = pointer.current;
-    pointer.current = null;
-    setDragging(false);
-    if (!state?.moved) {
-      setOpen((value) => !value);
-      return;
-    }
-    const nextPosition = clampChatPosition(
-      {
-        x: state.originX + event.clientX - state.startX,
-        y: state.originY + event.clientY - state.startY,
-      },
-      window.innerWidth,
-      window.innerHeight,
-    );
-    setBubblePosition(nextPosition);
-    const next = nextPosition.x + 22 < window.innerWidth / 2 ? "left" : "right";
-    setSide(next);
-    try {
-      localStorage.setItem(SIDE_KEY, next);
-      localStorage.setItem(CHAT_POSITION_KEY, JSON.stringify(nextPosition));
-    } catch {
-      /* Position still works for this visit. */
-    }
-  }
-
-  function pointerCancel() {
-    const state = pointer.current;
-    pointer.current = null;
-    setDragging(false);
-    if (state?.moved) setBubblePosition({ x: state.originX, y: state.originY });
   }
 
   const operatorOnline = activeConfig.availability !== "offline";
@@ -612,23 +480,11 @@ export function ChatWidget() {
         type="button"
         hidden={open}
         aria-controls="cutiuta-chat-panel"
-        className="chat-bubble relative grid h-12 w-12 touch-none place-items-center rounded-full border border-white/60 bg-[#3a281f] text-amber-100 shadow-[0_12px_35px_rgba(52,35,26,0.35)] transition-[transform,box-shadow] hover:shadow-[0_15px_38px_rgba(52,35,26,0.45)]"
-        style={
-          bubblePosition
-            ? { left: bubblePosition.x, top: bubblePosition.y, right: "auto" }
-            : undefined
-        }
-        data-dragging={dragging || undefined}
-        onClick={(event) => {
-          if (event.detail === 0) setOpen((value) => !value);
-        }}
-        onPointerDown={pointerDown}
-        onPointerMove={pointerMove}
-        onPointerUp={pointerUp}
-        onPointerCancel={pointerCancel}
+        className="chat-bubble relative grid h-12 w-12 touch-manipulation place-items-center rounded-full border border-white/60 bg-[#3a281f] text-amber-100 shadow-[0_12px_35px_rgba(52,35,26,0.35)] transition-[transform,box-shadow] hover:shadow-[0_15px_38px_rgba(52,35,26,0.45)]"
+        onClick={() => setOpen(true)}
         aria-expanded={open}
-        aria-label="Deschide chatul. Ține apăsat pentru a muta bula"
-        title="Apasă pentru chat · ține apăsat și mută bula"
+        aria-label="Deschide chatul"
+        title="Deschide chatul"
       >
         <span className="absolute inset-[-5px] -z-10 rounded-full border border-amber-500/30 motion-safe:animate-ping [animation-duration:3s]" />
         <MessageCircle size={19} />

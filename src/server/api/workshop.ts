@@ -3,6 +3,7 @@ import { z } from "zod";
 import { authenticateAdminRequest } from "@/lib/admin-auth";
 import {
   profileShape,
+  workshopMelodyTitle,
   type WorkshopBody,
   type WorkshopMechanism,
   type WorkshopExtra,
@@ -96,7 +97,10 @@ export async function handleWorkshop(request: Request, env: Env) {
           }
           return { ...row, profile } as WorkshopBody;
         }),
-        mechanisms: mechanisms.results as unknown as WorkshopMechanism[],
+        mechanisms: (mechanisms.results as unknown as WorkshopMechanism[]).map((m) => ({
+          ...m,
+          title: workshopMelodyTitle(m.slug, m.title),
+        })),
         extras: extras.results as unknown as WorkshopExtra[],
       },
     });

@@ -195,7 +195,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           },
           hasMerchantReturnPolicy: {
             "@type": "MerchantReturnPolicy",
-            "@id": "https://cutiutamagica.eu/livrare#retur",
+            "@id": "https://cutiutamagica.eu/retur",
             applicableCountry: "RO",
             returnPolicyCountry: "RO",
             returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
@@ -203,7 +203,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
             returnMethod: "https://schema.org/ReturnByMail",
             returnFees: "https://schema.org/ReturnShippingFees",
             refundType: "https://schema.org/FullRefund",
-            merchantReturnLink: "https://cutiutamagica.eu/livrare#retur",
+            merchantReturnLink: "https://cutiutamagica.eu/retur",
           },
           sameAs: [
             "https://www.facebook.com/profile.php?id=61590919580877",

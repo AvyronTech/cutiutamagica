@@ -309,10 +309,7 @@ export function ReturnFormFields({
       {review && (
         <p>
           Prin confirmare declari că datele sunt corecte și soliciți înregistrarea cererii conform
-          condițiilor de retur.{" "}
-          <Link to="/livrare" hash="retur">
-            Condițiile de retur și garanție
-          </Link>
+          condițiilor de retur. <Link to="/retur">Condițiile de retur și garanție</Link>
         </p>
       )}
       <button className="withdrawal-submit" disabled={!ready || busy}>

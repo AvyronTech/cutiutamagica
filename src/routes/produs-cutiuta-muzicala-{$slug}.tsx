@@ -162,7 +162,7 @@ export const Route = createFileRoute("/produs-cutiuta-muzicala-{$slug}")({
                   url,
                   seller: { "@id": "https://cutiutamagica.eu/#organization" },
                   hasMerchantReturnPolicy: {
-                    "@id": "https://cutiutamagica.eu/livrare#retur",
+                    "@id": "https://cutiutamagica.eu/retur",
                   },
                   shippingDetails: offerShippingDetails(loaderData.shippingPolicy),
                 }
@@ -560,7 +560,7 @@ function ProductPage() {
               to="/personalizeaza"
               search={{ model: product.id }}
             >
-              Personalizează un corp ca acesta
+              Personalizează Cutiuța
             </Link>
           )}
           {available && isInCart && (
@@ -646,9 +646,7 @@ function ProductPage() {
         <p className="product-about-card__documents">
           <Link to="/livrare">Livrare și costuri</Link>
           {" · "}
-          <Link to="/livrare" hash="retur">
-            Retur și garanție
-          </Link>
+          <Link to="/retur">Retur și garanție</Link>
         </p>
         <ProductMakingNote />
       </article>

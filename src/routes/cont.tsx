@@ -846,7 +846,7 @@ function CustomerAccount() {
           </div>
           {customerLaunch.personalizationRequests && (
             <Link className="magic-button" to="/personalizeaza">
-              Cerere nouă <ArrowRight size={16} />
+              Personalizează Cutiuța <ArrowRight size={16} />
             </Link>
           )}
         </div>

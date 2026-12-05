@@ -549,7 +549,7 @@ describe("storefront and dashboard share one catalog", () => {
       "<loc>https://cutiutamagica.eu/politica-de-confidentialitate</loc>",
     );
     expect(sitemap).not.toContain("<loc>https://cutiutamagica.eu/retragere</loc>");
-    expect(sitemap).not.toContain("<loc>https://cutiutamagica.eu/retur</loc>");
+    expect(sitemap).toContain("<loc>https://cutiutamagica.eu/retur</loc>");
     expect(sitemap).toContain("<loc>https://cutiutamagica.eu/livrare</loc>");
     for (const guide of giftGuides)
       expect(sitemap).toContain(`<loc>https://cutiutamagica.eu/cadouri/${guide.slug}</loc>`);

@@ -1,4 +1,5 @@
-import { Clock3, Gift, ImagePlus, Palette, PenLine } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { ImagePlus, Palette, Music } from "lucide-react";
 
 export function PersonalizationSpotlight() {
   return (
@@ -14,15 +15,12 @@ export function PersonalizationSpotlight() {
           <p className="scene-eyebrow">
             <span>04</span> Fă-o numai a ta
           </p>
-          <span className="personalization-coming-badge">
-            <Clock3 aria-hidden /> În curând
-          </span>
           <h2 id="personalization-scene-title">
             Personalizează <em>Cutiuța Magică.</em>
           </h2>
           <p>
-            Alege forma, culoarea, melodia, fotografia și gravura într-un atelier vizual creat
-            pentru povestea ta.
+            Alege o cutiuță bej sau neagră, ascultă melodia și așază pe capac fotografia ta sau o
+            imagine din atelier.
           </p>
           <div className="personalization-compact-features" aria-label="Opțiuni de personalizare">
             <span>
@@ -32,15 +30,12 @@ export function PersonalizationSpotlight() {
               <ImagePlus aria-hidden /> Imagine pe capac
             </span>
             <span>
-              <PenLine aria-hidden /> Gravură
-            </span>
-            <span>
-              <Gift aria-hidden /> Ambalare premium
+              <Music aria-hidden /> Melodie la alegere
             </span>
           </div>
-          <button type="button" className="magic-button" disabled>
-            Atelierul se pregătește
-          </button>
+          <Link to="/personalizeaza" className="magic-button">
+            Personalizează Cutiuța
+          </Link>
         </div>
         <div className="personalization-compact-visual" aria-hidden>
           <span className="personalization-compact-orbit" />

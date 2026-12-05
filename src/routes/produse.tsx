@@ -137,7 +137,7 @@ function ProductsPage() {
           <span className="catalog-intro-note">
             Vrei un cadou cu fotografia ta?{" "}
             <Link to="/personalizeaza" className="underline">
-              Creează o cutiuță muzicală personalizată.
+              Personalizează Cutiuța
             </Link>
           </span>
         </div>

@@ -1413,7 +1413,7 @@ function OrderPage() {
                       <span>
                         {config?.policies.checkoutConsentText ??
                           "Confirm datele comenzii și accept condițiile comerciale."}{" "}
-                        <Link to="/livrare" hash="retur" className="underline">
+                        <Link to="/retur" className="underline">
                           Politica de retur și garanție
                         </Link>{" "}
                         și{" "}

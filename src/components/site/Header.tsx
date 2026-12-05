@@ -249,7 +249,10 @@ export function Header() {
               Despre Cutiuță
             </Link>
             <Link to="/livrare" className="site-header__nav-link">
-              Livrare și retur
+              Livrare
+            </Link>
+            <Link to="/retur" className="site-header__nav-link">
+              Retur
             </Link>
           </nav>
 

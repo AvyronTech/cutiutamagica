@@ -11,15 +11,15 @@ const navGroups = [
       { to: "/produse", label: "Cutiuțe" },
       { to: "/cadouri", label: "Idei de cadouri" },
       { to: "/ghid-cadouri-personalizate", label: "Ghid de alegere" },
-      { to: "/personalizeaza", label: "Personalizare" },
+      { to: "/personalizeaza", label: "Personalizează Cutiuța" },
     ],
   },
   {
     title: "Comanda ta",
     items: [
       { to: "/comanda", label: "Comandă" },
-      { to: "/livrare", label: "Livrare, retur și garanție" },
-      { to: "/livrare", hash: "formular-retur", label: "Retrageți-vă din contract aici" },
+      { to: "/livrare", label: "Livrare" },
+      { to: "/retur", label: "Retur și garanție" },
       { to: "/cont", label: "Contul meu" },
       { to: "/magic-rewards", label: "Magic Rewards" },
     ],
@@ -66,9 +66,9 @@ export function Footer({ pathname }: { pathname: string }) {
                 className="magic-footer-cta"
               >
                 {orderHelp
-                  ? "Livrare, retur și garanție"
+                  ? "Livrarea comenzii"
                   : workshopLink
-                    ? "Personalizează o cutiuță"
+                    ? "Personalizează Cutiuța"
                     : "Explorează cutiuțele muzicale"}{" "}
                 <span aria-hidden>↗</span>
               </Link>
@@ -95,7 +95,7 @@ export function Footer({ pathname }: { pathname: string }) {
             <div key={group.title}>
               <strong>{group.title}</strong>
               {group.items.map((item) => (
-                <Link key={item.label} to={item.to} hash={"hash" in item ? item.hash : undefined}>
+                <Link key={item.label} to={item.to}>
                   {item.label}
                 </Link>
               ))}

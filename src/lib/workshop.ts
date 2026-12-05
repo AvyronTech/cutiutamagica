@@ -107,3 +107,7 @@ export function effectivePpi(width: number, height: number, wMm: number, hMm: nu
 export function workshopTotal(base: number, extras: WorkshopExtra[], ids: string[]) {
   return base + extras.filter((e) => ids.includes(e.id)).reduce((n, e) => n + e.price, 0);
 }
+
+export function workshopMelodyTitle(slug: string, title: string) {
+  return slug === "halloween" ? "Noapte de Halloween" : title;
+}

@@ -9,7 +9,7 @@ const chapters = [
   { id: "povesti", label: "Povești", number: "01" },
   { id: "emotii", label: "Emoții", number: "02" },
   { id: "dedicate", label: "Cutiuțe dedicate", number: "03" },
-  { id: "personalizeaza", label: "Personalizează", number: "04" },
+  { id: "personalizeaza", label: "Personalizează Cutiuța", number: "04" },
   { id: "in-curand", label: "În curând", number: "05" },
   { id: "ajutor", label: "Ajutor" },
 ];
