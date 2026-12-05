@@ -18,12 +18,19 @@ export default function Preview({
   const host = useRef<HTMLDivElement>(null),
     panel = useRef<HTMLDivElement>(null),
     requested3d = useRef(false),
+    previousBody = useRef(body.slug),
     engine = useRef<ReturnType<typeof createWorkshopModel> | null>(null);
-  const [mode, setMode] = useState(true),
+  const [mode, setMode] = useState(false),
+    [photograph, setPhotograph] = useState(false),
     [ready, setReady] = useState(false),
     [error, setError] = useState(""),
     [view, setView] = useState<View>("Ansamblu"),
     [open, setOpen] = useState(true);
+  useEffect(() => {
+    const changed = previousBody.current !== body.slug;
+    previousBody.current = body.slug;
+    if ((inside || outside || changed) && !photograph && !error) setMode(true);
+  }, [body.slug, inside, outside, photograph, error]);
   useEffect(() => {
     const node = host.current;
     if (!node || !mode) return;
@@ -106,21 +113,47 @@ export default function Preview({
   return (
     <div ref={panel} className="work-preview">
       <div className="work-stage">
-        <img hidden={active} src={photo} alt={body.name} />
+        <img
+          hidden={active}
+          src={
+            !photograph &&
+            !error &&
+            !inside &&
+            !outside &&
+            body.slug === "kitten" &&
+            body.version <= 2
+              ? "/atelier/kitten-studio.webp"
+              : photo
+          }
+          alt={body.name}
+        />
+        {!mode && !photograph && !error && (
+          <button
+            className="work-start"
+            onClick={() => {
+              requested3d.current = true;
+              setMode(true);
+            }}
+          >
+            Explorează în 3D
+          </button>
+        )}
         <div className="work-canvas" hidden={!mode} ref={host} />
         <div className="work-switch">
           <button
             aria-pressed={mode}
             onClick={() => {
               requested3d.current = true;
+              setPhotograph(false);
               setMode(true);
             }}
           >
             3D
           </button>
           <button
-            aria-pressed={!mode}
+            aria-pressed={photograph || !!error}
             onClick={() => {
+              setPhotograph(true);
               setMode(false);
               setReady(false);
             }}

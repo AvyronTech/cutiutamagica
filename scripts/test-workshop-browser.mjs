@@ -60,19 +60,15 @@ for (const [name, engine, options] of variants) {
     await model.waitFor();
     assert.equal(await model.inputValue(), "kitten");
     const ready = page.getByRole("button", { name: "Închide capacul" });
+    await page.getByRole("button", { name: "Explorează în 3D" }).waitFor();
+    assert.equal(await page.locator(".work-canvas canvas").count(), 0);
+    const automatic3D = false;
+    await page.getByRole("button", { name: "Explorează în 3D" }).click();
     await Promise.race([
       ready.waitFor(),
       page.getByText("Previzualizare fotografică activă.").waitFor(),
     ]);
-    const automatic3D = await ready.isVisible();
-    if (!automatic3D) {
-      await page.getByRole("button", { name: "3D", exact: true }).click();
-      await Promise.race([
-        ready.waitFor(),
-        page.getByText("Previzualizare fotografică activă.").waitFor(),
-      ]);
-      if (name === "chromium") await ready.waitFor();
-    }
+    if (name === "chromium") await ready.waitFor();
     const three = await ready.isVisible();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
     const stats = await page.evaluate(() => ({
@@ -129,6 +125,9 @@ for (const [name, engine, options] of variants) {
       });
       await fallback.goto(new URL("/personalizeaza?model=hp-keeper", origin).href);
       assert.equal(await fallback.getByLabel("Model și finisaj").inputValue(), "hp-keeper");
+      await fallback
+        .getByRole("button", { name: "Explorează în 3D" })
+        .evaluate((button) => button.click());
       await fallback.getByText("Previzualizare fotografică activă.").waitFor();
       assert.equal(
         await fallback
