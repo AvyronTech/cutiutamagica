@@ -805,6 +805,10 @@ export const updateAdminOrderStatus = createServerFn({ method: "POST" })
       actorId: context.admin.id,
       requestId,
     });
+    if (data.status === "Procesare" && order.version !== data.expectedVersion) {
+      const { enqueueWorkshopPrints } = await import("@/server/services/workshop-print-tasks");
+      await enqueueWorkshopPrints(env).catch(() => {});
+    }
     if (data.status === "Expediată" && order.version !== data.expectedVersion) {
       const { enqueueOrderEmails } = await import("@/server/queue/order-email");
       await enqueueOrderEmails(env, data.orderId);

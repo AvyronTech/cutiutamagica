@@ -25,6 +25,7 @@ export function WorkshopProfiles() {
   });
   const cache = useQueryClient(),
     [slug, setSlug] = useState("kitten"),
+    [newSlug, createFor] = useState(""),
     [message, setMessage] = useState(""),
     [labelW, setLabelW] = useState(48),
     [labelH, setLabelH] = useState(24);
@@ -67,10 +68,35 @@ export function WorkshopProfiles() {
               ))}
             </select>
           </label>
+          <label>
+            Profil pentru alt produs
+            <select
+              className="bg-slate-800 p-2"
+              value={newSlug}
+              onChange={(e) => createFor(e.target.value)}
+            >
+              <option value="">Alege un produs</option>
+              {catalog.unprofiled?.map((p) => (
+                <option key={p.slug} value={p.slug}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {newSlug && (
+            <p>
+              Completează măsurătorile noului corp. Formularul pornește de la geometria profilului
+              selectat.
+            </p>
+          )}
           <ProfileForm
-            key={body.slug + body.version}
-            body={body}
+            key={newSlug || body.slug + body.version}
+            body={newSlug ? { ...body, slug: newSlug, version: 0, measured: 0 } : body}
             saved={async () => {
+              if (newSlug) {
+                setSlug(newSlug);
+                createFor("");
+              }
               await cache.invalidateQueries({ queryKey: ["admin", "workshop"] });
               await cache.invalidateQueries({ queryKey: ["workshop-catalog"] });
             }}
@@ -167,11 +193,52 @@ function ProfileForm({ body, saved }: { body: WorkshopBody; saved: () => Promise
               required
               type="number"
               step=".1"
-              value={p[k]}
+              value={p[k] ?? ""}
               onChange={(e) => changed({ ...p, [k]: Number(e.target.value) })}
             />
           </label>
         ))}
+        <label>
+          Mesaj pe eticheta de brand
+          <input
+            maxLength={55}
+            value={p.labelMessage ?? ""}
+            onChange={(e) => changed({ ...p, labelMessage: e.target.value })}
+          />
+        </label>
+        <label>
+          Poziție QR pe etichetă
+          <select
+            value={p.labelQrSide ?? "left"}
+            onChange={(e) => changed({ ...p, labelQrSide: e.target.value as "left" | "right" })}
+          >
+            <option value="left">Stânga</option>
+            <option value="right">Dreapta</option>
+          </select>
+        </label>
+        <label>
+          Cerneală text etichetă
+          <select
+            value={p.labelInk ?? "walnut"}
+            onChange={(e) =>
+              changed({ ...p, labelInk: e.target.value as "walnut" | "navy" | "black" })
+            }
+          >
+            <option value="walnut">Nuc</option>
+            <option value="navy">Bleumarin</option>
+            <option value="black">Negru</option>
+          </select>
+        </label>
+        <label>
+          Font etichetă
+          <select
+            value={p.labelFont ?? "sans"}
+            onChange={(e) => changed({ ...p, labelFont: e.target.value as "sans" | "serif" })}
+          >
+            <option value="sans">Helvetica</option>
+            <option value="serif">Times</option>
+          </select>
+        </label>
         <label>
           Finisaj
           <input
@@ -179,6 +246,55 @@ function ProfileForm({ body, saved }: { body: WorkshopBody; saved: () => Promise
             value={p.finish}
             onChange={(e) => changed({ ...p, finish: e.target.value })}
           />
+        </label>
+        {(
+          [
+            ["material", "Material"],
+            ["hinge", "Tip balama"],
+            ["adhesive", "Adeziv compatibil"],
+            ["assembly", "Instrucțiuni interne de asamblare"],
+          ] as const
+        ).map(([field, label]) => (
+          <label key={field}>
+            {label}
+            <input
+              className="block w-full bg-slate-800 p-1"
+              value={p[field] ?? ""}
+              onChange={(e) => changed({ ...p, [field]: e.target.value })}
+            />
+          </label>
+        ))}
+        {(
+          [
+            ["corners", "Rază colț (mm)"],
+            ["tolerance", "Toleranță de tăiere (mm)"],
+            ["weight", "Greutate (g)"],
+            ["roughness", "Rugozitate material 3D"],
+          ] as const
+        ).map(([field, label]) => (
+          <label key={field}>
+            {label}
+            <input
+              className="block w-full bg-slate-800 p-1"
+              type="number"
+              step=".01"
+              value={p[field] ?? ""}
+              onChange={(e) =>
+                changed({ ...p, [field]: e.target.value ? Number(e.target.value) : undefined })
+              }
+            />
+          </label>
+        ))}
+        <label>
+          Manivelă
+          <select
+            className="block bg-slate-800 p-1"
+            value={p.crankSide ?? "right"}
+            onChange={(e) => changed({ ...p, crankSide: e.target.value as "left" | "right" })}
+          >
+            <option value="right">Dreapta</option>
+            <option value="left">Stânga</option>
+          </select>
         </label>
         <label>
           Nuanță de referință

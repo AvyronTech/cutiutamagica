@@ -58,7 +58,7 @@ export async function customerOrderSnapshot(db: D1Database, orderId: string) {
 export async function customerOrderItems(db: D1Database, orderId: string) {
   const { results } = await db
     .prepare(
-      `SELECT oi.product_name,oi.variant_name,oi.melody_name,oi.quantity,oi.line_total_bani,
+      `SELECT oi.item_type,json_extract(oi.personalization_json,'$.returns.benefit') AS workshop_benefit,oi.product_name,oi.variant_name,oi.melody_name,oi.quantity,oi.line_total_bani,
      CASE WHEN p.status='active' AND p.published_at IS NOT NULL AND p.product_type='music_box'
        THEN p.slug END AS slug FROM order_items oi LEFT JOIN products p ON p.id=oi.product_id
      WHERE oi.order_id=?1 ORDER BY oi.created_at,oi.id`,
@@ -67,6 +67,8 @@ export async function customerOrderItems(db: D1Database, orderId: string) {
     .all<{
       product_name: string;
       variant_name: string | null;
+      workshop_benefit?: string | null;
+      item_type?: string;
       melody_name: string | null;
       quantity: number;
       line_total_bani: number;

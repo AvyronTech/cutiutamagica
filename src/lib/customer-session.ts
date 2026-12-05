@@ -12,9 +12,13 @@ export function updateCurrentCustomer(client: QueryClient, account: Reviewer) {
 }
 
 function isPrivateCustomerQuery(key: QueryKey) {
-  return ["reviewer", "customer", "customer-billing", "personalization-requests"].includes(
-    String(key[0]),
-  );
+  return [
+    "reviewer",
+    "customer",
+    "customer-billing",
+    "personalization-requests",
+    "workshop-saved",
+  ].includes(String(key[0]));
 }
 
 export async function clearCustomerSession(client: QueryClient) {

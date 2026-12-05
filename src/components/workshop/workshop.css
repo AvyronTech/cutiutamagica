@@ -223,3 +223,40 @@
     width: 100%;
   }
 }
+
+.work-loading {
+  min-height: 80vh;
+}
+.work-camera {
+  min-height: 60px;
+}
+.work-controls textarea {
+  display: block;
+  width: 100%;
+  min-height: 4rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid #927d6266;
+  border-radius: 10px;
+  background: var(--background);
+  color: inherit;
+}
+.work-controls textarea:focus-visible {
+  outline-offset: 2px;
+}
+.workshop header > button,
+.work-total > button {
+  display: inline-block;
+  margin: 0.5rem 0;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.workshop .work-total > .magic-button {
+  text-decoration: none;
+}
+.work-controls .work-total {
+  margin-bottom: 3rem;
+}
+.work-total small {
+  display: block;
+  margin: 0.75rem 0;
+}

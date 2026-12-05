@@ -1,3 +1,4 @@
+import { ReturnBenefit } from "@/components/workshop/ReturnBenefit";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { seoHead } from "@/lib/seo-head";
 import { ReturnForm } from "@/components/site/ReturnForm";
@@ -44,6 +45,7 @@ function ReturnsPage() {
             Produsele executate clar după specificațiile clientului pot intra în excepția legală.
             Nicio cerere nu este respinsă automat; eligibilitatea este analizată individual.
           </Policy>
+          <ReturnBenefit />
           <Policy title="Garanția legală">
             Pentru consumatori se aplică garanția legală de conformitate de minimum doi ani.
             Repararea sau înlocuirea se finalizează într-un termen rezonabil, care nu poate depăși

@@ -236,10 +236,18 @@ export async function consumeCommerceEvents(batch: MessageBatch<unknown>, env: E
       type?: unknown;
       orderId?: unknown;
       shipmentId?: unknown;
+      serial?: unknown;
     } | null;
     if (work?.version === 7) {
       try {
-        if (work.type === "marketplace.invoice" && typeof work.orderId === "string") {
+        if (
+          work.type === "workshop.print" &&
+          typeof work.serial === "string" &&
+          /^[a-f0-9]{32}$/.test(work.serial)
+        ) {
+          const { runWorkshopPrint } = await import("../services/workshop-print-tasks");
+          await runWorkshopPrint(env, work.serial);
+        } else if (work.type === "marketplace.invoice" && typeof work.orderId === "string") {
           const { processMarketplaceInvoice } = await import("../services/marketplace-invoices");
           await processMarketplaceInvoice(env as CommerceEnv, work.orderId);
         } else if (

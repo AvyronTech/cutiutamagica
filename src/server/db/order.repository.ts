@@ -22,7 +22,14 @@ export interface WebsiteOrderResult {
   outboxId: string | null;
 }
 
+interface WorkshopLine {
+  id: string;
+  snapshot: string;
+  base: number;
+  extras: { id: string; code: string; name: string; price: number; tax: number }[];
+}
 interface CatalogItem {
+  workshop?: WorkshopLine;
   productId: string;
   slug: string;
   productName: string;
@@ -131,7 +138,56 @@ async function findExistingOrder(
   };
 }
 
-async function loadCatalogItems(db: D1Database, slugs: string[]): Promise<CatalogItem[]> {
+async function loadCatalogItems(
+  db: D1Database,
+  slugs: string[],
+  owner?: string | null,
+): Promise<CatalogItem[]> {
+  const virtual = slugs.filter((s) => s.startsWith("studio-"));
+  if (virtual.length) {
+    const standard = slugs.filter((s) => !s.startsWith("studio-"));
+    const items = standard.length ? await loadCatalogItems(db, standard) : [];
+    const rows = await db
+      .prepare(
+        `SELECT c.id,c.account_id,c.snapshot_json,c.total_bani,p.slug FROM studio_configurations c JOIN products p ON p.id=c.body_id
+      WHERE c.id IN (SELECT value FROM json_each(?1))`,
+      )
+      .bind(JSON.stringify(virtual.map((s) => s.slice(7))))
+      .all<{
+        id: string;
+        account_id: string;
+        snapshot_json: string;
+        total_bani: number;
+        slug: string;
+      }>();
+    if (owner !== undefined && rows.results.some((r) => r.account_id !== owner))
+      throw new CheckoutError(
+        "Configurația trebuie comandată din contul în care a fost confirmată.",
+        409,
+      );
+    const parents = rows.results.length
+      ? await loadCatalogItems(db, [...new Set(rows.results.map((r) => r.slug))])
+      : [];
+    for (const row of rows.results) {
+      const parent = parents.find((p) => p.slug === row.slug);
+      if (!parent) continue;
+      const snapshot = JSON.parse(row.snapshot_json);
+      items.push({
+        ...parent,
+        slug: "studio-" + row.id,
+        productName: parent.productName + " · personalizată",
+        melodyName: snapshot.melody,
+        unitPriceBani: row.total_bani,
+        workshop: {
+          id: row.id,
+          snapshot: row.snapshot_json,
+          base: snapshot.base,
+          extras: snapshot.extras,
+        },
+      });
+    }
+    return items;
+  }
   const placeholders = slugs.map((_, index) => `?${index + 1}`).join(", ");
   const result = await db
     .prepare(
@@ -343,6 +399,7 @@ export async function createWebsiteOrder(
   const catalogItems = await loadCatalogItems(
     db,
     normalizedItems.map((item) => item.productId),
+    context.customerAccountId ?? null,
   );
   if (catalogItems.length !== normalizedItems.length) {
     throw new CheckoutError("Unul dintre produsele din coș nu mai este disponibil.", 409);
@@ -352,13 +409,18 @@ export async function createWebsiteOrder(
     throw new CheckoutError("Produsele din coș nu folosesc aceeași monedă.", 409);
   }
 
-  const basketPromotion = await loadBasketPromotion(db, totalQuantity);
+  const basketPromotion = await loadBasketPromotion(
+    db,
+    normalizedItems
+      .filter((i) => !i.productId.startsWith("studio-"))
+      .reduce((n, i) => n + i.quantity, 0),
+  );
   const pricedItems = normalizedItems.map((requested) => {
     const catalog = catalogBySlug.get(requested.productId);
     if (!catalog)
       throw new CheckoutError("Unul dintre produsele din coș nu mai este disponibil.", 409);
     const effectiveUnitBani =
-      basketPromotion == null
+      basketPromotion == null || catalog.workshop
         ? catalog.unitPriceBani
         : Math.min(catalog.unitPriceBani, basketPromotion.unitPriceBani);
     const unitDiscountBani = catalog.unitPriceBani - effectiveUnitBani;
@@ -656,6 +718,9 @@ export async function createWebsiteOrder(
   }
 
   for (const item of pricedItems) {
+    const lineId = crypto.randomUUID();
+    const base = item.workshop?.base ?? item.unitPriceBani;
+    const extrasBani = (item.unitPriceBani - base) * item.quantity;
     statements.push(
       db
         .prepare(
@@ -663,12 +728,12 @@ export async function createWebsiteOrder(
       INSERT INTO order_items (
         id, order_id, product_id, variant_id, sku, product_name, variant_name,
         melody_name, quantity, unit_price_bani, unit_discount_bani, tax_rate_bps,
-        line_subtotal_bani, line_discount_bani, line_total_bani, created_at
-      ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)
+        line_subtotal_bani, line_discount_bani, line_total_bani, created_at${item.workshop ? ",personalization_json,studio_configuration_id" : ""}
+      ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16${item.workshop ? ",?17,?18" : ""})
     `,
         )
         .bind(
-          crypto.randomUUID(),
+          lineId,
           orderId,
           item.productId,
           item.variantId,
@@ -677,16 +742,43 @@ export async function createWebsiteOrder(
           item.variantName,
           item.melodyName,
           item.quantity,
-          item.unitPriceBani,
+          base,
           item.unitDiscountBani,
           item.taxRateBps,
-          item.lineSubtotalBani,
+          item.lineSubtotalBani - extrasBani,
           item.lineDiscountBani,
-          item.lineTotalBani,
+          item.lineTotalBani - extrasBani,
           nowIso,
+          ...(item.workshop ? [item.workshop.snapshot, item.workshop.id] : []),
         ),
     );
+    for (const service of item.workshop?.extras ?? []) {
+      statements.push(
+        db
+          .prepare(
+            `INSERT INTO order_items(id,order_id,item_type,service_offering_id,billing_price_id,sku,product_name,quantity,unit_price_bani,tax_rate_bps,line_subtotal_bani,line_total_bani,personalization_json)
+        VALUES(?1,?2,'service',?3,?4,?5,?6,?7,?8,?9,?10,?10,json_object('parentLine',?11))`,
+          )
+          .bind(
+            crypto.randomUUID(),
+            orderId,
+            service.id,
+            service.id + "-ron",
+            service.code,
+            service.name,
+            item.quantity,
+            service.price,
+            service.tax ?? 0,
+            service.price * item.quantity,
+            lineId,
+          ),
+      );
+    }
   }
+  if (pricedItems.some((item) => item.workshop?.extras.length))
+    statements.push(
+      db.prepare("UPDATE orders SET commerce_type='mixed' WHERE id=?1").bind(orderId),
+    );
 
   if (basketPromotion && volumeDiscountBani > 0) {
     statements.push(
@@ -901,7 +993,11 @@ export async function createWebsiteOrder(
     const racedOrder = await findExistingOrder(db, input.idempotencyKey, requestHash);
     if (racedOrder) return racedOrder;
     const message = error instanceof Error ? error.message : String(error);
-    if (message.includes("INSUFFICIENT_STOCK") || message.includes("PRODUCT_UNAVAILABLE"))
+    if (
+      message.includes("INSUFFICIENT_STOCK") ||
+      message.includes("PRODUCT_UNAVAILABLE") ||
+      message.includes("STUDIO_CONFIGURATION_STALE")
+    )
       throw new CheckoutError(
         "Stocul s-a schimbat. Verifică produsele și cantitățile din coș.",
         409,
@@ -950,12 +1046,14 @@ export async function checkoutSubtotal(
     throw new CheckoutError("Un produs nu mai este disponibil.", 409);
   const promotion = await loadBasketPromotion(
     db,
-    [...merged.values()].reduce((a, b) => a + b, 0),
+    [...merged.entries()].reduce((n, [id, qty]) => n + (id.startsWith("studio-") ? 0 : qty), 0),
   );
   const subtotal = catalog.reduce(
     (sum, p) =>
       sum +
-      (promotion ? Math.min(p.unitPriceBani, promotion.unitPriceBani) : p.unitPriceBani) *
+      (promotion && !p.workshop
+        ? Math.min(p.unitPriceBani, promotion.unitPriceBani)
+        : p.unitPriceBani) *
         merged.get(p.slug)!,
     0,
   );

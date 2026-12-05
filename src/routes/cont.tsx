@@ -1,3 +1,4 @@
+import { SavedWorkshop } from "@/components/workshop/SavedWorkshop";
 import { createFileRoute, Link, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -582,6 +583,7 @@ function CustomerAccount() {
         </details>
       </section>
 
+      {section === "comenzi" && <SavedWorkshop account={account.data.id} />}
       <CustomerMagicCenter key={account.data.id} accountId={account.data.id} section={section} />
 
       <section

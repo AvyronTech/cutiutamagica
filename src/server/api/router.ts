@@ -1,6 +1,8 @@
 import { safeErrorMetadata } from "@/server/security/logging";
 import { handleReviews } from "./reviews";
 import { handleSecurityCenter } from "./security-center";
+import { handleWorkshopProduction } from "./workshop-production";
+import { handleWorkshopFiles } from "./workshop-configurations";
 import { handleWorkshop } from "./workshop";
 import { handlePersonalization } from "./personalization";
 import { currentReviewer, handleReviewAccount } from "../review-accounts";
@@ -235,6 +237,10 @@ export async function handleApiRequest(
   const reviewsResponse = await handleReviews(request, env);
   if (reviewsResponse) return reviewsResponse;
 
+  const productionResponse = await handleWorkshopProduction(request, env);
+  if (productionResponse) return productionResponse;
+  const fileResponse = await handleWorkshopFiles(request, env);
+  if (fileResponse) return fileResponse;
   const workshopResponse = await handleWorkshop(request, env);
   if (workshopResponse) return workshopResponse;
 

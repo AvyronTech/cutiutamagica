@@ -1252,7 +1252,7 @@ export async function updateOrderStatus(
       )
       SELECT ?1, id, 'status.changed', ?2, ?3, 'admin', ?4, ?5, ?6
       FROM orders
-      WHERE id = ?7 AND updated_at = ?8
+      WHERE id = ?7 AND updated_at = ?8 AND changes()>0
     `,
       )
       .bind(
@@ -1274,7 +1274,7 @@ export async function updateOrderStatus(
       )
       SELECT ?1, ?2, 'order.status.update', 'order', id, ?3, ?4, ?5, '{}'
       FROM orders
-      WHERE id = ?6 AND updated_at = ?7
+      WHERE id = ?6 AND updated_at = ?7 AND EXISTS(SELECT 1 FROM order_events WHERE id=?8)
     `,
       )
       .bind(
@@ -1285,10 +1285,11 @@ export async function updateOrderStatus(
         afterJson,
         input.orderId,
         mutationMarker,
+        eventId,
       ),
   ]);
 
-  if (numberValue(updateResult.meta.changes) !== 1) {
+  if (numberValue(updateResult.meta.changes) < 1) {
     throw new Error("ORDER_VERSION_CONFLICT");
   }
 

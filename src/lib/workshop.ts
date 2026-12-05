@@ -11,6 +11,21 @@ export const profileShape = z
     innerDepth: z.number().positive().max(400),
     outerWidth: z.number().positive().max(400),
     outerDepth: z.number().positive().max(400),
+    labelWidth: z.number().min(20).max(190).optional(),
+    labelHeight: z.number().min(12).max(120).optional(),
+    labelMessage: z.string().trim().max(55).optional(),
+    labelQrSide: z.enum(["left", "right"]).optional(),
+    labelInk: z.enum(["walnut", "navy", "black"]).optional(),
+    labelFont: z.enum(["serif", "sans"]).optional(),
+    corners: z.number().min(0).max(10).optional(),
+    roughness: z.number().min(0.2).max(1).optional(),
+    crankSide: z.enum(["left", "right"]).optional(),
+    material: z.string().max(120).optional(),
+    hinge: z.string().max(120).optional(),
+    adhesive: z.string().max(200).optional(),
+    assembly: z.string().max(800).optional(),
+    tolerance: z.number().min(0).max(5).optional(),
+    weight: z.number().positive().max(3000).optional(),
     opening: z.number().min(60).max(150),
     tone: z.string().regex(/^#[0-9a-f]{6}$/i),
     finish: z.string().trim().min(1).max(80),
@@ -32,10 +47,18 @@ export type WorkshopBody = {
   name: string;
   version: number;
   measured: number;
+  available: number;
   profile: WorkshopProfile;
 };
-export type WorkshopMechanism = { body: string; slug: string; title: string; verified: number };
+export type WorkshopMechanism = {
+  body: string;
+  slug: string;
+  title: string;
+  verified: number;
+  available: number;
+};
 export type WorkshopExtra = {
+  bodies?: string | null;
   id: string;
   name: string;
   description: string;
@@ -43,6 +66,9 @@ export type WorkshopExtra = {
   status: string;
 };
 export type WorkshopCatalog = {
+  unprofiled?: { slug: string; name: string }[];
+  designs: import("@/components/workshop/DesignPicker").DesignOption[];
+  editions: { id: string; name: string; design_id: string; body: string; maximum: number }[];
   bodies: WorkshopBody[];
   mechanisms: WorkshopMechanism[];
   extras: WorkshopExtra[];
@@ -58,6 +84,8 @@ export const profileFields = {
   innerDepth: "Înălțime imagine interioară",
   outerWidth: "Lățime imagine exterioară",
   outerDepth: "Înălțime imagine exterioară",
+  labelWidth: "Lățime etichetă",
+  labelHeight: "Înălțime etichetă",
   opening: "Deschidere maximă",
 } as const;
 export type Crop = { x: number; y: number; zoom: number; angle: number };

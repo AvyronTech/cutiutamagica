@@ -1,3 +1,5 @@
+import qrcode from "qrcode-generator";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import * as T from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -90,7 +92,7 @@ export function createWorkshopModel(host: HTMLElement, body: WorkshopBody, lost:
     mats.add(mat);
     return mat;
   };
-  const wood = material(p.tone, 0.62, 0, woodMap),
+  const wood = material(p.tone, p.roughness ?? 0.62, 0, woodMap),
     edge = material(new T.Color(p.tone).multiplyScalar(0.56), 0.75, 0, woodMap);
   const steel = material(0xc0c6c6, 0.25, 0.93),
     brass = material(0xab8860, 0.32, 0.84),
@@ -122,7 +124,17 @@ export function createWorkshopModel(host: HTMLElement, body: WorkshopBody, lost:
     x: number,
     y: number,
     z: number,
-  ) => mesh(parent, new T.BoxGeometry(a, b, c), m, x, y, z);
+  ) =>
+    mesh(
+      parent,
+      m === wood && (p.corners ?? 0.48) > 0
+        ? new RoundedBoxGeometry(a, b, c, 2, Math.min(p.corners ?? 0.48, a / 4, b / 4, c / 4))
+        : new T.BoxGeometry(a, b, c),
+      m,
+      x,
+      y,
+      z,
+    );
   const cylinder = (
     parent: T.Object3D,
     m: T.Material,
@@ -178,7 +190,7 @@ export function createWorkshopModel(host: HTMLElement, body: WorkshopBody, lost:
       cylinder(base, dark, t * 0.24, 0.8, x + side * w * 0.03, h * 0.87, -d / 2 - 0.6, "z");
     }
   }
-  const mount = h * 0.31;
+  const mount = h * 0.44;
   box(base, dark, w * 0.74, t * 0.7, d * 0.64, 0, mount, 0);
   const barrel = new T.Group();
   base.add(barrel);
@@ -223,6 +235,42 @@ export function createWorkshopModel(host: HTMLElement, body: WorkshopBody, lost:
   cylinder(crank, steel, t * 0.4, w * 0.16, w * 0.075, 0, 0, "x");
   box(crank, steel, t * 0.75, h * 0.44, t * 0.75, w * 0.15, h * 0.2, 0);
   cylinder(crank, wood, t * 0.85, w * 0.13, w * 0.215, h * 0.405, 0, "x");
+  if (p.crankSide === "left") {
+    crank.position.x = -w / 2;
+    crank.rotation.y = Math.PI;
+  }
+  const labelCanvas = document.createElement("canvas");
+  labelCanvas.width = 480;
+  labelCanvas.height = 240;
+  const lc = labelCanvas.getContext("2d")!;
+  lc.fillStyle = "#fbf8ee";
+  lc.fillRect(0, 0, 480, 240);
+  const qr = qrcode(0, "M");
+  qr.addData("https://cutiutamagica.eu/");
+  qr.make();
+  const count = qr.getModuleCount();
+  lc.fillStyle = "#282421";
+  for (let y = 0; y < count; y++)
+    for (let x = 0; x < count; x++) if (qr.isDark(y, x)) lc.fillRect(26 + x * 5, 45 + y * 5, 5, 5);
+  lc.font = "bold 34px Georgia";
+  lc.fillText("Cutiuța Magică", 195, 105, 260);
+  lc.font = "21px Georgia";
+  lc.fillText("cutiutamagica.eu", 195, 155, 255);
+  const mark = new T.CanvasTexture(labelCanvas);
+  mark.colorSpace = T.SRGBColorSpace;
+  textures.add(mark);
+  const plate = mesh(
+    base,
+    new T.PlaneGeometry(
+      Math.min(p.labelWidth ?? w * 0.68, w * 0.9),
+      Math.min(p.labelHeight ?? d * 0.42, d * 0.9),
+    ),
+    material(0xffffff, 0.8, 0, mark),
+    0,
+    -0.08,
+    0,
+  );
+  plate.rotation.x = Math.PI / 2;
   const light = new T.DirectionalLight(0xfff1de, 3.3);
   light.position.set(-max, max * 2, max);
   light.castShadow = true;
@@ -286,7 +334,9 @@ export function createWorkshopModel(host: HTMLElement, body: WorkshopBody, lost:
     const [x, y, z] = positions[v];
     floor.visible = v !== "Dedesubt";
     controls.target.set(0, h * (v === "Dedesubt" ? 0.2 : v === "Mecanism" ? 0.47 : 0.87), 0);
-    camera.position.copy(controls.target).add(new T.Vector3(x, y, z).multiplyScalar(max * 1.14));
+    camera.position
+      .copy(controls.target)
+      .add(new T.Vector3(x, y, z).multiplyScalar(max * (v === "Ansamblu" ? 1.6 : 1.25)));
     controls.update();
     invalidate();
   }

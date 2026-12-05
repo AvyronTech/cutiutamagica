@@ -285,25 +285,28 @@ async function sendCustomerOrderEmail(
   )
     return;
   const items = await customerOrderItems(env.DB, orderId);
-  const quantity = items.reduce((sum, i) => sum + i.quantity, 0);
-  const melody = items.length === 1 ? items[0].melody_name?.trim() : "";
+  const products = items.filter((item) => item.item_type !== "service");
+  const quantity = products.reduce((sum, i) => sum + i.quantity, 0);
+  const melody = products.length === 1 ? products[0].melody_name?.trim() : "";
   let listeningNote = "Ne bucurăm că ai ales să duci o bucățică din atelierul nostru mai departe.";
   if (kind === "order_review") {
     listeningNote = melody
       ? `Ai apucat să asculți „${melody}”? Suntem curioși cum ți s-a părut la prima rotire a manivelei.`
-      : items.length === 1
-        ? `Cum ți s-a părut „${items[0].product_name}” când ai deschis coletul?`
+      : products.length === 1
+        ? `Cum ți s-a părut „${products[0].product_name}” când ai deschis coletul?`
         : "Sperăm că deschiderea coletului ți-a adus un moment frumos.";
   } else if (melody)
     listeningNote = `Ai ales „${melody}”. Sperăm ca primele note să îți aducă aceeași bucurie cu care pregătim cutiuța.`;
   else if (quantity > 1)
     listeningNote = `Pregătim cu grijă cele ${quantity} produse pe care le-ai ales. Mai jos le găsești pe fiecare, împreună cu detaliile livrării.`;
-  else if (items.length === 1)
-    listeningNote = `Ne bucurăm că ai ales „${items[0].product_name}”. Mai jos găsești detaliile pe care le păstrăm pentru comanda ta.`;
+  else if (products.length === 1)
+    listeningNote = `Ne bucurăm că ai ales „${products[0].product_name}”. Mai jos găsești detaliile pe care le păstrăm pentru comanda ta.`;
   const total = (order.total_bani / 100).toLocaleString("ro-RO", {
     style: "currency",
     currency: order.currency,
   });
+  const benefit = items.find((i) => i.workshop_benefit)?.workshop_benefit;
+  if (kind === "order_confirmation" && benefit) listeningNote += " " + benefit;
   const rendered = renderEmailTemplate(template, {
     customer_name: order.customer_name.trim(),
     order_number: order.order_number,

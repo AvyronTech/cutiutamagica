@@ -1,3 +1,4 @@
+import { mediaApprovalSql, localMediaPreview } from "../media-policy";
 import { z } from "zod";
 import { authenticateAdminRequest } from "@/lib/admin-auth";
 import {
@@ -20,6 +21,12 @@ const edit = z
   .strict();
 export async function handleWorkshop(request: Request, env: Env) {
   const path = new URL(request.url).pathname;
+  if (path === "/api/v1/workshop/return-benefit" && request.method === "GET") {
+    const row = await env.DB.prepare(
+      "SELECT json_extract(content_json,'$.workshopBenefit') benefit FROM policy_versions WHERE policy_type='returns' AND locale='ro-RO' AND status='active'",
+    ).first<{ benefit: string | null }>();
+    return reviewJson({ data: row?.benefit ?? null });
+  }
   const adminRoute = path === "/api/v1/admin/workshop";
   if (!adminRoute && path !== "/api/v1/workshop") return null;
   try {
@@ -35,6 +42,8 @@ export async function handleWorkshop(request: Request, env: Env) {
       const parsed = edit.safeParse(await boundedJson(request, 6000));
       if (!parsed.success) return reviewJson({ error: "Profil dimensional invalid." }, 422);
       const d = parsed.data;
+      if (d.measured && (!d.profile.labelWidth || !d.profile.labelHeight))
+        return reviewJson({ error: "Măsoară și suprafața etichetei." }, 422);
       const row = await env.DB.prepare(
         `INSERT INTO studio_profile_versions(product_id,version,profile_json,measured,author)
         SELECT p.id,?2+1,?3,?4,?5 FROM products p WHERE p.slug=?1 AND ?2=COALESCE((SELECT MAX(version) FROM studio_profile_versions WHERE product_id=p.id),0)
@@ -47,23 +56,45 @@ export async function handleWorkshop(request: Request, env: Env) {
         : reviewJson({ error: "Profil modificat între timp sau produs necunoscut." }, 409);
     }
     if (request.method !== "GET") return reviewJson({ error: "Metodă nepermisă." }, 405);
-    const [bodies, mechanisms, extras] = await env.DB.batch([
+    const [bodies, mechanisms, extras, designs, editions] = await env.DB.batch([
       env.DB.prepare(
-        `SELECT p.slug,p.name,s.version,s.profile_json,s.measured FROM studio_profile_versions s JOIN products p ON p.id=s.product_id WHERE p.status='active' AND s.version=(SELECT MAX(version) FROM studio_profile_versions WHERE product_id=p.id) ORDER BY (p.slug='kitten') DESC,p.name`,
+        `SELECT p.slug,p.name,EXISTS(SELECT 1 FROM product_variants v JOIN inventory_levels il ON il.variant_id=v.id JOIN stock_locations l ON l.id=il.location_id AND l.active=1 WHERE v.product_id=p.id AND v.inventory_policy='deny' AND v.status='active' AND il.on_hand_quantity>il.reserved_quantity+il.safety_stock_quantity) available,s.version,s.profile_json,s.measured FROM studio_profile_versions s JOIN products p ON p.id=s.product_id WHERE p.status='active' AND s.version=(SELECT MAX(version) FROM studio_profile_versions WHERE product_id=p.id) ORDER BY (p.slug='kitten') DESC,p.name`,
       ),
       env.DB.prepare(
-        `SELECT b.slug body,p.slug,m.title,c.verified FROM studio_compatibility c JOIN products b ON b.id=c.body_product_id JOIN product_variants v ON v.id=c.mechanism_variant_id JOIN products p ON p.id=v.product_id JOIN melodies m ON m.id=v.melody_id WHERE p.status='active' AND v.status='active' AND p.slug NOT LIKE 'hp-%' AND p.slug!='got-winter' ORDER BY p.name`,
+        `SELECT b.slug body,p.slug,m.title,c.verified,EXISTS(SELECT 1 FROM inventory_levels il JOIN stock_locations sl ON sl.id=il.location_id AND sl.active=1 WHERE il.variant_id=v.id AND v.inventory_policy='deny' AND il.on_hand_quantity>il.reserved_quantity+il.safety_stock_quantity) available FROM studio_compatibility c JOIN products b ON b.id=c.body_product_id JOIN product_variants v ON v.id=c.mechanism_variant_id JOIN products p ON p.id=v.product_id JOIN melodies m ON m.id=v.melody_id WHERE p.status='active' AND v.status='active' AND p.slug NOT LIKE 'hp-%' AND p.slug!='got-winter' AND v.melody_id NOT IN (SELECT sv.melody_id FROM product_variants sv JOIN products sp ON sp.id=sv.product_id WHERE (sp.slug LIKE 'hp-%' OR sp.slug='got-winter') AND sv.melody_id IS NOT NULL) ORDER BY p.name`,
       ),
       env.DB.prepare(
-        `SELECT s.id,s.name,s.short_description description,b.unit_amount_bani price,s.status FROM service_offerings s JOIN billing_prices b ON b.id=s.id||'-ron' AND b.service_offering_id=s.id WHERE s.id IN ('studio-fragrance','studio-exterior','studio-wrap','studio-restore') AND s.status NOT IN ('retired','paused') ORDER BY s.rowid`,
+        `SELECT s.id,s.name,s.short_description description,b.unit_amount_bani price,s.status,json_extract(s.metadata_json,'$.bodies') bodies FROM service_offerings s JOIN billing_prices b ON b.id=s.id||'-ron' AND b.service_offering_id=s.id WHERE s.id IN ('studio-fragrance','studio-exterior','studio-wrap','studio-restore') AND s.status NOT IN ('retired','paused') ORDER BY s.rowid`,
+      ),
+      env.DB.prepare(
+        `SELECT d.id,d.name,d.tier,c.title collection,d.body_slugs,CASE WHEN d.built_in IS NOT NULL THEN '/atelier/designs/'||d.built_in||'.svg' ELSE '/media/'||d.media_id END url FROM studio_designs d JOIN studio_design_collections c ON c.slug=d.collection_slug LEFT JOIN product_media pm ON pm.id=d.media_id WHERE d.state='active' AND (d.built_in IS NOT NULL OR (pm.media_type='image' AND pm.public_access=1 AND pm.status='active' AND pm.rights_status='cleared' AND ${mediaApprovalSql("pm", localMediaPreview(env))})) ORDER BY c.title,d.name`,
+      ),
+      env.DB.prepare(
+        `SELECT e.id,e.name,e.design_id,p.slug body,e.maximum FROM studio_editions e JOIN products p ON p.id=e.body_id WHERE e.active=1 AND date('now') BETWEEN e.starts AND e.ends AND e.maximum>(SELECT count(*) FROM studio_edition_units WHERE edition_id=e.id)`,
       ),
     ]);
     return reviewJson({
       data: {
+        ...(adminRoute
+          ? {
+              unprofiled: (
+                await env.DB.prepare(
+                  "SELECT slug,name FROM products WHERE status!='archived' AND NOT EXISTS(SELECT 1 FROM studio_profile_versions s WHERE s.product_id=products.id) ORDER BY name",
+                ).all()
+              ).results,
+            }
+          : {}),
+        designs: designs.results,
+        editions: editions.results,
         base: PERSONALIZATION_BASE_PRICE_BANI,
         bodies: bodies.results.map((raw) => {
           const { profile_json, ...row } = raw as Record<string, unknown>;
-          return { ...row, profile: JSON.parse(String(profile_json)) } as WorkshopBody;
+          const profile = JSON.parse(String(profile_json));
+          if (!adminRoute) {
+            delete profile.adhesive;
+            delete profile.assembly;
+          }
+          return { ...row, profile } as WorkshopBody;
         }),
         mechanisms: mechanisms.results as unknown as WorkshopMechanism[],
         extras: extras.results as unknown as WorkshopExtra[],

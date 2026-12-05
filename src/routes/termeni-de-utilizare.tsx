@@ -1,3 +1,4 @@
+import { ReturnBenefit } from "@/components/workshop/ReturnBenefit";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { getPublicSeller, legalHead } from "@/lib/legal.functions";
 import { LegalPage, LegalSection, SellerIdentity } from "@/components/site/LegalPage";
@@ -88,6 +89,7 @@ function Terms() {
         </p>
       </LegalSection>
       <LegalSection title="6. Retur și garanție">
+        <ReturnBenefit />
         <p>
           Pentru cumpărături online, consumatorii au în mod obișnuit 14 zile de la primirea
           bunurilor pentru a comunica retragerea, fără justificare. Excepțiile legale, inclusiv

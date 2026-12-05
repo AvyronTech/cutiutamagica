@@ -1,3 +1,4 @@
+import { ReturnBenefit } from "@/components/workshop/ReturnBenefit";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ReturnForm } from "@/components/site/ReturnForm";
 import { seoHead } from "@/lib/seo-head";
@@ -53,6 +54,7 @@ function WithdrawalPage() {
             Pentru o cutiuță realizată după specificațiile tale se poate aplica excepția pentru
             produse personalizate.
           </p>
+          <ReturnBenefit />
           <Link to="/retur">Condițiile complete de retur și garanție →</Link>
         </aside>
       </div>

@@ -1,3 +1,4 @@
+import { ReturnBenefit } from "@/components/workshop/ReturnBenefit";
 import { storefrontRequest } from "@/lib/storefront-request";
 import type { PaymentProvider } from "@/lib/checkout-settings";
 import { CheckoutDelivery, type DeliveryOffer } from "@/components/site/CheckoutDelivery";
@@ -1383,6 +1384,7 @@ function OrderPage() {
                       </section>
                     </ChoiceSection>
 
+                    {itemsDetailed.some((item) => item.workshop) && <ReturnBenefit />}
                     <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-card/90 p-3.5 text-xs leading-relaxed sm:text-sm">
                       <input
                         required

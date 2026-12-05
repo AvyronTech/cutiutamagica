@@ -57,6 +57,7 @@ function withOperationalHeaders(
     url.hostname === API_HOSTNAME ||
     url.hostname === (env as Env & { ADMIN_HOSTNAME?: string }).ADMIN_HOSTNAME ||
     url.hostname === APP_HOSTNAME ||
+    url.pathname.startsWith("/magic-id/") ||
     url.pathname.startsWith("/api/") ||
     url.pathname.startsWith("/admin") ||
     url.pathname === "/auth"
@@ -273,6 +274,18 @@ export default {
     // Reuse the account's existing hourly trigger. Delayed queue deliveries isolate
     // backup/security D1 and CPU budgets from commercial scheduled work.
     const { enqueueScheduledMaintenance } = await import("./server/queue/scheduled-maintenance");
+    const { enqueueWorkshopPrints } = await import("./server/services/workshop-print-tasks");
+    ctx.waitUntil(
+      enqueueWorkshopPrints(env).catch((error) =>
+        console.error("workshop.print_queue", safeErrorMetadata(error)),
+      ),
+    );
+    const { expireWorkshopImages } = await import("./server/services/workshop-retention");
+    ctx.waitUntil(
+      expireWorkshopImages(env).catch((error) =>
+        console.error("workshop.retention", safeErrorMetadata(error)),
+      ),
+    );
     const { enqueueOrderEmails } = await import("./server/queue/order-email");
     ctx.waitUntil(enqueueOrderEmails(env));
     const { enqueueTrackingChecks } = await import("./server/services/shipping-insights");

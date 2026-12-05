@@ -25,12 +25,18 @@ import {
   type CartRecoveryState,
 } from "@/lib/cart-recovery";
 
-type CartItem = { id: string; qty: number; addedAt?: number };
+type CartItem = {
+  id: string;
+  qty: number;
+  addedAt?: number;
+  workshop?: { slug: string; total: number };
+};
 type ShopCtx = {
   products: Product[];
   promotion: { unitPrice: number; minQuantity: number } | null;
   cart: CartItem[];
   hydrated: boolean;
+  addWorkshop: (id: string, slug: string, total: number) => void;
   addToCart: (id: string, qty?: number) => number;
   setQty: (id: string, qty: number) => void;
   removeFromCart: (id: string) => void;
@@ -109,6 +115,12 @@ export function ShopProvider({
           .map((item) => ({
             id: item.id,
             qty: item.qty,
+            workshop:
+              item.id.startsWith("studio-") &&
+              typeof item.workshop?.slug === "string" &&
+              Number.isSafeInteger(item.workshop.total)
+                ? item.workshop
+                : undefined,
             addedAt:
               typeof item.addedAt === "number" && Number.isFinite(item.addedAt)
                 ? item.addedAt
@@ -162,12 +174,22 @@ export function ShopProvider({
   const value = useMemo<ShopCtx>(() => {
     const itemsDetailed = cart
       .map((i) => {
-        const product = products.find((p) => p.id === i.id);
+        const model = products.find((p) => p.id === (i.workshop?.slug ?? i.id));
+        const product =
+          model && i.workshop
+            ? {
+                ...model,
+                name: model.name + " · personalizată",
+                price: i.workshop.total / 100,
+                originalPrice: null,
+              }
+            : model;
         // Un coș salvat înainte ca un model să treacă la „În curând” nu duce la checkout.
         return product && isAvailable(product) ? { ...i, product } : null;
       })
       .filter(Boolean) as (CartItem & { product: Product })[];
     const totalQty = itemsDetailed.reduce((sum, item) => sum + item.qty, 0);
+    const eligibleQty = itemsDetailed.reduce((n, i) => n + (i.workshop ? 0 : i.qty), 0);
     const catalogTotals = calculateProductDiscountTotals(
       itemsDetailed.map((item) => ({ product: item.product, quantity: item.qty })),
     );
@@ -180,7 +202,9 @@ export function ShopProvider({
         Math.round(
           Math.min(
             item.product.price ?? 0,
-            promotion && totalQty >= promotion.minQuantity ? promotion.unitPrice : Infinity,
+            !item.workshop && promotion && eligibleQty >= promotion.minQuantity
+              ? promotion.unitPrice
+              : Infinity,
           ) * 100,
         ) *
           item.qty,
@@ -204,6 +228,14 @@ export function ShopProvider({
       promotion,
       cart,
       hydrated,
+      addWorkshop: (id, slug, total) => {
+        const key = "studio-" + id;
+        updateCart((items) => [
+          ...items.filter((i) => i.id !== key),
+          { id: key, qty: 1, addedAt: Date.now(), workshop: { slug, total } },
+        ]);
+        recordCartInteraction();
+      },
       addToCart: (id, qty = 1) => {
         const product = products.find((p) => p.id === id);
         if (!Number.isFinite(qty) || qty < 1 || !product || !isAvailable(product)) return 0;

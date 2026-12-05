@@ -6,9 +6,10 @@ type Props = {
   width: number;
   height: number;
   label: string;
+  onOriginal?: (image: ImageBitmap | null) => void;
   onChange: (url: string | null) => void;
 };
-export default function PhotoEditor({ width, height, label, onChange }: Props) {
+export default function PhotoEditor({ width, height, label, onChange, onOriginal }: Props) {
   const id = useId(),
     sequence = useRef(0),
     canvas = useRef<HTMLCanvasElement>(null);
@@ -27,6 +28,9 @@ export default function PhotoEditor({ width, height, label, onChange }: Props) {
     },
     [],
   );
+  useEffect(() => {
+    onOriginal?.(photo);
+  }, [onOriginal, photo]);
   const callback = useRef(onChange);
   callback.current = onChange;
   useEffect(() => {
@@ -38,7 +42,16 @@ export default function PhotoEditor({ width, height, label, onChange }: Props) {
     const source = photo,
       ctx = c.getContext("2d");
     if (!ctx) return;
-    const px = Math.min(1800, Math.ceil((width / 25.4) * 300));
+    const px = Math.max(
+      1,
+      Math.min(
+        1800,
+        Math.round(
+          (width / 25.4) *
+            Math.min(300, effectivePpi(source.width, source.height, width, height, crop)),
+        ),
+      ),
+    );
     c.width = px;
     c.height = Math.max(1, Math.round((px * height) / width));
     const { scale, dx, dy } = cropGeometry(source.width, source.height, c.width, c.height, crop);
