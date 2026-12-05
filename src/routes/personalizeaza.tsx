@@ -115,7 +115,8 @@ function WorkshopPage() {
         </div>
       ) : data && body ? (
         <Editor
-          key={draft?.revision ?? "fresh"}
+          key={draft?.revision ?? model ?? "fresh"}
+          initialMelody={model}
           draft={draft?.body === body.slug ? draft : null}
           body={body}
           data={data}
@@ -155,8 +156,10 @@ function Editor({
   data,
   select,
   photo,
+  initialMelody,
   draft,
 }: {
+  initialMelody?: string;
   draft: Draft | null;
   body: WorkshopBody;
   data: WorkshopCatalog;
@@ -176,6 +179,7 @@ function Editor({
   const options = data.mechanisms.filter((m) => m.body === body.slug && m.verified);
   const [melody, setMelody] = useState(
     options.find((m) => m.slug === draft?.melody)?.slug ??
+      options.find((m) => m.slug === initialMelody && m.available)?.slug ??
       options.find((m) => m.slug === body.slug)?.slug ??
       options[0]?.slug ??
       "",

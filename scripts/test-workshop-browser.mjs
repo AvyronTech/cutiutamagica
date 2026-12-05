@@ -119,6 +119,12 @@ for (const [name, engine, options] of variants) {
       );
     }
     if (name === "chromium") {
+      await page.goto(new URL("/personalizeaza?model=halloween", origin).href);
+      assert.equal(await model.inputValue(), "kitten");
+      const melody = page.getByLabel("Alege melodia");
+      if (await melody.locator('option[value="halloween"]:not(:disabled)').count()) {
+        assert.equal(await melody.inputValue(), "halloween");
+      }
       const fallback = await browser.newPage();
       await fallback.addInitScript(() => {
         const original = HTMLCanvasElement.prototype.getContext;

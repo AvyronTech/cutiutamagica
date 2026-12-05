@@ -560,7 +560,7 @@ function ProductPage() {
             )}
           </div>
 
-          {["kitten", "hp-keeper", "got-winter", "halloween", "sunshine"].includes(product.id) && (
+          {["kitten", "halloween", "sunshine"].includes(product.id) && (
             <Link
               className="product-checkout-link mt-3 inline-flex"
               to="/personalizeaza"
