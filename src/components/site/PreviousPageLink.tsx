@@ -1,6 +1,6 @@
 import { storeText } from "@/i18n/storefront";
 import type { ReactNode } from "react";
-import { Link, useCanGoBack, useRouter } from "@tanstack/react-router";
+import { Link, useCanGoBack, useHydrated, useRouter } from "@tanstack/react-router";
 
 export function PreviousPageLink({
   fallbackTo,
@@ -16,7 +16,9 @@ export function PreviousPageLink({
   children: ReactNode;
 }) {
   const router = useRouter();
-  const canGoBack = useCanGoBack();
+  const hasPreviousEntry = useCanGoBack();
+  const hydrated = useHydrated();
+  const canGoBack = hydrated && hasPreviousEntry;
   const content = (
     <>
       {storeText(children)}

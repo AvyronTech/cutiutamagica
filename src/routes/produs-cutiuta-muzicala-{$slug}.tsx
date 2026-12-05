@@ -342,7 +342,7 @@ function ProductPage() {
             </div>
           ) : (
             <div className="product-main-visual relative overflow-hidden shadow-warm bg-card">
-              {gallery.length > 1 && !reducedMotion && (
+              {galleryReady && gallery.length > 1 && !reducedMotion && (
                 <button
                   type="button"
                   className="product-gallery-autoplay"
