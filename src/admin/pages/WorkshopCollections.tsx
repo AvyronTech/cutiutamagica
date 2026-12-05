@@ -5,6 +5,7 @@ export type DesignRow = {
   collection_slug: string;
   name: string;
   media_id: string | null;
+  built_in: string | null;
   tier: string;
   rights_note: string;
   state: string;
@@ -42,8 +43,62 @@ export function WorkshopCollections({
     e = editions.find((e) => e.id === edition);
   return (
     <>
-      <details className="rounded border p-3">
-        <summary>Imaginile Atelierului</summary>
+      <section className="space-y-4 rounded border p-3">
+        <h3 className="text-lg">Imaginile Atelierului</h3>
+        <p>
+          Descarcă originalul pentru editare sau fișierul de 4096 × 3072 px pentru tipar. Versiunea
+          de tipar este mărită din sursa nativă de 1448 × 1086 px.
+        </p>
+        <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          {designs
+            .filter((design) => design.built_in)
+            .map((design) => {
+              const base = "/atelier/designs/cinema-v1";
+              const key = encodeURIComponent(design.built_in!);
+              return (
+                <li key={design.id} className="space-y-1">
+                  <button
+                    type="button"
+                    className="block text-left"
+                    aria-pressed={id === design.id}
+                    onClick={() => select(design.id)}
+                  >
+                    <img
+                      className="w-full rounded"
+                      src={base + "/" + key + "-thumb.webp"}
+                      width="200"
+                      height="150"
+                      loading="lazy"
+                      decoding="async"
+                      alt=""
+                    />
+                    {design.name}
+                  </button>
+                  <div className="flex flex-wrap gap-2 text-sm underline">
+                    <a
+                      href={base + "/original/" + key + ".png"}
+                      download
+                      aria-label={"Descarcă originalul PNG pentru " + design.name}
+                    >
+                      Original PNG
+                    </a>
+                    <a
+                      href={base + "/" + key + ".jpg"}
+                      download
+                      aria-label={"Descarcă imaginea de tipar pentru " + design.name}
+                    >
+                      JPEG de tipar
+                    </a>
+                  </div>
+                </li>
+              );
+            })}
+        </ul>
+        <p>
+          Alege un design pentru a-i edita colecția, drepturile, starea și corpurile compatibile.
+          Pentru un design nou, încarcă sursa autorizată în Media și introdu ID-ul materialului mai
+          jos.
+        </p>
         <details>
           <summary>Adaugă sau redenumește o colecție</summary>
           <form
@@ -160,7 +215,7 @@ export function WorkshopCollections({
           </fieldset>
           <button className="rounded border p-2">Salvează designul</button>
         </form>
-      </details>
+      </section>
       <details className="rounded border p-3">
         <summary>Ediții limitate</summary>
         <label>

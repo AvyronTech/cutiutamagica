@@ -332,27 +332,48 @@ export async function handleWorkshopProduction(request: Request, env: Env) {
       return reviewJson({ data: items.results });
     }
     if (request.method === "GET" && settings) {
-      const [services, policy, guides, designs, editions, materials, recipes, printProfiles] =
-        await env.DB.batch([
-          env.DB.prepare(
-            `SELECT s.id,s.name,s.short_description description,b.unit_amount_bani price,s.status,s.metadata_json FROM service_offerings s JOIN billing_prices b ON b.id=s.id||'-ron' WHERE s.id IN('studio-restore','studio-fragrance','studio-exterior','studio-wrap')`,
-          ),
-          env.DB.prepare("SELECT * FROM studio_settings"),
-          env.DB.prepare(
-            "SELECT p.slug,d.version,d.content_json FROM studio_document_versions d JOIN products p ON p.id=d.product_id WHERE d.version=(SELECT max(version) FROM studio_document_versions WHERE product_id=d.product_id)",
-          ),
-          env.DB.prepare("SELECT * FROM studio_designs ORDER BY name"),
-          env.DB.prepare(
-            "SELECT e.*,p.slug body,(SELECT count(*) FROM studio_edition_units WHERE edition_id=e.id) assigned FROM studio_editions e JOIN products p ON p.id=e.body_id ORDER BY e.name",
-          ),
-          env.DB.prepare("SELECT * FROM studio_materials ORDER BY name"),
-          env.DB.prepare("SELECT * FROM studio_recipes ORDER BY subject"),
-          env.DB.prepare(
-            "SELECT a.* FROM studio_print_profiles a WHERE version=(SELECT max(version) FROM studio_print_profiles WHERE material=a.material) ORDER BY material",
-          ),
-        ]);
+      const [
+        services,
+        policy,
+        guides,
+        designs,
+        editions,
+        materials,
+        recipes,
+        printProfiles,
+        counts,
+        recent,
+      ] = await env.DB.batch([
+        env.DB.prepare(
+          `SELECT s.id,s.name,s.short_description description,b.unit_amount_bani price,s.status,s.metadata_json FROM service_offerings s JOIN billing_prices b ON b.id=s.id||'-ron' WHERE s.id IN('studio-restore','studio-fragrance','studio-exterior','studio-wrap')`,
+        ),
+        env.DB.prepare("SELECT * FROM studio_settings"),
+        env.DB.prepare(
+          "SELECT p.slug,d.version,d.content_json FROM studio_document_versions d JOIN products p ON p.id=d.product_id WHERE d.version=(SELECT max(version) FROM studio_document_versions WHERE product_id=d.product_id)",
+        ),
+        env.DB.prepare("SELECT * FROM studio_designs ORDER BY name"),
+        env.DB.prepare(
+          "SELECT e.*,p.slug body,(SELECT count(*) FROM studio_edition_units WHERE edition_id=e.id) assigned FROM studio_editions e JOIN products p ON p.id=e.body_id ORDER BY e.name",
+        ),
+        env.DB.prepare("SELECT * FROM studio_materials ORDER BY name"),
+        env.DB.prepare("SELECT * FROM studio_recipes ORDER BY subject"),
+        env.DB.prepare(
+          "SELECT a.* FROM studio_print_profiles a WHERE version=(SELECT max(version) FROM studio_print_profiles WHERE material=a.material) ORDER BY material",
+        ),
+        env.DB.prepare(`SELECT
+            (SELECT COUNT(*) FROM studio_configurations) AS configurations,
+            (SELECT COUNT(DISTINCT order_id) FROM order_items WHERE studio_configuration_id IS NOT NULL) AS orders,
+            (SELECT COUNT(*) FROM studio_drafts WHERE updated_at >= datetime('now','-'||(SELECT draft_days FROM studio_settings WHERE id=1)||' days')) AS drafts`),
+        env.DB.prepare(`SELECT c.id, c.created_at, c.total_bani,
+          json_extract(c.snapshot_json,'$.finish') finish,
+          json_extract(c.snapshot_json,'$.melody') melody,
+          EXISTS(SELECT 1 FROM order_items oi WHERE oi.studio_configuration_id=c.id) ordered
+          FROM studio_configurations c ORDER BY c.rowid DESC LIMIT 20`),
+      ]);
       return reviewJson({
         data: {
+          counts: counts.results[0],
+          recent: recent.results,
           materials: materials.results,
           recipes: recipes.results,
           printProfiles: printProfiles.results,

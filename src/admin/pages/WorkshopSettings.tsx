@@ -15,6 +15,15 @@ type Service = {
 };
 type Guide = { title: string; story: string; use: string; care: string; safety: string };
 type Settings = {
+  recent: {
+    id: string;
+    created_at: string;
+    total_bani: number;
+    finish: string;
+    melody: string;
+    ordered: number;
+  }[];
+  counts: { configurations: number; orders: number; drafts: number };
   returnPolicy?: { version: string; status: string; text: string };
   collections: { slug: string; title: string }[];
   designs: DesignRow[];
@@ -41,7 +50,7 @@ export function WorkshopSettings() {
     queryFn: () => workshopRequest<Settings>("settings"),
   });
   const [message, setMessage] = useState(""),
-    [slug, setSlug] = useState("kitten"),
+    [selectedSlug, setSlug] = useState("kitten"),
     cache = useQueryClient();
   async function save(d: unknown) {
     try {
@@ -57,51 +66,119 @@ export function WorkshopSettings() {
     }
   }
   const data = settings.data,
-    body = catalog.data?.bodies.find((b) => b.slug === slug),
+    body = catalog.data?.bodies.find((b) => b.slug === selectedSlug) ?? catalog.data?.bodies[0],
+    slug = body?.slug ?? "",
     guide = data?.guides.find((g) => g.slug === slug);
-  if (!data || !body) return null;
+  if (settings.isError || catalog.isError)
+    return (
+      <p role="alert">
+        Datele atelierului nu au putut fi încărcate.{" "}
+        <button
+          onClick={() => {
+            void settings.refetch();
+            void catalog.refetch();
+          }}
+        >
+          Reîncearcă
+        </button>
+      </p>
+    );
+  if (!data || !catalog.data) return <p role="status">Se încarcă atelierul…</p>;
+
   return (
     <section className="space-y-4 rounded-2xl border border-white/15 bg-slate-900 p-5">
-      <h2 className="text-xl">Conținut, servicii și compatibilități</h2>
-      <label>
-        Corp pentru ghid și compatibilități
-        <select className={inputClass} value={slug} onChange={(e) => setSlug(e.target.value)}>
-          {catalog.data?.bodies.map((b) => (
-            <option key={b.slug} value={b.slug}>
-              {b.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <fieldset>
-        <legend>Mecanisme verificate pentru acest corp</legend>
-        {catalog.data?.mechanisms
-          .filter((m) => m.body === slug)
-          .map((m) => (
-            <label key={m.slug} className="block">
-              <input
-                type="checkbox"
-                checked={!!m.verified}
-                onChange={(e) =>
-                  void save({
-                    action: "compatibility",
-                    body: slug,
-                    mechanism: m.slug,
-                    verified: e.target.checked,
-                  })
-                }
-              />{" "}
-              {m.title}
-            </label>
-          ))}
-      </fieldset>
-      <GuideEditor
-        key={slug + guide?.version}
-        initial={guide ? JSON.parse(guide.content_json) : undefined}
-        save={(content) =>
-          save({ action: "guide", body: slug, version: guide?.version ?? 0, content })
-        }
+      <h2 className="text-xl">Activitatea atelierului</h2>
+      <dl className="grid gap-3 sm:grid-cols-3">
+        {(
+          [
+            ["Configurații confirmate", data.counts.configurations],
+            ["Comenzi cu personalizare", data.counts.orders],
+            ["Ciorne în perioada de păstrare", data.counts.drafts],
+          ] as const
+        ).map(([label, count]) => (
+          <div className="rounded border border-white/15 p-3" key={label}>
+            <dt>{label}</dt>
+            <dd className="text-2xl">{count}</dd>
+          </div>
+        ))}
+      </dl>
+      <details className="rounded border p-3">
+        <summary>Ultimele 20 de configurații confirmate</summary>
+        {data.recent.length ? (
+          <ul className="divide-y divide-white/15">
+            {data.recent.map((config) => (
+              <li key={config.id} className="py-2">
+                <strong>
+                  {config.finish} · {config.melody}
+                </strong>{" "}
+                ·{" "}
+                {(config.total_bani / 100).toLocaleString("ro-RO", {
+                  style: "currency",
+                  currency: "RON",
+                })}
+                <small className="block">
+                  {config.created_at} UTC · {config.ordered ? "Inclusă în comandă" : "Fără comandă"}
+                </small>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>Încă nu există configurații confirmate.</p>
+        )}
+      </details>
+      <WorkshopCollections
+        collections={data.collections}
+        designs={data.designs}
+        editions={data.editions}
+        bodies={catalog.data?.bodies ?? []}
+        save={save}
       />
+      <h2 className="text-xl">Conținut, servicii și compatibilități</h2>
+      {body ? (
+        <>
+          <label>
+            Corp pentru ghid și compatibilități
+            <select className={inputClass} value={slug} onChange={(e) => setSlug(e.target.value)}>
+              {catalog.data?.bodies.map((b) => (
+                <option key={b.slug} value={b.slug}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <fieldset>
+            <legend>Mecanisme verificate pentru acest corp</legend>
+            {catalog.data?.mechanisms
+              .filter((m) => m.body === slug)
+              .map((m) => (
+                <label key={m.slug} className="block">
+                  <input
+                    type="checkbox"
+                    checked={!!m.verified}
+                    onChange={(e) =>
+                      void save({
+                        action: "compatibility",
+                        body: slug,
+                        mechanism: m.slug,
+                        verified: e.target.checked,
+                      })
+                    }
+                  />{" "}
+                  {m.title}
+                </label>
+              ))}
+          </fieldset>
+          <GuideEditor
+            key={slug + guide?.version}
+            initial={guide ? JSON.parse(guide.content_json) : undefined}
+            save={(content) =>
+              save({ action: "guide", body: slug, version: guide?.version ?? 0, content })
+            }
+          />
+        </>
+      ) : (
+        <p>Adaugă un profil tehnic pentru a configura ghidul și mecanismele.</p>
+      )}
       {data.returnPolicy && (
         <details className="rounded border p-3">
           <summary>Retur comercial · validare administrator</summary>
@@ -140,13 +217,6 @@ export function WorkshopSettings() {
           ...(catalog.data?.bodies ?? []).map((b) => ({ id: "body:" + b.slug, name: b.name })),
           ...data.services,
         ]}
-        save={save}
-      />
-      <WorkshopCollections
-        collections={data.collections}
-        designs={data.designs}
-        editions={data.editions}
-        bodies={catalog.data?.bodies ?? []}
         save={save}
       />
       <h3>Servicii suplimentare</h3>

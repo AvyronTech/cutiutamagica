@@ -82,7 +82,7 @@ const navGroups: Array<{ label: string; items: NavItem[] }> = [
         icon: QrCode,
       },
       { path: "/admin/chat", label: "Chat clienți", icon: MessageCircle },
-      { path: "/admin/personalizations", label: "Cutiuțe Personalizate", icon: WandSparkles },
+      { path: "/admin/personalizations", label: "Personalizează cutiuța", icon: WandSparkles },
     ],
   },
   {

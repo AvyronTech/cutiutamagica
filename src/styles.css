@@ -6771,8 +6771,8 @@ body::-webkit-scrollbar,
 }
 .spotlight-card__meta .product-price {
   flex: 0 0 auto;
-  justify-content: flex-end;
-  max-width: 62%;
+  justify-content: center;
+  max-width: 100%;
 }
 .spotlight-card__link {
   display: inline-flex;
@@ -21250,4 +21250,41 @@ body:has(.privacy-policy) .page-back-dock {
 }
 @media (max-width: 520px) {
   .magic-footer .magic-anpc-badge { width: auto; }
+}
+
+/* Keep the amount centered inside its own badge. Discount details sit outside it. */
+.product-price,
+.product-world .product-price--detail {
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 0;
+  gap: .2rem .35rem;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.product-price__current {
+  display: inline-grid;
+  place-items: center;
+  padding: .17em .36em;
+  border: 1px solid rgb(145 100 56 / .4);
+  border-radius: .4em;
+  background: #f7ecdb;
+}
+.product-price--light .product-price__current {
+  background: #29221a;
+  border-color: rgb(239 207 150 / .44);
+}
+.spotlight-card__meta:has(.product-price) {
+  flex-direction: column;
+  align-items: center;
+  gap: .35rem;
+}
+.product-detail-price {
+  display: flex;
+  justify-content: center;
 }

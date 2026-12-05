@@ -57,13 +57,11 @@ export default function PersonalizationProcurement() {
   return (
     <div className="space-y-6 p-4 text-slate-100 sm:p-6">
       <header className="rounded-2xl border border-violet-300/15 bg-[radial-gradient(circle_at_top_right,#6d28d933,transparent_40%),#0d1728] p-5 sm:p-7">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-violet-300">
-          Atelier în pregătire
-        </p>
-        <h1 className="mt-2 text-2xl font-semibold sm:text-3xl">Cutiuțe Personalizate</h1>
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-violet-300">Atelier</p>
+        <h1 className="mt-2 text-2xl font-semibold sm:text-3xl">Personalizează cutiuța</h1>
         <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-400">
-          Viitoarea experiență pentru melodie, finisaj și imagine pe capac. Pagina publică este încă
-          în pregătire; aici urmărești numai cererile deja existente și pașii interni aferenți.
+          Alege imaginile și corpurile disponibile, verifică dimensiunile pentru tipar și urmărește
+          exemplarele comandate.
         </p>
         <div className="mt-4 flex flex-wrap gap-2 text-xs">
           <a
@@ -72,7 +70,7 @@ export default function PersonalizationProcurement() {
             rel="noopener noreferrer"
             className="rounded-lg border border-violet-300/30 px-3 py-2 text-violet-200"
           >
-            Vezi pagina publică <ExternalLink className="inline h-3.5 w-3.5" />
+            Deschide configuratorul <ExternalLink className="inline h-3.5 w-3.5" />
           </a>
           <a
             href="/admin/procurement"
@@ -82,9 +80,9 @@ export default function PersonalizationProcurement() {
           </a>
         </div>
       </header>
-      <WorkshopProduction />
-      <WorkshopProfiles />
       <WorkshopSettings />
+      <WorkshopProfiles />
+      <WorkshopProduction />
       {error && (
         <p
           role="alert"
