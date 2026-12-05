@@ -70,6 +70,8 @@ function initialize() {
     ad_user_data: "denied",
     ad_personalization: "denied",
   });
+  // Disable the automatic iframe page view before loading stream-level configuration.
+  command("set", "send_page_view", false);
   command("js", new Date());
   command("config", measurementId, {
     send_page_view: false,

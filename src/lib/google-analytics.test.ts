@@ -43,6 +43,11 @@ it("starts after consent, strips private URL data and disposes the tag on withdr
   expect(append).toHaveBeenCalledTimes(1);
   expect(target.document.head.appendChild).toHaveBeenCalledTimes(1);
   googleShopEvent("begin_checkout", { currency: "RON", value: 119 });
+  expect(target.dataLayer.map((args) => Array.from(args))).toContainEqual([
+    "set",
+    "send_page_view",
+    false,
+  ]);
   const events = target.dataLayer
     .map((args) => Array.from(args))
     .filter((args) => args[0] === "event");

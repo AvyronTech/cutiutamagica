@@ -46,7 +46,7 @@ export function Footer({ pathname }: { pathname: string }) {
         <div className="magic-footer-top">
           <div className="magic-footer-brand">
             <Link to="/" aria-label="Cutiuța Magică — Acasă">
-              <BrandMark className="magic-footer-brandmark" />
+              <BrandMark className="magic-footer-brandmark" lazy />
               <span>
                 Cutiuța <em>Magică</em>
               </span>
