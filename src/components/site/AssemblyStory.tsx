@@ -93,10 +93,16 @@ export default function AssemblyStory() {
     observer.observe(section);
     async function start() {
       try {
-        const [T, roundedGeometryModule, { mergeGeometries }] = await Promise.all([
+        const [
+          T,
+          roundedGeometryModule,
+          { mergeGeometries },
+          { catalogMovement, crankRod, shaft },
+        ] = await Promise.all([
           import("three"),
           import("three/examples/jsm/geometries/RoundedBoxGeometry.js"),
           import("three/examples/jsm/utils/BufferGeometryUtils.js"),
+          import("../music-box/catalog-movement"),
         ]);
         const { RoundedBoxGeometry } = roundedGeometryModule;
         if (disposed || !holder || !section) return;
@@ -197,7 +203,6 @@ export default function AssemblyStory() {
           metalness: 0.85,
           roughness: 0.26,
         });
-        const shadow = new T.MeshStandardMaterial({ color: 0x20170f, roughness: 0.8 });
         const felt = new T.MeshStandardMaterial({ color: 0x281f19, roughness: 0.96 });
         const model = new T.Group();
         scene.add(model);
@@ -307,84 +312,10 @@ export default function AssemblyStory() {
           body.add(face);
         }
         const mechanism = part(0.2, [0, 6, 0], [0, -0.75, 0], [0.12, -0.18, 0.07]);
-        block(mechanism, 4.65, 0.16, 2.9, 0, 0, 0, steel, 0.04);
-        block(mechanism, 4.25, 0.065, 2.5, 0, 0.115, 0, shadow, 0.02);
-        const cylinder = new T.Mesh(new T.CylinderGeometry(0.43, 0.43, 3.8, 32), brass);
-        cylinder.rotation.z = Math.PI / 2;
-        cylinder.position.set(0, 0.62, -0.45);
-        cylinder.castShadow = renderer.shadowMap.enabled;
-        mechanism.add(cylinder);
-        for (const x of [-1.97, 2.12]) {
-          block(mechanism, 0.15, 0.59, 0.48, x, 0.42, -0.45, steel, 0.05);
-          const bearing = new T.Mesh(new T.CylinderGeometry(0.13, 0.13, 0.19, 16), brass);
-          bearing.rotation.z = Math.PI / 2;
-          bearing.position.set(x, 0.62, -0.45);
-          mechanism.add(bearing);
-        }
-        for (let i = 0; i < 18; i++) {
-          const tineLength = 1.37 - (i / 17) * 0.38;
-          const tine = block(
-            mechanism,
-            0.12,
-            0.045,
-            tineLength,
-            -1.75 + i * 0.205,
-            0.28,
-            1.25 - tineLength / 2,
-            steel,
-            0.012,
-          );
-          tine.rotation.x = -0.1;
-        }
-        block(mechanism, 4.12, 0.12, 0.22, 0, 0.33, 1.25, steel, 0.035);
-        for (let i = 0; i < 42; i++) {
-          const pin = new T.Mesh(new T.SphereGeometry(0.036, 5, 4), steel);
-          const a = i * 2.399;
-          pin.position.set(Math.sin(a) * 0.448, -1.72 + (i % 18) * 0.2, Math.cos(a) * 0.448);
-          cylinder.add(pin);
-        }
-        for (const x of [-2.15, 2.15])
-          for (const z of [-1.2, 1.2]) {
-            const screw = new T.Mesh(new T.CylinderGeometry(0.09, 0.09, 0.09, 12), brass);
-            screw.position.set(x, 0.14, z);
-            mechanism.add(screw);
-            block(mechanism, 0.135, 0.008, 0.018, x, 0.188, z, shadow, 0);
-          }
-
-        function addGear(x: number, z: number, radius: number, teeth: number) {
-          const gear = new T.Group();
-          gear.position.set(x, 0.62, z);
-          gear.rotation.z = Math.PI / 2;
-          const ring = new T.Mesh(new T.TorusGeometry(radius, 0.075, 8, 28), brass);
-          ring.rotation.x = Math.PI / 2;
-          ring.castShadow = renderer.shadowMap.enabled;
-          gear.add(ring);
-          for (let i = 0; i < teeth; i++) {
-            const tooth = block(
-              gear,
-              0.14,
-              0.12,
-              0.22,
-              Math.cos((i / teeth) * Math.PI * 2) * radius,
-              0,
-              Math.sin((i / teeth) * Math.PI * 2) * radius,
-              brass,
-              0.018,
-            );
-            tooth.rotation.y = -(i / teeth) * Math.PI * 2;
-          }
-          for (let i = 0; i < 4; i++) {
-            const spoke = block(gear, radius * 1.55, 0.055, 0.075, 0, 0, 0, brass, 0.015);
-            spoke.rotation.y = (i / 4) * Math.PI;
-          }
-          const hub = new T.Mesh(new T.CylinderGeometry(0.12, 0.12, 0.16, 14), steel);
-          hub.position.y = 0.02;
-          gear.add(hub);
-          mechanism.add(gear);
-          return gear;
-        }
-        addGear(1.96, -0.45, 0.39, 12);
-        addGear(1.96, 0.22, 0.26, 9);
+        const movement = catalogMovement();
+        const movementScale = 5.9 / 64;
+        movement.scale.setScalar(movementScale);
+        mechanism.add(movement);
 
         const lid = part(0.4, [0, 6, -4], [0, 1.22, -2.25], [-0.16, 0.1, 0.05]);
         const lidPivot = new T.Group();
@@ -408,18 +339,23 @@ export default function AssemblyStory() {
         artPlate.position.set(0, -0.184, 2.26);
         lidPivot.add(artPlate);
 
-        const crank = part(0.6, [7, 0, 0], [3.02, -0.03, -0.45], [0, 0.45, -0.2]);
-        const axle = new T.Mesh(new T.CylinderGeometry(0.11, 0.11, 0.75, 14), steel);
-        axle.rotation.z = Math.PI / 2;
-        axle.position.x = 0.25;
-        crank.add(axle);
+        const crank = part(
+          0.6,
+          [7, 0, 0],
+          [2.95, -0.75 + shaft.y * movementScale, shaft.z * movementScale],
+          [0, 0.45, -0.2],
+        );
         const crankPivot = new T.Group();
-        crankPivot.position.x = 0.6;
         crank.add(crankPivot);
-        block(crankPivot, 0.13, 0.8, 0.13, 0, 0.35, 0, steel);
-        const grip = new T.Mesh(new T.CylinderGeometry(0.16, 0.16, 0.58, 18), steel);
+        crankPivot.add(
+          new T.Mesh(crankRod().scale(movementScale, movementScale, movementScale), steel),
+        );
+        const grip = new T.Mesh(
+          new T.CylinderGeometry(1.8 * movementScale, 1.8 * movementScale, 7.5 * movementScale, 24),
+          steel,
+        );
         grip.rotation.z = Math.PI / 2;
-        grip.position.set(0.22, 0.72, 0);
+        grip.position.set(15 * movementScale, -8 * movementScale, 0);
         grip.castShadow = renderer.shadowMap.enabled;
         crankPivot.add(grip);
 
@@ -450,7 +386,7 @@ export default function AssemblyStory() {
           }
         }
         batch(body);
-        batch(mechanism);
+
         batch(lidPivot);
         batch(crankPivot, grip);
         batch(crank, crankPivot);

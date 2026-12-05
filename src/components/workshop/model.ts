@@ -1,3 +1,4 @@
+import { catalogMovement, crankRod, shaft } from "../music-box/catalog-movement";
 import qrcode from "qrcode-generator";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import * as T from "three";
@@ -213,94 +214,23 @@ export function createWorkshopModel(
       cylinder(base, dark, t * 0.24, 0.8, x + side * w * 0.03, h * 0.87, -d / 2 - 0.6, "z");
     }
   }
-  const mount = h * 0.44;
-  box(base, dark, w * 0.74, t * 0.7, d * 0.64, 0, mount, 0);
-  const barrel = new T.Group();
-  base.add(barrel);
-  barrel.position.set(0, mount + d * 0.15, -d * 0.1);
-  cylinder(barrel, brass, d * 0.126, w * 0.47, 0, 0, 0, "x");
-  for (let i = 0; i < 74; i++) {
-    const a = i * 2.39996;
-    box(
-      barrel,
-      steel,
-      0.48,
-      0.75,
-      0.75,
-      (((i * 37) % 77) / 77 - 0.5) * w * 0.45,
-      Math.sin(a) * d * 0.126,
-      Math.cos(a) * d * 0.126,
-    );
-  }
-  for (const x of [-1, 1]) {
-    box(base, steel, t * 1.1, d * 0.22, d * 0.24, x * w * 0.275, mount + d * 0.1, -d * 0.1);
-    cylinder(base, brass, t * 0.6, t * 0.45, x * w * 0.275, mount + d * 0.22, -d * 0.1);
-  }
-  for (let i = 0; i < 18; i++) {
-    const blade = box(
-      base,
-      steel,
-      w * 0.023,
-      0.7,
-      d * (0.24 + i * 0.003),
-      (i - 8.5) * w * 0.026,
-      mount + d * 0.14,
-      d * 0.115,
-    );
-    blade.rotation.x = 0.16;
-  }
-  box(base, steel, w * 0.53, t * 0.66, d * 0.095, 0, mount + d * 0.12, d * 0.24);
-  for (const x of [-w * 0.2, w * 0.2])
-    cylinder(base, dark, t * 0.46, t * 0.23, x, mount + d * 0.12 + t * 0.39, d * 0.24);
-  const drive = new T.Group();
-  base.add(drive);
-  for (const part of base.children.slice(
-    base.children.indexOf(barrel),
-    base.children.indexOf(drive),
-  ))
-    drive.add(part);
-  drive.rotation.y = -Math.PI / 2;
-  for (let i = 0; i < 24; i++) {
-    const angle = (i * Math.PI) / 12;
-    const tooth = box(
-      barrel,
-      steel,
-      0.95,
-      0.8,
-      1.15,
-      w * 0.245,
-      Math.sin(angle) * d * 0.145,
-      Math.cos(angle) * d * 0.145,
-    );
-    tooth.rotation.x = -angle;
-  }
-  cylinder(barrel, steel, d * 0.14, 1.1, w * 0.245, 0, 0, "x");
-  cylinder(barrel, steel, t * 0.45, w * 0.66, 0, 0, 0, "x");
-  const shaftZ = w * 0.245;
-  cylinder(base, steel, t * 0.36, w * 0.8, w * 0.1, mount + d * 0.27, shaftZ, "x");
-  const thread = Array.from(
-    { length: 97 },
-    (_, i) =>
-      new T.Vector3(
-        (i / 96 - 0.5) * w * 0.18,
-        Math.cos((i * Math.PI) / 8) * t * 0.55,
-        Math.sin((i * Math.PI) / 8) * t * 0.55,
-      ),
-  );
-  mesh(
-    base,
-    new T.TubeGeometry(new T.CatmullRomCurve3(thread), 96, t * 0.12, 5, false),
-    steel,
-    d * 0.1,
-    mount + d * 0.27,
-    shaftZ,
-  );
+  const movement = catalogMovement();
+  const scale = Math.min(w / 64, d / 50);
+  movement.scale.setScalar(scale);
+  movement.position.y = h * 0.24;
+  if (p.crankSide === "left") movement.scale.x *= -1;
+  base.add(movement);
+  movement.children.forEach((child) => {
+    const part = child as T.Mesh<T.BufferGeometry, T.Material>;
+    geos.add(part.geometry);
+    mats.add(part.material);
+  });
   const crank = new T.Group();
-  crank.position.set(w / 2, mount + d * 0.27, shaftZ);
+  crank.position.set(w / 2, movement.position.y + shaft.y * scale, shaft.z * scale);
+  crank.scale.setScalar(scale);
   base.add(crank);
-  cylinder(crank, steel, t * 0.4, w * 0.16, w * 0.075, 0, 0, "x");
-  box(crank, steel, t * 0.75, h * 0.44, t * 0.75, w * 0.15, h * 0.2, 0);
-  cylinder(crank, steel, t * 0.85, w * 0.13, w * 0.215, h * 0.405, 0, "x");
+  mesh(crank, crankRod(), steel, 0, 0, 0);
+  cylinder(crank, steel, 1.8, 7.5, 15, -8, 0, "x");
   if (p.crankSide === "left") {
     crank.position.x = -w / 2;
     crank.rotation.y = Math.PI;
@@ -386,7 +316,6 @@ export function createWorkshopModel(
     if (playing && !reduced.matches) {
       const step = Math.min((now - last) / 1000, 0.05) * 2;
       crank.rotation.x += step;
-      barrel.rotation.x += step * 0.4;
     }
     const u = reduced.matches ? 1 : Math.min(1, Math.max(0, (now - lidStart) / 1050));
     lid.rotation.x = lidFrom + (lidTo - lidFrom) * u * u * (3 - 2 * u);
