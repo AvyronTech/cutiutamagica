@@ -30,7 +30,7 @@ export const Route = createFileRoute("/produse")({
       description:
         "Descoperă cutiuțe muzicale din lemn cu manivelă și mecanism mecanic clasic, potrivite pentru cadou, aniversări și fanii poveștilor îndrăgite.",
       path: "/produse",
-      image: "/scenes/catalog-atelier.webp",
+      image: "/partajare/produse.jpg",
       imageAlt: "Cutiuțe muzicale într-un decor de lectură, colecție și daruri",
     });
     return {

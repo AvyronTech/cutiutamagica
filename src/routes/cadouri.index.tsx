@@ -12,7 +12,7 @@ export const Route = createFileRoute("/cadouri/")({
       description:
         "Ghiduri de cadouri după ocazie, persoană și pasiune: aniversări, cuplu, părinți, colegi, iubitori de pisici, Harry Potter și fantasy.",
       path: "/cadouri",
-      image: "/scenes/catalog-atelier.webp",
+      image: "/partajare/cadouri.jpg",
       imageAlt: "Selecție de cutiuțe muzicale pentru cadouri cu poveste",
     });
     return {

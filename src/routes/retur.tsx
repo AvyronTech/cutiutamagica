@@ -11,7 +11,7 @@ export const Route = createFileRoute("/retur")({
       description:
         "Consultă condițiile de retur și garanție pentru cutiuța ta muzicală și trimite online o cerere de retur.",
       path: "/retur",
-      image: "/produse/sunshine/2.webp",
+      image: "/partajare/retur.jpg",
       imageAlt: "Cutiuța muzicală deschisă, cu melodia You Are My Sunshine și manivela în lateral",
     }),
   component: ReturnsPage,

@@ -1,3 +1,4 @@
+import { seoHead } from "@/lib/seo-head";
 import { createFileRoute, Link, useSearch } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -29,16 +30,16 @@ const authSearchSchema = z.object({
 export const Route = createFileRoute("/auth")({
   validateSearch: authSearchSchema,
   component: AuthPage,
-  head: () => ({
-    meta: [
-      { title: "Intră în cont · Cutiuța Magică" },
-      {
-        name: "description",
-        content: "Acces în contul Cutiuța Magică pentru clienți și echipa magazinului.",
-      },
-      { name: "robots", content: "noindex, nofollow" },
-    ],
-  }),
+  head: () =>
+    seoHead({
+      title: "Intră în cont | Cutiuța Magică",
+      description:
+        "Conectează-te sau creează un cont pentru comenzile tale, preferințe și beneficiile Magic Rewards.",
+      path: "/auth",
+      image: "/partajare/auth.jpg",
+      imageAlt: "Bun venit în atelierul Cutiuța Magică",
+      robots: "noindex, nofollow",
+    }),
 });
 
 function readableError(error: unknown): string {

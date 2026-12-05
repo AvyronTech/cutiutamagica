@@ -20,7 +20,7 @@ export const Route = createFileRoute("/personalizeaza")({
       description:
         "Alege corpul, ascultă melodia și încadrează fotografia pe capacul unei cutiuțe muzicale personalizate în atelierul 3D Cutiuța Magică.",
       path: "/personalizeaza",
-      image: "/produse/kitten/card.webp",
+      image: "/partajare/personalizeaza.jpg",
       imageAlt: "Cutiuța muzicală cu Pisicuță și Lună",
     }),
 });

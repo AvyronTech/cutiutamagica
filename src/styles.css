@@ -21328,3 +21328,96 @@ body:has(.privacy-policy) .page-back-dock {
 .assembly-stage-aurora {
   display: none;
 }
+
+.site-header .site-header__inner {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.site-header .site-header__actions {
+  grid-column: 2;
+}
+.atelier-nav-control,
+.atelier-language-panel button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-weight: 650;
+  font-size: 13px;
+  color: #422919;
+  background: #fff7e9;
+  border: 1px solid #c9ab7c;
+  cursor: pointer;
+}
+.atelier-language-panel,
+.atelier-menu-panel {
+  position: fixed;
+  z-index: 110;
+  box-shadow: 0 12px 40px #2c140f38;
+}
+.atelier-language-panel {
+  border-radius: 24px;
+}
+.atelier-menu-panel {
+  width: min(330px, calc(100vw - 16px));
+  max-height: calc(100dvh - 90px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #c4a479;
+  border-radius: 18px;
+  background: #fff7e9;
+  color: #3d271b;
+}
+.atelier-menu-cover {
+  padding: 24px 20px;
+  display: flex;
+  align-items: end;
+  min-height: 84px;
+  background: #36271f url("/brand/menu-atelier.webp") center/cover;
+  color: #fff4db;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 23px;
+}
+.atelier-menu-links {
+  padding: 8px;
+  display: grid;
+  gap: 1px;
+}
+.atelier-menu-links :is(a, button) {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 9px 13px;
+  min-height: 44px;
+  text-align: left;
+  border-radius: 9px;
+  font-weight: 550;
+  font-size: 15px;
+  cursor: pointer;
+}
+.atelier-menu-links svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.55;
+}
+.atelier-menu-links :is(a, button):hover {
+  background: #f1e4d2;
+}
+.atelier-menu-links .atelier-menu-account {
+  margin-top: 5px;
+  justify-content: center;
+  min-height: 50px;
+  color: #fff8e9;
+  background: #52331f;
+}
+.atelier-menu-links .atelier-menu-account:hover {
+  background: #69462a;
+}
+.atelier-menu-panel :focus-visible,
+.atelier-nav-control:focus-visible,
+.atelier-language-panel button:focus-visible {
+  outline: 2px solid #9a6f36;
+  outline-offset: -3px;
+}

@@ -60,7 +60,7 @@ export const Route = createFileRoute("/comanda")({
       description:
         "Finalizează în siguranță comanda pentru cutiuțele muzicale alese și selectează metoda de livrare disponibilă în România.",
       path: "/comanda",
-      image: "/produse/hp-keeper/1.webp",
+      image: "/partajare/comanda.jpg",
       imageAlt: "Cutiuță muzicală pregătită pentru comandă",
       robots: "noindex, nofollow",
     }),

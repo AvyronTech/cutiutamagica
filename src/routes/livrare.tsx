@@ -16,7 +16,7 @@ export const Route = createFileRoute("/livrare")({
       description:
         "Află cum primești cutiuța muzicală prin curier sau la easybox, cum verifici costul transportului și cum urmărești coletul.",
       path: "/livrare",
-      image: "/scenes/footer-atelier.webp",
+      image: "/partajare/livrare.jpg",
       imageAlt: "O cutiuță muzicală pregătită cu grijă pentru livrare",
     });
     return {

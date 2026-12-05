@@ -26,7 +26,7 @@ export const Route = createFileRoute("/magic-rewards")({
       description:
         "Descoperă Magic Stars, programul de fidelitate Cutiuța Magică: stele pentru cont, comenzi, recenzii aprobate, distribuiri și bonus aniversar.",
       path: "/magic-rewards",
-      image: "/scenes/library.webp",
+      image: "/partajare/magic-rewards.jpg",
       imageAlt: "Magic Rewards — beneficii pentru poveștile și cadourile tale",
     });
     return {

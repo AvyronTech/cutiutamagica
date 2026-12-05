@@ -38,7 +38,7 @@ export const Route = createFileRoute("/")({
       description:
         "Descoperă cutiuțe muzicale din lemn, cu manivelă și melodii îndrăgite. Alege povestea potrivită pentru un cadou cu sens.",
       path: "/",
-      image: "/produse/hp-keeper/1.webp",
+      image: "/partajare/acasa.jpg",
       imageAlt: "Cutiuță muzicală din lemn cu manivelă, pregătită pentru un cadou",
     }),
 });

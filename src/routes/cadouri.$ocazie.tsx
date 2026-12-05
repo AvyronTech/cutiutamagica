@@ -22,12 +22,7 @@ export const Route = createFileRoute("/cadouri/$ocazie")({
     const { guide, products } = loaderData;
     const url = `https://cutiutamagica.eu/cadouri/${guide.slug}`;
     const title = `${guide.seoTitle ?? guide.title} | Cutiuța Magică`;
-    const image = products.find((product) => product.imageUrl)?.imageUrl;
-    const primaryImage = image
-      ? image.startsWith("http")
-        ? image
-        : `https://cutiutamagica.eu${image}`
-      : "https://cutiutamagica.eu/scenes/catalog-atelier.webp";
+    const primaryImage = `https://cutiutamagica.eu/partajare/cadouri-${guide.slug}.jpg`;
     const seo = seoHead({
       title,
       description: guide.description,

@@ -12,7 +12,7 @@ export const Route = createFileRoute("/despre-cutiuta")({
       description:
         "Descoperă cutiuța muzicală din lemn, de la capacul decorat la mecanismul cu manivelă. O poveste despre gesturi mici și emoții care rămân.",
       path: "/despre-cutiuta",
-      image: "/produse/hp-keeper/1.webp",
+      image: "/partajare/despre-cutiuta.jpg",
       imageAlt: "Detaliu al unei cutiuțe muzicale din lemn cu manivelă",
     });
     return {

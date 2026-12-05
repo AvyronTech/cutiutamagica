@@ -27,7 +27,7 @@ export function legalHead(title: string, description: string, path: string) {
     title: `${title} | Cutiuța Magică`,
     description,
     path,
-    image: "/scenes/footer-atelier.webp",
+    image: `/partajare${path}.jpg`,
     imageAlt: `${title} — informații oficiale Cutiuța Magică`,
     // Paginile rămân publice și accesibile din footer, dar nu concurează în Search
     // cu paginile comerciale și ghidurile editoriale.

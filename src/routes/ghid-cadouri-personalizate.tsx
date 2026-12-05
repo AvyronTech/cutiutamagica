@@ -37,7 +37,7 @@ export const Route = createFileRoute("/ghid-cadouri-personalizate")({
       title: `${TITLE} | Cutiuța Magică`,
       description: DESC,
       path: "/ghid-cadouri-personalizate",
-      image: "/scenes/catalog-atelier.webp",
+      image: "/partajare/ghid-cadouri-personalizate.jpg",
       imageAlt: "Ghid pentru alegerea unei cutiuțe muzicale cadou",
       type: "article",
     });

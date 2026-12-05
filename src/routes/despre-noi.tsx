@@ -14,7 +14,7 @@ export const Route = createFileRoute("/despre-noi")({
       description:
         "Descoperă povestea Cutiuței Magice și felul în care alegem cutiuțe muzicale din lemn, cu manivelă, pentru daruri care păstrează emoții.",
       path: "/despre-noi",
-      image: "/scenes/footer-atelier.webp",
+      image: "/partajare/despre-noi.jpg",
       imageAlt: "Atelierul Cutiuța Magică, locul unde o melodie devine cadou",
     });
     return {

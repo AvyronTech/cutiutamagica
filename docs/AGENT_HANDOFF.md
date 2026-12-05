@@ -702,3 +702,9 @@ Pagina livrează prin SSR textele, capitolele și fotografia de rezervă. Assemb
 Selecția implicită din GET /api/v1/story/scene folosește înregistrările publice aprobate, în ordinea Halloween, Pisicuță și Lună, You Are My Sunshine. Retragerea aprobării în catalog elimină înregistrarea din selecția publică. O înregistrare configurată explicit de administrator în setările scenei are prioritate.
 
 Pagina principală descrie lista de produse prin ItemList. Datele Product și Offer complete apar pe paginile individuale. Verifică rezultatele comerciale și starea validării separat în Search Console. Publicarea folosește schema existentă 99, fără migrare. Atelierul de personalizare are un circuit de previzualizare separat.
+
+## Bara de navigare și distribuirea paginilor
+
+Meniul utilizatorului din Header reunește catalogul, prezentarea, configuratorul, coșul, livrarea, returul și accesul în cont. Preferința RO/EN se aplică navigării și se păstrează în browser. Coșul din meniu deschide același MiniCart ca butonul plutitor.
+
+Paginile publice folosesc titlul, descrierea și imaginea din HTML-ul randat pe server. Cardurile editoriale din public/partajare au format JPEG 1200 × 630. Fiecare ghid nou necesită un card cadouri-{slug}.jpg. Pentru un produs, imaginea vine direct din catalog. Auditul SEO verifică și unicitatea imaginilor de distribuire pentru URL-urile canonice din sitemap.

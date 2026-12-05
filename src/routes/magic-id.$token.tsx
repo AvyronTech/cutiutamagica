@@ -5,6 +5,19 @@ export const Route = createFileRoute("/magic-id/$token")({
   component: Identity,
   head: () => ({
     meta: [
+      { name: "description", content: "Descoperă identitatea și povestea cutiuței tale muzicale." },
+      {
+        property: "og:description",
+        content: "Descoperă identitatea și povestea cutiuței tale muzicale.",
+      },
+      { property: "og:title", content: "Identitatea cutiuței | Cutiuța Magică" },
+      { name: "twitter:title", content: "Identitatea cutiuței | Cutiuța Magică" },
+      {
+        name: "twitter:description",
+        content: "Descoperă identitatea și povestea cutiuței tale muzicale.",
+      },
+      { property: "og:image", content: "https://cutiutamagica.eu/partajare/magic-id.jpg" },
+      { name: "twitter:image", content: "https://cutiutamagica.eu/partajare/magic-id.jpg" },
       { title: "Identitatea cutiuței | Cutiuța Magică" },
       { name: "robots", content: "noindex, nofollow, noarchive" },
       { name: "referrer", content: "no-referrer" },

@@ -152,6 +152,7 @@ async function main() {
   }
   const titles = new Map();
   const descriptions = new Map();
+  const previews = new Map();
   const productUrls = uniqueUrls.filter((url) =>
     new URL(url).pathname.startsWith("/produs-cutiuta-muzicala-"),
   );
@@ -168,6 +169,9 @@ async function main() {
     const description = attribute(meta(body, "name", "description") || "", "content");
     const robotsMeta = attribute(meta(body, "name", "robots") || "", "content");
     const image = attribute(meta(body, "property", "og:image") || "", "content");
+    if (image && previews.has(image))
+      problems.push(`Imagine de distribuire comună: ${url} și ${previews.get(image)}`);
+    previews.set(image, url);
     const product = productUrls.includes(url);
     const nodes = structuredData(body, url);
     const productData = nodes.find((node) => node?.["@type"] === "Product");

@@ -51,6 +51,7 @@ export const Route = createFileRoute("/cont")({
       description:
         "Spațiul tău Cutiuța Magică pentru comenzi, Magic Stars, calendarul cadourilor, recenzii și preferințe.",
       path: "/cont",
+      image: "/partajare/cont.jpg",
       imageAlt: "Contul Cutiuța Magică pentru comenzi și beneficii",
       robots: "noindex, nofollow",
     }),
