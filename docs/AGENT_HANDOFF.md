@@ -1,5 +1,9 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Atelierul de personalizare și producție · 5 decembrie 2026
+
+Implementarea pe ramura dedicată, manualul în română, probele PDF și verificările pentru lansare sunt în [dosarul tehnic al atelierului](handoff/atelier-production.md).
+
 ## Corespondența cu clienții magazinului · 5 decembrie 2026
 
 Pe ramura locală `codex/comenzi-retur-20261205`, `customer-order-email.ts` și `integrations/resend.ts` compun confirmarea comenzii, mesajul de expediere și invitația la recenzie. Toate folosesc adresa publică de contact și telefonul magazinului. Invitația trimite la recenziile fiecărui produs public și la formularul de acces pentru crearea contului. Clientul poate refuza invitația la checkout.
