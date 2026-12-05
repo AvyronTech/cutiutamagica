@@ -9,7 +9,7 @@ import {
   type ConsentChoice,
 } from "@/lib/cookie-consent";
 
-export function CookieConsent() {
+export function CookieConsent({ english = false }: { english?: boolean }) {
   const [visible, setVisible] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [experience, setExperience] = useState(false);
@@ -55,25 +55,26 @@ export function CookieConsent() {
         <Sparkles />
       </div>
       <div className="cookie-story__copy">
-        <p>Alegerea ta</p>
+        <p>{english ? "Your choice" : "Alegerea ta"}</p>
         <h2 id="cookie-story-title" ref={title} tabIndex={-1}>
-          Cookie-uri, pe scurt.
+          {english ? "Your cookie preferences" : "Cookie-uri, pe scurt."}
         </h2>
         <span>
-          Cele necesare funcționării sunt mereu active. Poți permite statistici de utilizare prin
-          Google Analytics și Metricool. Marketingul are o setare separată.
+          {english
+            ? "Essential cookies are always on. You can allow usage statistics through Google Analytics and Metricool. Marketing has a separate setting."
+            : "Cele necesare funcționării sunt mereu active. Poți permite statistici de utilizare prin Google Analytics și Metricool. Marketingul are o setare separată."}
         </span>
 
         {settingsOpen && (
           <div className="cookie-story__settings" id="cookie-story-settings">
             <div>
               <span>
-                <ShieldCheck aria-hidden /> Esențiale
+                <ShieldCheck aria-hidden /> {english ? "Essential" : "Esențiale"}
               </span>
-              <small>Mereu active</small>
+              <small>{english ? "Always on" : "Mereu active"}</small>
             </div>
             <label>
-              <span>Experiență și analiză</span>
+              <span>{english ? "Experience and analytics" : "Experiență și analiză"}</span>
               <input
                 type="checkbox"
                 checked={experience}
@@ -97,14 +98,14 @@ export function CookieConsent() {
             className="cookie-story__accept"
             onClick={() => choose({ necessary: true, experience: true, marketing: true })}
           >
-            <Check aria-hidden /> Acceptă toate
+            <Check aria-hidden /> {english ? "Accept all" : "Acceptă toate"}
           </button>
           <button
             type="button"
             className="cookie-story__necessary"
             onClick={() => choose({ necessary: true, experience: false, marketing: false })}
           >
-            Doar necesare
+            {english ? "Essential only" : "Doar necesare"}
           </button>
           <button
             type="button"
@@ -113,7 +114,9 @@ export function CookieConsent() {
             aria-controls="cookie-story-settings"
             onClick={() => setSettingsOpen((value) => !value)}
           >
-            <SlidersHorizontal aria-hidden /> Setări <ChevronDown aria-hidden />
+            <SlidersHorizontal aria-hidden />
+            {english ? "Settings" : "Setări"}
+            <ChevronDown aria-hidden />
           </button>
           {settingsOpen && (
             <button
@@ -121,11 +124,13 @@ export function CookieConsent() {
               className="cookie-story__save"
               onClick={() => choose({ necessary: true, experience, marketing })}
             >
-              Salvează alegerea
+              {english ? "Save preferences" : "Salvează alegerea"}
             </button>
           )}
         </div>
-        <Link to="/politica-de-confidentialitate">Cum avem grijă de date</Link>
+        <Link to="/politica-de-confidentialitate">
+          {english ? "Read our privacy policy (RO)" : "Cum avem grijă de date"}
+        </Link>
       </div>
     </aside>
   );

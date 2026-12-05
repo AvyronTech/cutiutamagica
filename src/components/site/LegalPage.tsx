@@ -16,7 +16,7 @@ export function LegalPage({
 }) {
   return (
     <article className={contents ? "privacy-policy" : "mx-auto max-w-3xl px-5 py-12 sm:py-16"}>
-      <header className="border-b border-border pb-8">
+      <header className="legal-atelier-header">
         <p className="mb-3 text-sm text-muted-foreground">Cutiuța Magică · Informații utile</p>
         <h1 className="font-display text-3xl sm:text-4xl">{title}</h1>
         <p className="mt-4 leading-7 text-muted-foreground">{intro}</p>

@@ -1,3 +1,4 @@
+import { languagePair } from "./store-languages";
 export const SITE_ORIGIN = "https://cutiutamagica.eu";
 export const DEFAULT_SOCIAL_IMAGE = `${SITE_ORIGIN}/scenes/catalog-atelier.webp`;
 
@@ -25,11 +26,13 @@ export function seoHead({
   robots = "index, follow, max-image-preview:large",
 }: SeoHeadOptions) {
   const url = absoluteUrl(path);
+  const pair = languagePair(path);
   const socialImage = absoluteUrl(image);
 
   return {
     meta: [
       { title },
+      { property: "og:locale", content: path.startsWith("/en") ? "en_GB" : "ro_RO" },
       { name: "description", content: description },
       { name: "robots", content: robots },
       { property: "og:title", content: title },
@@ -44,6 +47,15 @@ export function seoHead({
       { name: "twitter:image", content: socialImage },
       { name: "twitter:image:alt", content: imageAlt },
     ],
-    links: [{ rel: "canonical", href: url }],
+    links: [
+      { rel: "canonical", href: url },
+      ...(pair
+        ? Object.entries({ ...pair, "x-default": pair.ro }).map(([hrefLang, route]) => ({
+            rel: "alternate",
+            hrefLang,
+            href: absoluteUrl(route),
+          }))
+        : []),
+    ],
   };
 }

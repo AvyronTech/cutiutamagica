@@ -2,7 +2,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import useEmblaCarousel from "embla-carousel-react";
 import { useReducedMotion } from "framer-motion";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Music2, ShoppingBag } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  Music2,
+  Play,
+  Pause,
+  ShoppingBag,
+} from "lucide-react";
 import { ProductImage } from "./ProductImage";
 import type { Product } from "@/data/products";
 import { LimitedEditionBadge } from "./LimitedEditionBadge";
@@ -12,6 +20,97 @@ import { animateIntoCart } from "@/lib/cart-flight";
 import { notifyAddedToCart } from "@/lib/notify";
 import { isAvailable } from "@/data/products";
 import { productLink } from "@/lib/product-url";
+
+import { useProductExperience } from "@/lib/use-product-experience";
+import { setProductAudioPlaying } from "@/lib/sound";
+
+function MelodySample({ slug, melody }: { slug: string; melody: string }) {
+  const box = useRef<HTMLSpanElement>(null);
+  const player = useRef<HTMLAudioElement>(null);
+  const [near, setNear] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!box.current || !("IntersectionObserver" in window)) {
+      setNear(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setNear(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "160px" },
+    );
+    observer.observe(box.current);
+    return () => observer.disconnect();
+  }, []);
+  const audio = useProductExperience(slug, near).data?.audio;
+  useEffect(() => {
+    const el = player.current;
+    const stop = (event: Event) => {
+      if ((event as CustomEvent).detail !== el) el?.pause();
+    };
+    window.addEventListener("cutiuta:sample", stop);
+    return () => {
+      window.removeEventListener("cutiuta:sample", stop);
+      if (el && !el.paused) {
+        el.pause();
+        setProductAudioPlaying(false);
+      }
+    };
+  }, [audio?.url]);
+  return (
+    <span ref={box}>
+      {audio ? (
+        <>
+          <button
+            type="button"
+            className="melody-sample"
+            aria-label={(playing ? "Pune pe pauză: " : "Ascultă: ") + melody}
+            aria-pressed={playing}
+            onClick={() => {
+              const el = player.current;
+              if (!el) return;
+              if (!el.paused) {
+                el.pause();
+                return;
+              }
+              window.dispatchEvent(new CustomEvent("cutiuta:sample", { detail: el }));
+              setFailed(false);
+              void el.play().catch(() => setFailed(true));
+            }}
+          >
+            {playing ? <Pause /> : <Play />}
+          </button>
+          <audio
+            ref={player}
+            src={audio.url}
+            preload="none"
+            onPlaying={() => {
+              setPlaying(true);
+              setProductAudioPlaying(true);
+            }}
+            onPause={() => {
+              setPlaying(false);
+              setProductAudioPlaying(false);
+            }}
+            onEnded={() => {
+              setPlaying(false);
+              setProductAudioPlaying(false);
+            }}
+          />
+        </>
+      ) : (
+        <Music2 aria-hidden />
+      )}
+      {melody}
+      {failed && <small role="status">Audiția nu a pornit. Încearcă din nou.</small>}
+    </span>
+  );
+}
 
 function SpotlightCard({ product }: { product: Product }) {
   const { addToCart, products } = useShop();
@@ -39,9 +138,7 @@ function SpotlightCard({ product }: { product: Product }) {
         </h3>
         <p>{product.tagline}</p>
         <div className="spotlight-card__meta">
-          <span>
-            <Music2 aria-hidden /> {product.melody || "Melodie mecanică"}
-          </span>
+          <MelodySample slug={product.id} melody={product.melody || "Melodie mecanică"} />
           {available ? (
             <ProductPrice product={product} size="compact" tone="light" showSavings={false} />
           ) : (

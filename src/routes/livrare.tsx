@@ -74,8 +74,8 @@ function DeliveryPage() {
         <h2 className="font-display text-3xl">Cum ajunge cutiuța la tine</h2>
         <p>
           În România poți alege curier la adresă sau un punct SAMEDAY easybox disponibil pe hartă.
-          Vezi costul și estimarea curierului în checkout, înainte de confirmare. Pentru modelele
-          realizate la comandă, timpul de pregătire se confirmă separat.
+          Vezi costul și estimarea curierului în checkout, înainte de confirmare. Pentru o cutiuță
+          personalizată, ia în calcul și timpul de pregătire din atelier.
         </p>
         <p>
           Prima comandă în magazin are transport gratuit în România pentru clienții conectați în

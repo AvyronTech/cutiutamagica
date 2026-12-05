@@ -1,3 +1,4 @@
+import { englishPaths } from "./store-languages";
 import type { CatalogProduct } from "@/server/db/catalog.repository";
 import { DISCOVERY_UPDATED, giftGuides } from "@/data/gift-guides";
 import { productPath } from "@/lib/product-url";
@@ -48,6 +49,7 @@ function sitemapEntries(products: SitemapProduct[]) {
         .filter((image): image is string => Boolean(image)),
     })),
     { path: "/ghid-cadouri-personalizate", lastmod: "2026-12-05" },
+    ...Object.values(englishPaths).map((path) => ({ path })),
     ...products.map((p) => {
       const productDate = date(p.updatedAt);
       return {

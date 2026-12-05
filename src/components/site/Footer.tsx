@@ -77,6 +77,7 @@ function footerInvitation(path: string) {
 }
 
 export function Footer({ pathname }: { pathname: string }) {
+  if (pathname === "/en" || pathname.startsWith("/en/")) return <EnglishFooter />;
   const invitation = footerInvitation(pathname);
   const year = new Date().getFullYear();
   return (
@@ -140,23 +141,10 @@ export function Footer({ pathname }: { pathname: string }) {
 
         <div className="magic-footer-bottom">
           <FooterTrustBadges />
-          <p>© {year} Cutiuța Magică</p>
-          <a
-            href="https://avyron.ro"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Avyron — descoperă-ne"
-            className="magic-footer-avyron"
-          >
-            <img
-              src={avyronLogo}
-              alt="Avyron"
-              width={1774}
-              height={485}
-              loading="lazy"
-              decoding="async"
-            />
+          <a href="/en" hrefLang="en" lang="en">
+            English
           </a>
+          <p>© {year} Cutiuța Magică</p>
         </div>
       </div>
     </footer>
@@ -215,6 +203,102 @@ function FooterTrustBadges() {
           decoding="async"
         />
       </a>
+      <a
+        href="https://avyron.ro"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Avyron — descoperă-ne"
+        className="magic-footer-avyron"
+      >
+        <img
+          src={avyronLogo}
+          alt="Avyron"
+          width={1774}
+          height={485}
+          loading="lazy"
+          decoding="async"
+        />
+      </a>
     </section>
+  );
+}
+
+function EnglishFooter() {
+  const groups = [
+    [
+      "Shop",
+      [
+        ["Music boxes", "/en/music-boxes"],
+        ["Personalise a box", "/en/personalised-music-box"],
+        ["Gift ideas", "/en/gift-ideas"],
+      ],
+    ],
+    [
+      "Your order",
+      [
+        ["Delivery", "/en/delivery"],
+        ["Returns", "/en/returns"],
+        ["Magic Rewards", "/en/magic-rewards"],
+      ],
+    ],
+    [
+      "Our workshop",
+      [
+        ["Inside a music box", "/en/how-a-music-box-works"],
+        ["About us", "/en/about-us"],
+        ["Terms (RO)", "/termeni-de-utilizare"],
+        ["Privacy (RO)", "/politica-de-confidentialitate"],
+      ],
+    ],
+  ] as const;
+  return (
+    <footer className="magic-footer text-[color:var(--cream)]">
+      <div className="magic-footer-details">
+        <div className="magic-footer-top">
+          <div className="magic-footer-brand">
+            <a href="/en">
+              <BrandMark className="magic-footer-brandmark" lazy /> Cutiuța Magică
+            </a>
+            <p>A wooden box, a familiar melody and someone special.</p>
+          </div>
+          <address>
+            <a href="mailto:contact@cutiutamagica.eu">contact@cutiutamagica.eu</a>
+            <br />
+            <a href={`tel:${PHONE_TEL}`}>{PHONE_DISPLAY}</a>
+          </address>
+        </div>
+        <nav className="magic-footer-nav" aria-label="Footer navigation">
+          {groups.map(([group, items]) => (
+            <div key={group}>
+              <strong>{group}</strong>
+              {items.map(([label, href]) => (
+                <a href={href} key={href}>
+                  {label}
+                </a>
+              ))}
+            </div>
+          ))}
+        </nav>
+        <button onClick={openConsentSettings}>Cookie settings</button>
+        <div className="magic-footer-bottom">
+          <FooterTrustBadges />
+          <a
+            href="/"
+            hrefLang="ro"
+            lang="ro"
+            onClick={() => {
+              try {
+                localStorage.setItem("cutiuta:menu-language", "ro");
+              } catch {
+                /* optional */
+              }
+            }}
+          >
+            Română
+          </a>
+          <p>© {new Date().getFullYear()} Cutiuța Magică</p>
+        </div>
+      </div>
+    </footer>
   );
 }

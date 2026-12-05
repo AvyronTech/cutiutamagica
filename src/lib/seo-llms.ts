@@ -28,6 +28,7 @@ export function renderLlmsTxt(products: LlmsProduct[]): string {
     "> Magazin online din România cu cutiuțe muzicale din lemn, cu manivelă și mecanism manual. Informațiile despre preț și disponibilitate se verifică în pagina fiecărui produs.",
     "",
     "## Magazin și informații utile",
+    link("English store", "/en", "Wooden music boxes, personalisation, delivery and returns."),
     link("Acasă", "/", "Prezentarea magazinului și a colecției."),
     link("Catalogul de cutiuțe muzicale", "/produse", "Produse și disponibilitate actuală."),
     link("Despre Cutiuța Magică", "/despre-cutiuta", "Povestea și selecția magazinului."),

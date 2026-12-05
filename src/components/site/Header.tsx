@@ -1,3 +1,4 @@
+import { englishPaths, languagePair } from "@/lib/store-languages";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
   Menu,
@@ -28,14 +29,28 @@ export function Header() {
   const [cartOpen, setCartOpen] = useState(false);
   const [panel, setPanel] = useState<"language" | "menu" | null>(null);
   const profileOpen = panel !== null;
-  const [menuLanguage, setMenuLanguage] = useState<"ro" | "en">("ro");
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const menuLanguage = /^\/en(?:\/|$)/.test(pathname) ? "en" : "ro";
   const profileRef = useRef<HTMLDivElement | null>(null);
   const profileMenuRef = useRef<HTMLElement | null>(null);
   const [profilePosition, setProfilePosition] = useState({ top: 0, right: 16 });
   const languageTrigger = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     try {
-      if (localStorage.getItem("cutiuta:menu-language") === "en") setMenuLanguage("en");
+      if (
+        window.location.pathname === "/" &&
+        !location.hash &&
+        !location.search &&
+        !document.referrer.startsWith(location.origin + "/") &&
+        !sessionStorage.getItem("cutiuta:language-visited")
+      ) {
+        sessionStorage.setItem("cutiuta:language-visited", "1");
+        const preference =
+          localStorage.getItem("cutiuta:menu-language") ||
+          navigator.languages?.[0] ||
+          navigator.language;
+        if (preference?.split("-")[0] === "en") location.replace("/en");
+      }
     } catch {
       /* Storage is optional. */
     }
@@ -62,7 +77,6 @@ export function Header() {
       : headerCartTrigger.current;
     trigger?.focus({ preventScroll: true });
   };
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
 
   // Panoul nu are ce căuta deschis după o navigare.
   useEffect(() => {
@@ -114,10 +128,13 @@ export function Header() {
     let frame = 0;
     let lastY = Math.max(0, window.scrollY);
     let heroEnd = 0;
+    let storyTop = 0;
+    const story = pathname === "/" ? document.getElementById("povesti") : null;
     let direction: "up" | "down" | null = null;
     let directionalDistance = 0;
     const hero = pathname === "/" ? document.getElementById("inceput") : null;
     const measureHero = () => {
+      storyTop = story ? story.getBoundingClientRect().top + window.scrollY - 56 : 0;
       heroEnd = hero ? hero.offsetTop + hero.offsetHeight - 12 : 0;
     };
     measureHero();
@@ -153,7 +170,7 @@ export function Header() {
       }
       directionalDistance += Math.abs(delta);
 
-      if (y < 104) {
+      if (y < Math.max(104, storyTop)) {
         setHeaderHidden(false);
         directionalDistance = 0;
       } else if (direction === "down" && directionalDistance > 56) {
@@ -211,7 +228,7 @@ export function Header() {
 
         <div className="site-header__inner relative mx-auto max-w-7xl px-4">
           <Link
-            to="/"
+            to={ro ? "/" : "/en"}
             className="site-header__brand group flex min-w-0 items-center gap-2.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--gold)]"
           >
             <span
@@ -254,7 +271,7 @@ export function Header() {
                     : "max-h-4 overflow-visible text-[7px] tracking-[0.1em] opacity-100 sm:text-[9px] sm:tracking-[0.18em]"
                 }`}
               >
-                Lemn · Manivelă · Melodie
+                {ro ? "Lemn · Manivelă · Melodie" : "Wood · Crank · Melody"}
               </span>
             </span>
           </Link>
@@ -319,14 +336,15 @@ export function Header() {
                       lang={ro ? "en" : "ro"}
                       onClick={() => {
                         const next = ro ? "en" : "ro";
-                        setMenuLanguage(next);
+
                         try {
                           localStorage.setItem("cutiuta:menu-language", next);
                         } catch {
                           /* optional */
                         }
                         setPanel(null);
-                        languageTrigger.current?.focus();
+                        const pair = languagePair(pathname);
+                        location.assign(pair?.[next] ?? (next === "en" ? "/en" : "/"));
                       }}
                     >
                       {ro ? "EN" : "RO"}
@@ -340,18 +358,18 @@ export function Header() {
                         </span>
                       </div>
                       <div className="atelier-menu-links" onClick={() => setPanel(null)}>
-                        <Link to="/produse">
+                        <a href={ro ? "/produse" : englishPaths["/produse"]}>
                           <Music2 />
                           {ro ? "Cutiuțe Muzicale" : "Music boxes"}
-                        </Link>
-                        <Link to="/despre-cutiuta">
+                        </a>
+                        <a href={ro ? "/despre-cutiuta" : englishPaths["/despre-cutiuta"]}>
                           <Heart />
                           {ro ? "Despre Cutiuță" : "About the music box"}
-                        </Link>
-                        <Link to="/personalizeaza">
+                        </a>
+                        <a href={ro ? "/personalizeaza" : englishPaths["/personalizeaza"]}>
                           <Palette />
                           {ro ? "Personalizează-ți cutiuța" : "Personalize your music box"}
-                        </Link>
+                        </a>
                         <button
                           onClick={() => {
                             if (headerCartTrigger.current)
@@ -362,14 +380,14 @@ export function Header() {
                           {ro ? "Coșul meu" : "My cart"}
                           {totalQty > 0 && <small>{totalQty}</small>}
                         </button>
-                        <Link to="/livrare">
+                        <a href={ro ? "/livrare" : englishPaths["/livrare"]}>
                           <Truck />
                           {ro ? "Livrare" : "Delivery"}
-                        </Link>
-                        <Link to="/retur">
+                        </a>
+                        <a href={ro ? "/retur" : englishPaths["/retur"]}>
                           <PackageOpen />
                           {ro ? "Retur" : "Returns"}
-                        </Link>
+                        </a>
                         <Link
                           className="atelier-menu-account"
                           to={account.data ? "/cont" : "/auth"}

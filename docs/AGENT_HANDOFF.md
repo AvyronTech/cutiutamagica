@@ -708,3 +708,9 @@ Pagina principală descrie lista de produse prin ItemList. Datele Product și Of
 Meniul utilizatorului din Header reunește catalogul, prezentarea, configuratorul, coșul, livrarea, returul și accesul în cont. Preferința RO/EN se aplică navigării și se păstrează în browser. Coșul din meniu deschide același MiniCart ca butonul plutitor.
 
 Paginile publice folosesc titlul, descrierea și imaginea din HTML-ul randat pe server. Cardurile editoriale din public/partajare au format JPEG 1200 × 630. Fiecare ghid nou necesită un card cadouri-{slug}.jpg. Pentru un produs, imaginea vine direct din catalog. Auditul SEO verifică și unicitatea imaginilor de distribuire pentru URL-urile canonice din sitemap.
+
+## Pagini în engleză și audiții pe prima pagină
+
+Rutele principale au perechi RO/EN în src/lib/store-languages.ts. Textele și fotografiile în engleză sunt definite în src/data/english-store.ts. La adăugarea unei perechi, actualizează sitemap-core.xml și adaugă cardul JPEG în public/partajare. Fiecare versiune are canonical propriu și alternative reciproce ro, en și x-default. Limba dispozitivului ghidează prima intrare pe pagina principală. Linkurile directe păstrează limba indicată de URL. Catalogul englezesc afișează disponibilitatea și prețurile din magazin. Configuratorul, fișele individuale și operațiunile de comandă sunt în română.
+
+În colecțiile de pe landing, fiecare card cu înregistrare publică permite audiția la cerere. Cardul citește asocierea media din aceeași sursă ca pagina produsului. Datele despre fișiere sunt solicitate când cardul se apropie de zona vizibilă, iar fișierul audio începe să se încarce la comandă.

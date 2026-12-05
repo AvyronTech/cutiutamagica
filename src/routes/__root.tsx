@@ -233,8 +233,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: React.ReactNode }) {
+  const path = useRouterState({ select: (s) => s.location.pathname });
   return (
-    <html lang="ro" suppressHydrationWarning>
+    <html lang={/^\/en(?:\/|$)/.test(path) ? "en" : "ro"} suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{
@@ -258,7 +259,8 @@ function RootComponent() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   useEffect(() => listenGoogleConsent(), [pathname]);
   const isChrome = !pathname.startsWith("/admin") && pathname !== "/auth";
-  const showBack = isChrome && !["/", "/cont", "/personalizeaza"].includes(pathname);
+  const english = /^\/en(?:\/|$)/.test(pathname);
+  const showBack = isChrome && !english && !["/", "/cont", "/personalizeaza"].includes(pathname);
   const isProductPage = isProductPath(pathname);
   const isAccountPage = pathname === "/cont";
   return (
@@ -266,10 +268,10 @@ function RootComponent() {
       <MotionConfig reducedMotion="user">
         <ShopProvider pricing={pricing}>
           {isChrome && !isAccountPage && <GrowthPageView pathname={pathname} />}
-          {isChrome && !isAccountPage && <PageStoryLoader initialPath={pathname} />}
+          {isChrome && !english && !isAccountPage && <PageStoryLoader initialPath={pathname} />}
           {isChrome && (
             <a href="#continut-principal" className="skip-to-content">
-              Mergi la conținut
+              {english ? "Skip to content" : "Mergi la conținut"}
             </a>
           )}
           {isChrome && <Header />}
@@ -306,7 +308,7 @@ function RootComponent() {
             <Outlet />
           )}
           {isChrome && <Footer pathname={pathname} />}
-          {isChrome && !isAccountPage && <ContextualMessages />}
+          {isChrome && !english && !isAccountPage && <ContextualMessages />}
           {isChrome && !isAccountPage && <SideScrollMagic />}
           {isChrome && !isProductPage && !isAccountPage && (
             <FeatureBoundary
@@ -326,7 +328,7 @@ function RootComponent() {
             </FeatureBoundary>
           )}
           {isChrome && !isAccountPage && <MetricoolTracker pathname={pathname} />}
-          {isChrome && <CookieConsent />}
+          {isChrome && <CookieConsent english={english} />}
           {isChrome ? (
             <>
               <Toaster

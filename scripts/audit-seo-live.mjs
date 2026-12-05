@@ -159,8 +159,12 @@ async function main() {
   const pages = await mapLimited(uniqueUrls, async (url) => {
     const { response, body } = await request(url);
     const footer =
-      body.match(/<nav\b[^>]*\baria-label="Navigare subsol"[^>]*>([\s\S]*?)<\/nav>/i)?.[1] || "";
-    for (const path of ["/produse", "/personalizeaza", "/livrare", "/retur"]) {
+      body.match(
+        /<nav\b[^>]*\baria-label="(?:Navigare subsol|Footer navigation)"[^>]*>([\s\S]*?)<\/nav>/i,
+      )?.[1] || "";
+    for (const path of new URL(url).pathname.startsWith("/en")
+      ? ["/en/music-boxes", "/en/personalised-music-box", "/en/delivery", "/en/returns"]
+      : ["/produse", "/personalizeaza", "/livrare", "/retur"]) {
       if (!footer.includes('href="' + path + '"'))
         problems.push(url + ": lipsește din subsol " + path);
     }

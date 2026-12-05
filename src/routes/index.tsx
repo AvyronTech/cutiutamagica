@@ -164,7 +164,7 @@ function Index() {
           number="03"
           eyebrow="Pentru micile lumi ale fiecăruia"
           title="Cutiuțe dedicate."
-          description="Pentru iubitorii de pisici, de mister și de lucruri care îi reprezintă. Un cadou atât de ei."
+          description="Pentru iubitorii de pisici, de mister și de lucruri care îi reprezintă. Alege cutiuța care îți amintește de ei."
           bgImage="/scenes/dedicated.webp"
           spotlight={<RotatingSpotlight products={collectionProducts(products, "dedicated")} />}
         />
