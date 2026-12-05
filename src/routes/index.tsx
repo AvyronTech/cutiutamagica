@@ -155,6 +155,7 @@ function Index() {
           )}
           sharedWorld
           bgImage="/scenes/library.webp"
+          mobileImage="/scenes/library-mobile.webp"
           spotlight={<RotatingSpotlight products={collectionProducts(products, "story")} />}
         />
         <ProductCarouselSection
@@ -179,6 +180,7 @@ function Index() {
             "Pentru iubitorii de pisici, de mister și de lucruri care îi reprezintă. Alege cutiuța care îți amintește de ei.",
           )}
           bgImage="/scenes/dedicated.webp"
+          mobileImage="/scenes/dedicated-mobile.webp"
           spotlight={<RotatingSpotlight products={collectionProducts(products, "dedicated")} />}
         />
         <PersonalizationSpotlight />

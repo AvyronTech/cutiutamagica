@@ -286,7 +286,9 @@ function ProductsPage() {
                   key={product.id}
                 >
                   <span className="catalog-product-collection">
-                    {catalogCollections.find((c) => c.id === collectionFor(product))?.title}
+                    {storeText(
+                      catalogCollections.find((c) => c.id === collectionFor(product))?.title,
+                    )}
                   </span>
                   <ProductCard product={product} index={index} variant="solid" />
                 </div>
@@ -320,7 +322,9 @@ function ProductsPage() {
                 ariaLabel="Produsele din Magia care urmează"
                 renderMeta={(product) => (
                   <span className="catalog-product-collection">
-                    {catalogCollections.find((c) => c.id === collectionFor(product))?.title}
+                    {storeText(
+                      catalogCollections.find((c) => c.id === collectionFor(product))?.title,
+                    )}
                   </span>
                 )}
               />

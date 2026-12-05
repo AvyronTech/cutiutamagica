@@ -231,7 +231,7 @@ export function ConnectSection({ children }: { children?: ReactNode }) {
             <span>{storeText("Parteneriate B2B")}</span>
           </div>
           <p className="text-[13px] md:text-[14px] text-[color:var(--cream)]/85 leading-snug truncate">
-            Cadouri corporate & comenzi în volum — scrie-ne pe WhatsApp.
+            {storeText("Cadouri corporate & comenzi în volum — scrie-ne pe WhatsApp.")}
           </p>
         </div>
         <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-[#137a3b] text-white px-3 py-1.5 text-[12px] font-medium shrink-0 group-hover:translate-x-0.5 transition-transform">

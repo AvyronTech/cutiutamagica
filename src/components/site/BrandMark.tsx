@@ -1,3 +1,4 @@
+import brand512 from "@/assets/mobile/brand-512.webp";
 import brand80 from "@/assets/mobile/brand-80.webp?no-inline";
 import brand160 from "@/assets/mobile/brand-160.webp";
 import { memo } from "react";
@@ -17,7 +18,7 @@ function BrandMarkImpl({
     <span className={`music-box-mark ${className}`} aria-hidden="true">
       <img
         src="/brand/music-box-universal.webp"
-        srcSet={`${brand80} 80w, /brand/music-box-universal-128.webp 128w, ${brand160} 160w, /brand/music-box-universal-320.webp 320w, /brand/music-box-universal.webp 800w`}
+        srcSet={`${brand80} 80w, /brand/music-box-universal-128.webp 128w, ${brand160} 160w, /brand/music-box-universal-320.webp 320w, ${brand512} 512w, /brand/music-box-universal.webp 800w`}
         sizes={sizes}
         alt=""
         width={800}

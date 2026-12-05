@@ -15,7 +15,7 @@ const scenes = [
     mobile: "/scenes/library-mobile.webp",
   },
   { key: "emotion", source: bgEmotie },
-  { key: "dedicated", source: "/scenes/dedicated.webp" },
+  { key: "dedicated", source: "/scenes/dedicated.webp", mobile: "/scenes/dedicated-mobile.webp" },
   { key: "personalize", source: "/scenes/footer-atelier.webp" },
   {
     key: "future",

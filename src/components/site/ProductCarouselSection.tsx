@@ -9,6 +9,7 @@ type Props = {
   sharedWorld?: boolean;
   description?: string;
   bgImage?: string;
+  mobileImage?: string;
   spotlight?: ReactNode;
   scene?: "story" | "emotion" | "dedicated";
   id?: string;
@@ -24,6 +25,7 @@ export function ProductCarouselSection({
   sharedWorld = false,
   description,
   bgImage,
+  mobileImage,
   spotlight,
   scene = "story",
   id,
@@ -40,16 +42,19 @@ export function ProductCarouselSection({
       aria-labelledby={`${id}-title`}
     >
       {bgImage && (
-        <img
-          className="scene-backdrop"
-          src={bgImage}
-          alt=""
-          aria-hidden
-          loading="lazy"
-          decoding="async"
-          width="1920"
-          height="1080"
-        />
+        <picture style={{ display: "contents" }}>
+          {mobileImage && <source media="(max-width: 640px)" srcSet={mobileImage} />}
+          <img
+            className="scene-backdrop"
+            src={bgImage}
+            alt=""
+            aria-hidden
+            loading="lazy"
+            decoding="async"
+            width="1920"
+            height="1080"
+          />
+        </picture>
       )}
       <div className="scene-shade" aria-hidden />
       <SceneAtmosphere />
