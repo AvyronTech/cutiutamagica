@@ -120,7 +120,13 @@ export function listenGoogleConsent() {
 }
 
 export function googleShopEvent(
-  name: "add_to_cart" | "begin_checkout" | "purchase" | "view_item",
+  name:
+    | "personalization_start"
+    | "audio_play"
+    | "add_to_cart"
+    | "begin_checkout"
+    | "purchase"
+    | "view_item",
   fields: Record<string, unknown>,
 ) {
   if (!enabled()) return;

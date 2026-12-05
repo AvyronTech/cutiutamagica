@@ -1,3 +1,4 @@
+import { trackGrowthEvent } from "@/lib/growth-events";
 import { ReturnBenefit } from "@/components/workshop/ReturnBenefit";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -307,7 +308,10 @@ function Editor({
   const [progress, setProgress] = useState(0);
   const player = useRef<HTMLAudioElement>(null);
   return (
-    <div className="work-grid">
+    <div
+      className="work-grid"
+      onChangeCapture={() => trackGrowthEvent("personalization_start", { once: "atelier-start" })}
+    >
       <div className="work-left">
         <button
           className="work-mobile"

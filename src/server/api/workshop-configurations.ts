@@ -186,7 +186,7 @@ export async function handleWorkshopFiles(request: Request, env: Env) {
       `SELECT s.id,s.name,b.unit_amount_bani price,b.code,s.tax_rate_bps tax,json_extract(s.metadata_json,'$.instruction') instruction FROM service_offerings s JOIN billing_prices b ON b.id=s.id||'-ron' AND b.service_offering_id=s.id AND b.status='active' WHERE s.status='active' AND s.id IN(SELECT value FROM json_each(?1)) AND (coalesce(json_array_length(s.metadata_json,'$.bodies'),0)=0 OR ?2 IN(SELECT value FROM json_each(s.metadata_json,'$.bodies'))) AND (s.id!='studio-fragrance' OR json_extract(s.metadata_json,'$.safetyVerified')=1)`,
     )
       .bind(JSON.stringify(extraIds), d.body)
-      .all<WorkshopExtra>();
+      .all<WorkshopExtra & { code: string }>();
     if (rows.results.length !== extraIds.length)
       throw reviewFailure("Un serviciu selectat nu este disponibil pentru producție.", 409);
     const second = extraIds.includes("studio-exterior"),
@@ -259,6 +259,8 @@ export async function handleWorkshopFiles(request: Request, env: Env) {
       "SELECT version,json_extract(content_json,'$.workshopBenefit') benefit FROM policy_versions WHERE policy_type='returns' AND locale='ro-RO' AND status='active'",
     ).first();
     const snapshot = {
+      sku: "CM-ATELIER-PERS",
+      internalCode: "CM-CFG-" + id.toUpperCase(),
       returns,
       measured: row.measured,
       printProfiles: printProfiles.results,
@@ -280,7 +282,7 @@ export async function handleWorkshopFiles(request: Request, env: Env) {
       original: restore ? d.original : null,
       insideBrief: d.insideBrief,
       outsideBrief: d.outsideBrief,
-      extras: rows.results,
+      extras: rows.results.map((extra) => ({ ...extra, sku: extra.code, internalCode: extra.id })),
       base: PERSONALIZATION_BASE_PRICE_BANI,
       total,
       confirmed: true,

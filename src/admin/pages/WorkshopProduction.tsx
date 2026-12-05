@@ -224,7 +224,12 @@ export function WorkshopProduction() {
                 </ul>
               </details>
             )}
-            <p>{s.extras.map((e) => e.name).join(" · ")}</p>
+            <p>{[s.sku, s.internalCode].filter(Boolean).join(" · ")}</p>
+            <p>
+              {s.extras
+                .map((e) => [e.name, e.sku || e.code].filter(Boolean).join(" · "))
+                .join(", ")}
+            </p>
             <p>
               {s.insideBrief} {s.outsideBrief}
             </p>

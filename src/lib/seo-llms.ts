@@ -36,7 +36,12 @@ export function renderLlmsTxt(products: LlmsProduct[]): string {
     link(
       "Personalizează Cutiuța",
       "/personalizeaza",
-      "Alege finisajul, melodia și fotografia de pe capac.",
+      "Configurator 3D pentru cutiuțe muzicale personalizate cu fotografie. Alege corpul bej sau negru, ascultă melodia și verifică imaginea de pe capac înainte de comandă.",
+    ),
+    link(
+      "Personalised music boxes",
+      "/en/personalised-music-box",
+      "Choose a finish, melody and photograph for the lid. Explore the studio and available gift options.",
     ),
     link("Magic Rewards", "/magic-rewards", "Regulile programului de fidelitate."),
     link(

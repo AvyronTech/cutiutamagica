@@ -28,7 +28,16 @@ export type UnitSnapshot = {
     safety: string;
     version: number;
   } | null;
-  extras: { id: string; name: string; price: number; instruction?: string }[];
+  sku?: string;
+  internalCode?: string;
+  extras: {
+    sku?: string;
+    code?: string;
+    id: string;
+    name: string;
+    price: number;
+    instruction?: string;
+  }[];
   total: number;
 };
 export type WorkshopUnit = {

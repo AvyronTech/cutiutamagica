@@ -56,6 +56,7 @@ export function trackGrowthEvent(name: GrowthEventName, options: GrowthEventOpti
       /* Telemetry remains best-effort when storage is restricted. */
     }
   }
+  if (name === "personalization_start" || name === "audio_play") googleShopEvent(name, {});
   if (name === "add_to_cart" || name === "product_view" || name === "checkout_start") {
     const item = options.productSlug?.startsWith("studio-") ? "personalizat" : options.productSlug;
     googleShopEvent(

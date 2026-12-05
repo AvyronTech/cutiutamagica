@@ -1,3 +1,4 @@
+import { trackGrowthEvent } from "@/lib/growth-events";
 import { useCallback, useEffect, useRef, useState } from "react";
 import useEmblaCarousel from "embla-carousel-react";
 import { useReducedMotion } from "framer-motion";
@@ -91,6 +92,7 @@ function MelodySample({ slug, melody }: { slug: string; melody: string }) {
             preload="none"
             onPlaying={() => {
               setPlaying(true);
+              trackGrowthEvent("audio_play", { productSlug: slug });
               setProductAudioPlaying(true);
             }}
             onPause={() => {
