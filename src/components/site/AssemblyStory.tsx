@@ -105,10 +105,17 @@ export default function AssemblyStory() {
           antialias: tier === "full",
           powerPreference: "default",
         });
+        const gl = renderer.getContext();
+        const debugInfo = gl.getExtension("WEBGL_debug_renderer_info");
+        const softwareRenderer =
+          debugInfo &&
+          /swiftshader|llvmpipe|software rasterizer/i.test(
+            String(gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL)),
+          );
         renderer.setPixelRatio(
           Math.min(
             devicePixelRatio,
-            tier === "balanced" ? 1 : 2,
+            softwareRenderer ? 0.65 : tier === "balanced" ? 1 : 2,
             (tier === "full" ? 7680 : 2048) / Math.max(innerWidth, innerHeight),
           ),
         );
@@ -480,9 +487,9 @@ export default function AssemblyStory() {
           if (progress < 0 || gap > 0.3 || gap < 0.0007) progress = target;
           else progress += (target - progress) * (1 - Math.exp(-Math.max(1 / 60, elapsed) * 22));
           const p = progress;
-          if (gap > 0.001 && frameTime > 40 && frameTime < 400) {
-            if (++slowFrames >= 6) {
-              renderer.setPixelRatio(Math.max(0.75, renderer.getPixelRatio() * 0.8));
+          if (gap > 0.001 && frameTime > 40 && frameTime < 2500) {
+            if (++slowFrames >= 3) {
+              renderer.setPixelRatio(Math.max(0.5, renderer.getPixelRatio() * 0.75));
               slowFrames = 0;
             }
           } else slowFrames = 0;
@@ -589,9 +596,10 @@ export default function AssemblyStory() {
           scene.environment = texture;
           request();
         }
-        void loadLighting().catch(() => {
-          /* Direct studio lights remain available. */
-        });
+        if (!softwareRenderer)
+          void loadLighting().catch(() => {
+            /* Direct studio lights remain available. */
+          });
         wake.current = request;
         const ro = new ResizeObserver(request);
         ro.observe(holder);
