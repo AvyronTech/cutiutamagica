@@ -1,9 +1,11 @@
+import { storeSchema } from "@/i18n/store-schema";
+import { storeText, storeFormat } from "@/i18n/storefront";
 import { useReducedMotion } from "framer-motion";
 import { Pause, Play } from "lucide-react";
 import { ProductReviews } from "@/components/site/ProductReviews";
 import { getPublicReviews } from "@/lib/reviews.functions";
 import { ProductDiscovery, ProductMakingNote } from "@/components/site/ProductDiscovery";
-import { safeJsonLd } from "@/lib/product-discovery";
+
 import { ProductWorld } from "@/components/site/ProductWorld";
 import { animateIntoCart } from "@/lib/cart-flight";
 import { ProductInterest } from "@/components/site/ProductInterest";
@@ -95,7 +97,7 @@ export const Route = createFileRoute("/produs-cutiuta-muzicala-{$slug}")({
       scripts: [
         {
           type: "application/ld+json",
-          children: safeJsonLd({
+          children: storeSchema({
             "@context": "https://schema.org",
             "@type": "Product",
             "@id": `${url}#product`,
@@ -171,7 +173,7 @@ export const Route = createFileRoute("/produs-cutiuta-muzicala-{$slug}")({
         },
         {
           type: "application/ld+json",
-          children: safeJsonLd({
+          children: storeSchema({
             "@context": "https://schema.org",
             "@type": "BreadcrumbList",
             itemListElement: [
@@ -345,11 +347,11 @@ function ProductPage() {
                   type="button"
                   className="product-gallery-autoplay"
                   onClick={() => setGalleryPaused((value) => !value)}
-                  aria-label={
+                  aria-label={storeText(
                     galleryPaused
                       ? "Pornește schimbarea fotografiilor"
-                      : "Oprește schimbarea fotografiilor"
-                  }
+                      : "Oprește schimbarea fotografiilor",
+                  )}
                   aria-pressed={galleryPaused}
                 >
                   {galleryPaused ? <Play size={14} aria-hidden /> : <Pause size={14} aria-hidden />}
@@ -392,12 +394,12 @@ function ProductPage() {
                   setZoomOpen(true);
                   trackGrowthEvent("gallery_open", { productSlug: product.id });
                 }}
-                aria-label="Vezi fotografia mărită"
+                aria-label={storeText("Vezi fotografia mărită")}
                 className="product-main-visual__trigger absolute inset-0 cursor-zoom-in"
               >
                 <ProductImage
                   src={currentImage.src}
-                  alt={`${product.name} — ${currentImage.label}`}
+                  alt={storeFormat`${product.name} — ${currentImage.label}`}
                   loading="eager"
                   fetchPriority="high"
                   sizes="(max-width: 768px) 92vw, 620px"
@@ -417,7 +419,7 @@ function ProductPage() {
               <LimitedEditionBadge edition={product.limitedEdition} surface="detail" />
               {product.melody ? (
                 <div className="absolute top-4 left-4 flex items-center gap-1.5 rounded-full border border-[#694523]/25 bg-[#fffaf0]/95 px-3 py-1.5 text-xs font-semibold text-[#322317] shadow-[0_4px_18px_#1f150f33] backdrop-blur">
-                  <Music className="w-3 h-3" /> {product.melody}
+                  <Music className="w-3 h-3" /> {storeText(product.melody)}
                 </div>
               ) : null}
             </div>
@@ -425,12 +427,13 @@ function ProductPage() {
           <p className="mt-3 text-center text-xs text-muted-foreground flex items-center justify-center gap-1">
             {show360 ? (
               <>
-                <Rotate3D className="w-3 h-3" /> Vedere 360° din cadre reale · trage sau folosește
-                săgețile
+                <Rotate3D className="w-3 h-3" />
+                {storeText(" Vedere 360° din cadre reale · trage sau folosește săgețile")}
               </>
             ) : (
               <>
-                <Sparkles className="w-3 h-3" /> Atinge pentru mărire · glisează pentru altă imagine
+                <Sparkles className="w-3 h-3" />
+                {storeText(" Atinge pentru mărire · glisează pentru altă imagine")}
               </>
             )}
           </p>
@@ -440,7 +443,7 @@ function ProductPage() {
                 type="button"
                 onClick={() => setShow360(true)}
                 aria-pressed={show360}
-                aria-label="Vedere 360 de grade"
+                aria-label={storeText("Vedere 360 de grade")}
                 className={`group relative overflow-hidden rounded-xl border p-0 bg-card transition ${show360 ? "border-[color:var(--gold)] shadow-soft" : "border-border hover:bg-muted"}`}
               >
                 {spinThumb ? (
@@ -463,7 +466,7 @@ function ProductPage() {
               <button
                 key={`${product.id}-${image.label}`}
                 type="button"
-                aria-label={`Afișează imaginea: ${image.label}`}
+                aria-label={storeFormat`Afișează imaginea: ${image.label}`}
                 aria-pressed={!show360 && active === index}
                 onClick={() => {
                   setActive(index);
@@ -474,7 +477,7 @@ function ProductPage() {
               >
                 <ProductImage
                   src={image.src}
-                  alt={image.label}
+                  alt={storeText(image.label)}
                   width={120}
                   height={120}
                   sizes="120px"
@@ -488,8 +491,8 @@ function ProductPage() {
         </div>
 
         <div className="product-detail-copy">
-          <h1 className="font-display text-4xl md:text-5xl mt-2">{product.name}</h1>
-          <p className="mt-3 text-lg text-muted-foreground">{product.tagline}</p>
+          <h1 className="font-display text-4xl md:text-5xl mt-2">{storeText(product.name)}</h1>
+          <p className="mt-3 text-lg text-muted-foreground">{storeText(product.tagline)}</p>
           {available ? (
             <div className="product-detail-price">
               <ProductPrice product={product} size="detail" tone="light" />
@@ -498,13 +501,16 @@ function ProductPage() {
             <div className="mt-6 rounded-2xl border border-[color:var(--gold)]/40 bg-[color:var(--gold)]/10 p-4">
               <p className="inline-flex items-center gap-2 font-display text-2xl">
                 <Hourglass className="h-5 w-5 text-[color:var(--gold)]" aria-hidden />
-                {product.availability === "out_of_stock"
-                  ? "Revine în colecție"
-                  : "Disponibilă în curând"}
+                {storeText(
+                  product.availability === "out_of_stock"
+                    ? "Revine în colecție"
+                    : "Disponibilă în curând",
+                )}
               </p>
               <p className="mt-1 text-sm text-muted-foreground">
-                Pregătim acest model pentru magazin. Între timp poți alege una dintre cutiuțele
-                disponibile acum.
+                {storeText(
+                  "Pregătim acest model pentru magazin. Între timp poți alege una dintre cutiuțele disponibile acum.",
+                )}
               </p>
               <div className="mt-4">
                 <ProductInterest product={product} />
@@ -513,7 +519,7 @@ function ProductPage() {
                 to="/produse"
                 className="product-available-link mt-3 inline-flex items-center gap-2 text-sm font-medium hover:underline"
               >
-                Vezi cutiuțele disponibile
+                {storeText("Vezi cutiuțele disponibile")}
               </Link>
             </div>
           )}
@@ -523,19 +529,19 @@ function ProductPage() {
               <>
                 <div
                   className="product-quantity-control"
-                  aria-label="Selectează numărul de cutiuțe"
+                  aria-label={storeText("Selectează numărul de cutiuțe")}
                 >
-                  <span className="product-quantity-control__label">Bucăți</span>
+                  <span className="product-quantity-control__label">{storeText("Bucăți")}</span>
                   <button
                     onClick={() => setQty((q) => Math.max(1, q - 1))}
-                    aria-label="Scade cantitatea"
+                    aria-label={storeText("Scade cantitatea")}
                   >
                     <Minus className="w-4 h-4" />
                   </button>
-                  <output aria-live="polite">{qty}</output>
+                  <output aria-live="polite">{storeText(qty)}</output>
                   <button
                     onClick={() => setQty((q) => Math.min(MAX_QTY, q + 1))}
-                    aria-label="Crește cantitatea"
+                    aria-label={storeText("Crește cantitatea")}
                   >
                     <Plus className="w-4 h-4" />
                   </button>
@@ -545,8 +551,8 @@ function ProductPage() {
                     <ShoppingBag aria-hidden />
                   </span>
                   <span>
-                    <strong>Adaugă în coș</strong>
-                    <small>Pregătește povestea</small>
+                    <strong>{storeText("Adaugă în coș")}</strong>
+                    <small>{storeText("Pregătește povestea")}</small>
                   </span>
                   <Sparkles className="product-add-button__spark" aria-hidden />
                 </button>
@@ -560,7 +566,7 @@ function ProductPage() {
               to="/personalizeaza"
               search={{ model: product.id }}
             >
-              Personalizează Cutiuța
+              {storeText("Personalizează Cutiuța")}
             </Link>
           )}
           {available && isInCart && (
@@ -568,14 +574,15 @@ function ProductPage() {
               to="/comanda"
               className="product-checkout-link mt-3 inline-flex items-center justify-center gap-2 font-medium"
             >
-              <Gift className="w-4 h-4" /> Comandă acum
+              <Gift className="w-4 h-4" />
+              {storeText(" Comandă acum")}
             </Link>
           )}
 
           {available && (
             <div className="product-detail-audio" aria-busy={experienceQuery.isLoading}>
               {experienceQuery.isLoading && (
-                <p className="product-audio-loading">Se pregătește audiția…</p>
+                <p className="product-audio-loading">{storeText("Se pregătește audiția…")}</p>
               )}
               {experienceQuery.data?.audio && (
                 <ProductAudioOverlay
@@ -597,56 +604,59 @@ function ProductPage() {
       </div>
 
       <article className="product-about-card" aria-labelledby="product-story-title">
-        <p className="catalog-eyebrow">Descoperă modelul</p>
-        <h2 id="product-story-title">Povestea cutiuței</h2>
+        <p className="catalog-eyebrow">{storeText("Descoperă modelul")}</p>
+        <h2 id="product-story-title">{storeText("Povestea cutiuței")}</h2>
         {product.editorial ? (
           <>
             <div className="product-about-card__chapters">
               <section>
-                <h3>Într-o poveste Cutiuța Magică</h3>
-                <p>{product.editorial.story}</p>
+                <h3>{storeText("Într-o poveste Cutiuța Magică")}</h3>
+                <p>{storeText(product.editorial.story)}</p>
               </section>
               <section>
-                <h3>Despre melodia cutiuței</h3>
-                <p>{product.editorial.melody}</p>
+                <h3>{storeText("Despre melodia cutiuței")}</h3>
+                <p>{storeText(product.editorial.melody)}</p>
               </section>
               <section>
-                <h3>Cum o folosești</h3>
-                <p>{product.editorial.use}</p>
+                <h3>{storeText("Cum o folosești")}</h3>
+                <p>{storeText(product.editorial.use)}</p>
               </section>
             </div>
             <div className="product-about-card__practical">
               <section>
-                <h3>Funcționare</h3>
+                <h3>{storeText("Funcționare")}</h3>
                 <p>
-                  Deschizi capacul și rotești manivela pentru a asculta melodia. Mecanismul este
-                  manual și nu are nevoie de baterii.
+                  {storeText(
+                    "Deschizi capacul și rotești manivela pentru a asculta melodia. Mecanismul este manual și nu are nevoie de baterii.",
+                  )}
                 </p>
               </section>
               <section>
-                <h3>Dimensiuni</h3>
+                <h3>{storeText("Dimensiuni")}</h3>
                 <p>
-                  {product.dimensions ??
-                    "Dimensiunile vor fi publicate după verificarea modelului."}
+                  {storeText(
+                    product.dimensions ??
+                      "Dimensiunile vor fi publicate după verificarea modelului.",
+                  )}
                 </p>
               </section>
               <section>
-                <h3>Pentru cine o alegi</h3>
-                <p>{product.editorial.gift}</p>
+                <h3>{storeText("Pentru cine o alegi")}</h3>
+                <p>{storeText(product.editorial.gift)}</p>
               </section>
             </div>
-            <p className="product-about-card__closing">{product.editorial.closing}</p>
+            <p className="product-about-card__closing">{storeText(product.editorial.closing)}</p>
           </>
         ) : (
           <div className="product-about-card__fallback">
-            <p>{product.description}</p>
-            <p>{product.story}</p>
+            <p>{storeText(product.description)}</p>
+            <p>{storeText(product.story)}</p>
           </div>
         )}
         <p className="product-about-card__documents">
-          <Link to="/livrare">Livrare și costuri</Link>
+          <Link to="/livrare">{storeText("Livrare și costuri")}</Link>
           {" · "}
-          <Link to="/retur">Retur și garanție</Link>
+          <Link to="/retur">{storeText("Retur și garanție")}</Link>
         </p>
         <ProductMakingNote />
       </article>
@@ -670,7 +680,9 @@ function ProductPage() {
 
         {related.length > 0 && (
           <section className="product-related-section max-w-7xl mx-auto px-4">
-            <h2 className="font-display text-3xl mb-6 text-center">Și acestea îți pot plăcea</h2>
+            <h2 className="font-display text-3xl mb-6 text-center">
+              {storeText("Și acestea îți pot plăcea")}
+            </h2>
             <ProductCardCarousel
               products={related}
               ariaLabel="Alte cutiuțe care ți-ar putea plăcea"
@@ -689,12 +701,12 @@ function ProductPage() {
             <div
               role="dialog"
               aria-modal="true"
-              aria-label="Fotografie produs"
+              aria-label={storeText("Fotografie produs")}
               className="fixed inset-0 z-[100] grid place-content-center gap-4 bg-black/95 p-6 text-center text-white"
             >
               <img
                 src={currentImage.src}
-                alt={product.name}
+                alt={storeText(product.name)}
                 className="max-h-[75vh] max-w-full object-contain"
               />
               <button
@@ -702,7 +714,7 @@ function ProductPage() {
                 onClick={() => setZoomOpen(false)}
                 className="rounded-lg border border-white/50 px-4 py-3"
               >
-                Închide fotografiile
+                {storeText("Închide fotografiile")}
               </button>
             </div>
           }

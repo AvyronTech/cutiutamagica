@@ -1,3 +1,4 @@
+import { isEnglishStore, storeText, storeFormat } from "@/i18n/storefront";
 import { Link } from "@tanstack/react-router";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowRight, Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
@@ -67,17 +68,17 @@ export function MiniCart({
 
           <div className="flex items-center justify-between px-5 pb-3 pt-3">
             <Dialog.Title className="font-display text-xl">
-              Coșul tău
+              {storeText("Coșul tău")}
               {totalQty > 0 && (
                 <span className="ml-2 text-sm text-muted-foreground">
-                  {totalQty} {totalQty === 1 ? "cutiuță" : "cutiuțe"}
+                  {storeText(totalQty)} {storeText(totalQty === 1 ? "cutiuță" : "cutiuțe")}
                 </span>
               )}
             </Dialog.Title>
             <button
               type="button"
               onClick={onClose}
-              aria-label="Închide coșul"
+              aria-label={storeText("Închide coșul")}
               className="grid h-11 w-11 place-items-center rounded-full border border-[color:var(--gold)]/30 text-[color:var(--wood-dark)] transition hover:bg-[color:var(--gold)]/10"
             >
               <X className="h-4 w-4" />
@@ -85,23 +86,25 @@ export function MiniCart({
           </div>
 
           <Dialog.Description className="sr-only">
-            Verifică produsele și cantitățile înainte de finalizarea comenzii.
+            {storeText("Verifică produsele și cantitățile înainte de finalizarea comenzii.")}
           </Dialog.Description>
           {!contentReady ? (
             <div className="px-5 pb-8 pt-4" aria-live="polite">
               <div className="h-20 animate-pulse rounded-xl bg-[color:var(--gold)]/10" />
-              <span className="sr-only">Se deschide coșul…</span>
+              <span className="sr-only">{storeText("Se deschide coșul…")}</span>
             </div>
           ) : items.length === 0 ? (
             <div className="px-5 pb-8 pt-2 text-center">
               <ShoppingBag className="mx-auto h-9 w-9 text-[color:var(--wood-dark)]/35" />
-              <p className="mt-3 text-sm text-muted-foreground">Încă nu ai nicio cutiuță în coș.</p>
+              <p className="mt-3 text-sm text-muted-foreground">
+                {storeText("Încă nu ai nicio cutiuță în coș.")}
+              </p>
               <Link
                 to="/produse"
                 onClick={onClose}
                 className="mt-4 inline-flex min-h-11 items-center justify-center rounded-full bg-[color:var(--wood-dark)] px-6 text-sm font-medium text-[color:var(--cream)]"
               >
-                Vezi cutiuțele
+                {storeText("Vezi cutiuțele")}
               </Link>
             </div>
           ) : (
@@ -120,7 +123,7 @@ export function MiniCart({
                       >
                         <ProductImage
                           src={item.product.image}
-                          alt={item.product.name}
+                          alt={storeText(item.product.name)}
                           sizes="64px"
                           className="h-16 w-16 rounded-lg bg-[color:var(--cream)] object-cover"
                         />
@@ -131,13 +134,13 @@ export function MiniCart({
                           onClick={onClose}
                           className="line-clamp-2 text-sm font-medium leading-snug hover:underline"
                         >
-                          {item.product.name}
+                          {storeText(item.product.name)}
                         </Link>
                         <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
                           <div className="inline-flex items-center rounded-full border border-[color:var(--gold)]/30 bg-[color:var(--cream)]">
                             <button
                               type="button"
-                              aria-label={`Scade cantitatea pentru ${item.product.name}`}
+                              aria-label={storeFormat`Scade cantitatea pentru ${item.product.name}`}
                               onClick={() => {
                                 playTick();
                                 setQty(item.id, item.qty - 1);
@@ -146,11 +149,13 @@ export function MiniCart({
                             >
                               <Minus className="h-3.5 w-3.5" />
                             </button>
-                            <span className="w-7 text-center text-sm tabular-nums">{item.qty}</span>
+                            <span className="w-7 text-center text-sm tabular-nums">
+                              {storeText(item.qty)}
+                            </span>
                             <button
                               type="button"
                               disabled={item.qty >= MAX_QTY}
-                              aria-label={`Crește cantitatea pentru ${item.product.name}`}
+                              aria-label={storeFormat`Crește cantitatea pentru ${item.product.name}`}
                               onClick={() => {
                                 playTick();
                                 setQty(item.id, Math.min(MAX_QTY, item.qty + 1));
@@ -165,7 +170,7 @@ export function MiniCart({
                       </div>
                       <button
                         type="button"
-                        aria-label={`Elimină ${item.product.name}`}
+                        aria-label={storeFormat`Elimină ${item.product.name}`}
                         onClick={() => removeFromCart(item.id)}
                         className="grid h-11 w-11 shrink-0 place-items-center self-start rounded-full text-muted-foreground transition hover:bg-[oklch(0.62_0.2_25)]/10 hover:text-[oklch(0.55_0.2_25)]"
                       >
@@ -179,34 +184,53 @@ export function MiniCart({
               <div className="border-t border-[color:var(--gold)]/25 bg-[color:var(--cream)] px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
                 {totals.productDiscount > 0 && (
                   <div className="mb-1.5 flex items-center justify-between text-sm text-emerald-800">
-                    <span>Reduceri produse</span>
-                    <span>−{totals.productDiscount.toLocaleString("ro-RO")} lei</span>
+                    <span>{storeText("Reduceri produse")}</span>
+                    <span>
+                      −{storeText(totals.productDiscount.toLocaleString("ro-RO"))}
+                      {storeText(" lei")}
+                    </span>
                   </div>
                 )}
                 {totals.discount > 0 && (
                   <div className="mb-2 flex items-center justify-between text-sm text-emerald-800">
-                    <span>Ofertă de cantitate</span>
-                    <span>−{totals.discount.toLocaleString("ro-RO")} lei</span>
+                    <span>{storeText("Ofertă de cantitate")}</span>
+                    <span>
+                      −{storeText(totals.discount.toLocaleString("ro-RO"))}
+                      {storeText(" lei")}
+                    </span>
                   </div>
                 )}
                 <div className="flex items-baseline justify-between">
-                  <span className="text-sm text-muted-foreground">Total produse</span>
+                  <span className="text-sm text-muted-foreground">
+                    {storeText("Total produse")}
+                  </span>
                   <span className="font-display text-2xl tabular-nums">
-                    {totals.total.toLocaleString("ro-RO")} lei
+                    {storeText(totals.total.toLocaleString("ro-RO"))}
+                    {storeText(" lei")}
                   </span>
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Preț final pentru produse. Livrarea este afișată înainte să trimiți comanda.
+                  {storeText(
+                    "Preț final pentru produse. Livrarea este afișată înainte să trimiți comanda.",
+                  )}
                 </p>
-                <Link to="/comanda" onClick={onClose} className="cart-checkout-action mt-3">
+                <Link
+                  hrefLang={isEnglishStore() ? "ro" : undefined}
+                  to="/comanda"
+                  onClick={onClose}
+                  className="cart-checkout-action mt-3"
+                >
                   <span className="cart-checkout-action__icon">
                     <ShoppingBag size={17} aria-hidden />
                   </span>
-                  <span>Finalizează comanda</span>
+                  <span>
+                    {storeText("Finalizează comanda")}
+                    {isEnglishStore() ? " (RO)" : ""}
+                  </span>
                   <ArrowRight size={17} aria-hidden />
                 </Link>
                 <button type="button" onClick={onClose} className="cart-continue-action mt-2">
-                  Continuă cumpărăturile
+                  {storeText("Continuă cumpărăturile")}
                 </button>
               </div>
             </>

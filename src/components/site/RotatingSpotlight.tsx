@@ -1,3 +1,4 @@
+import { storeText } from "@/i18n/storefront";
 import { trackGrowthEvent } from "@/lib/growth-events";
 import { useCallback, useEffect, useRef, useState } from "react";
 import useEmblaCarousel from "embla-carousel-react";
@@ -70,7 +71,7 @@ function MelodySample({ slug, melody }: { slug: string; melody: string }) {
           <button
             type="button"
             className="melody-sample"
-            aria-label={(playing ? "Pune pe pauză: " : "Ascultă: ") + melody}
+            aria-label={storeText((playing ? "Pune pe pauză: " : "Ascultă: ") + melody)}
             aria-pressed={playing}
             onClick={() => {
               const el = player.current;
@@ -108,8 +109,8 @@ function MelodySample({ slug, melody }: { slug: string; melody: string }) {
       ) : (
         <Music2 aria-hidden />
       )}
-      {melody}
-      {failed && <small role="status">Audiția nu a pornit. Încearcă din nou.</small>}
+      {storeText(melody)}
+      {failed && <small role="status">{storeText("Audiția nu a pornit. Încearcă din nou.")}</small>}
     </span>
   );
 }
@@ -125,27 +126,29 @@ function SpotlightCard({ product }: { product: Product }) {
       <Link {...productLink(product.id)} className="spotlight-card__media">
         <ProductImage
           src={product.image}
-          alt={product.name}
+          alt={storeText(product.name)}
           className="spotlight-card__image"
           sizes="(max-width: 640px) 78vw, 330px"
           width={720}
           height={720}
         />
         <LimitedEditionBadge edition={product.limitedEdition} surface="card" />
-        <span className="spotlight-card__category">{product.category}</span>
+        <span className="spotlight-card__category">{storeText(product.category)}</span>
       </Link>
       <div className="spotlight-card__copy">
         <h3>
-          <Link {...productLink(product.id)}>{product.shortName || product.name}</Link>
+          <Link {...productLink(product.id)}>{storeText(product.shortName || product.name)}</Link>
         </h3>
-        <p>{product.tagline}</p>
+        <p>{storeText(product.tagline)}</p>
         <div className="spotlight-card__meta">
           <MelodySample slug={product.id} melody={product.melody || "Melodie mecanică"} />
           {available ? (
             <ProductPrice product={product} size="compact" tone="light" showSavings={false} />
           ) : (
             <span className="spotlight-card__availability">
-              {product.availability === "out_of_stock" ? "Revine în colecție" : "În curând"}
+              {storeText(
+                product.availability === "out_of_stock" ? "Revine în colecție" : "În curând",
+              )}
             </span>
           )}
         </div>
@@ -160,11 +163,13 @@ function SpotlightCard({ product }: { product: Product }) {
                 notifyAddedToCart(product.name, added, () => navigate({ to: "/comanda" }));
               }}
             >
-              <ShoppingBag aria-hidden /> Adaugă în coș
+              <ShoppingBag aria-hidden />
+              {storeText(" Adaugă în coș")}
             </button>
           )}
           <Link className="spotlight-card__link" {...productLink(product.id)}>
-            Vezi cutiuța <ArrowUpRight aria-hidden />
+            {storeText("Vezi cutiuța ")}
+            <ArrowUpRight aria-hidden />
           </Link>
         </div>
       </div>
@@ -241,8 +246,9 @@ export function RotatingSpotlight({
   if (!products.length)
     return (
       <p className="collection-empty">
-        Pregătim următoarea cutiuță din această poveste. Descoperă modelele din „Magia care
-        urmează”.
+        {storeText(
+          "Pregătim următoarea cutiuță din această poveste. Descoperă modelele din „Magia care urmează”.",
+        )}
       </p>
     );
   return (
@@ -250,7 +256,7 @@ export function RotatingSpotlight({
       className="collection-spotlight"
       role="region"
       aria-roledescription="carusel"
-      aria-label={eyebrow || "Cutiuțele colecției"}
+      aria-label={storeText(eyebrow || "Cutiuțele colecției")}
       onPointerEnter={() => setInteracting(true)}
       onPointerLeave={() => setInteracting(false)}
       onFocusCapture={() => setInteracting(true)}
@@ -259,7 +265,7 @@ export function RotatingSpotlight({
           setInteracting(false);
       }}
     >
-      {eyebrow && <p className="scene-eyebrow">{eyebrow}</p>}
+      {eyebrow && <p className="scene-eyebrow">{storeText(eyebrow)}</p>}
       <div ref={viewport} className="spotlight-viewport">
         <div className="spotlight-track">
           {products.map((product, i) => (
@@ -277,16 +283,20 @@ export function RotatingSpotlight({
         <div className="carousel-controls">
           <button
             type="button"
-            aria-label="Cutiuța precedentă"
+            aria-label={storeText("Cutiuța precedentă")}
             onClick={() => moveManually("previous")}
           >
             <ArrowLeft size={17} />
           </button>
           <span aria-live="off" aria-atomic="true">
-            {String(selected + 1).padStart(2, "0")} <span aria-hidden>/</span>{" "}
-            {String(products.length).padStart(2, "0")}
+            {storeText(String(selected + 1).padStart(2, "0"))} <span aria-hidden>/</span>{" "}
+            {storeText(String(products.length).padStart(2, "0"))}
           </span>
-          <button type="button" aria-label="Cutiuța următoare" onClick={() => moveManually("next")}>
+          <button
+            type="button"
+            aria-label={storeText("Cutiuța următoare")}
+            onClick={() => moveManually("next")}
+          >
             <ArrowRight size={17} />
           </button>
         </div>

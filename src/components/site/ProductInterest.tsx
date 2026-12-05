@@ -1,3 +1,4 @@
+import { storeText, storeHref } from "@/i18n/storefront";
 import { reviewApi } from "@/lib/reviews";
 import { useId, useRef, useState } from "react";
 import { Bell, Check, Loader2 } from "lucide-react";
@@ -54,35 +55,40 @@ export function ProductInterest({ product }: { product: Product }) {
       <DialogTrigger asChild>
         <button className="magic-button magic-button--outline" type="button">
           <Bell size={15} />
-          {preorder ? "Solicită precomanda" : "Anunță-mă când apare"}
+          {storeText(preorder ? "Solicită precomanda" : "Anunță-mă când apare")}
         </button>
       </DialogTrigger>
       <DialogContent className="interest-dialog">
         <DialogTitle>
-          {state === "done"
-            ? "Povestea continuă."
-            : preorder
-              ? "Rezervă-ți o clipă de magie"
-              : "Află când revine magia"}
+          {storeText(
+            state === "done"
+              ? "Povestea continuă."
+              : preorder
+                ? "Rezervă-ți o clipă de magie"
+                : "Află când revine magia",
+          )}
         </DialogTitle>
-        <DialogDescription>{product.shortName || product.name}</DialogDescription>
+        <DialogDescription>{storeText(product.shortName || product.name)}</DialogDescription>
         {state === "done" ? (
           <div role="status" className="interest-success">
             <Check />
             <p>
-              Solicitarea ta a fost înregistrată. Te vom contacta la adresa indicată când avem
-              noutăți despre această cutiuță.
+              {storeText(
+                "Solicitarea ta a fost înregistrată. Te vom contacta la adresa indicată când avem noutăți despre această cutiuță.",
+              )}
             </p>
           </div>
         ) : (
           <form onSubmit={submit} className="space-y-4" aria-busy={state === "sending"}>
             <p className="text-sm">
-              {preorder
-                ? "Înregistrăm o cerere fără plată. Disponibilitatea, prețul și livrarea vor fi confirmate înaintea unei comenzi."
-                : "Lasă-ne adresa ta și te contactăm despre disponibilitatea acestui model."}
+              {storeText(
+                preorder
+                  ? "Înregistrăm o cerere fără plată. Disponibilitatea, prețul și livrarea vor fi confirmate înaintea unei comenzi."
+                  : "Lasă-ne adresa ta și te contactăm despre disponibilitatea acestui model.",
+              )}
             </p>
             <label htmlFor={id} className="block text-sm">
-              Adresa de e-mail
+              {storeText("Adresa de e-mail")}
             </label>
             <input
               id={id}
@@ -94,18 +100,18 @@ export function ProductInterest({ product }: { product: Product }) {
               autoComplete="email"
               maxLength={254}
               className="magic-input"
-              placeholder="nume@exemplu.ro"
+              placeholder={storeText("nume@exemplu.ro")}
             />
             <input name="website" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
             <p className="text-xs opacity-70">
-              Folosim adresa doar pentru această solicitare.{" "}
-              <a href="/politica-de-confidentialitate" className="underline">
-                Confidențialitate
+              {storeText("Folosim adresa doar pentru această solicitare.")}{" "}
+              <a href={storeHref("/politica-de-confidentialitate")} className="underline">
+                {storeText("Confidențialitate")}
               </a>
             </p>
             {error && (
               <p id={`${id}-error`} role="alert" className="text-sm text-red-300">
-                {error}
+                {storeText(error)}
               </p>
             )}
             <button className="magic-button" disabled={state === "sending"}>
@@ -114,7 +120,7 @@ export function ProductInterest({ product }: { product: Product }) {
               ) : (
                 <Bell size={16} />
               )}{" "}
-              {preorder ? "Înregistrează solicitarea" : "Anunță-mă"}
+              {storeText(preorder ? "Înregistrează solicitarea" : "Anunță-mă")}
             </button>
           </form>
         )}

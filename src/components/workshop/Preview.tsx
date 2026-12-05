@@ -1,3 +1,4 @@
+import { storeText } from "@/i18n/storefront";
 import { useEffect, useRef, useState } from "react";
 import type { WorkshopBody } from "@/lib/workshop";
 import type { createWorkshopModel, View } from "./model";
@@ -108,7 +109,7 @@ export default function Preview({
   return (
     <div ref={panel} className="work-preview">
       <div className="work-stage">
-        <img hidden={active} src={photo} alt={body.name} />
+        <img hidden={active} src={photo} alt={storeText(body.name)} />
         {!mode && !error && (
           <button
             className="work-start"
@@ -117,7 +118,7 @@ export default function Preview({
               setMode(true);
             }}
           >
-            Explorează în 3D
+            {storeText("Explorează în 3D")}
           </button>
         )}
         <div className="work-canvas" hidden={!mode} ref={host} />
@@ -126,14 +127,14 @@ export default function Preview({
         <div className="work-flat">
           {inside && (
             <figure>
-              <img src={inside} alt="Imagine interioară" />
-              <figcaption>Interior</figcaption>
+              <img src={inside} alt={storeText("Imagine interioară")} />
+              <figcaption>{storeText("Interior")}</figcaption>
             </figure>
           )}
           {outside && (
             <figure>
-              <img src={outside} alt="Imagine exterioară" />
-              <figcaption>Exterior</figcaption>
+              <img src={outside} alt={storeText("Imagine exterioară")} />
+              <figcaption>{storeText("Exterior")}</figcaption>
             </figure>
           )}
         </div>
@@ -142,7 +143,7 @@ export default function Preview({
         {active && (
           <>
             <label>
-              Perspectivă{" "}
+              {storeText("Perspectivă")}{" "}
               <select
                 value={view}
                 onChange={(e) => {
@@ -154,13 +155,15 @@ export default function Preview({
               >
                 {["Ansamblu", "Interior", "Exterior", "Mecanism", "Lateral", "Dedesubt"].map(
                   (v) => (
-                    <option key={v}>{v}</option>
+                    <option key={v} value={v}>
+                      {storeText(v)}
+                    </option>
                   ),
                 )}
               </select>
             </label>
             <button onClick={() => setOpen(!open)}>
-              {open ? "Închide capacul" : "Deschide capacul"}
+              {storeText(open ? "Închide capacul" : "Deschide capacul")}
             </button>
             <button
               onClick={() => {
@@ -169,7 +172,7 @@ export default function Preview({
                 engine.current?.view("Ansamblu");
               }}
             >
-              Resetează
+              {storeText("Resetează")}
             </button>
           </>
         )}
@@ -183,11 +186,11 @@ export default function Preview({
               )?.catch(() => setError("Ecranul complet este indisponibil."));
             }}
           >
-            Ecran complet
+            {storeText("Ecran complet")}
           </button>
         )}
       </div>
-      {error && <small role="status">{error}</small>}
+      {error && <small role="status">{storeText(error)}</small>}
     </div>
   );
 }

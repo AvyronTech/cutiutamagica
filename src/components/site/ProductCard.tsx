@@ -1,3 +1,4 @@
+import { storeText } from "@/i18n/storefront";
 import { animateIntoCart } from "@/lib/cart-flight";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ShoppingBag, Minus, Plus, Hourglass } from "lucide-react";
@@ -77,7 +78,7 @@ export function ProductCard({
           {!available && (
             <span className="absolute left-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full border border-[color:var(--gold)]/50 bg-[color:var(--wood-dark)]/80 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-[color:var(--gold)] backdrop-blur">
               <Hourglass className="h-3 w-3" aria-hidden />
-              {product.availability === "out_of_stock" ? "Stoc epuizat" : "În curând"}
+              {storeText(product.availability === "out_of_stock" ? "Stoc epuizat" : "În curând")}
             </span>
           )}
           <motion.div
@@ -87,7 +88,7 @@ export function ProductCard({
           >
             <ProductImage
               src={product.image}
-              alt={product.name}
+              alt={storeText(product.name)}
               width={640}
               height={640}
               sizes="(max-width: 640px) 90vw, (max-width: 1024px) 45vw, 320px"
@@ -117,7 +118,7 @@ export function ProductCard({
           }`}
         >
           <h3 className="font-display text-lg font-semibold leading-snug">
-            {product.shortName || product.name}
+            {storeText(product.shortName || product.name)}
           </h3>
           {product.tagline && (
             <p
@@ -125,7 +126,7 @@ export function ProductCard({
                 isGlass ? "text-[color:var(--cream)]/85" : "text-foreground/70"
               }`}
             >
-              {product.tagline}
+              {storeText(product.tagline)}
             </p>
           )}
           <div className="mt-2 flex items-center justify-center">
@@ -133,9 +134,11 @@ export function ProductCard({
               <span
                 className={`text-xs uppercase tracking-[0.2em] ${isGlass ? "text-[color:var(--cream)]/80" : "text-foreground/60"}`}
               >
-                {product.availability === "out_of_stock"
-                  ? "Revine în colecție"
-                  : "Disponibil în curând"}
+                {storeText(
+                  product.availability === "out_of_stock"
+                    ? "Revine în colecție"
+                    : "Disponibil în curând",
+                )}
               </span>
             )}
             {available && (
@@ -156,15 +159,15 @@ export function ProductCard({
                 <button
                   onClick={() => setQty((q) => Math.max(1, q - 1))}
                   className={`p-1 rounded ${isGlass ? "hover:bg-white/15" : "hover:bg-background"}`}
-                  aria-label="Scade"
+                  aria-label={storeText("Scade")}
                 >
                   <Minus className="w-3.5 h-3.5" />
                 </button>
-                <span className="font-medium text-sm w-6 text-center">{qty}</span>
+                <span className="font-medium text-sm w-6 text-center">{storeText(qty)}</span>
                 <button
                   onClick={() => setQty((q) => Math.min(MAX_QTY, q + 1))}
                   className={`p-1 rounded ${isGlass ? "hover:bg-white/15" : "hover:bg-background"}`}
-                  aria-label="Crește"
+                  aria-label={storeText("Crește")}
                 >
                   <Plus className="w-3.5 h-3.5" />
                 </button>
@@ -179,7 +182,8 @@ export function ProductCard({
               }}
               className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-[color:var(--gold)]/60 bg-[linear-gradient(135deg,oklch(0.82_0.13_70),oklch(0.72_0.15_55))] py-2 text-sm font-semibold text-[color:var(--wood-dark)] shadow-[0_6px_18px_-8px_rgba(120,70,20,0.7)] transition hover:scale-[1.02] hover:shadow-[0_10px_24px_-8px_rgba(120,70,20,0.85)]"
             >
-              <ShoppingBag className="h-4 w-4" /> Adaugă în coș
+              <ShoppingBag className="h-4 w-4" />
+              {storeText(" Adaugă în coș")}
             </button>
           </>
         ) : (
@@ -191,7 +195,8 @@ export function ProductCard({
                 : "border-[color:var(--gold)]/40 bg-[color:var(--cream)]/60 text-[color:var(--wood-dark)] hover:bg-[color:var(--cream)]"
             }`}
           >
-            <Hourglass className="w-4 h-4" aria-hidden /> Vezi detalii
+            <Hourglass className="w-4 h-4" aria-hidden />
+            {storeText(" Vezi detalii")}
           </Link>
         )}
       </div>

@@ -1,3 +1,4 @@
+import { storeText } from "@/i18n/storefront";
 import { Link } from "@tanstack/react-router";
 import { Check, ChevronDown, ShieldCheck, SlidersHorizontal, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -55,26 +56,30 @@ export function CookieConsent({ english = false }: { english?: boolean }) {
         <Sparkles />
       </div>
       <div className="cookie-story__copy">
-        <p>{english ? "Your choice" : "Alegerea ta"}</p>
+        <p>{storeText(english ? "Your choice" : "Alegerea ta")}</p>
         <h2 id="cookie-story-title" ref={title} tabIndex={-1}>
-          {english ? "Your cookie preferences" : "Cookie-uri, pe scurt."}
+          {storeText(english ? "Your cookie preferences" : "Cookie-uri, pe scurt.")}
         </h2>
         <span>
-          {english
-            ? "Essential cookies are always on. You can allow usage statistics through Google Analytics and Metricool. Marketing has a separate setting."
-            : "Cele necesare funcționării sunt mereu active. Poți permite statistici de utilizare prin Google Analytics și Metricool. Marketingul are o setare separată."}
+          {storeText(
+            english
+              ? "Essential cookies are always on. You can allow usage statistics through Google Analytics and Metricool. Marketing has a separate setting."
+              : "Cele necesare funcționării sunt mereu active. Poți permite statistici de utilizare prin Google Analytics și Metricool. Marketingul are o setare separată.",
+          )}
         </span>
 
         {settingsOpen && (
           <div className="cookie-story__settings" id="cookie-story-settings">
             <div>
               <span>
-                <ShieldCheck aria-hidden /> {english ? "Essential" : "Esențiale"}
+                <ShieldCheck aria-hidden /> {storeText(english ? "Essential" : "Esențiale")}
               </span>
-              <small>{english ? "Always on" : "Mereu active"}</small>
+              <small>{storeText(english ? "Always on" : "Mereu active")}</small>
             </div>
             <label>
-              <span>{english ? "Experience and analytics" : "Experiență și analiză"}</span>
+              <span>
+                {storeText(english ? "Experience and analytics" : "Experiență și analiză")}
+              </span>
               <input
                 type="checkbox"
                 checked={experience}
@@ -82,7 +87,7 @@ export function CookieConsent({ english = false }: { english?: boolean }) {
               />
             </label>
             <label>
-              <span>Marketing</span>
+              <span>{storeText("Marketing")}</span>
               <input
                 type="checkbox"
                 checked={marketing}
@@ -98,14 +103,14 @@ export function CookieConsent({ english = false }: { english?: boolean }) {
             className="cookie-story__accept"
             onClick={() => choose({ necessary: true, experience: true, marketing: true })}
           >
-            <Check aria-hidden /> {english ? "Accept all" : "Acceptă toate"}
+            <Check aria-hidden /> {storeText(english ? "Accept all" : "Acceptă toate")}
           </button>
           <button
             type="button"
             className="cookie-story__necessary"
             onClick={() => choose({ necessary: true, experience: false, marketing: false })}
           >
-            {english ? "Essential only" : "Doar necesare"}
+            {storeText(english ? "Essential only" : "Doar necesare")}
           </button>
           <button
             type="button"
@@ -115,7 +120,7 @@ export function CookieConsent({ english = false }: { english?: boolean }) {
             onClick={() => setSettingsOpen((value) => !value)}
           >
             <SlidersHorizontal aria-hidden />
-            {english ? "Settings" : "Setări"}
+            {storeText(english ? "Settings" : "Setări")}
             <ChevronDown aria-hidden />
           </button>
           {settingsOpen && (
@@ -124,12 +129,12 @@ export function CookieConsent({ english = false }: { english?: boolean }) {
               className="cookie-story__save"
               onClick={() => choose({ necessary: true, experience, marketing })}
             >
-              {english ? "Save preferences" : "Salvează alegerea"}
+              {storeText(english ? "Save preferences" : "Salvează alegerea")}
             </button>
           )}
         </div>
         <Link to="/politica-de-confidentialitate">
-          {english ? "Read our privacy policy (RO)" : "Cum avem grijă de date"}
+          {storeText(english ? "Read our privacy policy (RO)" : "Cum avem grijă de date")}
         </Link>
       </div>
     </aside>

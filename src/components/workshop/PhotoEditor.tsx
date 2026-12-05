@@ -1,3 +1,4 @@
+import { storeText } from "@/i18n/storefront";
 import { useState, useRef, useEffect, useId } from "react";
 import { cropGeometry, effectivePpi, initialCrop } from "@/lib/workshop";
 import { imageDimensions } from "@/lib/workshop-image";
@@ -114,7 +115,7 @@ export default function PhotoEditor({
   }
   const ppi = photo ? Math.floor(effectivePpi(photo.width, photo.height, width, height, crop)) : 0;
   return (
-    <section aria-label={label} className="work-photo">
+    <section aria-label={storeText(label)} className="work-photo">
       <label
         htmlFor={id}
         onDragOver={(e) => e.preventDefault()}
@@ -123,8 +124,8 @@ export default function PhotoEditor({
           void accept(e.dataTransfer.files[0]);
         }}
       >
-        <strong>{label}</strong>
-        <span>Alege sau trage o fotografie · JPG, PNG · maximum 8 MB</span>
+        <strong>{storeText(label)}</strong>
+        <span>{storeText("Alege sau trage o fotografie · JPG, PNG · maximum 8 MB")}</span>
         <input
           ref={inputRef}
           id={id}
@@ -133,14 +134,14 @@ export default function PhotoEditor({
           onChange={(e) => (e.target.files?.[0] ? void accept(e.target.files[0]) : clear())}
         />
       </label>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{storeText(error)}</p>}
       {photo && (
         <>
-          <canvas ref={canvas} aria-label={"Încadrare " + label} />
+          <canvas ref={canvas} aria-label={storeText("Încadrare " + label)} />
           <div className="work-crop">
             {(["zoom", "x", "y"] as const).map((field, i) => (
               <label key={field}>
-                {["Apropiere", "Orizontal", "Vertical"][i]}
+                {storeText(["Apropiere", "Orizontal", "Vertical"][i])}
                 <input
                   type="range"
                   min={field === "zoom" ? 1 : -1}
@@ -156,13 +157,14 @@ export default function PhotoEditor({
             type="button"
             onClick={() => setCrop({ ...crop, angle: (crop.angle + 90) % 360 })}
           >
-            Rotește 90°
+            {storeText("Rotește 90°")}
           </button>
           <button type="button" onClick={clear}>
-            Elimină fotografia
+            {storeText("Elimină fotografia")}
           </button>
           <p role="status">
-            {ppi} PPI la dimensiunea profilului.{" "}
+            {storeText(ppi)}
+            {storeText(" PPI la dimensiunea profilului.")}{" "}
             {ppi < 80
               ? "Rezoluție insuficientă pentru imprimare."
               : ppi < 180

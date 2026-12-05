@@ -1,3 +1,4 @@
+import { storeText } from "@/i18n/storefront";
 import { Music2, ShoppingBag } from "lucide-react";
 import { useEffect, useState, type CSSProperties, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
@@ -38,26 +39,30 @@ export function ProductMobileBuyBar({
       className="product-mobile-buy-bar"
       data-visible={visible || undefined}
       data-audio={audioAvailable || undefined}
-      aria-label="Cumpără rapid"
+      aria-label={storeText("Cumpără rapid")}
       inert={!visible}
       style={{ "--world-accent": "#d9ae68" } as CSSProperties}
     >
       <div>
-        <strong>{Number(product.price ?? 0).toLocaleString("ro-RO")} lei</strong>
-        <span>În stoc · Preț final</span>
+        <strong>
+          {storeText(Number(product.price ?? 0).toLocaleString("ro-RO"))}
+          {storeText(" lei")}
+        </strong>
+        <span>{storeText("În stoc · Preț final")}</span>
       </div>
       {audioAvailable && (
         <button
           type="button"
           className="product-mobile-buy-bar__audio"
           onClick={() => window.dispatchEvent(new CustomEvent("cm:primary-audio-request"))}
-          aria-label="Ascultă cutiuța"
+          aria-label={storeText("Ascultă cutiuța")}
         >
           <Music2 />
         </button>
       )}
       <button type="button" className="product-mobile-buy-bar__add" onClick={onAdd}>
-        <ShoppingBag /> Adaugă în coș
+        <ShoppingBag />
+        {storeText(" Adaugă în coș")}
       </button>
     </aside>,
     document.body,

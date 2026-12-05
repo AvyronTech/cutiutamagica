@@ -1,3 +1,4 @@
+import { storeText } from "@/i18n/storefront";
 import type { ReactNode } from "react";
 import { Link, useCanGoBack, useRouter } from "@tanstack/react-router";
 
@@ -18,8 +19,8 @@ export function PreviousPageLink({
   const canGoBack = useCanGoBack();
   const content = (
     <>
-      {children}
-      {fallbackLabel && (canGoBack ? "Înapoi" : fallbackLabel)}
+      {storeText(children)}
+      {storeText(fallbackLabel && (canGoBack ? "Înapoi" : fallbackLabel))}
     </>
   );
 
@@ -28,16 +29,16 @@ export function PreviousPageLink({
       <button
         type="button"
         onClick={() => router.history.back()}
-        aria-label={ariaLabel}
+        aria-label={storeText(ariaLabel)}
         className={className}
       >
-        {content}
+        {storeText(content)}
       </button>
     );
 
   return (
-    <Link to={fallbackTo} aria-label={ariaLabel} className={className}>
-      {content}
+    <Link to={fallbackTo} aria-label={storeText(ariaLabel)} className={className}>
+      {storeText(content)}
     </Link>
   );
 }

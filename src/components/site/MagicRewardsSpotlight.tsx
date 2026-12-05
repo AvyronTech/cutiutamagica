@@ -1,3 +1,4 @@
+import { storeText } from "@/i18n/storefront";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, Cake, MessageSquareText, Share2, Sparkles, UserRound } from "lucide-react";
 
@@ -35,24 +36,36 @@ export function MagicRewardsSpotlight({ program, activities }: MagicRewardsSpotl
           <Sparkles />
         </span>
         <div>
-          <p className="scene-eyebrow">Magic Rewards</p>
-          <h2 id="landing-rewards-title">Gesturile mici adună magie pentru următorul cadou.</h2>
+          <p className="scene-eyebrow">{storeText("Magic Rewards")}</p>
+          <h2 id="landing-rewards-title">
+            {storeText("Gesturile mici adună magie pentru următorul cadou.")}
+          </h2>
           <p>
-            Creezi un cont și aduni stele. La {threshold} stele primești {rewardLei} lei pentru
-            următoarea comandă.
+            {storeText("Creezi un cont și aduni stele. La ")}
+            {storeText(threshold)}
+            {storeText(" stele primești ")}
+            {storeText(rewardLei)}
+            {storeText(" lei pentru următoarea comandă.")}
           </p>
         </div>
       </div>
-      <div className="landing-rewards__activities" aria-label="Activități Magic Rewards">
+      <div
+        className="landing-rewards__activities"
+        aria-label={storeText("Activități Magic Rewards")}
+      >
         {highlights.map((activity) => {
           const Icon = icons[activity.code as keyof typeof icons];
           return (
             <span key={activity.code}>
               {Icon ? <Icon aria-hidden /> : null}
-              <strong>+{activity.stars} ✦</strong>
-              {activity.name}
+              <strong>+{storeText(activity.stars)} ✦</strong>
+              {storeText(activity.name)}
               {activity.code === "social_share" && activity.periodLimit > 0 ? (
-                <small>max. {activity.periodLimit}/zi</small>
+                <small>
+                  {storeText("max. ")}
+                  {storeText(activity.periodLimit)}
+                  {storeText("/zi")}
+                </small>
               ) : null}
             </span>
           );
@@ -60,9 +73,10 @@ export function MagicRewardsSpotlight({ program, activities }: MagicRewardsSpotl
       </div>
       <div className="landing-rewards__actions">
         <Link className="magic-button" to="/cont">
-          Creează-ți contul <ArrowUpRight aria-hidden />
+          {storeText("Creează-ți contul ")}
+          <ArrowUpRight aria-hidden />
         </Link>
-        <Link to="/magic-rewards">Vezi toate activitățile</Link>
+        <Link to="/magic-rewards">{storeText("Vezi toate activitățile")}</Link>
       </div>
     </section>
   );

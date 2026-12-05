@@ -1,3 +1,4 @@
+import { storeText } from "@/i18n/storefront";
 import { storefrontRequest } from "@/lib/storefront-request";
 import { useState } from "react";
 import { Check, Copy, Facebook, Mail, MessageCircle, Send, Share2, Smartphone } from "lucide-react";
@@ -89,13 +90,13 @@ export function ProductShare({ id, name, tagline }: ProductShareProps) {
         <span className="product-share__emblem" aria-hidden>
           <Share2 />
         </span>
-        <strong id={`share-${id}`}>Trimite povestea mai departe</strong>
+        <strong id={`share-${id}`}>{storeText("Trimite povestea mai departe")}</strong>
       </summary>
 
-      <div className="product-share__channels" aria-label="Canale de distribuire">
+      <div className="product-share__channels" aria-label={storeText("Canale de distribuire")}>
         <button type="button" onClick={shareNative} className="product-share__native">
           <Share2 aria-hidden />
-          <span>Distribuie</span>
+          <span>{storeText("Distribuie")}</span>
         </button>
         {targets.map((target) => {
           const isAppLink = target.id === "email" || target.id === "sms";
@@ -112,7 +113,7 @@ export function ProductShare({ id, name, tagline }: ProductShareProps) {
               }}
             >
               <ChannelIcon channel={target.id} />
-              <span>{target.label}</span>
+              <span>{storeText(target.label)}</span>
             </a>
           );
         })}
@@ -122,10 +123,10 @@ export function ProductShare({ id, name, tagline }: ProductShareProps) {
           type="button"
           onClick={copyLink}
           className="product-share__copy"
-          aria-label={copied ? "Link copiat" : "Copiază linkul produsului"}
+          aria-label={storeText(copied ? "Link copiat" : "Copiază linkul produsului")}
         >
           {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
-          <span>{copied ? "Link copiat" : "Copiază linkul"}</span>
+          <span>{storeText(copied ? "Link copiat" : "Copiază linkul")}</span>
         </button>
       </div>
     </details>

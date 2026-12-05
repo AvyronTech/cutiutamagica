@@ -1,3 +1,4 @@
+import { storeText, storeFormat } from "@/i18n/storefront";
 import { useRouterState } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { isPublicStoryPath, pageStoryProfile } from "@/lib/page-loading";
@@ -164,7 +165,7 @@ export function PageStoryLoader({ initialPath }: { initialPath: string }) {
       style={style}
       role="status"
       aria-live="polite"
-      aria-label={`${profile.eyebrow}. ${profile.title}`}
+      aria-label={storeFormat`${profile.eyebrow}. ${profile.title}`}
     >
       <div className="page-story-loader__backdrop" aria-hidden>
         <span className="page-story-loader__light" />
@@ -205,15 +206,16 @@ export function PageStoryLoader({ initialPath }: { initialPath: string }) {
         <span className="page-story-loader__shadow" />
       </div>
       <div className="page-story-loader__copy">
-        <span>{profile.eyebrow}</span>
-        <h2>{profile.title}</h2>
-        <p>{profile.detail}</p>
+        <span>{storeText(profile.eyebrow)}</span>
+        <h2>{storeText(profile.title)}</h2>
+        <p>{storeText(profile.detail)}</p>
       </div>
       <div className="page-story-loader__progress" aria-hidden>
         <i />
       </div>
-      <button type="button" onClick={finish} aria-label="Continuă — închide animația">
-        Continuă <span aria-hidden>↗</span>
+      <button type="button" onClick={finish} aria-label={storeText("Continuă — închide animația")}>
+        {storeText("Continuă ")}
+        <span aria-hidden>↗</span>
       </button>
     </div>
   );

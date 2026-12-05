@@ -1,3 +1,4 @@
+import { storeText } from "@/i18n/storefront";
 import { SceneAtmosphere } from "@/components/site/SceneAtmosphere";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
@@ -55,20 +56,20 @@ export function ProductCarouselSection({
       <div className="scene-inner">
         <header className="scene-heading" data-reveal>
           <p className="scene-eyebrow">
-            <span>{number}</span> {eyebrow}
+            <span>{storeText(number)}</span> {storeText(eyebrow)}
           </p>
-          <h2 id={`${id}-title`}>{title}</h2>
-          <p>{description}</p>
+          <h2 id={`${id}-title`}>{storeText(title)}</h2>
+          <p>{storeText(description)}</p>
         </header>
         <div
           className="scene-product"
           data-reveal
           style={{ "--reveal-order": 1 } as React.CSSProperties}
         >
-          {spotlight}
+          {storeText(spotlight)}
         </div>
         <Link className="scene-link" to={ctaTo}>
-          {ctaLabel}
+          {storeText(ctaLabel)}
           <ArrowUpRight size={16} />
         </Link>
       </div>

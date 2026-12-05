@@ -1,3 +1,4 @@
+import { storeText, storeFormat } from "@/i18n/storefront";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useCallback, useEffect, useRef } from "react";
@@ -85,11 +86,14 @@ export function ProductLightbox({
             }}
             className="product-lightbox fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[oklch(0.16_0.03_45/0.92)] p-3 backdrop-blur-md sm:p-4"
           >
-            <Dialog.Title className="sr-only">{productName} — fotografii</Dialog.Title>
+            <Dialog.Title className="sr-only">
+              {storeText(productName)}
+              {storeText(" — fotografii")}
+            </Dialog.Title>
             <button
               type="button"
               onClick={onClose}
-              aria-label="Închide fotografiile"
+              aria-label={storeText("Închide fotografiile")}
               className="absolute right-3 top-3 z-30 rounded-full border border-[color:var(--gold)]/40 bg-black/55 p-2 text-[color:var(--cream)] transition hover:bg-black/70 sm:right-4 sm:top-4"
             >
               <X className="h-5 w-5" />
@@ -123,7 +127,7 @@ export function ProductLightbox({
                 <button
                   type="button"
                   onClick={() => go(-1)}
-                  aria-label="Fotografia anterioară"
+                  aria-label={storeText("Fotografia anterioară")}
                   className="product-lightbox__nav product-lightbox__nav--previous absolute left-2 z-20 rounded-full border border-[color:var(--gold)]/55 bg-black/60 p-2.5 text-[color:var(--cream)] shadow-lg backdrop-blur transition hover:bg-black/75 sm:left-4 md:-left-14"
                 >
                   <ChevronLeft className="h-6 w-6" />
@@ -141,7 +145,7 @@ export function ProductLightbox({
                 >
                   <ProductImage
                     src={image.src}
-                    alt={`${productName} — ${image.label}`}
+                    alt={storeFormat`${productName} — ${image.label}`}
                     loading="eager"
                     sizes="(max-width: 768px) 92vw, 900px"
                     className="max-h-[78vh] w-auto max-w-full object-contain"
@@ -157,7 +161,7 @@ export function ProductLightbox({
                 <button
                   type="button"
                   onClick={() => go(1)}
-                  aria-label="Fotografia următoare"
+                  aria-label={storeText("Fotografia următoare")}
                   className="product-lightbox__nav product-lightbox__nav--next absolute right-2 z-20 rounded-full border border-[color:var(--gold)]/55 bg-black/60 p-2.5 text-[color:var(--cream)] shadow-lg backdrop-blur transition hover:bg-black/75 sm:right-4 md:-right-14"
                 >
                   <ChevronRight className="h-6 w-6" />
@@ -169,16 +173,16 @@ export function ProductLightbox({
               aria-live="polite"
               className="mt-4 text-center text-sm text-[color:var(--cream)]/85"
             >
-              {image.label}
+              {storeText(image.label)}
               {count > 1 && (
                 <span className="ml-2 text-[color:var(--cream)]/55">
-                  {selectedIndex + 1} / {count}
+                  {storeText(selectedIndex + 1)} / {storeText(count)}
                 </span>
               )}
             </Dialog.Description>
             {count > 1 && (
               <p className="mt-1 text-center text-[11px] uppercase tracking-[0.16em] text-[color:var(--cream)]/50 sm:hidden">
-                Glisează stânga sau dreapta
+                {storeText("Glisează stânga sau dreapta")}
               </p>
             )}
           </motion.div>

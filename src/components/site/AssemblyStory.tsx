@@ -1,3 +1,4 @@
+import { storeText, storeFormat } from "@/i18n/storefront";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, Pause, Play, RotateCw, Loader2 } from "lucide-react";
@@ -634,7 +635,7 @@ export default function AssemblyStory() {
       id="constructie"
       className={`assembly-story ${reduced ? "assembly-story--static" : ""} ${interactive ? "assembly-story--interactive" : ""}`}
       data-stage={stage}
-      aria-label="Cum se construiește o cutiuță muzicală"
+      aria-label={storeText("Cum se construiește o cutiuță muzicală")}
     >
       <div className="assembly-sticky">
         <div className="assembly-stage" ref={visibleStage}>
@@ -651,15 +652,15 @@ export default function AssemblyStory() {
           />
           <div className="assembly-stage-grid" aria-hidden />
           <div className="assembly-stage-index" aria-hidden>
-            <span>{String(stage + 1).padStart(2, "0")}</span>
+            <span>{storeText(String(stage + 1).padStart(2, "0"))}</span>
             <i />
-            <small>{steps[stage].label}</small>
+            <small>{storeText(steps[stage].label)}</small>
           </div>
           {(!ready || fallback) && (
             <img
               className="assembly-photo"
               src={`/produse/kitten/${[1, 3, 2, 4, 1][stage]}.webp`}
-              alt="Detaliu al cutiuței muzicale din lemn"
+              alt={storeText("Detaliu al cutiuței muzicale din lemn")}
               width={720}
               height={720}
               decoding="async"
@@ -673,32 +674,34 @@ export default function AssemblyStory() {
               style={{ visibility: "hidden" }}
               disabled={!playback.track}
               onClick={playback.toggle}
-              aria-label={action}
+              aria-label={storeText(action)}
               aria-pressed={active}
               aria-describedby="assembly-hint"
-              title={action}
+              title={storeText(action)}
             >
-              <span className="sr-only">{action}</span>
+              <span className="sr-only">{storeText(action)}</span>
             </button>
           )}
         </div>
         <div className="assembly-copy">
           <p className="scene-eyebrow">
-            {String(stage + 1).padStart(2, "0")} / 05 · {steps[stage].label}
+            {storeText(String(stage + 1).padStart(2, "0"))} / 05 · {storeText(steps[stage].label)}
           </p>
-          <h2>{steps[stage].title}</h2>
-          <p>{steps[stage].detail}</p>
-          <div className="assembly-facts" aria-label={`Detalii: ${steps[stage].label}`}>
+          <h2>{storeText(steps[stage].title)}</h2>
+          <p>{storeText(steps[stage].detail)}</p>
+          <div className="assembly-facts" aria-label={storeFormat`Detalii: ${steps[stage].label}`}>
             {steps[stage].facts.map((fact) => (
-              <span key={fact}>{fact}</span>
+              <span key={fact}>{storeText(fact)}</span>
             ))}
           </div>
           {interactive && (
             <div className="assembly-interaction">
               <p id="assembly-hint">
-                {playback.track
-                  ? "Apasă manivela. Ascultă povestea."
-                  : "Fragmentul audio este momentan indisponibil."}
+                {storeText(
+                  playback.track
+                    ? "Apasă manivela. Ascultă povestea."
+                    : "Fragmentul audio este momentan indisponibil.",
+                )}
               </p>
               <button
                 type="button"
@@ -716,13 +719,15 @@ export default function AssemblyStory() {
                 ) : (
                   <RotateCw size={17} />
                 )}
-                {playback.phase === "loading" ? "Se pregătește melodia…" : action}
+                {storeText(playback.phase === "loading" ? "Se pregătește melodia…" : action)}
               </button>
               <span role="status" className="assembly-audio-status">
-                {playback.error ||
-                  (playback.phase === "playing" && playback.track
-                    ? "Melodia se aude. Apasă din nou pentru oprire."
-                    : "")}
+                {storeText(
+                  playback.error ||
+                    (playback.phase === "playing" && playback.track
+                      ? "Melodia se aude. Apasă din nou pentru oprire."
+                      : ""),
+                )}
               </span>
             </div>
           )}
@@ -730,7 +735,7 @@ export default function AssemblyStory() {
             {steps.map((s, i) => (
               <button
                 key={s.label}
-                aria-label={`Etapa ${i + 1}: ${s.label}`}
+                aria-label={storeFormat`Etapa ${i + 1}: ${s.label}`}
                 aria-current={i === stage ? "step" : undefined}
                 onClick={() => {
                   if (reduced) setStage(i);
@@ -750,7 +755,7 @@ export default function AssemblyStory() {
           </div>
           {stage === 4 && (
             <Link to="/produse" className="magic-button">
-              Alege-ți cutiuța
+              {storeText("Alege-ți cutiuța")}
               <ArrowUpRight size={16} />
             </Link>
           )}

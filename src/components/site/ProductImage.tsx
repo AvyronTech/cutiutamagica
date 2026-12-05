@@ -1,3 +1,4 @@
+import { storeText } from "@/i18n/storefront";
 import { useEffect, useRef, useState } from "react";
 import { productImageFallback } from "@/lib/product-image-source";
 
@@ -59,7 +60,7 @@ export function ProductImage({
     <img
       ref={imageRef}
       src={resolvedSrc}
-      alt={alt}
+      alt={storeText(alt)}
       className={className}
       style={style}
       sizes={sizes}
@@ -84,7 +85,7 @@ export function ProductImage({
     <picture className="contents">
       <source type="image/avif" srcSet={`${base}.avif`} sizes={sizes} />
       <source type="image/webp" srcSet={resolvedSrc} sizes={sizes} />
-      {img}
+      {storeText(img)}
     </picture>
   );
 }

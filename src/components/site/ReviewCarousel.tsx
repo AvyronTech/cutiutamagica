@@ -1,3 +1,4 @@
+import { storeText, storeFormat } from "@/i18n/storefront";
 import { useEffect, useMemo, useRef } from "react";
 import { Link } from "@tanstack/react-router";
 import useEmblaCarousel from "embla-carousel-react";
@@ -82,18 +83,20 @@ export function ReviewCarousel({ data }: { data: ReviewList }) {
       >
         <div className="review-carousel-heading">
           <div>
-            <p className="scene-eyebrow">Ecouri din povești mici</p>
+            <p className="scene-eyebrow">{storeText("Ecouri din povești mici")}</p>
             <h2 id="review-carousel-title">
-              Povești cumpărate.
+              {storeText("Povești cumpărate.")}
               <br />
-              <em>Cuvinte adevărate.</em>
+              <em>{storeText("Cuvinte adevărate.")}</em>
             </h2>
           </div>
           <p>
-            Până sosesc ecourile clienților, îți lăsăm câteva idei de dăruit. Recenziile vor apărea
-            aici numai după verificare.
+            {storeText(
+              "Până sosesc ecourile clienților, îți lăsăm câteva idei de dăruit. Recenziile vor apărea aici numai după verificare.",
+            )}
             <Link to="/produse">
-              Descoperă colecția <ArrowUpRight aria-hidden />
+              {storeText("Descoperă colecția ")}
+              <ArrowUpRight aria-hidden />
             </Link>
           </p>
         </div>
@@ -102,15 +105,15 @@ export function ReviewCarousel({ data }: { data: ReviewList }) {
           className="review-viewport review-viewport--prompts"
           role="region"
           aria-roledescription="carusel"
-          aria-label="Idei de dăruit, nu recenzii de client"
+          aria-label={storeText("Idei de dăruit, nu recenzii de client")}
         >
           <div className="review-track">
             {storyPrompts.map(([title, text]) => (
               <article className="review-slide review-prompt" key={title}>
                 <span aria-hidden>✦</span>
-                <small>Inspirație de poveste</small>
-                <h3>{title}</h3>
-                <p>{text}</p>
+                <small>{storeText("Inspirație de poveste")}</small>
+                <h3>{storeText(title)}</h3>
+                <p>{storeText(text)}</p>
               </article>
             ))}
           </div>
@@ -128,22 +131,30 @@ export function ReviewCarousel({ data }: { data: ReviewList }) {
     >
       <div className="review-carousel-heading">
         <div>
-          <p className="scene-eyebrow">Ecouri din povești mici</p>
+          <p className="scene-eyebrow">{storeText("Ecouri din povești mici")}</p>
           <h2 id="review-carousel-title">
-            Melodia rămâne.
+            {storeText("Melodia rămâne.")}
             <br />
-            <em>Și gândul bun.</em>
+            <em>{storeText("Și gândul bun.")}</em>
           </h2>
         </div>
         <div className="review-carousel__intro">
-          <span className="review-carousel__score" aria-label={`${averageLabel} din 5`}>
-            <strong>{averageLabel}</strong>
+          <span className="review-carousel__score" aria-label={storeFormat`${averageLabel} din 5`}>
+            <strong>{storeText(averageLabel)}</strong>
             <span aria-hidden>★</span>
-            <small>{data.total} recenzii publicate</small>
+            <small>
+              {storeText(data.total)}
+              {storeText(" recenzii publicate")}
+            </small>
           </span>
-          <p>Glisează pentru a descoperi părerile, produsul și sursa fiecărei recenzii.</p>
+          <p>
+            {storeText(
+              "Glisează pentru a descoperi părerile, produsul și sursa fiecărei recenzii.",
+            )}
+          </p>
           <Link to="/produse">
-            Găsește cutiuța ta <ArrowUpRight aria-hidden />
+            {storeText("Găsește cutiuța ta ")}
+            <ArrowUpRight aria-hidden />
           </Link>
         </div>
       </div>
@@ -152,7 +163,7 @@ export function ReviewCarousel({ data }: { data: ReviewList }) {
         className="review-viewport"
         role="region"
         aria-roledescription="carusel"
-        aria-label="Recenzii despre cutiuțele muzicale"
+        aria-label={storeText("Recenzii despre cutiuțele muzicale")}
       >
         <div className="review-track">
           {data.reviews.map((review) => (

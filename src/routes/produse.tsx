@@ -1,6 +1,8 @@
+import { storeSchema } from "@/i18n/store-schema";
+import { storeText } from "@/i18n/storefront";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo } from "react";
-import { safeJsonLd } from "@/lib/product-discovery";
+
 import { BookOpen, Heart, Gift, Search, X, ArrowRight, Music2, Sparkles } from "lucide-react";
 import { isAvailable } from "@/data/products";
 import { loadStorefrontPricing } from "@/lib/storefront-pricing";
@@ -38,7 +40,7 @@ export const Route = createFileRoute("/produse")({
       scripts: [
         {
           type: "application/ld+json",
-          children: safeJsonLd({
+          children: storeSchema({
             "@context": "https://schema.org",
             "@graph": [
               {
@@ -94,7 +96,7 @@ function ProductsPage() {
   const { products } = useShop();
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
-  const list = useMemo(() => filterCatalog(products, search), [products, search]);
+  const list = useMemo(() => filterCatalog(products, search, storeText), [products, search]);
   const available = list.filter(isAvailable);
   const upcoming = list.filter((product) => !isAvailable(product));
   const filtered = Boolean(search.q || search.collection || search.available);
@@ -125,19 +127,22 @@ function ProductsPage() {
         </picture>
         <div className="catalog-intro-copy">
           <span className="catalog-eyebrow">
-            <Music2 size={14} aria-hidden="true" /> Lemn · manivelă · melodie
+            <Music2 size={14} aria-hidden="true" />
+            {storeText(" Lemn · manivelă · melodie")}
           </span>
           <h1 id="catalog-title">
-            Cutiuțe muzicale <em>din lemn cu manivelă</em>
+            {storeText("Cutiuțe muzicale ")}
+            <em>{storeText("din lemn cu manivelă")}</em>
           </h1>
           <p>
-            Explorează cutiuțe muzicale din lemn, cu manivelă. Alege după melodie, temă sau persoana
-            căreia vrei să-i dăruiești un moment.
+            {storeText(
+              "Explorează cutiuțe muzicale din lemn, cu manivelă. Alege după melodie, temă sau persoana căreia vrei să-i dăruiești un moment.",
+            )}
           </p>
           <span className="catalog-intro-note">
-            Vrei un cadou cu fotografia ta?{" "}
+            {storeText("Vrei un cadou cu fotografia ta?")}{" "}
             <Link to="/personalizeaza" className="underline">
-              Personalizează Cutiuța
+              {storeText("Personalizează Cutiuța")}
             </Link>
           </span>
         </div>
@@ -147,11 +152,15 @@ function ProductsPage() {
         <section aria-labelledby="catalog-collections-title">
           <div className="catalog-section-heading">
             <div>
-              <span className="catalog-eyebrow">Trei feluri de a dărui magie</span>
-              <h2 id="catalog-collections-title">Unde începe povestea ta?</h2>
+              <span className="catalog-eyebrow">{storeText("Trei feluri de a dărui magie")}</span>
+              <h2 id="catalog-collections-title">{storeText("Unde începe povestea ta?")}</h2>
             </div>
           </div>
-          <div className="catalog-collections" role="group" aria-label="Alege o colecție">
+          <div
+            className="catalog-collections"
+            role="group"
+            aria-label={storeText("Alege o colecție")}
+          >
             {catalogCollections.map((collection, index) => {
               const Icon = collectionIcons[collection.id];
               const count = products.filter((p) => collectionFor(p) === collection.id).length;
@@ -172,16 +181,21 @@ function ProductsPage() {
                   <span className="catalog-collection-top">
                     <Icon size={23} aria-hidden="true" />
                     <span>
-                      0{index + 1} / {count} {count === 1 ? "model" : "modele"}
+                      0{storeText(index + 1)} / {storeText(count)}{" "}
+                      {storeText(count === 1 ? "model" : "modele")}
                     </span>
                   </span>
-                  <strong>{collection.title}</strong>
-                  <span className="catalog-collection-subtitle">{collection.subtitle}</span>
-                  <span className="catalog-collection-detail">{collection.detail}</span>
+                  <strong>{storeText(collection.title)}</strong>
+                  <span className="catalog-collection-subtitle">
+                    {storeText(collection.subtitle)}
+                  </span>
+                  <span className="catalog-collection-detail">{storeText(collection.detail)}</span>
                   <span className="catalog-collection-action">
-                    {search.collection === collection.id
-                      ? "Colecție selectată"
-                      : "Explorează colecția"}
+                    {storeText(
+                      search.collection === collection.id
+                        ? "Colecție selectată"
+                        : "Explorează colecția",
+                    )}
                     <ArrowRight size={15} aria-hidden="true" />
                   </span>
                 </button>
@@ -194,7 +208,7 @@ function ProductsPage() {
           <form
             className="catalog-search-bar"
             role="search"
-            aria-label="Caută în colecții"
+            aria-label={storeText("Caută în colecții")}
             onSubmit={(event) => {
               event.preventDefault();
               const data = new FormData(event.currentTarget);
@@ -206,7 +220,7 @@ function ProductsPage() {
             }}
           >
             <label className="catalog-search-field">
-              <span className="sr-only">Caută după melodie, poveste sau cadou</span>
+              <span className="sr-only">{storeText("Caută după melodie, poveste sau cadou")}</span>
               <Search size={19} aria-hidden="true" />
               <input
                 type="search"
@@ -217,12 +231,12 @@ function ProductsPage() {
                 onChange={(event) =>
                   update({ ...search, q: event.target.value || undefined }, true)
                 }
-                placeholder="Harry Potter, Sunshine, un cadou…"
+                placeholder={storeText("Harry Potter, Sunshine, un cadou…")}
               />
               {search.q && (
                 <button
                   type="button"
-                  aria-label="Șterge căutarea"
+                  aria-label={storeText("Șterge căutarea")}
                   onClick={() => update({ ...search, q: undefined }, true)}
                 >
                   <X size={18} />
@@ -238,26 +252,28 @@ function ProductsPage() {
                   update({ ...search, available: event.target.checked ? true : undefined })
                 }
               />
-              <span>Disponibile acum</span>
+              <span>{storeText("Disponibile acum")}</span>
             </label>
             <button type="submit" className="catalog-search-submit">
-              Caută
+              {storeText("Caută")}
             </button>
           </form>
           <div className="catalog-result-heading">
             <div>
               <h2 id="catalog-results-title">
-                {activeCollection?.title ?? "Toate cutiuțele muzicale"}
+                {storeText(activeCollection?.title ?? "Toate cutiuțele muzicale")}
               </h2>
               <p role="status" aria-live="polite" aria-atomic="true">
-                {list.length} {list.length === 1 ? "model găsit" : "modele găsite"}
-                {search.q?.trim() ? ` pentru „${search.q.trim()}”` : ""} · {available.length}{" "}
-                disponibile acum
+                {storeText(list.length)}{" "}
+                {storeText(list.length === 1 ? "model găsit" : "modele găsite")}
+                {storeText(search.q?.trim() ? ` pentru „${search.q.trim()}”` : "")} ·{" "}
+                {storeText(available.length)} {storeText("disponibile acum")}
               </p>
             </div>
             {filtered && (
               <button type="button" className="catalog-reset" onClick={showAll}>
-                <X size={15} aria-hidden="true" /> Resetează filtrele
+                <X size={15} aria-hidden="true" />
+                {storeText(" Resetează filtrele")}
               </button>
             )}
           </div>
@@ -278,20 +294,24 @@ function ProductsPage() {
             </div>
           )}
           <p className="catalog-guide-entry">
-            Alegi pentru cineva drag?{" "}
-            <Link to="/cadouri">Explorează ideile de cadouri pentru sărbători ↗</Link>
+            {storeText("Alegi pentru cineva drag?")}{" "}
+            <Link to="/cadouri">
+              {storeText("Explorează ideile de cadouri pentru sărbători ↗")}
+            </Link>
           </p>
           {upcoming.length > 0 && (
             <section className="catalog-upcoming" aria-labelledby="catalog-upcoming-title">
               <div className="catalog-section-heading">
                 <div>
                   <span className="catalog-eyebrow">
-                    <Sparkles size={14} aria-hidden="true" /> Povești de așteptat
+                    <Sparkles size={14} aria-hidden="true" />
+                    {storeText(" Povești de așteptat")}
                   </span>
-                  <h2 id="catalog-upcoming-title">Magia care urmează</h2>
+                  <h2 id="catalog-upcoming-title">{storeText("Magia care urmează")}</h2>
                   <p>
-                    Modele în pregătire sau care revin în colecție. Deschide cutiuța preferată
-                    pentru detalii.
+                    {storeText(
+                      "Modele în pregătire sau care revin în colecție. Deschide cutiuța preferată pentru detalii.",
+                    )}
                   </p>
                 </div>
               </div>
@@ -309,10 +329,11 @@ function ProductsPage() {
           {list.length === 0 && (
             <div className="catalog-empty">
               <Search size={30} aria-hidden="true" />
-              <h3>Încă nu am găsit această poveste.</h3>
-              <p>Încearcă numele melodiei sau explorează toate cutiuțele.</p>
+              <h3>{storeText("Încă nu am găsit această poveste.")}</h3>
+              <p>{storeText("Încearcă numele melodiei sau explorează toate cutiuțele.")}</p>
               <button type="button" className="catalog-gold-button" onClick={showAll}>
-                Afișează toate cutiuțele <ArrowRight size={16} aria-hidden="true" />
+                {storeText("Afișează toate cutiuțele ")}
+                <ArrowRight size={16} aria-hidden="true" />
               </button>
             </div>
           )}
@@ -320,11 +341,16 @@ function ProductsPage() {
         <aside className="catalog-closing">
           <Music2 size={28} aria-hidden="true" />
           <div>
-            <h2>Magia începe cu o simplă rotire.</h2>
-            <p>Lemn gravat, capac cu poveste și mecanism metalic. Fără baterii, fără aplicație.</p>
+            <h2>{storeText("Magia începe cu o simplă rotire.")}</h2>
+            <p>
+              {storeText(
+                "Lemn gravat, capac cu poveste și mecanism metalic. Fără baterii, fără aplicație.",
+              )}
+            </p>
           </div>
           <Link to="/despre-cutiuta" className="catalog-all-button">
-            Descoperă cutiuța <ArrowRight size={16} aria-hidden="true" />
+            {storeText("Descoperă cutiuța ")}
+            <ArrowRight size={16} aria-hidden="true" />
           </Link>
         </aside>
       </div>

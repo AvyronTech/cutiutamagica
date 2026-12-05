@@ -1,19 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { existsSync } from "node:fs";
 import { englishPaths, languagePair } from "./store-languages";
-import { englishStore, type EnglishPath } from "@/data/english-store";
 import { seoHead } from "./seo-head";
 describe("English storefront discovery", () => {
   for (const [ro, en] of Object.entries(englishPaths))
     it(en, () => {
       expect(languagePair(ro)).toEqual(languagePair(en + "/"));
-      const page = englishStore[en as EnglishPath];
-      expect(page.intro.length).toBeGreaterThan(50);
       expect(existsSync("public/partajare/" + en.slice(1).replaceAll("/", "-") + ".jpg")).toBe(
         true,
       );
       for (const path of [ro, en]) {
-        const head = seoHead({ path, title: page.title, description: page.intro });
+        const head = seoHead({ path, title: "Test", description: "Test" });
         for (const [hrefLang, route] of [
           ["ro", ro],
           ["en", en],
@@ -26,4 +23,23 @@ describe("English storefront discovery", () => {
           });
       }
     });
+});
+
+it("maps a product both ways and keeps pages outside the bilingual storefront in Romanian", () => {
+  const product = {
+    ro: "/produs-cutiuta-muzicala-pisicuta-si-luna",
+    en: "/en/music-box/pisicuta-si-luna",
+  };
+  expect(languagePair(product.ro)).toEqual(product);
+  expect(languagePair(product.en)).toEqual(product);
+  for (const page of [
+    "/comanda",
+    "/auth",
+    "/cont",
+    "/cadouri",
+    "/termeni-de-utilizare",
+    "/admin",
+    "/en/checkout",
+  ])
+    expect(languagePair(page)).toBeNull();
 });

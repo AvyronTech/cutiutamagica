@@ -1,3 +1,5 @@
+import { storeSchema } from "@/i18n/store-schema";
+import { storeText } from "@/i18n/storefront";
 import { ReviewCarousel } from "@/components/site/ReviewCarousel";
 import { getPublicReviews } from "@/lib/reviews.functions";
 import { HeroWorld, HeroStoryBridge } from "@/components/site/HeroWorld";
@@ -68,7 +70,7 @@ function Index() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(collectionSchema).replaceAll("<", "\\u003c"),
+          __html: storeSchema(collectionSchema),
         }}
       />
       <HeroWorld>
@@ -86,20 +88,24 @@ function Index() {
           <div className="magic-hero-inner">
             <div className="hero-copy">
               <h1 id="hero-heading">
-                <span className="hero-solar-line">Cutiuțe muzicale.</span>
+                <span className="hero-solar-line">{storeText("Cutiuțe muzicale.")}</span>
                 <br />
-                <em className="hero-solar-line">Povești de dăruit.</em>
+                <em className="hero-solar-line">{storeText("Povești de dăruit.")}</em>
               </h1>
               <p className="scene-eyebrow">
-                <span className="tiny-star">✧</span> Lemn. Manivelă. Melodie.
+                <span className="tiny-star">✧</span>
+                {storeText(" Lemn. Manivelă. Melodie.")}
               </p>
               <p className="hero-description">
-                Învârți manivela și începe melodia. Fiecare cutiuță din lemn păstrează o lume pe
-                care cineva drag o va recunoaște.
+                {storeText(
+                  "Învârți manivela și începe melodia. Fiecare cutiuță din lemn păstrează o lume pe care cineva drag o va recunoaște.",
+                )}
               </p>
             </div>
             <div className="hero-object">
-              <span className="hero-object-kicker">O mică lume, gata să fie descoperită</span>
+              <span className="hero-object-kicker">
+                {storeText("O mică lume, gata să fie descoperită")}
+              </span>
               {heroProducts.length ? (
                 <HeroProductRotator products={heroProducts} />
               ) : (
@@ -111,13 +117,13 @@ function Index() {
                 <Link
                   to="/produse"
                   className="magic-button"
-                  aria-label="Găsește cutiuța ta — vezi toate produsele"
+                  aria-label={storeText("Găsește cutiuța ta — vezi toate produsele")}
                 >
-                  Găsește cutiuța ta
+                  {storeText("Găsește cutiuța ta")}
                   <ArrowUpRight size={17} aria-hidden />
                 </Link>
                 <p className="hero-footnote">
-                  Cutiuțe muzicale din lemn · mecanism manual · fără baterii
+                  {storeText("Cutiuțe muzicale din lemn · mecanism manual · fără baterii")}
                 </p>
               </div>
               <Link to="/despre-cutiuta" className="hero-about">
@@ -125,15 +131,16 @@ function Index() {
                   <Sparkles size={19} />
                 </span>
                 <span>
-                  <small>Dincolo de capac</small>
-                  <strong>Despre</strong>
+                  <small>{storeText("Dincolo de capac")}</small>
+                  <strong>{storeText("Despre")}</strong>
                 </span>
                 <ArrowUpRight size={19} />
               </Link>
             </div>
           </div>
           <a className="hero-scroll" href="#povesti">
-            Intră în poveste <ArrowDown size={15} />
+            {storeText("Intră în poveste ")}
+            <ArrowDown size={15} />
           </a>
         </section>
         <HeroStoryBridge />
@@ -141,9 +148,11 @@ function Index() {
           id="povesti"
           scene="story"
           number="01"
-          eyebrow="Pentru cei care cred în povești"
-          title="Descoperă povestea."
-          description="Universuri pe care le iubești, păstrate într-o cutiuță. Alege melodia care te duce înapoi."
+          eyebrow={storeText("Pentru cei care cred în povești")}
+          title={storeText("Descoperă povestea.")}
+          description={storeText(
+            "Universuri pe care le iubești, păstrate într-o cutiuță. Alege melodia care te duce înapoi.",
+          )}
           sharedWorld
           bgImage="/scenes/library.webp"
           spotlight={<RotatingSpotlight products={collectionProducts(products, "story")} />}
@@ -152,9 +161,11 @@ function Index() {
           id="emotii"
           scene="emotion"
           number="02"
-          eyebrow="Pentru cineva care înseamnă totul"
-          title="Trăiește emoția."
-          description="Uneori, «mă gândesc la tine» încape într-o melodie. Un dar mic, cu un loc mare în suflet."
+          eyebrow={storeText("Pentru cineva care înseamnă totul")}
+          title={storeText("Trăiește emoția.")}
+          description={storeText(
+            "Uneori, «mă gândesc la tine» încape într-o melodie. Un dar mic, cu un loc mare în suflet.",
+          )}
           bgImage={bgEmotie}
           spotlight={<RotatingSpotlight products={collectionProducts(products, "emotion")} />}
         />
@@ -162,35 +173,39 @@ function Index() {
           id="dedicate"
           scene="dedicated"
           number="03"
-          eyebrow="Pentru micile lumi ale fiecăruia"
-          title="Cutiuțe dedicate."
-          description="Pentru iubitorii de pisici, de mister și de lucruri care îi reprezintă. Alege cutiuța care îți amintește de ei."
+          eyebrow={storeText("Pentru micile lumi ale fiecăruia")}
+          title={storeText("Cutiuțe dedicate.")}
+          description={storeText(
+            "Pentru iubitorii de pisici, de mister și de lucruri care îi reprezintă. Alege cutiuța care îți amintește de ei.",
+          )}
           bgImage="/scenes/dedicated.webp"
           spotlight={<RotatingSpotlight products={collectionProducts(products, "dedicated")} />}
         />
         <PersonalizationSpotlight />
         <UpcomingCollection products={upcoming} />
         <section className="story-invitation" data-world="future">
-          <p className="scene-eyebrow">Dincolo de capac</p>
+          <p className="scene-eyebrow">{storeText("Dincolo de capac")}</p>
           <h2>
-            Cum prinde viață
+            {storeText("Cum prinde viață")}
             <br />
-            <em>o melodie?</em>
+            <em>{storeText("o melodie?")}</em>
           </h2>
-          <p>Lemn gravat. Un mecanism mic. Și gestul tău, care le pune în mișcare.</p>
+          <p>
+            {storeText("Lemn gravat. Un mecanism mic. Și gestul tău, care le pune în mișcare.")}
+          </p>
           <Link className="magic-button magic-button--outline" to="/despre-cutiuta">
-            Intră în cutiuță
+            {storeText("Intră în cutiuță")}
             <ArrowUpRight size={17} />
           </Link>
         </section>
         <ReviewCarousel data={reviews} />
         <GiftCalendarSpotlight />
         <section className="landing-faq" data-world="atelier" aria-labelledby="faq-heading">
-          <p className="scene-eyebrow">Lucrurile simple, explicate</p>
+          <p className="scene-eyebrow">{storeText("Lucrurile simple, explicate")}</p>
           <h2 id="faq-heading">
-            Puțin lemn.
+            {storeText("Puțin lemn.")}
             <br />
-            <em>Multă magie.</em>
+            <em>{storeText("Multă magie.")}</em>
           </h2>
           <div>
             {[
@@ -221,10 +236,10 @@ function Index() {
             ].map(([q, a]) => (
               <details key={q}>
                 <summary>
-                  {q}
+                  {storeText(q)}
                   <span aria-hidden>+</span>
                 </summary>
-                <p>{a}</p>
+                <p>{storeText(a)}</p>
               </details>
             ))}
           </div>
@@ -233,15 +248,17 @@ function Index() {
         <ConnectSection>
           <section className="landing-about-entry" aria-labelledby="landing-about-title">
             <div>
-              <p className="scene-eyebrow">Cine se află în spatele poveștii</p>
-              <h2 id="landing-about-title">Alegem melodii care apropie oamenii.</h2>
+              <p className="scene-eyebrow">{storeText("Cine se află în spatele poveștii")}</p>
+              <h2 id="landing-about-title">{storeText("Alegem melodii care apropie oamenii.")}</h2>
               <p>
-                Descoperă cum alegem cutiuțele, ce detalii contează pentru noi și de ce fiecare
-                comandă începe cu o emoție, nu cu un produs.
+                {storeText(
+                  "Descoperă cum alegem cutiuțele, ce detalii contează pentru noi și de ce fiecare comandă începe cu o emoție, nu cu un produs.",
+                )}
               </p>
             </div>
             <Link to="/despre-noi" className="magic-button magic-button--outline">
-              Despre noi <ArrowUpRight size={17} aria-hidden />
+              {storeText("Despre noi ")}
+              <ArrowUpRight size={17} aria-hidden />
             </Link>
           </section>
         </ConnectSection>

@@ -1,3 +1,4 @@
+import { isEnglishStore, storeText } from "@/i18n/storefront";
 import { trackGrowthEvent } from "@/lib/growth-events";
 import { ReturnBenefit } from "@/components/workshop/ReturnBenefit";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -26,7 +27,10 @@ export const Route = createFileRoute("/personalizeaza")({
     }),
 });
 const money = (bani: number) =>
-  new Intl.NumberFormat("ro-RO", { style: "currency", currency: "RON" }).format(bani / 100);
+  new Intl.NumberFormat(isEnglishStore() ? "en-GB" : "ro-RO", {
+    style: "currency",
+    currency: "RON",
+  }).format(bani / 100);
 type Draft = {
   body: string;
   version: number;
@@ -83,21 +87,22 @@ function WorkshopPage() {
   return (
     <div className="workshop">
       <header>
-        <Link to="/produse">Colecția de cutiuțe</Link>
+        <Link to="/produse">{storeText("Colecția de cutiuțe")}</Link>
         <h1>
-          Cutiuța muzicală <em>personalizată</em>
+          {storeText("Cutiuța muzicală ")}
+          <em>{storeText("personalizată")}</em>
         </h1>
         <p>
-          Alege o cutiuță din lemn bej sau negru, ascultă melodiile și așază fotografia ta pe capac.
-          Poți încerca și o imagine din colecția atelierului, apoi verifici cadoul în
-          previzualizarea 3D.
+          {storeText(
+            "Alege o cutiuță din lemn bej sau negru, ascultă melodiile și așază fotografia ta pe capac. Poți încerca și o imagine din colecția atelierului, apoi verifici cadoul în previzualizarea 3D.",
+          )}
         </p>
-        <button onClick={() => void resume()}>Reia ciorna din cont</button>{" "}
-        <small role="status">{draftMessage}</small>
+        <button onClick={() => void resume()}>{storeText("Reia ciorna din cont")}</button>{" "}
+        <small role="status">{storeText(draftMessage)}</small>
       </header>
       {query.isLoading ? (
         <div className="work-loading" aria-busy="true">
-          <p role="status">Se deschide atelierul…</p>
+          <p role="status">{storeText("Se deschide atelierul…")}</p>
         </div>
       ) : data && body ? (
         <Editor
@@ -112,23 +117,23 @@ function WorkshopPage() {
         />
       ) : (
         <p role="status">
-          Catalogul atelierului este momentan indisponibil.{" "}
-          <button onClick={() => void query.refetch()}>Reîncearcă</button>
+          {storeText("Catalogul atelierului este momentan indisponibil.")}{" "}
+          <button onClick={() => void query.refetch()}>{storeText("Reîncearcă")}</button>
         </p>
       )}
       <details className="mt-6 border-t border-border pt-3">
         <summary className="cursor-pointer font-display text-lg">
-          Cum aleg fotografia pentru capac?
+          {storeText("Cum aleg fotografia pentru capac?")}
         </summary>
         <p className="mt-2 max-w-prose">
-          Alege o fotografie în care chipurile sunt aproape de mijloc. O poți roti, mări și deplasa
-          până când încap toate detaliile dragi. Înainte de a adăuga cutiuța în coș, deschide
-          capacul în previzualizare și ascultă melodia aleasă.
+          {storeText(
+            "Alege o fotografie în care chipurile sunt aproape de mijloc. O poți roti, mări și deplasa până când încap toate detaliile dragi. Înainte de a adăuga cutiuța în coș, deschide capacul în previzualizare și ascultă melodia aleasă.",
+          )}
         </p>
         <p className="mt-2 max-w-prose">
-          Dacă pregătești un cadou pentru o anumită zi, consultă{" "}
+          {storeText("Dacă pregătești un cadou pentru o anumită zi, consultă")}{" "}
           <Link className="underline" to="/livrare">
-            opțiunile de livrare
+            {storeText("opțiunile de livrare")}
           </Link>
           .
         </p>
@@ -304,7 +309,8 @@ function Editor({
     );
     select(next);
   }
-  const name = `Cutiuță Muzicală Personalizată (${body.slug === "kitten" ? "Bej" : "Negru"}) (${selected?.title ?? "Alege melodia"})`;
+  const finish = storeText(body.slug === "kitten" ? "Bej" : "Negru");
+  const name = `${storeText("Cutiuță Muzicală Personalizată")} (${finish}) (${storeText(selected?.title ?? "Alege melodia")})`;
   const [progress, setProgress] = useState(0);
   const player = useRef<HTMLAudioElement>(null);
   return (
@@ -318,7 +324,7 @@ function Editor({
           aria-expanded={!compact}
           onClick={() => setCompact(!compact)}
         >
-          {compact ? "Extinde previzualizarea" : "Restrânge previzualizarea"}
+          {storeText(compact ? "Extinde previzualizarea" : "Restrânge previzualizarea")}
         </button>
         <div className={compact ? "work-collapsed" : ""}>
           <Preview
@@ -335,26 +341,26 @@ function Editor({
       </div>
       <div className="work-controls">
         <section>
-          <h2>Corpul cutiuței</h2>
+          <h2>{storeText("Corpul cutiuței")}</h2>
           <label>
-            Model și finisaj
+            {storeText("Model și finisaj")}
             <select value={body.slug} onChange={(e) => changeBody(e.target.value)}>
               {data.bodies
                 .filter((b) => ["kitten", "sunshine"].includes(b.slug))
                 .map((b) => (
                   <option key={b.slug} value={b.slug}>
-                    {b.slug === "kitten" ? "Bej" : "Negru"}
+                    {storeText(b.slug === "kitten" ? "Bej" : "Negru")}
                   </option>
                 ))}
             </select>
           </label>
         </section>
         <section>
-          <h2>Melodia</h2>
+          <h2>{storeText("Melodia")}</h2>
           {options.length ? (
             <>
               <label>
-                Alege melodia
+                {storeText("Alege melodia")}
                 <select
                   value={melody}
                   onChange={(e) => {
@@ -366,7 +372,7 @@ function Editor({
                 >
                   {options.map((m) => (
                     <option value={m.slug} key={m.slug}>
-                      {m.title}
+                      {storeText(m.title)}
                     </option>
                   ))}
                 </select>
@@ -376,7 +382,7 @@ function Editor({
                   <audio
                     key={melody}
                     ref={player}
-                    aria-label={"Ascultă " + selected?.title}
+                    aria-label={storeText("Ascultă") + " " + storeText(selected?.title ?? "")}
                     onTimeUpdate={(e) => {
                       const a = e.currentTarget;
                       setProgress(a.duration ? a.currentTime / a.duration : 0);
@@ -399,20 +405,22 @@ function Editor({
                       else void a.play().catch(() => setStatus("Audiția nu poate porni momentan."));
                     }}
                   >
-                    {playing ? "Pauză" : "Ascultă melodia"}
+                    {storeText(playing ? "Pauză" : "Ascultă melodia")}
                   </button>{" "}
-                  <progress max={1} value={progress} aria-label="Progres audiție" />
+                  <progress max={1} value={progress} aria-label={storeText("Progres audiție")} />
                 </>
               ) : (
-                <small>{audio.isLoading ? "Se verifică audiția…" : "Audiție indisponibilă."}</small>
+                <small>
+                  {storeText(audio.isLoading ? "Se verifică audiția…" : "Audiție indisponibilă.")}
+                </small>
               )}
             </>
           ) : (
-            <p>Atelierul verifică mecanismele alternative pentru acest corp.</p>
+            <p>{storeText("Atelierul verifică mecanismele alternative pentru acest corp.")}</p>
           )}
         </section>
         <section>
-          <h2>Imaginea interioară</h2>
+          <h2>{storeText("Imaginea interioară")}</h2>
           {savedInner && (
             <button
               onClick={() => {
@@ -420,7 +428,7 @@ function Editor({
                 keepOriginal(null);
               }}
             >
-              Elimină imaginea salvată
+              {storeText("Elimină imaginea salvată")}
             </button>
           )}
           <DesignPicker
@@ -436,14 +444,15 @@ function Editor({
           />
           {data.editions.some((e) => e.design_id === insideDesign && e.body === body.slug) && (
             <label>
-              Ediție
+              {storeText("Ediție")}
               <select value={edition} onChange={(e) => setEdition(e.target.value)}>
-                <option value="">Standard</option>
+                <option value="">{storeText("Standard")}</option>
                 {data.editions
                   .filter((e) => e.design_id === insideDesign && e.body === body.slug)
                   .map((e) => (
                     <option value={e.id} key={e.id}>
-                      {e.name} · certificat inclus
+                      {storeText(e.name)}
+                      {storeText(" · certificat inclus")}
                     </option>
                   ))}
               </select>
@@ -451,7 +460,7 @@ function Editor({
           )}
           {!insideDesign && (
             <PhotoEditor
-              label="Fotografia de pe interior"
+              label={storeText("Fotografia de pe interior")}
               width={p.innerWidth}
               height={p.innerDepth}
               onOriginal={setOriginal}
@@ -471,8 +480,10 @@ function Editor({
         </section>
         <section className="work-finishing">
           <details>
-            <summary>Detalii de atelier</summary>
-            {extras.length === 0 && <p>Momentan nu sunt disponibile opțiuni suplimentare.</p>}
+            <summary>{storeText("Detalii de atelier")}</summary>
+            {extras.length === 0 && (
+              <p>{storeText("Momentan nu sunt disponibile opțiuni suplimentare.")}</p>
+            )}
             {extras.map((e) => (
               <label className="work-extra" key={e.id}>
                 <input
@@ -487,14 +498,16 @@ function Editor({
                   }
                 />
                 <span>
-                  <strong>{e.name}</strong>
-                  <small>{e.description}</small>
+                  <strong>{storeText(e.name)}</strong>
+                  <small>{storeText(e.description)}</small>
                 </span>
-                <b>+{money(e.price)}</b>
+                <b>+{storeText(money(e.price))}</b>
               </label>
             ))}
             {hasExterior && savedOuter && (
-              <button onClick={() => keepOuter(null)}>Elimină imaginea exterioară salvată</button>
+              <button onClick={() => keepOuter(null)}>
+                {storeText("Elimină imaginea exterioară salvată")}
+              </button>
             )}
             {hasExterior && (
               <DesignPicker
@@ -508,7 +521,7 @@ function Editor({
             )}
             {hasExterior && !outsideDesign && (
               <PhotoEditor
-                label="Fotografia de pe exterior"
+                label={storeText("Fotografia de pe exterior")}
                 width={p.outerWidth}
                 height={p.outerDepth}
                 onChange={(url) => {
@@ -520,18 +533,19 @@ function Editor({
           </details>
         </section>
         <section>
-          <h2>Design realizat în atelier</h2>
+          <h2>{storeText("Design realizat în atelier")}</h2>
           <p>
-            În locul unei fotografii poți descrie compoziția dorită. Atelierul va lucra după
-            specificațiile confirmate aici.
+            {storeText(
+              "În locul unei fotografii poți descrie compoziția dorită. Atelierul va lucra după specificațiile confirmate aici.",
+            )}
           </p>
           <label>
-            Descriere interior
+            {storeText("Descriere interior")}
             <textarea maxLength={1000} value={brief} onChange={(e) => setBrief(e.target.value)} />
           </label>
           {hasExterior && (
             <label>
-              Descriere exterior
+              {storeText("Descriere exterior")}
               <textarea
                 maxLength={1000}
                 value={outerBrief}
@@ -541,46 +555,46 @@ function Editor({
           )}
         </section>
         <section className="work-total">
-          <h2>Configurația ta</h2>
+          <h2>{storeText("Configurația ta")}</h2>
           <ReturnBenefit />
           <button disabled={busy} onClick={() => void submit(true)}>
-            Salvează ciorna în cont
+            {storeText("Salvează ciorna în cont")}
           </button>
-          <p role="status">{status}</p>
+          <p role="status">{storeText(status)}</p>
           <p>{name}</p>
           <p>
-            Interior ·{" "}
+            {storeText("Interior ·")}{" "}
             {insideDesign
-              ? designs.find((d) => d.id === insideDesign)?.name
+              ? storeText(designs.find((d) => d.id === insideDesign)?.name)
               : inside
-                ? "fotografie proprie"
-                : brief || "design de ales"}
+                ? storeText("fotografie proprie")
+                : brief || storeText("design de ales")}
           </p>
           {hasExterior && (
             <p>
-              Exterior ·{" "}
+              {storeText("Exterior ·")}{" "}
               {outsideDesign
-                ? designs.find((d) => d.id === outsideDesign)?.name
+                ? storeText(designs.find((d) => d.id === outsideDesign)?.name)
                 : outside
-                  ? "fotografie proprie"
-                  : outerBrief || "fotografie de ales"}
+                  ? storeText("fotografie proprie")
+                  : outerBrief || storeText("fotografie de ales")}
             </p>
           )}
           <div>
-            <span>Cutiuță personalizată</span>
-            <strong>{money(data.base)}</strong>
+            <span>{storeText("Cutiuță personalizată")}</span>
+            <strong>{storeText(money(data.base))}</strong>
           </div>
           {extras
             .filter((e) => extraIds.includes(e.id))
             .map((e) => (
               <div key={e.id}>
-                <span>{e.name}</span>
-                <strong>{money(e.price)}</strong>
+                <span>{storeText(e.name)}</span>
+                <strong>{storeText(money(e.price))}</strong>
               </div>
             ))}
           <div className="work-price">
-            <span>Total estimat</span>
-            <strong>{money(workshopTotal(data.base, data.extras, extraIds))}</strong>
+            <span>{storeText("Total estimat")}</span>
+            <strong>{storeText(money(workshopTotal(data.base, data.extras, extraIds)))}</strong>
           </div>
           {body.available &&
           selected?.available &&
@@ -595,13 +609,15 @@ function Editor({
                 }
                 onClick={() => void submit()}
               >
-                {busy ? "Se salvează…" : "Confirm configurația și adaug în coș"}
+                {storeText(busy ? "Se salvează…" : "Confirm configurația și adaug în coș")}
               </button>
 
-              {inCart && <Link to="/comanda">Continuă la comandă</Link>}
+              {inCart && <Link to="/comanda">{storeText("Continuă la comandă")}</Link>}
             </>
           ) : (
-            <small>Configurația aleasă include o componentă sau un serviciu indisponibil.</small>
+            <small>
+              {storeText("Configurația aleasă include o componentă sau un serviciu indisponibil.")}
+            </small>
           )}
         </section>
       </div>

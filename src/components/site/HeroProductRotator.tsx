@@ -1,3 +1,4 @@
+import { storeText, storeFormat } from "@/i18n/storefront";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight, Pause, Play, ShoppingBag } from "lucide-react";
@@ -81,12 +82,12 @@ export function HeroProductRotator({ products }: { products: Product[] }) {
         >
           <Link
             {...productLink(active.id)}
-            aria-label={`Descoperă ${active.name}`}
+            aria-label={storeFormat`Descoperă ${active.name}`}
             className="hero-product-link"
           >
             <ProductImage
               src={active.image}
-              alt={active.name}
+              alt={storeText(active.name)}
               loading="eager"
               fetchPriority={activeIndex === 0 ? "high" : "auto"}
               sizes="(max-width: 767px) 78vw, (max-width: 1200px) 42vw, 470px"
@@ -100,12 +101,13 @@ export function HeroProductRotator({ products }: { products: Product[] }) {
       <LimitedEditionBadge edition={active.limitedEdition} surface="hero" />
       <div className="hero-photo-caption">
         <span>
-          <small>Cutiuța din cadru</small>
-          {active.shortName || active.category}
+          <small>{storeText("Cutiuța din cadru")}</small>
+          {storeText(active.shortName || active.category)}
         </span>
         <span className="hero-photo-actions">
           <Link {...productLink(active.id)}>
-            Vezi cutiuța <ArrowUpRight size={14} aria-hidden />
+            {storeText("Vezi cutiuța ")}
+            <ArrowUpRight size={14} aria-hidden />
           </Link>
           <button
             type="button"
@@ -115,7 +117,8 @@ export function HeroProductRotator({ products }: { products: Product[] }) {
               notifyAddedToCart(active.name, added, () => navigate({ to: "/comanda" }));
             }}
           >
-            <ShoppingBag size={14} aria-hidden /> Adaugă
+            <ShoppingBag size={14} aria-hidden />
+            {storeText(" Adaugă")}
           </button>
         </span>
       </div>
@@ -130,8 +133,10 @@ export function HeroProductRotator({ products }: { products: Product[] }) {
           <button
             type="button"
             onClick={() => setPaused((value) => !value)}
-            aria-label={paused ? "Pornește schimbarea imaginilor" : "Oprește schimbarea imaginilor"}
-            title={paused ? "Pornește imaginile" : "Oprește imaginile"}
+            aria-label={storeText(
+              paused ? "Pornește schimbarea imaginilor" : "Oprește schimbarea imaginilor",
+            )}
+            title={storeText(paused ? "Pornește imaginile" : "Oprește imaginile")}
           >
             {paused ? <Play aria-hidden /> : <Pause aria-hidden />}
           </button>

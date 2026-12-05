@@ -1,3 +1,6 @@
+import { storeText } from "@/i18n/storefront";
+import { isEnglishStore } from "@/i18n/storefront";
+import { languagePair } from "@/lib/store-languages";
 import { Link } from "@tanstack/react-router";
 import { BrandMark } from "./BrandMark";
 import avyronLogo from "@/assets/avyron-footer.webp";
@@ -77,7 +80,8 @@ function footerInvitation(path: string) {
 }
 
 export function Footer({ pathname }: { pathname: string }) {
-  if (pathname === "/en" || pathname.startsWith("/en/")) return <EnglishFooter />;
+  const pair = languagePair(pathname);
+  const otherLanguage = isEnglishStore() ? "ro" : "en";
   const invitation = footerInvitation(pathname);
   const year = new Date().getFullYear();
   return (
@@ -85,45 +89,47 @@ export function Footer({ pathname }: { pathname: string }) {
       <div className="magic-footer-details">
         <div className="magic-footer-top">
           <div className="magic-footer-brand">
-            <Link to="/" aria-label="Cutiuța Magică — Acasă">
+            <Link to="/" aria-label={storeText("Cutiuța Magică — Acasă")}>
               <BrandMark className="magic-footer-brandmark" sizes="38px" lazy />
               <span>
-                Cutiuța <em>Magică</em>
+                {storeText("Cutiuța ")}
+                <em>{storeText("Magică")}</em>
               </span>
             </Link>
-            <p>O cutiuță din lemn, o manivelă și o melodie pentru cineva drag.</p>
+            <p>{storeText("O cutiuță din lemn, o manivelă și o melodie pentru cineva drag.")}</p>
             <div className="magic-footer-invitation">
               <div className="magic-footer-invitation-copy">
-                <h2>{invitation.title}</h2>
+                <h2>{storeText(invitation.title)}</h2>
               </div>
               <Link to={invitation.to} className="magic-footer-cta">
-                {invitation.label} <span aria-hidden>↗</span>
+                {storeText(invitation.label)} <span aria-hidden>↗</span>
               </Link>
             </div>
           </div>
           <address className="magic-footer-contact">
             <div>
-              <span>Întrebări</span>
-              <a href="mailto:contact@cutiutamagica.eu">contact@cutiutamagica.eu</a>
+              <span>{storeText("Întrebări")}</span>
+              <a href="mailto:contact@cutiutamagica.eu">{storeText("contact@cutiutamagica.eu")}</a>
             </div>
             <div>
-              <span>Comenzi</span>
-              <a href="mailto:comenzi@cutiutamagica.eu">comenzi@cutiutamagica.eu</a>
+              <span>{storeText("Comenzi")}</span>
+              <a href="mailto:comenzi@cutiutamagica.eu">{storeText("comenzi@cutiutamagica.eu")}</a>
             </div>
             <div>
-              <span>Telefon</span>
-              <a href={`tel:${PHONE_TEL}`}>{PHONE_DISPLAY}</a>
+              <span>{storeText("Telefon")}</span>
+              <a href={`tel:${PHONE_TEL}`}>{storeText(PHONE_DISPLAY)}</a>
             </div>
           </address>
         </div>
 
-        <nav className="magic-footer-nav" aria-label="Navigare subsol">
+        <nav className="magic-footer-nav" aria-label={storeText("Navigare subsol")}>
           {navGroups.map((group) => (
             <div key={group.title}>
-              <strong>{group.title}</strong>
+              <strong>{storeText(group.title)}</strong>
               {group.items.map((item) => (
                 <Link key={item.label} to={item.to}>
-                  {item.label}
+                  {storeText(item.label)}
+                  {isEnglishStore() && !languagePair(item.to) ? " (RO)" : ""}
                 </Link>
               ))}
               {group.title === "Informații" && (
@@ -132,7 +138,7 @@ export function Footer({ pathname }: { pathname: string }) {
                   className="magic-footer-cookie-settings"
                   onClick={openConsentSettings}
                 >
-                  Setări cookie-uri
+                  {storeText("Setări cookie-uri")}
                 </button>
               )}
             </div>
@@ -141,10 +147,26 @@ export function Footer({ pathname }: { pathname: string }) {
 
         <div className="magic-footer-bottom">
           <FooterTrustBadges />
-          <a href="/en" hrefLang="en" lang="en">
-            English
-          </a>
-          <p>© {year} Cutiuța Magică</p>
+          {pair && (
+            <a
+              href={pair[otherLanguage]}
+              hrefLang={otherLanguage}
+              lang={otherLanguage}
+              onClick={() => {
+                try {
+                  localStorage.setItem("cutiuta:menu-language", otherLanguage);
+                } catch {
+                  /* optional storage */
+                }
+              }}
+            >
+              {storeText(otherLanguage === "en" ? "English" : "Română")}
+            </a>
+          )}
+          <p>
+            © {storeText(year)}
+            {storeText(" Cutiuța Magică")}
+          </p>
         </div>
       </div>
     </footer>
@@ -154,19 +176,19 @@ export function Footer({ pathname }: { pathname: string }) {
 function FooterTrustBadges() {
   return (
     <section
-      aria-label="Protecția consumatorului și procesatori de plăți"
+      aria-label={storeText("Protecția consumatorului și procesatori de plăți")}
       className="magic-footer-consumer"
     >
       <a
         href="https://reclamatiisal.anpc.ro"
         target="_blank"
         rel="noopener noreferrer"
-        aria-label="ANPC: Soluționarea alternativă a litigiilor"
+        aria-label={storeText("ANPC: Soluționarea alternativă a litigiilor")}
         className="magic-anpc-badge"
       >
         <img
           src="/anpc-sal.webp"
-          alt="ANPC: Soluționarea alternativă a litigiilor"
+          alt={storeText("ANPC: Soluționarea alternativă a litigiilor")}
           width={234}
           height={58}
           loading="lazy"
@@ -181,7 +203,7 @@ function FooterTrustBadges() {
       >
         <img
           src="/powered-by-stripe.svg"
-          alt="Powered by Stripe"
+          alt={storeText("Powered by Stripe")}
           width="150"
           height="34"
           loading="lazy"
@@ -196,7 +218,7 @@ function FooterTrustBadges() {
       >
         <img
           src="/netopia-payments.svg"
-          alt="NETOPIA Payments"
+          alt={storeText("NETOPIA Payments")}
           width="90"
           height="34"
           loading="lazy"
@@ -207,12 +229,12 @@ function FooterTrustBadges() {
         href="https://avyron.ro"
         target="_blank"
         rel="noopener noreferrer"
-        aria-label="Avyron — descoperă-ne"
+        aria-label={storeText("Avyron — descoperă-ne")}
         className="magic-footer-avyron"
       >
         <img
           src={avyronLogo}
-          alt="Avyron"
+          alt={storeText("Avyron")}
           width={1774}
           height={485}
           loading="lazy"
@@ -220,85 +242,5 @@ function FooterTrustBadges() {
         />
       </a>
     </section>
-  );
-}
-
-function EnglishFooter() {
-  const groups = [
-    [
-      "Shop",
-      [
-        ["Music boxes", "/en/music-boxes"],
-        ["Personalise a box", "/en/personalised-music-box"],
-        ["Gift ideas", "/en/gift-ideas"],
-      ],
-    ],
-    [
-      "Your order",
-      [
-        ["Delivery", "/en/delivery"],
-        ["Returns", "/en/returns"],
-        ["Magic Rewards", "/en/magic-rewards"],
-      ],
-    ],
-    [
-      "Our workshop",
-      [
-        ["Inside a music box", "/en/how-a-music-box-works"],
-        ["About us", "/en/about-us"],
-        ["Terms (RO)", "/termeni-de-utilizare"],
-        ["Privacy (RO)", "/politica-de-confidentialitate"],
-      ],
-    ],
-  ] as const;
-  return (
-    <footer className="magic-footer text-[color:var(--cream)]">
-      <div className="magic-footer-details">
-        <div className="magic-footer-top">
-          <div className="magic-footer-brand">
-            <a href="/en">
-              <BrandMark className="magic-footer-brandmark" sizes="38px" lazy /> Cutiuța Magică
-            </a>
-            <p>A wooden box, a familiar melody and someone special.</p>
-          </div>
-          <address>
-            <a href="mailto:contact@cutiutamagica.eu">contact@cutiutamagica.eu</a>
-            <br />
-            <a href={`tel:${PHONE_TEL}`}>{PHONE_DISPLAY}</a>
-          </address>
-        </div>
-        <nav className="magic-footer-nav" aria-label="Footer navigation">
-          {groups.map(([group, items]) => (
-            <div key={group}>
-              <strong>{group}</strong>
-              {items.map(([label, href]) => (
-                <a href={href} key={href}>
-                  {label}
-                </a>
-              ))}
-            </div>
-          ))}
-        </nav>
-        <button onClick={openConsentSettings}>Cookie settings</button>
-        <div className="magic-footer-bottom">
-          <FooterTrustBadges />
-          <a
-            href="/"
-            hrefLang="ro"
-            lang="ro"
-            onClick={() => {
-              try {
-                localStorage.setItem("cutiuta:menu-language", "ro");
-              } catch {
-                /* optional */
-              }
-            }}
-          >
-            Română
-          </a>
-          <p>© {new Date().getFullYear()} Cutiuța Magică</p>
-        </div>
-      </div>
-    </footer>
   );
 }

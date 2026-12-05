@@ -1,3 +1,4 @@
+import { storeText } from "@/i18n/storefront";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 
@@ -15,7 +16,7 @@ export function BackButton({ to = "/", label = "Înapoi acasă" }: Props) {
       <span className="flex items-center justify-center w-7 h-7 rounded-full bg-[color:var(--cream)] border border-[color:var(--gold)]/50 group-hover:-translate-x-0.5 transition-transform">
         <ArrowLeft className="w-3.5 h-3.5" />
       </span>
-      {label}
+      {storeText(label)}
     </Link>
   );
 }

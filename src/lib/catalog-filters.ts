@@ -42,7 +42,11 @@ const normalize = (text: string) =>
     .toLocaleLowerCase("ro-RO")
     .trim();
 
-export function filterCatalog(products: Product[], search: CatalogSearch): Product[] {
+export function filterCatalog(
+  products: Product[],
+  search: CatalogSearch,
+  displayText?: (text: string) => string,
+): Product[] {
   const words = normalize(search.q ?? "")
     .split(/\s+/)
     .filter(Boolean);
@@ -50,6 +54,7 @@ export function filterCatalog(products: Product[], search: CatalogSearch): Produ
     .filter((product) => {
       if (search.collection && collectionFor(product) !== search.collection) return false;
       if (search.available && !isAvailable(product)) return false;
+      if (!words.length) return true;
       const text = normalize(
         [
           product.name,
@@ -59,7 +64,8 @@ export function filterCatalog(products: Product[], search: CatalogSearch): Produ
           product.description,
           ...product.searchTerms,
         ]
-          .filter(Boolean)
+          .filter((value): value is string => !!value)
+          .map((value) => (displayText ? value + " " + displayText(value) : value))
           .join(" "),
       );
       return words.every((word) => text.includes(word));

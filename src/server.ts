@@ -1,4 +1,5 @@
 import "./lib/error-capture";
+import { languagePair, retiredEnglishPaths } from "./lib/store-languages";
 
 import { safeErrorMetadata } from "./server/security/logging";
 import { consumeLastCapturedError, withRequestErrorCapture } from "./lib/error-capture";
@@ -49,26 +50,27 @@ function withOperationalHeaders(
   headers.set("x-request-id", requestId);
 
   const url = new URL(request.url);
+  const pagePath = languagePair(url.pathname)?.ro ?? url.pathname;
   if (
     env.APP_ENV !== "production" ||
-    url.pathname === "/comanda" ||
-    url.pathname === "/cont" ||
-    (url.pathname === "/personalizeaza" && url.searchParams.has("model")) ||
+    pagePath === "/comanda" ||
+    pagePath === "/cont" ||
+    (pagePath === "/personalizeaza" && url.searchParams.has("model")) ||
     url.hostname === API_HOSTNAME ||
     url.hostname === (env as Env & { ADMIN_HOSTNAME?: string }).ADMIN_HOSTNAME ||
     url.hostname === APP_HOSTNAME ||
-    url.pathname.startsWith("/magic-id/") ||
-    url.pathname.startsWith("/api/") ||
-    url.pathname.startsWith("/admin") ||
-    url.pathname === "/auth"
+    pagePath.startsWith("/magic-id/") ||
+    pagePath.startsWith("/api/") ||
+    pagePath.startsWith("/admin") ||
+    pagePath === "/auth"
   ) {
     headers.set("x-robots-tag", "noindex, nofollow");
   }
   if (
-    url.pathname.startsWith("/admin") ||
-    url.pathname === "/auth" ||
-    url.pathname === "/cont" ||
-    url.pathname === "/comanda"
+    pagePath.startsWith("/admin") ||
+    pagePath === "/auth" ||
+    pagePath === "/cont" ||
+    pagePath === "/comanda"
   ) {
     headers.set("cache-control", "private, no-store");
   }
@@ -213,6 +215,12 @@ export default {
         const pathname = new URL(request.url).pathname;
         const securityBlock = await guardSecurityEdge(request, env);
         if (securityBlock) return withOperationalHeaders(request, securityBlock, requestId, env);
+        const retired = retiredEnglishPaths[pathname.replace(/\/+$/, "")];
+        if (typeof retired === "string" && ["GET", "HEAD"].includes(request.method)) {
+          const target = new URL(request.url);
+          target.pathname = retired;
+          return withOperationalHeaders(request, Response.redirect(target, 301), requestId, env);
+        }
         if (pathname === "/admin" || pathname.startsWith("/admin/")) {
           const { guardAdminPage } = await import("./server/admin-page-guard");
           const adminRedirect = await guardAdminPage(request, env.DB, env);

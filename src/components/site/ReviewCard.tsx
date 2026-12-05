@@ -1,3 +1,4 @@
+import { storeText, storeFormat } from "@/i18n/storefront";
 import { BadgeCheck, Quote } from "lucide-react";
 import { reviewCountries, reviewSources, type PublicReview } from "@/lib/reviews";
 
@@ -6,7 +7,7 @@ function countryFlag(code: string) {
 }
 export function ReviewStars({ rating }: { rating: number }) {
   return (
-    <span className="review-stars" role="img" aria-label={`${rating} din 5 stele`}>
+    <span className="review-stars" role="img" aria-label={storeFormat`${rating} din 5 stele`}>
       {[1, 2, 3, 4, 5].map((i) => (
         <span key={i} aria-hidden className={i <= rating ? "filled" : ""}>
           ★
@@ -32,17 +33,18 @@ export function ReviewCard({
           <strong>{review.displayName}</strong>
           {review.sourceUrl && (
             <span className="review-source-proof">
-              <BadgeCheck aria-hidden /> Sursă verificabilă
+              <BadgeCheck aria-hidden />
+              {storeText(" Sursă verificabilă")}
             </span>
           )}
         </div>
         <ReviewStars rating={review.rating} />
       </div>
-      <p className="review-product-name">{review.productName}</p>
+      <p className="review-product-name">{storeText(review.productName)}</p>
       {review.photoUrl && (
         <img
           src={review.photoUrl}
-          alt={`Fotografie trimisă pentru ${review.productName}`}
+          alt={storeFormat`Fotografie trimisă pentru ${review.productName}`}
           loading="lazy"
           decoding="async"
           className="review-card-photo"
@@ -56,21 +58,23 @@ export function ReviewCard({
         <div>
           {review.sourceUrl ? (
             <a href={review.sourceUrl} target="_blank" rel="noopener noreferrer">
-              Preluată din {reviewSources[review.source]} ↗
+              {storeText("Preluată din ")}
+              {storeText(reviewSources[review.source])} ↗
             </a>
           ) : (
             <span>
-              {review.sourceUrl ? "Preluată din" : "Publicată pe"} {reviewSources[review.source]}
+              {storeText(review.sourceUrl ? "Preluată din" : "Publicată pe")}{" "}
+              {storeText(reviewSources[review.source])}
             </span>
           )}
         </div>
         <div className="review-origin">
           {review.countryCode && (
-            <span title={reviewCountries[review.countryCode]}>
-              {countryFlag(review.countryCode)} {review.countryCode}
+            <span title={storeText(reviewCountries[review.countryCode])}>
+              {storeText(countryFlag(review.countryCode))} {storeText(review.countryCode)}
             </span>
           )}
-          <span>{review.language.toUpperCase()}</span>
+          <span>{storeText(review.language.toUpperCase())}</span>
         </div>
       </footer>
     </article>

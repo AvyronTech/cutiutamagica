@@ -160,6 +160,7 @@ describe("product discovery and search metadata", () => {
     ].map((match) => match[1]);
     expect(productUrls).toEqual([
       "https://cutiutamagica.eu/produs-cutiuta-muzicala-winter-is-coming",
+      "https://cutiutamagica.eu/en/music-box/winter-is-coming",
     ]);
   });
 });

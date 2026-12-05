@@ -1,3 +1,5 @@
+import { storeText } from "@/i18n/storefront";
+import { isEnglishStore } from "@/i18n/storefront";
 import { englishPaths, languagePair } from "@/lib/store-languages";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
@@ -32,7 +34,7 @@ export function Header() {
   const [panel, setPanel] = useState<"language" | "menu" | null>(null);
   const profileOpen = panel !== null;
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const menuLanguage = /^\/en(?:\/|$)/.test(pathname) ? "en" : "ro";
+  const menuLanguage = isEnglishStore() ? "en" : "ro";
   const profileRef = useRef<HTMLDivElement | null>(null);
   const profileMenuRef = useRef<HTMLElement | null>(null);
   const [profilePosition, setProfilePosition] = useState({ top: 0, right: 16 });
@@ -231,7 +233,7 @@ export function Header() {
 
         <div className="site-header__inner relative mx-auto max-w-7xl px-4">
           <Link
-            to={ro ? "/" : "/en"}
+            to="/"
             className="site-header__brand group flex min-w-0 items-center gap-2.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--gold)]"
           >
             <span
@@ -255,13 +257,16 @@ export function Header() {
                 }`}
               >
                 <span className="site-header__wordmark-depth" aria-hidden>
-                  Cutiuța <span className="italic">Magică</span>
+                  {storeText("Cutiuța ")}
+                  <span className="italic">{storeText("Magică")}</span>
                 </span>
                 <span className="site-header__wordmark-face">
-                  Cutiuța <span className="site-header__wordmark-magic italic">Magică</span>
+                  {storeText("Cutiuța ")}
+                  <span className="site-header__wordmark-magic italic">{storeText("Magică")}</span>
                 </span>
                 <span className="site-header__wordmark-reflection" aria-hidden>
-                  Cutiuța <span className="italic">Magică</span>
+                  {storeText("Cutiuța ")}
+                  <span className="italic">{storeText("Magică")}</span>
                 </span>
               </span>
               <span className="site-header__spark site-header__spark--one" aria-hidden />
@@ -274,7 +279,7 @@ export function Header() {
                     : "max-h-4 overflow-visible text-[7px] tracking-[0.1em] opacity-100 sm:text-[9px] sm:tracking-[0.18em]"
                 }`}
               >
-                {ro ? "Lemn · Manivelă · Melodie" : "Wood · Crank · Melody"}
+                {storeText(ro ? "Lemn · Manivelă · Melodie" : "Wood · Crank · Melody")}
               </span>
             </span>
           </Link>
@@ -285,23 +290,25 @@ export function Header() {
             lang={menuLanguage}
           >
             <SoundToggle compact={compact} language={menuLanguage} />
-            <button
-              type="button"
-              ref={languageTrigger}
-              className="atelier-nav-control"
-              aria-label={ro ? "Limba meniului: română" : "Menu language: English"}
-              aria-expanded={panel === "language"}
-              aria-controls={panel === "language" ? "atelier-popover" : undefined}
-              onClick={(e) => togglePanel("language", e.currentTarget)}
-            >
-              {menuLanguage.toUpperCase()}
-              <ChevronDown size={12} />
-            </button>
+            {languagePair(pathname) && (
+              <button
+                type="button"
+                ref={languageTrigger}
+                className="atelier-nav-control"
+                aria-label={storeText(ro ? "Limba meniului: română" : "Menu language: English")}
+                aria-expanded={panel === "language"}
+                aria-controls={panel === "language" ? "atelier-popover" : undefined}
+                onClick={(e) => togglePanel("language", e.currentTarget)}
+              >
+                {storeText(menuLanguage.toUpperCase())}
+                <ChevronDown size={12} />
+              </button>
+            )}
             <button
               ref={headerCartTrigger}
               type="button"
               className="atelier-nav-control"
-              aria-label={ro ? "Meniu utilizator" : "User menu"}
+              aria-label={storeText(ro ? "Meniu utilizator" : "User menu")}
               aria-controls={panel === "menu" ? "atelier-popover" : undefined}
               aria-expanded={panel === "menu"}
               onClick={(e) => togglePanel("menu", e.currentTarget)}
@@ -315,15 +322,15 @@ export function Header() {
                   ref={profileMenuRef}
                   style={profilePosition}
                   lang={menuLanguage}
-                  aria-label={
+                  aria-label={storeText(
                     panel === "language"
                       ? ro
                         ? "Limba meniului"
                         : "Menu language"
                       : ro
                         ? "Meniu utilizator"
-                        : "User menu"
-                  }
+                        : "User menu",
+                  )}
                   className={panel === "language" ? "atelier-language-panel" : "atelier-menu-panel"}
                   onBlur={(e) => {
                     if (
@@ -347,31 +354,33 @@ export function Header() {
                         }
                         setPanel(null);
                         const pair = languagePair(pathname);
-                        location.assign(pair?.[next] ?? (next === "en" ? "/en" : "/"));
+                        if (pair) location.assign(pair[next] + location.search + location.hash);
                       }}
                     >
-                      {ro ? "EN" : "RO"}
+                      {storeText(ro ? "EN" : "RO")}
                     </button>
                   ) : (
                     <>
                       <div className="atelier-menu-cover">
                         <span>
-                          {ro ? "Bun venit" : "Welcome"}
+                          {storeText(ro ? "Bun venit" : "Welcome")}
                           {account.data ? ", " + account.data.displayName : ""}
                         </span>
                       </div>
                       <div className="atelier-menu-links" onClick={() => setPanel(null)}>
                         <a href={ro ? "/produse" : englishPaths["/produse"]}>
                           <Music2 />
-                          {ro ? "Cutiuțe Muzicale" : "Music boxes"}
+                          {storeText(ro ? "Cutiuțe Muzicale" : "Music boxes")}
                         </a>
                         <a href={ro ? "/despre-cutiuta" : englishPaths["/despre-cutiuta"]}>
                           <Heart />
-                          {ro ? "Despre Cutiuță" : "About the music box"}
+                          {storeText(ro ? "Despre Cutiuță" : "About the music box")}
                         </a>
                         <a href={ro ? "/personalizeaza" : englishPaths["/personalizeaza"]}>
                           <Palette />
-                          {ro ? "Personalizează-ți cutiuța" : "Personalize your music box"}
+                          {storeText(
+                            ro ? "Personalizează-ți cutiuța" : "Personalize your music box",
+                          )}
                         </a>
                         <button
                           onClick={() => {
@@ -380,29 +389,31 @@ export function Header() {
                           }}
                         >
                           <ShoppingBag />
-                          {ro ? "Coșul meu" : "My cart"}
-                          {totalQty > 0 && <small>{totalQty}</small>}
+                          {storeText(ro ? "Coșul meu" : "My cart")}
+                          {totalQty > 0 && <small>{storeText(totalQty)}</small>}
                         </button>
                         <a href={ro ? "/livrare" : englishPaths["/livrare"]}>
                           <Truck />
-                          {ro ? "Livrare" : "Delivery"}
+                          {storeText(ro ? "Livrare" : "Delivery")}
                         </a>
                         <a href={ro ? "/retur" : englishPaths["/retur"]}>
                           <PackageOpen />
-                          {ro ? "Retur" : "Returns"}
+                          {storeText(ro ? "Retur" : "Returns")}
                         </a>
                         <Link
                           className="atelier-menu-account"
                           to={account.data ? "/cont" : "/auth"}
                         >
                           <UserRound />
-                          {account.data
-                            ? ro
-                              ? "Contul meu"
-                              : "My account"
-                            : ro
-                              ? "Conectează-te / Înregistrează-te"
-                              : "Sign in / Register"}
+                          {storeText(
+                            account.data
+                              ? ro
+                                ? "Contul meu"
+                                : "My account (RO)"
+                              : ro
+                                ? "Conectează-te / Înregistrează-te"
+                                : "Sign in / Register (RO)",
+                          )}
                         </Link>
                       </div>
                     </>

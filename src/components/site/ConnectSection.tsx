@@ -1,3 +1,4 @@
+import { storeText, storeFormat } from "@/i18n/storefront";
 import {
   Instagram,
   Facebook,
@@ -107,7 +108,7 @@ export function ConnectSection({ children }: { children?: ReactNode }) {
             <Music className="w-3 h-3" />
           </span>
           <h2 id="connect-heading" className="font-display text-2xl md:text-3xl">
-            Urmărește-ne
+            {storeText("Urmărește-ne")}
           </h2>
           <span
             aria-hidden
@@ -119,7 +120,7 @@ export function ConnectSection({ children }: { children?: ReactNode }) {
           </span>
         </div>
         <p className="inline-block text-sm md:text-[15px] text-[color:var(--cream)] max-w-xl mx-auto px-4 py-1.5 rounded-full bg-[oklch(0.18_0.03_40/0.55)] border border-[color:var(--gold)]/20 backdrop-blur-sm shadow-[0_2px_10px_rgba(0,0,0,0.35)]">
-          Lansări noi, culise din atelier și melodii rare — direct în feed-ul tău.
+          {storeText("Lansări noi, culise din atelier și melodii rare — direct în feed-ul tău.")}
         </p>
       </div>
 
@@ -131,7 +132,7 @@ export function ConnectSection({ children }: { children?: ReactNode }) {
             href={href}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={`${name} — ${handle}`}
+            aria-label={storeFormat`${name} — ${handle}`}
             className="group relative overflow-hidden rounded-xl border border-[color:var(--gold)]/25 text-[color:var(--cream)] px-3 py-3 md:px-4 md:py-4 shadow-[0_14px_36px_-22px_rgba(0,0,0,0.6)] transition-all duration-500 hover:-translate-y-0.5 hover:border-[color:var(--gold)]/55"
             style={{
               backgroundImage:
@@ -162,13 +163,15 @@ export function ConnectSection({ children }: { children?: ReactNode }) {
               >
                 <Icon className="w-4 h-4 text-[color:var(--gold)]" />
               </span>
-              <span className="font-display text-sm md:text-base leading-none">{name}</span>
+              <span className="font-display text-sm md:text-base leading-none">
+                {storeText(name)}
+              </span>
             </div>
           </a>
         ))}
       </div>
 
-      {children}
+      {storeText(children)}
 
       <div className="mt-8 text-center">
         <div className="flex items-center justify-center gap-3 md:gap-4 mb-3">
@@ -180,7 +183,7 @@ export function ConnectSection({ children }: { children?: ReactNode }) {
             <span className="h-px w-6 bg-[color:var(--gold)]/40" />
             <Compass className="w-3 h-3" />
           </span>
-          <h3 className="font-display text-xl md:text-2xl">Contactează-ne</h3>
+          <h3 className="font-display text-xl md:text-2xl">{storeText("Contactează-ne")}</h3>
           <span
             aria-hidden
             className="hidden sm:flex items-center gap-2 text-[color:var(--gold)]/60"
@@ -191,7 +194,9 @@ export function ConnectSection({ children }: { children?: ReactNode }) {
           </span>
         </div>
         <p className="inline-block text-sm md:text-[15px] text-[color:var(--cream)] max-w-xl mx-auto px-4 py-1.5 rounded-full bg-[oklch(0.18_0.03_40/0.55)] border border-[color:var(--gold)]/20 backdrop-blur-sm shadow-[0_2px_10px_rgba(0,0,0,0.35)]">
-          Răspuns rapid pe canalul tău preferat — întrebări, personalizări sau o melodie aparte.
+          {storeText(
+            "Răspuns rapid pe canalul tău preferat — întrebări, personalizări sau o melodie aparte.",
+          )}
         </p>
       </div>
 
@@ -205,7 +210,7 @@ export function ConnectSection({ children }: { children?: ReactNode }) {
             className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium shadow-soft hover:opacity-90 transition ${accent}`}
           >
             <Icon className="w-4 h-4" />
-            {name}
+            {storeText(name)}
           </a>
         ))}
       </div>
@@ -223,7 +228,7 @@ export function ConnectSection({ children }: { children?: ReactNode }) {
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.22em] text-[color:var(--gold)]/85">
             <Sparkles className="w-2.5 h-2.5" />
-            <span>Parteneriate B2B</span>
+            <span>{storeText("Parteneriate B2B")}</span>
           </div>
           <p className="text-[13px] md:text-[14px] text-[color:var(--cream)]/85 leading-snug truncate">
             Cadouri corporate & comenzi în volum — scrie-ne pe WhatsApp.
@@ -231,7 +236,7 @@ export function ConnectSection({ children }: { children?: ReactNode }) {
         </div>
         <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-[#137a3b] text-white px-3 py-1.5 text-[12px] font-medium shrink-0 group-hover:translate-x-0.5 transition-transform">
           <MessageCircle className="w-3.5 h-3.5" />
-          WhatsApp
+          {storeText("WhatsApp")}
           <ArrowRight className="w-3.5 h-3.5" />
         </span>
         <ArrowRight className="sm:hidden w-4 h-4 text-[color:var(--gold)] shrink-0" />

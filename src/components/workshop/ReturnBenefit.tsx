@@ -1,3 +1,4 @@
+import { storeText } from "@/i18n/storefront";
 import { useQuery } from "@tanstack/react-query";
 export function ReturnBenefit() {
   const query = useQuery({
@@ -9,5 +10,5 @@ export function ReturnBenefit() {
       return ((await r.json()) as { data: string | null }).data;
     },
   });
-  return query.data ? <p>{query.data}</p> : null;
+  return query.data ? <p>{storeText(query.data)}</p> : null;
 }

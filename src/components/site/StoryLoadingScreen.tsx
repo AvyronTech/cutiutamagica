@@ -1,3 +1,4 @@
+import { storeText } from "@/i18n/storefront";
 import { setSoundEnabled, playChime } from "@/lib/sound";
 import { useEffect, useRef, useState } from "react";
 import { BrandMark } from "./BrandMark";
@@ -64,7 +65,7 @@ export function StoryLoadingScreen() {
     <div
       className="story-loader story-loader--crafted"
       role="status"
-      aria-label="Se deschide Cutiuța Magică"
+      aria-label={storeText("Se deschide Cutiuța Magică")}
     >
       <div className="story-loader__glow" aria-hidden />
       <div className="story-loader-object">
@@ -74,8 +75,8 @@ export function StoryLoadingScreen() {
       <div className="story-loader-progress" aria-hidden>
         <i />
       </div>
-      <p>O rotire. O melodie. O amintire.</p>
-      <span className="story-loader-signature">Cutiuța Magică</span>
+      <p>{storeText("O rotire. O melodie. O amintire.")}</p>
+      <span className="story-loader-signature">{storeText("Cutiuța Magică")}</span>
       <button
         type="button"
         className="story-loader-sound"
@@ -84,7 +85,7 @@ export function StoryLoadingScreen() {
           playChime();
         }}
       >
-        ♪ Pornește sunetul introductiv
+        {storeText("♪ Pornește sunetul introductiv")}
       </button>
     </div>
   );

@@ -1,7 +1,9 @@
+import { storeSchema } from "@/i18n/store-schema";
+import { storeText } from "@/i18n/storefront";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import AssemblyStory from "@/components/site/AssemblyStory";
 import { ArrowUpRight } from "lucide-react";
-import { safeJsonLd } from "@/lib/product-discovery";
+
 import { seoHead } from "@/lib/seo-head";
 import { FeatureBoundary } from "@/components/FeatureBoundary";
 export const Route = createFileRoute("/despre-cutiuta")({
@@ -20,7 +22,7 @@ export const Route = createFileRoute("/despre-cutiuta")({
       scripts: [
         {
           type: "application/ld+json",
-          children: safeJsonLd({
+          children: storeSchema({
             "@context": "https://schema.org",
             "@type": "AboutPage",
             "@id": "https://cutiutamagica.eu/despre-cutiuta#page",
@@ -40,81 +42,83 @@ function AboutBox() {
   return (
     <div className="about-box">
       <header className="about-opening">
-        <p className="scene-eyebrow">Despre cutiuță</p>
+        <p className="scene-eyebrow">{storeText("Despre cutiuță")}</p>
         <h1>
-          O cutiuță mică.
+          {storeText("O cutiuță mică.")}
           <br />
-          <em>Un întreg univers.</em>
+          <em>{storeText("Un întreg univers.")}</em>
         </h1>
         <p>
-          Intră în atelierul poveștii. Derulează ca să descoperi cutiuța, piesă cu piesă. La final,
-          apasă manivela: tu îi dai viață.
+          {storeText(
+            "Intră în atelierul poveștii. Derulează ca să descoperi cutiuța, piesă cu piesă. La final, apasă manivela: tu îi dai viață.",
+          )}
         </p>
         <a href="#constructie" className="scene-link">
-          Derulează și descoperă ↓
+          {storeText("Derulează și descoperă ↓")}
         </a>
         <Link to="/produse" className="about-skip">
-          Mergi direct la cutiuțe <ArrowUpRight size={14} />
+          {storeText("Mergi direct la cutiuțe ")}
+          <ArrowUpRight size={14} />
         </Link>
       </header>
       <FeatureBoundary name="Prezentarea cutiuței">
         <AssemblyStory />
       </FeatureBoundary>
       <section className="about-details">
-        <p className="scene-eyebrow">Din atelierul poveștii, în universul tău</p>
+        <p className="scene-eyebrow">{storeText("Din atelierul poveștii, în universul tău")}</p>
         <h2>
-          Încape în palmă.
+          {storeText("Încape în palmă.")}
           <br />
-          <em>Rămâne în amintire.</em>
+          <em>{storeText("Rămâne în amintire.")}</em>
         </h2>
         <div className="about-detail-grid">
           <article>
             <span>01</span>
-            <h3>Detalii care merită privite</h3>
+            <h3>{storeText("Detalii care merită privite")}</h3>
             <p>
-              Textura lemnului, liniile capacului, strălucirea discretă a mecanismului. O cutiuță se
-              descoperă de aproape, cu răbdarea cu care ai privi piesele pe masa unui atelier.
-              Materialele, dimensiunile și finisajele sunt prezentate pentru fiecare model.
+              {storeText(
+                "Textura lemnului, liniile capacului, strălucirea discretă a mecanismului. O cutiuță se descoperă de aproape, cu răbdarea cu care ai privi piesele pe masa unui atelier. Materialele, dimensiunile și finisajele sunt prezentate pentru fiecare model.",
+              )}
             </p>
           </article>
           <article>
             <span>02</span>
-            <h3>Cum funcționează manivela</h3>
+            <h3>{storeText("Cum funcționează manivela")}</h3>
             <p>
-              Deschizi capacul. Învârți manivela ușor, constant, fără să o forțezi. Cilindrul atinge
-              lamelele metalice, iar ritmul mâinii devine ritmul melodiei. Fără baterii. Păstrează
-              cutiuța ferită de umezeală și șterge lemnul cu o lavetă moale, uscată.
+              {storeText(
+                "Deschizi capacul. Învârți manivela ușor, constant, fără să o forțezi. Cilindrul atinge lamelele metalice, iar ritmul mâinii devine ritmul melodiei. Fără baterii. Păstrează cutiuța ferită de umezeală și șterge lemnul cu o lavetă moale, uscată.",
+              )}
             </p>
           </article>
           <article>
             <span>03</span>
-            <h3>Pentru fani și colecționari</h3>
+            <h3>{storeText("Pentru fani și colecționari")}</h3>
             <p>
-              Lângă cartea preferată, într-o colecție de lumi îndrăgite sau într-un cadou ales cu
-              grijă. Caută tema în care te regăsești și ascultă fragmentul disponibil în pagina
-              cutiuței. Povestea ei începe cu ceea ce înseamnă pentru tine.
+              {storeText(
+                "Lângă cartea preferată, într-o colecție de lumi îndrăgite sau într-un cadou ales cu grijă. Caută tema în care te regăsești și ascultă fragmentul disponibil în pagina cutiuței. Povestea ei începe cu ceea ce înseamnă pentru tine.",
+              )}
             </p>
           </article>
         </div>
         <Link className="magic-button" to="/produse">
-          Găsește povestea ta
+          {storeText("Găsește povestea ta")}
           <ArrowUpRight size={17} />
         </Link>
       </section>
       <section className="about-team">
-        <p className="scene-eyebrow">Puțin despre noi</p>
+        <p className="scene-eyebrow">{storeText("Puțin despre noi")}</p>
         <h2>
-          Alegem obiecte mici
+          {storeText("Alegem obiecte mici")}
           <br />
-          <em>pentru emoții mari.</em>
+          <em>{storeText("pentru emoții mari.")}</em>
         </h2>
         <p>
-          Cutiuța Magică reunește cutiuțe muzicale din lemn, cu mecanism manual și povești
-          familiare. Ne dorim să le poți descoperi în detaliu și să alegi cu încredere un cadou care
-          înseamnă ceva.
+          {storeText(
+            "Cutiuța Magică reunește cutiuțe muzicale din lemn, cu mecanism manual și povești familiare. Ne dorim să le poți descoperi în detaliu și să alegi cu încredere un cadou care înseamnă ceva.",
+          )}
         </p>
         <Link className="scene-link" to="/produse">
-          Descoperă colecția
+          {storeText("Descoperă colecția")}
           <ArrowUpRight size={15} />
         </Link>
       </section>

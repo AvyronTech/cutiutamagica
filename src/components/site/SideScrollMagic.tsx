@@ -1,3 +1,4 @@
+import { storeText, storeFormat } from "@/i18n/storefront";
 import { useEffect, useRef, useState } from "react";
 import { useReducedMotion, useScroll, motion } from "framer-motion";
 import { Link, useRouterState } from "@tanstack/react-router";
@@ -81,8 +82,8 @@ export function SideScrollMagic() {
   }
 
   return (
-    <nav className="magic-scroll-rail" aria-label="Navigare rapidă">
-      <Link to="/" className="magic-rail-emblem" aria-label="Cutiuța Magică — Acasă">
+    <nav className="magic-scroll-rail" aria-label={storeText("Navigare rapidă")}>
+      <Link to="/" className="magic-rail-emblem" aria-label={storeText("Cutiuța Magică — Acasă")}>
         <span className="magic-rail-aura" aria-hidden />
         <BrandMark className="magic-rail-box" sizes="(max-width: 640px) 42px, 54px" />
         <Music2 className="magic-rail-note magic-rail-note--one" aria-hidden />
@@ -97,23 +98,23 @@ export function SideScrollMagic() {
         </span>
       </Link>
 
-      <div className="magic-rail-links" aria-label="Pagini principale">
+      <div className="magic-rail-links" aria-label={storeText("Pagini principale")}>
         {primaryLinks.map(({ to, label, icon: Icon }) => (
           <Link
             key={to}
             to={to}
             activeOptions={to === "/" ? { exact: true } : undefined}
-            aria-label={label}
-            title={label}
+            aria-label={storeText(label)}
+            title={storeText(label)}
             className="magic-rail-link"
           >
-            <span className="rail-tooltip">{label}</span>
+            <span className="rail-tooltip">{storeText(label)}</span>
             <Icon aria-hidden />
           </Link>
         ))}
       </div>
 
-      <div className="magic-rail-progress" role="group" aria-label="Progres în pagină">
+      <div className="magic-rail-progress" role="group" aria-label={storeText("Progres în pagină")}>
         <div className="magic-scroll-line" aria-hidden>
           <motion.div style={{ scaleY: scrollYProgress }} />
         </div>
@@ -123,22 +124,22 @@ export function SideScrollMagic() {
               type="button"
               key={chapter.id}
               onClick={() => jump(chapter.id)}
-              aria-label={`Mergi la ${chapter.label}`}
+              aria-label={storeFormat`Mergi la ${chapter.label}`}
               aria-current={active === chapter.id ? "location" : undefined}
               data-category={chapter.number ? true : undefined}
             >
-              <span className="rail-tooltip">{chapter.label}</span>
-              {chapter.number && <span className="rail-number">{chapter.number}</span>}
+              <span className="rail-tooltip">{storeText(chapter.label)}</span>
+              {chapter.number && <span className="rail-number">{storeText(chapter.number)}</span>}
               <span className="rail-dot" />
             </button>
           ))
         ) : (
           <button
             type="button"
-            aria-label="Înapoi sus"
+            aria-label={storeText("Înapoi sus")}
             onClick={() => window.scrollTo({ top: 0, behavior: reduced ? "instant" : "smooth" })}
           >
-            <span className="rail-tooltip">Înapoi sus</span>
+            <span className="rail-tooltip">{storeText("Înapoi sus")}</span>
             <span className="rail-dot" />
           </button>
         )}

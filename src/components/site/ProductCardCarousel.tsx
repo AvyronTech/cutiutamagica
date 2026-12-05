@@ -1,3 +1,4 @@
+import { storeText } from "@/i18n/storefront";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import useEmblaCarousel from "embla-carousel-react";
 import { currentVisualEffectsTier } from "@/lib/visual-performance";
@@ -151,7 +152,9 @@ export function ProductCardCarousel({
             <button
               type="button"
               onClick={() => setPaused((value) => !value)}
-              aria-label={paused ? "Pornește derularea automată" : "Oprește derularea automată"}
+              aria-label={storeText(
+                paused ? "Pornește derularea automată" : "Oprește derularea automată",
+              )}
               aria-pressed={paused}
             >
               {paused ? <Play size={15} aria-hidden /> : <Pause size={15} aria-hidden />}
@@ -161,12 +164,20 @@ export function ProductCardCarousel({
       ) : (
         <div className="product-card-rail__controls">
           <span aria-live="polite">
-            {selected + 1} / {snapCount}
+            {storeText(selected + 1)} / {storeText(snapCount)}
           </span>
-          <button type="button" onClick={() => api?.scrollPrev()} aria-label="Produsele precedente">
+          <button
+            type="button"
+            onClick={() => api?.scrollPrev()}
+            aria-label={storeText("Produsele precedente")}
+          >
             <ArrowLeft size={18} aria-hidden="true" />
           </button>
-          <button type="button" onClick={() => api?.scrollNext()} aria-label="Produsele următoare">
+          <button
+            type="button"
+            onClick={() => api?.scrollNext()}
+            aria-label={storeText("Produsele următoare")}
+          >
             <ArrowRight size={18} aria-hidden="true" />
           </button>
         </div>
@@ -176,18 +187,18 @@ export function ProductCardCarousel({
         className="product-card-rail__viewport"
         role="region"
         aria-roledescription="carusel"
-        aria-label={ariaLabel}
+        aria-label={storeText(ariaLabel)}
       >
         <div className="product-card-rail__track">
           {products.map((product, index) => (
             <div className="product-card-rail__slide" key={product.id}>
-              {renderMeta?.(product)}
+              {storeText(renderMeta?.(product))}
               <ProductCard product={product} index={index} variant="solid" compact={compact} />
             </div>
           ))}
         </div>
       </div>
-      <p className="product-card-rail__hint">Glisează pentru a continua</p>
+      <p className="product-card-rail__hint">{storeText("Glisează pentru a continua")}</p>
     </div>
   );
 }

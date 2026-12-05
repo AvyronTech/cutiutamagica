@@ -1,3 +1,4 @@
+import { storeHref, storeText } from "@/i18n/storefront";
 import { languagePair } from "./store-languages";
 export const SITE_ORIGIN = "https://cutiutamagica.eu";
 export const DEFAULT_SOCIAL_IMAGE = `${SITE_ORIGIN}/scenes/catalog-atelier.webp`;
@@ -25,6 +26,10 @@ export function seoHead({
   type = "website",
   robots = "index, follow, max-image-preview:large",
 }: SeoHeadOptions) {
+  path = storeHref(path);
+  title = storeText(title);
+  description = storeText(description);
+  imageAlt = storeText(imageAlt);
   const url = absoluteUrl(path);
   const pair = languagePair(path);
   const socialImage = absoluteUrl(image);

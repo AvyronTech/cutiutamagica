@@ -1,3 +1,4 @@
+import { storeText } from "@/i18n/storefront";
 import { Volume2, VolumeX } from "lucide-react";
 import { playChime, setSoundEnabled } from "@/lib/sound";
 import { useSoundEnabled } from "@/lib/use-sound";
@@ -15,24 +16,24 @@ export function SoundToggle({
     <button
       type="button"
       aria-pressed={on}
-      aria-label={
+      aria-label={storeText(
         language === "en"
           ? on
             ? "Mute sounds"
             : "Enable sounds"
           : on
             ? "Oprește sunetele"
-            : "Pornește sunetele"
-      }
-      title={
+            : "Pornește sunetele",
+      )}
+      title={storeText(
         language === "en"
           ? on
             ? "Sound on"
             : "Sound off"
           : on
             ? "Sunete pornite"
-            : "Sunete oprite"
-      }
+            : "Sunete oprite",
+      )}
       onClick={() => {
         const next = !on;
         setSoundEnabled(next);

@@ -1,3 +1,4 @@
+import { storeText } from "@/i18n/storefront";
 import { ContextualMessages } from "@/components/site/ContextualMessages";
 import { MotionConfig } from "framer-motion";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -12,7 +13,8 @@ import {
 import { Toaster } from "sonner";
 import { lazy, Suspense, useEffect } from "react";
 
-import englishCss from "../styles-english.css?url";
+import { isEnglishStore } from "@/i18n/storefront";
+import homeCss from "../styles-home.css?url";
 import appCss from "../styles.css?url";
 import { ShopProvider } from "@/store/shop";
 import { Header } from "@/components/site/Header";
@@ -72,12 +74,12 @@ function NotFoundComponent() {
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="font-display text-7xl">404</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Pagina nu există.</p>
+        <p className="mt-2 text-sm text-muted-foreground">{storeText("Pagina nu există.")}</p>
         <Link
           to="/"
           className="mt-6 inline-block bg-primary text-primary-foreground rounded-md px-4 py-2 text-sm"
         >
-          Înapoi acasă
+          {storeText("Înapoi acasă")}
         </Link>
       </div>
     </div>
@@ -89,15 +91,15 @@ function ErrorComponent({ error }: { error: unknown }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
-        <h1 className="font-display text-2xl">Ceva nu a mers</h1>
+        <h1 className="font-display text-2xl">{storeText("Ceva nu a mers")}</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          A apărut o eroare neașteptată. Te rugăm să încerci din nou.
+          {storeText("A apărut o eroare neașteptată. Te rugăm să încerci din nou.")}
         </p>
         <button
           onClick={() => window.location.reload()}
           className="mt-6 bg-primary text-primary-foreground rounded-md px-4 py-2 text-sm"
         >
-          Reîncarcă pagina
+          {storeText("Reîncarcă pagina")}
         </button>
       </div>
     </div>
@@ -233,9 +235,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: React.ReactNode }) {
-  const path = useRouterState({ select: (s) => s.location.pathname });
+  const home = useRouterState({ select: (state) => state.location.pathname === "/" });
+  const english = isEnglishStore();
   return (
-    <html lang={/^\/en(?:\/|$)/.test(path) ? "en" : "ro"} suppressHydrationWarning>
+    <html lang={english ? "en" : "ro"} suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{
@@ -243,11 +246,11 @@ function RootShell({ children }: { children: React.ReactNode }) {
               "let seen=false;try{seen=sessionStorage.getItem('cutiuta:cinematic-intro:v3')==='1'}catch{};if(seen||navigator.connection?.saveData||navigator.hardwareConcurrency<=2||navigator.deviceMemory<=2||matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('story-intro-seen');else if(!new URLSearchParams(location.search).has('story-preview'))setTimeout(()=>document.documentElement.classList.add('story-intro-timeout'),700)",
           }}
         />
-        <link rel="stylesheet" href={/^\/en(?:\/|$)/.test(path) ? englishCss : appCss} />
+        <link rel="stylesheet" href={home ? homeCss : appCss} />
         <HeadContent />
       </head>
       <body>
-        {children}
+        {storeText(children)}
         <Scripts />
       </body>
     </html>
@@ -260,8 +263,8 @@ function RootComponent() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   useEffect(() => listenGoogleConsent(), [pathname]);
   const isChrome = !pathname.startsWith("/admin") && pathname !== "/auth";
-  const english = /^\/en(?:\/|$)/.test(pathname);
-  const showBack = isChrome && !english && !["/", "/cont", "/personalizeaza"].includes(pathname);
+  const english = isEnglishStore();
+  const showBack = isChrome && !["/", "/cont", "/personalizeaza"].includes(pathname);
   const isProductPage = isProductPath(pathname);
   const isAccountPage = pathname === "/cont";
   return (
@@ -269,10 +272,10 @@ function RootComponent() {
       <MotionConfig reducedMotion="user">
         <ShopProvider pricing={pricing}>
           {isChrome && !isAccountPage && <GrowthPageView pathname={pathname} />}
-          {isChrome && !english && !isAccountPage && <PageStoryLoader initialPath={pathname} />}
+          {isChrome && !isAccountPage && <PageStoryLoader initialPath={pathname} />}
           {isChrome && (
             <a href="#continut-principal" className="skip-to-content">
-              {english ? "Skip to content" : "Mergi la conținut"}
+              {storeText(english ? "Skip to content" : "Mergi la conținut")}
             </a>
           )}
           {isChrome && <Header />}
@@ -281,7 +284,7 @@ function RootComponent() {
             <div className="page-back-dock">
               <PreviousPageLink
                 fallbackTo={isProductPage ? "/produse" : "/"}
-                fallbackLabel={isProductPage ? "Înapoi la cutiuțe" : "Înapoi acasă"}
+                fallbackLabel={storeText(isProductPage ? "Înapoi la cutiuțe" : "Înapoi acasă")}
                 className="page-back-link group"
               >
                 <span className="page-back-icon">
@@ -309,7 +312,7 @@ function RootComponent() {
             <Outlet />
           )}
           {isChrome && <Footer pathname={pathname} />}
-          {isChrome && !english && !isAccountPage && <ContextualMessages />}
+          {isChrome && !isAccountPage && <ContextualMessages />}
           {isChrome && !isAccountPage && <SideScrollMagic />}
           {isChrome && !isProductPage && !isAccountPage && (
             <FeatureBoundary
@@ -319,7 +322,7 @@ function RootComponent() {
                   href="mailto:contact@cutiutamagica.eu"
                   className="fixed bottom-5 right-5 z-40 rounded-xl border bg-background px-4 py-3 text-sm"
                 >
-                  Scrie-ne
+                  {storeText("Scrie-ne")}
                 </a>
               }
             >

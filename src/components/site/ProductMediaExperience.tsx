@@ -1,3 +1,4 @@
+import { storeText, storeFormat } from "@/i18n/storefront";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Film, Pause, Play, Rotate3D } from "lucide-react";
 import { playTick, setProductAudioPlaying } from "@/lib/sound";
@@ -101,18 +102,20 @@ export function ProductAudioOverlay({
       <button
         type="button"
         className="melody-play"
-        aria-label={playing ? "Pauză melodie" : "Ascultă melodia cutiuței"}
+        aria-label={storeText(playing ? "Pauză melodie" : "Ascultă melodia cutiuței")}
         aria-pressed={playing}
         onClick={() => void togglePlayback()}
       >
         {playing ? <Pause size={22} /> : <Play size={22} />}
       </button>
       <div className="melody-content">
-        <p className="scene-eyebrow">Test drive-ul cutiuței</p>
+        <p className="scene-eyebrow">{storeText("Test drive-ul cutiuței")}</p>
         <span className="melody-content__cta">
-          ▶ Ascultă cutiuța · {Math.round(Math.min(duration || 15, 30))} sec.
+          {storeText("▶ Ascultă cutiuța · ")}
+          {storeText(Math.round(Math.min(duration || 15, 30)))}
+          {storeText(" sec.")}
         </span>
-        <strong>{audio.display_name || "Melodia acestei cutiuțe"}</strong>
+        <strong>{storeText(audio.display_name || "Melodia acestei cutiuțe")}</strong>
         <div className="melody-progress">
           <input
             type="range"
@@ -120,7 +123,7 @@ export function ProductAudioOverlay({
             max={Math.min(duration || 15, 30)}
             step={0.1}
             value={Math.min(time, duration || 15, 30)}
-            aria-label="Poziția în melodie"
+            aria-label={storeText("Poziția în melodie")}
             disabled={!duration}
             onChange={(e) => {
               if (audioRef.current) {
@@ -130,12 +133,13 @@ export function ProductAudioOverlay({
             }}
           />
           <span>
-            {Math.floor(time)} / {Math.round(Math.min(duration || 15, 30))} s
+            {storeText(Math.floor(time))} / {storeText(Math.round(Math.min(duration || 15, 30)))}
+            {storeText(" s")}
           </span>
         </div>
         {error && (
           <p role="alert" className="text-sm text-destructive">
-            {error}
+            {storeText(error)}
           </p>
         )}
       </div>
@@ -150,10 +154,14 @@ export function ProductAudioUnavailable({ melody }: { melody?: string }) {
         <Play size={22} />
       </span>
       <div className="melody-content">
-        <p className="scene-eyebrow">Test drive-ul cutiuței</p>
-        <span className="melody-content__cta">Audiția nu este disponibilă momentan</span>
-        <strong>{melody || "Melodia acestei cutiuțe"}</strong>
-        <small>Poți verifica melodia din descrierea produsului înainte de comandă.</small>
+        <p className="scene-eyebrow">{storeText("Test drive-ul cutiuței")}</p>
+        <span className="melody-content__cta">
+          {storeText("Audiția nu este disponibilă momentan")}
+        </span>
+        <strong>{storeText(melody || "Melodia acestei cutiuțe")}</strong>
+        <small>
+          {storeText("Poți verifica melodia din descrierea produsului înainte de comandă.")}
+        </small>
       </div>
     </div>
   );
@@ -386,7 +394,7 @@ export function ProductSpinViewer({
       role="img"
       tabIndex={0}
       aria-roledescription="vizualizare 360"
-      aria-label={`Vedere 360 pentru ${productName}. Glisează sau folosește săgețile pentru a roti.`}
+      aria-label={storeFormat`Vedere 360 pentru ${productName}. Glisează sau folosește săgețile pentru a roti.`}
       style={{ touchAction: "pan-y" }}
       onKeyDown={(event) => {
         if (event.key === "ArrowLeft") {
@@ -470,7 +478,8 @@ export function ProductSpinViewer({
           interacted ? "opacity-0" : "opacity-100"
         }`}
       >
-        <Rotate3D className="h-4 w-4 text-[color:var(--gold)]" /> Trage ca să rotești cutiuța
+        <Rotate3D className="h-4 w-4 text-[color:var(--gold)]" />
+        {storeText(" Trage ca să rotești cutiuța")}
       </span>
 
       {progress < 1 && (
@@ -499,7 +508,7 @@ export function ProductSpinViewer({
               strokeDasharray={`${(progress * 50.27).toFixed(2)} 50.27`}
             />
           </svg>
-          360° · {loadedCount}/{count}
+          360° · {storeText(loadedCount)}/{storeText(count)}
         </span>
       )}
     </div>
@@ -518,7 +527,7 @@ export function ProductAnimation({
       <div className="mb-5 flex items-center justify-center gap-2 text-center">
         <Film className="h-5 w-5 text-primary" />
         <h2 id="product-animation-title" className="font-display text-3xl">
-          {animation.title || `${productName} în mișcare`}
+          {storeText(animation.title || `${productName} în mișcare`)}
         </h2>
       </div>
       <video

@@ -1,3 +1,4 @@
+import { storeText } from "@/i18n/storefront";
 import { useReturnDraft } from "@/lib/use-return-draft";
 import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
@@ -85,13 +86,13 @@ export function ReturnFormFields({
       <section className="withdrawal-form" role="status">
         <CheckCircle2 aria-hidden />
         <h2 tabIndex={-1} ref={heading}>
-          Am primit cererea ta
+          {storeText("Am primit cererea ta")}
         </h2>
-        <p>{result.message}</p>
+        <p>{storeText(result.message)}</p>
         <dl>
-          <dt>Număr de înregistrare</dt>
-          <dd>{result.returnNumber}</dd>
-          <dt>Comandă</dt>
+          <dt>{storeText("Număr de înregistrare")}</dt>
+          <dd>{storeText(result.returnNumber)}</dd>
+          <dt>{storeText("Comandă")}</dt>
           <dd>{values.orderNumber}</dd>
         </dl>
         <a
@@ -118,7 +119,7 @@ export function ReturnFormFields({
             )
           }
         >
-          Descarcă confirmarea
+          {storeText("Descarcă confirmarea")}
         </a>
       </section>
     );
@@ -133,40 +134,47 @@ export function ReturnFormFields({
       onSubmit={submit}
     >
       <h2 id={titleId} ref={heading} tabIndex={-1}>
-        {review ? "Verifică solicitarea" : withdrawalOnly ? "Datele comenzii" : "Formular de retur"}
+        {storeText(
+          review
+            ? "Verifică solicitarea"
+            : withdrawalOnly
+              ? "Datele comenzii"
+              : "Formular de retur",
+        )}
       </h2>
       {review ? (
         <>
           <p>
-            Cererea de mai jos privește toate produsele din comandă. Verifică datele înainte de
-            confirmare.
+            {storeText(
+              "Cererea de mai jos privește toate produsele din comandă. Verifică datele înainte de confirmare.",
+            )}
           </p>
           <dl>
-            <dt>Comandă</dt>
+            <dt>{storeText("Comandă")}</dt>
             <dd>{values.orderNumber}</dd>
-            <dt>Client</dt>
+            <dt>{storeText("Client")}</dt>
             <dd>{values.customerName}</dd>
-            <dt>E-mail pentru confirmare</dt>
+            <dt>{storeText("E-mail pentru confirmare")}</dt>
             <dd>{values.email}</dd>
             {values.phone && (
               <>
-                <dt>Telefon</dt>
+                <dt>{storeText("Telefon")}</dt>
                 <dd>{values.phone}</dd>
               </>
             )}
-            <dt>Solicitare</dt>
-            <dd>{description}</dd>
-            <dt>Soluția preferată</dt>
-            <dd>{resolution}</dd>
+            <dt>{storeText("Solicitare")}</dt>
+            <dd>{storeText(description)}</dd>
+            <dt>{storeText("Soluția preferată")}</dt>
+            <dd>{storeText(resolution)}</dd>
             {!withdrawal && (
               <>
-                <dt>Motiv</dt>
+                <dt>{storeText("Motiv")}</dt>
                 <dd>{values.reason}</dd>
               </>
             )}
             {values.details && (
               <>
-                <dt>Detalii</dt>
+                <dt>{storeText("Detalii")}</dt>
                 <dd>{values.details}</dd>
               </>
             )}
@@ -181,18 +189,19 @@ export function ReturnFormFields({
               focusTitle();
             }}
           >
-            Modifică datele
+            {storeText("Modifică datele")}
           </button>
         </>
       ) : (
         <>
           <p>
-            Găsești numărul comenzii în e-mailul de confirmare. Folosește e-mailul sau telefonul din
-            comandă pentru identificare.
+            {storeText(
+              "Găsești numărul comenzii în e-mailul de confirmare. Folosește e-mailul sau telefonul din comandă pentru identificare.",
+            )}
           </p>
           <div className="withdrawal-fields">
             <label>
-              Număr comandă
+              {storeText("Număr comandă")}
               <input
                 required
                 minLength={5}
@@ -200,11 +209,11 @@ export function ReturnFormFields({
                 name="orderNumber"
                 value={values.orderNumber}
                 onChange={(e) => set("orderNumber", e.target.value)}
-                placeholder="CM-…"
+                placeholder={storeText("CM-…")}
               />
             </label>
             <label>
-              Nume complet
+              {storeText("Nume complet")}
               <input
                 required
                 minLength={2}
@@ -216,7 +225,7 @@ export function ReturnFormFields({
               />
             </label>
             <label>
-              E-mail pentru confirmare
+              {storeText("E-mail pentru confirmare")}
               <input
                 required
                 maxLength={254}
@@ -228,7 +237,7 @@ export function ReturnFormFields({
               />
             </label>
             <label>
-              Telefon (opțional)
+              {storeText("Telefon (opțional)")}
               <input
                 name="phone"
                 type="tel"
@@ -242,7 +251,7 @@ export function ReturnFormFields({
             {!withdrawalOnly && (
               <>
                 <label>
-                  Tipul solicitării
+                  {storeText("Tipul solicitării")}
                   <select
                     name="requestType"
                     value={values.requestType}
@@ -250,13 +259,13 @@ export function ReturnFormFields({
                   >
                     {Object.entries(reasons).map(([v, label]) => (
                       <option key={v} value={v}>
-                        {label}
+                        {storeText(label)}
                       </option>
                     ))}
                   </select>
                 </label>
                 <label>
-                  Soluția preferată
+                  {storeText("Soluția preferată")}
                   <select
                     name="preferredResolution"
                     value={values.preferredResolution}
@@ -264,7 +273,7 @@ export function ReturnFormFields({
                   >
                     {Object.entries(resolutions).map(([v, label]) => (
                       <option key={v} value={v}>
-                        {label}
+                        {storeText(label)}
                       </option>
                     ))}
                   </select>
@@ -273,7 +282,7 @@ export function ReturnFormFields({
             )}
             {!withdrawal && (
               <label className="withdrawal-wide">
-                Motiv
+                {storeText("Motiv")}
                 <input
                   required
                   minLength={3}
@@ -285,7 +294,7 @@ export function ReturnFormFields({
               </label>
             )}
             <label className="withdrawal-wide">
-              Detalii (opțional)
+              {storeText("Detalii (opțional)")}
               <textarea
                 name="details"
                 rows={2}
@@ -305,21 +314,25 @@ export function ReturnFormFields({
           />
         </>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{storeText(error)}</p>}
       {review && (
         <p>
-          Prin confirmare declari că datele sunt corecte și soliciți înregistrarea cererii conform
-          condițiilor de retur. <Link to="/retur">Condițiile de retur și garanție</Link>
+          {storeText(
+            "Prin confirmare declari că datele sunt corecte și soliciți înregistrarea cererii conform condițiilor de retur. ",
+          )}
+          <Link to="/retur">{storeText("Condițiile de retur și garanție")}</Link>
         </p>
       )}
       <button className="withdrawal-submit" disabled={!ready || busy}>
-        {busy
-          ? "Se înregistrează…"
-          : !review
-            ? "Verifică datele"
-            : withdrawal
-              ? "Confirmă retragerea"
-              : "Confirmă cererea"}
+        {storeText(
+          busy
+            ? "Se înregistrează…"
+            : !review
+              ? "Verifică datele"
+              : withdrawal
+                ? "Confirmă retragerea"
+                : "Confirmă cererea",
+        )}
       </button>
     </form>
   );

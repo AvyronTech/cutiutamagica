@@ -1,7 +1,9 @@
+import { storeSchema } from "@/i18n/store-schema";
+import { isEnglishStore, storeText } from "@/i18n/storefront";
 import { useEffect } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import "@/components/site/returns.css";
-import { safeJsonLd } from "@/lib/product-discovery";
+
 import { waLink } from "@/lib/whatsapp";
 import { seoHead } from "@/lib/seo-head";
 import { getPublicShippingPolicy } from "@/lib/shipping-policy.functions";
@@ -24,7 +26,7 @@ export const Route = createFileRoute("/livrare")({
       scripts: [
         {
           type: "application/ld+json",
-          children: safeJsonLd({
+          children: storeSchema({
             "@context": "https://schema.org",
             "@type": "WebPage",
             "@id": "https://cutiutamagica.eu/livrare#page",
@@ -40,7 +42,7 @@ export const Route = createFileRoute("/livrare")({
           ? [
               {
                 type: "application/ld+json",
-                children: safeJsonLd({
+                children: storeSchema({
                   "@context": "https://schema.org",
                   "@type": "OnlineStore",
                   "@id": "https://cutiutamagica.eu/#organization",
@@ -61,40 +63,55 @@ function DeliveryPage() {
     if (hash === "retur" || hash === "formular-retur")
       void navigate({ to: "/retur", hash, replace: true });
   }, [navigate]);
-  const freeLabel = freeShippingLabel(Route.useLoaderData());
+  const policy = Route.useLoaderData();
+  const freeLabel =
+    isEnglishStore() && policy?.freeOverRon != null
+      ? policy.freeOverRon === 0
+        ? "Free shipping in Romania"
+        : `Free shipping on orders from RON ${policy.freeOverRon.toLocaleString("en-GB")}`
+      : freeShippingLabel(policy);
   return (
     <div className="mx-auto max-w-4xl space-y-10 px-4 py-10 md:py-16">
       <header className="return-scene return-scene-policy policy-livrare">
         <div>
-          <h1>Livrarea comenzii</h1>
-          <p>Alege livrarea la adresă sau la easybox și află cum urmărești coletul.</p>
+          <h1>{storeText("Livrarea comenzii")}</h1>
+          <p>
+            {storeText("Alege livrarea la adresă sau la easybox și află cum urmărești coletul.")}
+          </p>
         </div>
       </header>
       <section id="livrare" className="scroll-mt-24 space-y-4">
-        <h2 className="font-display text-3xl">Cum ajunge cutiuța la tine</h2>
+        <h2 className="font-display text-3xl">{storeText("Cum ajunge cutiuța la tine")}</h2>
         <p>
-          În România poți alege curier la adresă sau un punct SAMEDAY easybox disponibil pe hartă.
-          Vezi costul și estimarea curierului în checkout, înainte de confirmare. Pentru o cutiuță
-          personalizată, ia în calcul și timpul de pregătire din atelier.
+          {storeText(
+            "În România poți alege curier la adresă sau un punct SAMEDAY easybox disponibil pe hartă. Vezi costul și estimarea curierului în checkout, înainte de confirmare. Pentru o cutiuță personalizată, ia în calcul și timpul de pregătire din atelier.",
+          )}
         </p>
         <p>
-          Prima comandă în magazin are transport gratuit în România pentru clienții conectați în
-          cont. Folosește aceeași adresă de e-mail în checkout.
+          {storeText(
+            "Prima comandă în magazin are transport gratuit în România pentru clienții conectați în cont. Folosește aceeași adresă de e-mail în checkout.",
+          )}
         </p>
-        {freeLabel && <p>{freeLabel}. Pragul se aplică valorii produselor după reduceri.</p>}
+        {freeLabel && (
+          <p>
+            {storeText(freeLabel)}
+            {storeText(". Pragul se aplică valorii produselor după reduceri.")}
+          </p>
+        )}
         <p>
-          Verificăm mecanismul și protejăm cutiuța pentru transport. După predarea coletului
-          primești detaliile de urmărire disponibile.
+          {storeText(
+            "Verificăm mecanismul și protejăm cutiuța pentru transport. După predarea coletului primești detaliile de urmărire disponibile.",
+          )}
         </p>
         <a
           className="underline"
           href={waLink("Bună! Aș vrea să verific o livrare programată pentru o cutiuță muzicală.")}
         >
-          Verifică disponibilitatea unei livrări programate
+          {storeText("Verifică disponibilitatea unei livrări programate")}
         </a>
       </section>
       <Link to="/retur" className="underline">
-        Retur și garanție
+        {storeText("Retur și garanție")}
       </Link>
     </div>
   );

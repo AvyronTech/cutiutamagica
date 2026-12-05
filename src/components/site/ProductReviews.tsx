@@ -1,3 +1,4 @@
+import { storeText, storeFormat } from "@/i18n/storefront";
 import { saveReviewWithPhoto, type SavedReview } from "@/lib/review-submission";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
@@ -165,13 +166,14 @@ export function ProductReviews({
     <section id="recenzii" className="product-reviews scroll-mt-24" aria-labelledby={`${id}-title`}>
       <div className="product-reviews-heading">
         <div>
-          <p className="catalog-eyebrow">Păreri și mici povești</p>
-          <h2 id={`${id}-title`}>Cum a sunat povestea ta?</h2>
-          <p>{name}</p>
+          <p className="catalog-eyebrow">{storeText("Păreri și mici povești")}</p>
+          <h2 id={`${id}-title`}>{storeText("Cum a sunat povestea ta?")}</h2>
+          <p>{storeText(name)}</p>
           {!!data?.total && (
             <p>
-              <ReviewStars rating={Math.round(data.average || 0)} /> {data.average?.toFixed(1)} / 5
-              · {data.total} recenzii aprobate
+              <ReviewStars rating={Math.round(data.average || 0)} />{" "}
+              {storeText(data.average?.toFixed(1))} / 5 · {storeText(data.total)}
+              {storeText(" recenzii aprobate")}
             </p>
           )}
         </div>
@@ -185,19 +187,20 @@ export function ProductReviews({
           }}
         >
           {" "}
-          {open ? "Închide formularul" : "Scrie o recenzie"}{" "}
+          {storeText(open ? "Închide formularul" : "Scrie o recenzie")}{" "}
         </button>
       </div>
       {message && (
         <p role="status" className="review-feedback">
-          {message}
+          {storeText(message)}
         </p>
       )}
       {open && (
         <div id={`${id}-form`} className="review-form-wrap">
           {account.data ? (
             <p>
-              Scrii ca <strong>{account.data.displayName}</strong>.{" "}
+              {storeText("Scrii ca ")}
+              <strong>{account.data.displayName}</strong>.{" "}
               <button
                 type="button"
                 disabled={busy}
@@ -213,35 +216,38 @@ export function ProductReviews({
                   }
                 }}
               >
-                Deconectează-te
+                {storeText("Deconectează-te")}
               </button>
             </p>
           ) : (
             <p className="review-feedback">
-              Poți publica fără cont. Pentru o fotografie și Magic Stars, intră în cont.{" "}
-              <Link to="/cont">Deschide contul</Link>
+              {storeText(
+                "Poți publica fără cont. Pentru o fotografie și Magic Stars, intră în cont.",
+              )}{" "}
+              <Link to="/cont">{storeText("Deschide contul")}</Link>
             </p>
           )}
           <form onSubmit={submit} className="review-form" aria-busy={busy}>
             {savedReview && (
               <p role="status" className="review-feedback">
-                Recenzia este salvată. Reîncearcă încărcarea fotografiei sau continuă fără ea;
-                recenzia nu va fi trimisă din nou.
+                {storeText(
+                  "Recenzia este salvată. Reîncearcă încărcarea fotografiei sau continuă fără ea; recenzia nu va fi trimisă din nou.",
+                )}
               </p>
             )}
             <fieldset disabled={busy || !!savedReview} className="contents">
               <div className="review-trap" aria-hidden="true">
                 <label>
-                  Website
+                  {storeText("Website")}
                   <input name="website" tabIndex={-1} autoComplete="off" />
                 </label>
               </div>
               <label className="review-product-field">
-                Cutiuța despre care scrii
+                {storeText("Cutiuța despre care scrii")}
                 <select name="productSlug" defaultValue={slug} required>
                   {products.map((product) => (
                     <option key={product.id} value={product.id}>
-                      {product.name}
+                      {storeText(product.name)}
                     </option>
                   ))}
                 </select>
@@ -249,18 +255,18 @@ export function ProductReviews({
               {!account.data && (
                 <div className="review-fields">
                   <label>
-                    Numele afișat
+                    {storeText("Numele afișat")}
                     <input
                       name="displayName"
                       required
                       minLength={2}
                       maxLength={60}
                       autoComplete="nickname"
-                      placeholder="Prenume și inițială"
+                      placeholder={storeText("Prenume și inițială")}
                     />
                   </label>
                   <label>
-                    E-mail · nu apare public
+                    {storeText("E-mail · nu apare public")}
                     <input
                       name="email"
                       required
@@ -274,7 +280,7 @@ export function ProductReviews({
               {
                 <>
                   <fieldset className="review-rating">
-                    <legend>Câte stele îi oferi?</legend>
+                    <legend>{storeText("Câte stele îi oferi?")}</legend>
                     {[1, 2, 3, 4, 5].map((value) => (
                       <label key={value} className={value <= rating ? "chosen" : ""}>
                         <input
@@ -284,61 +290,69 @@ export function ProductReviews({
                           checked={rating === value}
                           onChange={() => setRating(value)}
                           required
-                          aria-label={`${value} ${value === 1 ? "stea" : "stele"}`}
+                          aria-label={storeFormat`${value} ${value === 1 ? "stea" : "stele"}`}
                         />
                         <span aria-hidden>★</span>
                       </label>
                     ))}
                   </fieldset>
                   <label>
-                    Părerea ta despre {name}
+                    {storeText("Părerea ta despre ")}
+                    {storeText(name)}
                     <textarea
                       name="body"
                       required
                       minLength={10}
                       maxLength={1200}
                       rows={3}
-                      placeholder="Cum ai ales-o? Ce ți-a plăcut sau ce ai îmbunătăți?"
+                      placeholder={storeText("Cum ai ales-o? Ce ți-a plăcut sau ce ai îmbunătăți?")}
                     />
                   </label>
                   <label className="review-consent">
                     <input type="checkbox" name="consent" required />
-                    Accept publicarea numelui afișat și a părerii mele după verificare.{" "}
-                    <Link to="/politica-de-confidentialitate">Confidențialitate</Link>
+                    {storeText(
+                      "Accept publicarea numelui afișat și a părerii mele după verificare.",
+                    )}{" "}
+                    <Link to="/politica-de-confidentialitate">
+                      {storeText("Confidențialitate")}
+                    </Link>
                   </label>
                   <p className="review-form-note">
-                    Limba și țara sunt deduse automat. Sunt binevenite și părerile critice; nu
-                    include date personale în text. Recenziile sunt moderate înainte de publicare.
+                    {storeText(
+                      "Limba și țara sunt deduse automat. Sunt binevenite și părerile critice; nu include date personale în text. Recenziile sunt moderate înainte de publicare.",
+                    )}
                   </p>
                 </>
               }
             </fieldset>
             {account.data && (
               <label>
-                Fotografie proprie · opțional, maximum 5 MB
+                {storeText("Fotografie proprie · opțional, maximum 5 MB")}
                 <input name="photo" type="file" accept="image/jpeg,image/png,image/webp" />
               </label>
             )}
 
             {error && (
               <p role="alert" className="review-error">
-                {error}
+                {storeText(error)}
               </p>
             )}
             <button className="review-button" disabled={busy || account.isFetching}>
-              {busy
-                ? "Se salvează…"
-                : savedReview
-                  ? "Finalizează fotografia"
-                  : "Trimite părerea ta"}
+              {storeText(
+                busy
+                  ? "Se salvează…"
+                  : savedReview
+                    ? "Finalizează fotografia"
+                    : "Trimite părerea ta",
+              )}
             </button>
           </form>
         </div>
       )}
       {query.isError ? (
         <p role="status">
-          Recenziile nu pot fi încărcate.{" "}
-          <button onClick={() => void query.refetch()}>Reîncearcă</button>
+          {storeText("Recenziile nu pot fi încărcate.")}{" "}
+          <button onClick={() => void query.refetch()}>{storeText("Reîncearcă")}</button>
         </p>
       ) : displayedReviews.length ? (
         <div
@@ -350,24 +364,25 @@ export function ProductReviews({
         >
           <div className="product-review-carousel__meta">
             <span>
-              <ShieldCheck size={15} aria-hidden /> Numai recenzii aprobate
+              <ShieldCheck size={15} aria-hidden />
+              {storeText(" Numai recenzii aprobate")}
             </span>
             {displayedReviews.length > 1 && (
               <div className="product-review-carousel__controls">
                 <button
                   type="button"
                   onClick={() => goToSlide(slide - 1)}
-                  aria-label="Recenzia anterioară"
+                  aria-label={storeText("Recenzia anterioară")}
                 >
                   <ArrowLeft size={17} />
                 </button>
                 <span aria-live="polite">
-                  {slide + 1} / {displayedReviews.length}
+                  {storeText(slide + 1)} / {storeText(displayedReviews.length)}
                 </span>
                 <button
                   type="button"
                   onClick={() => goToSlide(slide + 1)}
-                  aria-label="Recenzia următoare"
+                  aria-label={storeText("Recenzia următoare")}
                 >
                   <ArrowRight size={17} />
                 </button>
@@ -377,7 +392,7 @@ export function ProductReviews({
           <div
             ref={carousel}
             className="product-review-carousel__track"
-            aria-label={`Recenzii aprobate pentru ${name}`}
+            aria-label={storeFormat`Recenzii aprobate pentru ${name}`}
           >
             {displayedReviews.map((review, index) => (
               <div key={review.id} data-review-slide={index}>
@@ -397,22 +412,26 @@ export function ProductReviews({
         <div className="product-reviews-empty">
           <ShieldCheck size={19} aria-hidden />
           <p>
-            Prima părere verificată poate fi a ta. Nu afișăm texte demonstrative sau recenzii
-            inventate.
+            {storeText(
+              "Prima părere verificată poate fi a ta. Nu afișăm texte demonstrative sau recenzii inventate.",
+            )}
           </p>
         </div>
       )}
       {(page > 0 || (data?.total ?? 0) > (page + 1) * REVIEWS_PER_PAGE) && (
-        <nav className="review-pagination" aria-label="Paginile recenziilor">
+        <nav className="review-pagination" aria-label={storeText("Paginile recenziilor")}>
           <button disabled={!page || query.isFetching} onClick={() => setPage(page - 1)}>
-            ← Înapoi
+            {storeText("← Înapoi")}
           </button>
-          <span>Pagina {page + 1}</span>
+          <span>
+            {storeText("Pagina ")}
+            {storeText(page + 1)}
+          </span>
           <button
             disabled={(data?.total ?? 0) <= (page + 1) * REVIEWS_PER_PAGE || query.isFetching}
             onClick={() => setPage(page + 1)}
           >
-            Mai multe păreri →
+            {storeText("Mai multe păreri →")}
           </button>
         </nav>
       )}

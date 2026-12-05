@@ -1,3 +1,4 @@
+import { storeText } from "@/i18n/storefront";
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Bookmark, ShoppingBag, Sparkles, X } from "lucide-react";
@@ -66,7 +67,7 @@ export function CartRecoveryPrompt({ pathname }: { pathname: string }) {
     <aside
       className={`cart-recovery${leaving ? " cart-recovery--leaving" : ""}`}
       aria-live="polite"
-      aria-label="Poveste salvată în coș"
+      aria-label={storeText("Poveste salvată în coș")}
       onMouseEnter={() => {
         setInteracting(true);
         setLeaving(false);
@@ -90,13 +91,15 @@ export function CartRecoveryPrompt({ pathname }: { pathname: string }) {
         <span aria-hidden>{isGiftPrompt ? <Bookmark size={13} /> : <Sparkles size={13} />}</span>
       </div>
       <div className="cart-recovery__copy">
-        <p>{isGiftPrompt ? "Păstrăm magia aproape" : "Cutiuța aleasă de tine"}</p>
+        <p>{storeText(isGiftPrompt ? "Păstrăm magia aproape" : "Cutiuța aleasă de tine")}</p>
         <strong>
-          {isGiftPrompt
-            ? "Vrei să o păstrăm în lista ta de cadouri?"
-            : "Povestea ta te mai așteaptă ✨"}
+          {storeText(
+            isGiftPrompt
+              ? "Vrei să o păstrăm în lista ta de cadouri?"
+              : "Povestea ta te mai așteaptă ✨",
+          )}
         </strong>
-        <small>{item.product.name}</small>
+        <small>{storeText(item.product.name)}</small>
         <div className="cart-recovery__actions">
           {isGiftPrompt ? (
             <button
@@ -109,11 +112,13 @@ export function CartRecoveryPrompt({ pathname }: { pathname: string }) {
                 });
               }}
             >
-              <Bookmark size={13} /> Păstrează în listă
+              <Bookmark size={13} />
+              {storeText(" Păstrează în listă")}
             </button>
           ) : (
             <Link to="/comanda" onClick={() => dismissCartRecovery("story")}>
-              <ShoppingBag size={13} /> Continuă povestea
+              <ShoppingBag size={13} />
+              {storeText(" Continuă povestea")}
             </Link>
           )}
         </div>
@@ -121,7 +126,7 @@ export function CartRecoveryPrompt({ pathname }: { pathname: string }) {
       <button
         type="button"
         className="cart-recovery__close"
-        aria-label="Închide mesajul"
+        aria-label={storeText("Închide mesajul")}
         onClick={() => setLeaving(true)}
       >
         <X size={15} />

@@ -542,7 +542,7 @@ describe("storefront and dashboard share one catalog", () => {
     const { renderSitemap } = await import("@/lib/seo-sitemap");
     const sitemap = renderSitemap(products);
     expect(sitemap.match(/<url>/g)).toHaveLength(
-      10 + Object.keys(englishPaths).length + giftGuides.length + products.length,
+      10 + Object.keys(englishPaths).length + giftGuides.length + products.length * 2,
     );
     expect(sitemap).toContain("<loc>https://cutiutamagica.eu/despre-noi</loc>");
     expect(sitemap).toContain("<loc>https://cutiutamagica.eu/magic-rewards</loc>");

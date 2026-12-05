@@ -1,3 +1,4 @@
+import { storeText } from "@/i18n/storefront";
 import { Link } from "@tanstack/react-router";
 import { Gift, Music2, BookOpen, ArrowUpRight } from "lucide-react";
 const features = [
@@ -25,7 +26,10 @@ const features = [
 ] as const;
 export function HeroFeatures() {
   return (
-    <div className="hero-features" aria-label="Trei lucruri de descoperit despre cutiuțe">
+    <div
+      className="hero-features"
+      aria-label={storeText("Trei lucruri de descoperit despre cutiuțe")}
+    >
       <svg
         className="hero-story-thread hero-story-thread--desktop"
         viewBox="0 0 1000 100"
@@ -66,13 +70,13 @@ export function HeroFeatures() {
           <span className="hero-feature-icon" aria-hidden="true">
             <Icon size={21} />
           </span>
-          <span className="hero-feature-label">{label}</span>
+          <span className="hero-feature-label">{storeText(label)}</span>
           <h2>
-            {lines[0]}
+            {storeText(lines[0])}
             <br />
-            <em>{lines[1]}</em>
+            <em>{storeText(lines[1])}</em>
           </h2>
-          <p>{detail}</p>
+          <p>{storeText(detail)}</p>
           <ArrowUpRight className="hero-feature-arrow" size={16} aria-hidden="true" />
         </Link>
       ))}

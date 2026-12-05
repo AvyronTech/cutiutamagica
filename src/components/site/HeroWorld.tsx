@@ -1,3 +1,4 @@
+import { storeText } from "@/i18n/storefront";
 import { useEffect, useRef, type ReactNode } from "react";
 import { useReducedMotion } from "framer-motion";
 import { LandingBackdrop } from "./LandingBackdrop";
@@ -82,7 +83,7 @@ export function HeroWorld({ children }: { children: ReactNode }) {
   return (
     <div className="hero-world-stage" ref={root}>
       <LandingBackdrop />
-      {children}
+      {storeText(children)}
     </div>
   );
 }

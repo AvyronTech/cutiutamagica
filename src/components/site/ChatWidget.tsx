@@ -1,3 +1,4 @@
+import { storeText, storeHref } from "@/i18n/storefront";
 import { storefrontRequest } from "@/lib/storefront-request";
 import { DEFAULT_CHAT_SIDE, publishChatPlacement } from "@/lib/floating-widgets";
 import { useLocation } from "@tanstack/react-router";
@@ -300,7 +301,7 @@ export function ChatWidget() {
           <button
             type="button"
             className="chat-backdrop"
-            aria-label="Restrânge fereastra de chat"
+            aria-label={storeText("Restrânge fereastra de chat")}
             onClick={collapseChat}
           />
           <section
@@ -309,7 +310,7 @@ export function ChatWidget() {
             tabIndex={-1}
             className="chat-panel flex flex-col rounded-2xl border border-white/50 bg-[#fffaf1] shadow-2xl"
             role="region"
-            aria-label="Chat Cutiuța Magică"
+            aria-label={storeText("Chat Cutiuța Magică")}
           >
             <header className="relative overflow-hidden bg-[#35251d] px-4 py-3.5 text-white">
               <div className="absolute inset-0 opacity-20 [background-image:radial-gradient(circle_at_80%_15%,#eabf70,transparent_38%)]" />
@@ -319,24 +320,26 @@ export function ChatWidget() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <h2 className="truncate font-display text-lg font-semibold">
-                    {activeConfig.welcomeTitle}
+                    {storeText(activeConfig.welcomeTitle)}
                   </h2>
                   <p className="flex items-center gap-1.5 text-[11px] text-amber-50/75">
                     <span
                       className={`h-1.5 w-1.5 rounded-full ${operatorOnline ? "bg-emerald-400" : "bg-amber-400"}`}
                     />
-                    {activeConfig.aiEnabled
-                      ? "Asistent virtual · răspuns în câteva clipe"
-                      : operatorOnline
-                        ? activeConfig.responseTimeLabel
-                        : "Mesajele rămân salvate"}
+                    {storeText(
+                      activeConfig.aiEnabled
+                        ? "Asistent virtual · răspuns în câteva clipe"
+                        : operatorOnline
+                          ? activeConfig.responseTimeLabel
+                          : "Mesajele rămân salvate",
+                    )}
                   </p>
                 </div>
                 <button
                   className="rounded-md p-2 text-white/70 hover:bg-white/10 hover:text-white"
                   onClick={collapseChat}
-                  aria-label="Restrânge chatul la bulă"
-                  title="Restrânge chatul"
+                  aria-label={storeText("Restrânge chatul la bulă")}
+                  title={storeText("Restrânge chatul")}
                 >
                   <X size={18} />
                 </button>
@@ -349,11 +352,13 @@ export function ChatWidget() {
               aria-live="polite"
             >
               <div className="max-w-[88%] rounded-lg rounded-tl-sm border border-amber-900/10 bg-white px-3 py-2.5 text-sm leading-relaxed text-[#4b382d] shadow-sm">
-                {activeConfig.aiEnabled
-                  ? activeConfig.welcomeMessage
-                  : operatorOnline
+                {storeText(
+                  activeConfig.aiEnabled
                     ? activeConfig.welcomeMessage
-                    : activeConfig.offlineMessage}
+                    : operatorOnline
+                      ? activeConfig.welcomeMessage
+                      : activeConfig.offlineMessage,
+                )}
               </div>
               {messages.length === 0 && activeConfig.quickReplies.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 pt-1">
@@ -363,7 +368,7 @@ export function ChatWidget() {
                       onClick={() => void sendMessage(reply)}
                       className="rounded-full border border-[#a8733d]/30 bg-white px-3 py-1.5 text-xs font-medium text-[#654527] transition hover:border-[#a8733d] hover:bg-amber-50"
                     >
-                      {reply}
+                      {storeText(reply)}
                     </button>
                   ))}
                 </div>
@@ -377,17 +382,19 @@ export function ChatWidget() {
                     >
                       {item.senderType === "assistant" && (
                         <span className="mb-1 block text-[10px] font-semibold text-[#8b5a2b]">
-                          Asistent virtual
+                          {storeText("Asistent virtual")}
                         </span>
                       )}
                       {item.body}
                       <span
                         className={`mt-1 block text-[9px] ${mine ? "text-white/65" : "text-[#8b735f]"}`}
                       >
-                        {new Intl.DateTimeFormat("ro-RO", {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        }).format(new Date(item.createdAt))}
+                        {storeText(
+                          new Intl.DateTimeFormat("ro-RO", {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          }).format(new Date(item.createdAt)),
+                        )}
                       </span>
                     </div>
                   </div>
@@ -399,24 +406,24 @@ export function ChatWidget() {
               <div className="grid grid-cols-2 gap-2 border-t border-[#6d4a2b]/10 bg-white/60 px-3 pt-3">
                 {activeConfig.collectName && (
                   <input
-                    aria-label="Prenume"
+                    aria-label={storeText("Prenume")}
                     autoComplete="given-name"
                     value={name}
                     onChange={(event) => setName(event.target.value)}
                     maxLength={100}
-                    placeholder="Prenume"
+                    placeholder={storeText("Prenume")}
                     className="min-w-0 rounded-md border border-[#8d6b4e]/25 bg-white px-2.5 py-2 text-xs outline-none focus:border-[var(--chat-accent)]"
                   />
                 )}
                 {activeConfig.collectEmail && (
                   <input
-                    aria-label="E-mail"
+                    aria-label={storeText("E-mail")}
                     autoComplete="email"
                     value={email}
                     onChange={(event) => setEmail(event.target.value)}
                     maxLength={254}
                     type="email"
-                    placeholder="E-mail"
+                    placeholder={storeText("E-mail")}
                     className="min-w-0 rounded-md border border-[#8d6b4e]/25 bg-white px-2.5 py-2 text-xs outline-none focus:border-[var(--chat-accent)]"
                   />
                 )}
@@ -431,9 +438,9 @@ export function ChatWidget() {
                   className="mt-0.5"
                 />
                 <span>
-                  Sunt de acord cu prelucrarea mesajului conform{" "}
-                  <a href="/politica-de-confidentialitate" className="underline">
-                    politicii de confidențialitate
+                  {storeText("Sunt de acord cu prelucrarea mesajului conform")}{" "}
+                  <a href={storeHref("/politica-de-confidentialitate")} className="underline">
+                    {storeText("politicii de confidențialitate")}
                   </a>
                   .
                 </span>
@@ -441,7 +448,7 @@ export function ChatWidget() {
             )}
             {error && (
               <p className="bg-white/60 px-3 pt-2 text-xs text-red-700" role="alert">
-                {error}
+                {storeText(error)}
               </p>
             )}
             <form
@@ -449,7 +456,7 @@ export function ChatWidget() {
               className="flex items-end gap-2 border-t border-[#6d4a2b]/10 bg-white/75 p-3"
             >
               <textarea
-                aria-label="Mesajul tău"
+                aria-label={storeText("Mesajul tău")}
                 value={message}
                 onChange={(event) => setMessage(event.target.value)}
                 onKeyDown={(event) => {
@@ -460,13 +467,13 @@ export function ChatWidget() {
                 }}
                 rows={1}
                 maxLength={2000}
-                placeholder="Scrie un mesaj..."
+                placeholder={storeText("Scrie un mesaj...")}
                 className="max-h-24 min-h-11 flex-1 resize-none rounded-lg border border-[#8d6b4e]/25 bg-white px-3 py-2.5 text-sm text-[#3c2b22] outline-none focus:border-[var(--chat-accent)]"
               />
               <button
                 disabled={sending || !message.trim()}
                 className="grid h-11 w-11 place-items-center rounded-lg bg-[var(--chat-accent)] text-white transition hover:brightness-110 disabled:opacity-45"
-                aria-label="Trimite mesajul"
+                aria-label={storeText("Trimite mesajul")}
               >
                 {sending ? <LoaderCircle size={17} className="animate-spin" /> : <Send size={17} />}
               </button>
@@ -483,8 +490,8 @@ export function ChatWidget() {
         className="chat-bubble relative grid h-12 w-12 touch-manipulation place-items-center rounded-full border border-white/60 bg-[#3a281f] text-amber-100 shadow-[0_12px_35px_rgba(52,35,26,0.35)] transition-[transform,box-shadow] hover:shadow-[0_15px_38px_rgba(52,35,26,0.45)]"
         onClick={() => setOpen(true)}
         aria-expanded={open}
-        aria-label="Deschide chatul"
-        title="Deschide chatul"
+        aria-label={storeText("Deschide chatul")}
+        title={storeText("Deschide chatul")}
       >
         <span className="absolute inset-[-5px] -z-10 rounded-full border border-amber-500/30 motion-safe:animate-ping [animation-duration:3s]" />
         <MessageCircle size={19} />

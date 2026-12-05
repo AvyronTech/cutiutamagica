@@ -1,3 +1,4 @@
+import { storeText } from "@/i18n/storefront";
 import { useCallback, useEffect, useRef, useState } from "react";
 import useEmblaCarousel from "embla-carousel-react";
 import { useReducedMotion } from "framer-motion";
@@ -104,14 +105,16 @@ export function UpcomingCollection({ products }: { products: Product[] }) {
       />
       <header className="scene-heading" data-reveal>
         <p className="scene-eyebrow">
-          05 <span>Următorul capitol</span>
+          05 <span>{storeText("Următorul capitol")}</span>
         </p>
         <h2 id="upcoming-title">
-          Magia care <em>urmează.</em>
+          {storeText("Magia care ")}
+          <em>{storeText("urmează.")}</em>
         </h2>
         <p>
-          Povești noi și melodii care se pregătesc să revină. Păstrează aproape cutiuța care te-a
-          ales.
+          {storeText(
+            "Povești noi și melodii care se pregătesc să revină. Păstrează aproape cutiuța care te-a ales.",
+          )}
         </p>
       </header>
       <div
@@ -121,7 +124,7 @@ export function UpcomingCollection({ products }: { products: Product[] }) {
         ref={ref}
         role="region"
         aria-roledescription="carusel"
-        aria-label="Cutiuțe viitoare"
+        aria-label={storeText("Cutiuțe viitoare")}
         onPointerEnter={() => setInteracting(true)}
         onPointerLeave={() => setInteracting(false)}
         onFocusCapture={() => setInteracting(true)}
@@ -134,18 +137,24 @@ export function UpcomingCollection({ products }: { products: Product[] }) {
           {products.map((p) => (
             <article key={p.id} className="upcoming-card" data-magic-card>
               <Link {...productLink(p.id)} className="upcoming-image">
-                <ProductImage src={p.image} alt={p.name} sizes="(max-width: 640px) 78vw, 300px" />
+                <ProductImage
+                  src={p.image}
+                  alt={storeText(p.name)}
+                  sizes="(max-width: 640px) 78vw, 300px"
+                />
                 <span>
-                  {p.availability === "out_of_stock" ? "Revine în colecție" : "În curând"}
+                  {storeText(
+                    p.availability === "out_of_stock" ? "Revine în colecție" : "În curând",
+                  )}
                 </span>
               </Link>
               <div className="upcoming-copy">
-                <p className="scene-eyebrow">{p.category}</p>
+                <p className="scene-eyebrow">{storeText(p.category)}</p>
                 <h3>
-                  <Link {...productLink(p.id)}>{p.shortName || p.name}</Link>
+                  <Link {...productLink(p.id)}>{storeText(p.shortName || p.name)}</Link>
                 </h3>
-                <p>{p.tagline}</p>
-                {p.releaseNote && <p className="release-note">{p.releaseNote}</p>}
+                <p>{storeText(p.tagline)}</p>
+                {p.releaseNote && <p className="release-note">{storeText(p.releaseNote)}</p>}
                 <ProductInterest product={p} />
               </div>
             </article>
@@ -155,7 +164,7 @@ export function UpcomingCollection({ products }: { products: Product[] }) {
       <div className="carousel-controls">
         <button
           type="button"
-          aria-label="Modelele precedente"
+          aria-label={storeText("Modelele precedente")}
           onClick={() => moveManually("previous")}
         >
           <ArrowLeft size={18} />
@@ -170,12 +179,18 @@ export function UpcomingCollection({ products }: { products: Product[] }) {
               setCooldown(false);
             }
           }}
-          aria-label={playing ? "Oprește derularea automată" : "Pornește derularea automată"}
+          aria-label={storeText(
+            playing ? "Oprește derularea automată" : "Pornește derularea automată",
+          )}
           disabled={(mounted && !!reduced) || !richEffects || products.length <= 1}
         >
           {playing ? <Pause size={16} /> : <Play size={16} />}
         </button>
-        <button type="button" aria-label="Modelele următoare" onClick={() => moveManually("next")}>
+        <button
+          type="button"
+          aria-label={storeText("Modelele următoare")}
+          onClick={() => moveManually("next")}
+        >
           <ArrowRight size={18} />
         </button>
       </div>

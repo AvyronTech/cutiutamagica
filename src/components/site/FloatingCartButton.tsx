@@ -1,3 +1,4 @@
+import { storeText } from "@/i18n/storefront";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { ShoppingBag, ArrowUpRight } from "lucide-react";
@@ -50,11 +51,14 @@ export function FloatingCartButton({
     >
       <span className="floating-cart-icon">
         <ShoppingBag size={21} aria-hidden="true" />
-        <span>{totalQty}</span>
+        <span>{storeText(totalQty)}</span>
       </span>
       <span>
-        <strong>Coșul tău</strong>
-        <small>{totals.total.toLocaleString("ro-RO")} lei · preț final</small>
+        <strong>{storeText("Coșul tău")}</strong>
+        <small>
+          {storeText(totals.total.toLocaleString("ro-RO"))}
+          {storeText(" lei · preț final")}
+        </small>
       </span>
       <ArrowUpRight size={16} aria-hidden="true" />
     </button>,

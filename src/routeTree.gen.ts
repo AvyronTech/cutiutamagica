@@ -34,8 +34,6 @@ import { Route as TermeniDeUtilizareRouteImport } from './routes/termeni-de-util
 import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authenticated/admin/route'
 import { Route as CadouriIndexRouteImport } from './routes/cadouri.index'
 import { Route as CadouriOcazieRouteImport } from './routes/cadouri.$ocazie'
-import { Route as EnIndexRouteImport } from './routes/en.index'
-import { Route as EnSectionRouteImport } from './routes/en.$section'
 import { Route as MagicIdTokenRouteImport } from './routes/magic-id.$token'
 import { Route as ProdusIdRouteImport } from './routes/produs.$id'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
@@ -202,16 +200,6 @@ const CadouriIndexRoute = CadouriIndexRouteImport.update({
 const CadouriOcazieRoute = CadouriOcazieRouteImport.update({
   id: '/cadouri/$ocazie',
   path: '/cadouri/$ocazie',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const EnIndexRoute = EnIndexRouteImport.update({
-  id: '/en/',
-  path: '/en/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const EnSectionRoute = EnSectionRouteImport.update({
-  id: '/en/$section',
-  path: '/en/$section',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MagicIdTokenRoute = MagicIdTokenRouteImport.update({
@@ -471,11 +459,9 @@ export interface FileRoutesByFullPath {
   '/termeni-de-utilizare': typeof TermeniDeUtilizareRoute
   '/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/cadouri/$ocazie': typeof CadouriOcazieRoute
-  '/en/$section': typeof EnSectionRoute
   '/magic-id/$token': typeof MagicIdTokenRoute
   '/produs/$id': typeof ProdusIdRoute
   '/cadouri/': typeof CadouriIndexRoute
-  '/en/': typeof EnIndexRoute
   '/admin/accounts': typeof AuthenticatedAdminAccountsRoute
   '/admin/ai': typeof AuthenticatedAdminAiRoute
   '/admin/backups': typeof AuthenticatedAdminBackupsRoute
@@ -538,11 +524,9 @@ export interface FileRoutesByTo {
   '/sitemap.txt': typeof SitemapDottxtRoute
   '/termeni-de-utilizare': typeof TermeniDeUtilizareRoute
   '/cadouri/$ocazie': typeof CadouriOcazieRoute
-  '/en/$section': typeof EnSectionRoute
   '/magic-id/$token': typeof MagicIdTokenRoute
   '/produs/$id': typeof ProdusIdRoute
   '/cadouri': typeof CadouriIndexRoute
-  '/en': typeof EnIndexRoute
   '/admin/accounts': typeof AuthenticatedAdminAccountsRoute
   '/admin/ai': typeof AuthenticatedAdminAiRoute
   '/admin/backups': typeof AuthenticatedAdminBackupsRoute
@@ -607,11 +591,9 @@ export interface FileRoutesById {
   '/termeni-de-utilizare': typeof TermeniDeUtilizareRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/cadouri/$ocazie': typeof CadouriOcazieRoute
-  '/en/$section': typeof EnSectionRoute
   '/magic-id/$token': typeof MagicIdTokenRoute
   '/produs/$id': typeof ProdusIdRoute
   '/cadouri/': typeof CadouriIndexRoute
-  '/en/': typeof EnIndexRoute
   '/_authenticated/admin/accounts': typeof AuthenticatedAdminAccountsRoute
   '/_authenticated/admin/ai': typeof AuthenticatedAdminAiRoute
   '/_authenticated/admin/backups': typeof AuthenticatedAdminBackupsRoute
@@ -677,11 +659,9 @@ export interface FileRouteTypes {
     | '/termeni-de-utilizare'
     | '/admin'
     | '/cadouri/$ocazie'
-    | '/en/$section'
     | '/magic-id/$token'
     | '/produs/$id'
     | '/cadouri/'
-    | '/en/'
     | '/admin/accounts'
     | '/admin/ai'
     | '/admin/backups'
@@ -744,11 +724,9 @@ export interface FileRouteTypes {
     | '/sitemap.txt'
     | '/termeni-de-utilizare'
     | '/cadouri/$ocazie'
-    | '/en/$section'
     | '/magic-id/$token'
     | '/produs/$id'
     | '/cadouri'
-    | '/en'
     | '/admin/accounts'
     | '/admin/ai'
     | '/admin/backups'
@@ -812,11 +790,9 @@ export interface FileRouteTypes {
     | '/termeni-de-utilizare'
     | '/_authenticated/admin'
     | '/cadouri/$ocazie'
-    | '/en/$section'
     | '/magic-id/$token'
     | '/produs/$id'
     | '/cadouri/'
-    | '/en/'
     | '/_authenticated/admin/accounts'
     | '/_authenticated/admin/ai'
     | '/_authenticated/admin/backups'
@@ -881,11 +857,9 @@ export interface RootRouteChildren {
   SitemapDottxtRoute: typeof SitemapDottxtRoute
   TermeniDeUtilizareRoute: typeof TermeniDeUtilizareRoute
   CadouriOcazieRoute: typeof CadouriOcazieRoute
-  EnSectionRoute: typeof EnSectionRoute
   MagicIdTokenRoute: typeof MagicIdTokenRoute
   ProdusIdRoute: typeof ProdusIdRoute
   CadouriIndexRoute: typeof CadouriIndexRoute
-  EnIndexRoute: typeof EnIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1063,20 +1037,6 @@ declare module '@tanstack/react-router' {
       path: '/cadouri/$ocazie'
       fullPath: '/cadouri/$ocazie'
       preLoaderRoute: typeof CadouriOcazieRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/en/': {
-      id: '/en/'
-      path: '/en'
-      fullPath: '/en/'
-      preLoaderRoute: typeof EnIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/en/$section': {
-      id: '/en/$section'
-      path: '/en/$section'
-      fullPath: '/en/$section'
-      preLoaderRoute: typeof EnSectionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/magic-id/$token': {
@@ -1501,11 +1461,9 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDottxtRoute: SitemapDottxtRoute,
   TermeniDeUtilizareRoute: TermeniDeUtilizareRoute,
   CadouriOcazieRoute: CadouriOcazieRoute,
-  EnSectionRoute: EnSectionRoute,
   MagicIdTokenRoute: MagicIdTokenRoute,
   ProdusIdRoute: ProdusIdRoute,
   CadouriIndexRoute: CadouriIndexRoute,
-  EnIndexRoute: EnIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

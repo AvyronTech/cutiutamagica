@@ -1,3 +1,4 @@
+import { storeText } from "@/i18n/storefront";
 import { Link } from "@tanstack/react-router";
 import { ImagePlus, Palette, Music } from "lucide-react";
 
@@ -13,28 +14,37 @@ export function PersonalizationSpotlight() {
       <div className="personalization-compact-card" data-reveal>
         <div className="personalization-compact-copy">
           <p className="scene-eyebrow">
-            <span>04</span> Fă-o numai a ta
+            <span>04</span>
+            {storeText(" Fă-o numai a ta")}
           </p>
           <h2 id="personalization-scene-title">
-            Personalizează <em>Cutiuța Magică.</em>
+            {storeText("Personalizează ")}
+            <em>{storeText("Cutiuța Magică.")}</em>
           </h2>
           <p>
-            Alege o cutiuță bej sau neagră, ascultă melodia și așază pe capac fotografia ta sau o
-            imagine din atelier.
+            {storeText(
+              "Alege o cutiuță bej sau neagră, ascultă melodia și așază pe capac fotografia ta sau o imagine din atelier.",
+            )}
           </p>
-          <div className="personalization-compact-features" aria-label="Opțiuni de personalizare">
+          <div
+            className="personalization-compact-features"
+            aria-label={storeText("Opțiuni de personalizare")}
+          >
             <span>
-              <Palette aria-hidden /> Două culori
+              <Palette aria-hidden />
+              {storeText(" Două culori")}
             </span>
             <span>
-              <ImagePlus aria-hidden /> Imagine pe capac
+              <ImagePlus aria-hidden />
+              {storeText(" Imagine pe capac")}
             </span>
             <span>
-              <Music aria-hidden /> Melodie la alegere
+              <Music aria-hidden />
+              {storeText(" Melodie la alegere")}
             </span>
           </div>
           <Link to="/personalizeaza" className="magic-button">
-            Personalizează Cutiuța
+            {storeText("Personalizează Cutiuța")}
           </Link>
         </div>
         <div className="personalization-compact-visual" aria-hidden>

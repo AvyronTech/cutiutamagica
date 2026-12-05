@@ -1,4 +1,4 @@
-import { englishPaths } from "./store-languages";
+import { englishPaths, languagePair } from "./store-languages";
 import type { CatalogProduct } from "@/server/db/catalog.repository";
 import { DISCOVERY_UPDATED, giftGuides } from "@/data/gift-guides";
 import { productPath } from "@/lib/product-url";
@@ -66,7 +66,12 @@ function sitemapEntries(products: SitemapProduct[]) {
       };
     }),
   ];
-  return entries;
+  return entries.flatMap((entry) => {
+    const pair = languagePair(entry.path);
+    return pair && entry.path.startsWith("/produs-cutiuta-muzicala-")
+      ? [entry, { ...entry, path: pair.en }]
+      : [entry];
+  });
 }
 
 export function renderTextSitemap(products: SitemapProduct[]): string {
@@ -101,6 +106,10 @@ export function renderSitemap(products: SitemapProduct[]): string {
 
 export function renderProductSitemap(products: SitemapProduct[]): string {
   return renderEntries(
-    sitemapEntries(products).filter((entry) => entry.path.startsWith("/produs-cutiuta-muzicala-")),
+    sitemapEntries(products).filter(
+      (entry) =>
+        entry.path.startsWith("/produs-cutiuta-muzicala-") ||
+        entry.path.startsWith("/en/music-box/"),
+    ),
   );
 }

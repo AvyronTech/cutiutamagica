@@ -1,3 +1,4 @@
+import { storeText } from "@/i18n/storefront";
 import { Gem } from "lucide-react";
 import type { ProductLimitedEdition } from "@/data/products";
 
@@ -13,11 +14,11 @@ export function LimitedEditionBadge({
   return (
     <span
       className={`limited-edition-seal limited-edition-seal--${surface}`}
-      aria-label="Ediție limitată"
+      aria-label={storeText("Ediție limitată")}
     >
       <Gem aria-hidden />
       <span>
-        <strong>{surface === "detail" ? "Ediție limitată" : "Limited Edition"}</strong>
+        <strong>{storeText(surface === "detail" ? "Ediție limitată" : "Limited Edition")}</strong>
       </span>
     </span>
   );

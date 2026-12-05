@@ -1,3 +1,4 @@
+import { isEnglishStore, storeText } from "@/i18n/storefront";
 import type { Product } from "@/data/products";
 import {
   currentPriceBani,
@@ -6,7 +7,10 @@ import {
   referencePriceBani,
 } from "@/lib/product-price";
 
-const money = (bani: number) => `${(bani / 100).toLocaleString("ro-RO")} lei`;
+const money = (bani: number) =>
+  isEnglishStore()
+    ? `RON ${(bani / 100).toLocaleString("en-GB")}`
+    : `${(bani / 100).toLocaleString("ro-RO")} lei`;
 
 export function ProductPrice({
   product,
@@ -32,17 +36,22 @@ export function ProductPrice({
   return (
     <div
       className={`product-price product-price--${size} product-price--${tone} ${className}`.trim()}
-      aria-label={
+      aria-label={storeText(
         discounted
           ? `Preț final redus ${money(current)}, de la ${money(reference)}`
-          : `Preț final ${money(current)}`
-      }
+          : `Preț final ${money(current)}`,
+      )}
     >
-      {discounted && <del title="Preț anterior documentat">{money(reference)}</del>}
-      <span className="product-price__current">{money(current)}</span>
-      <small className="sr-only">Preț final</small>
+      {discounted && (
+        <del title={storeText("Preț anterior documentat")}>{storeText(money(reference))}</del>
+      )}
+      <span className="product-price__current">{storeText(money(current))}</span>
+      <small className="sr-only">{storeText("Preț final")}</small>
       {discounted && showSavings && (
-        <span className="product-price__saving">Economisești {money(savings)}</span>
+        <span className="product-price__saving">
+          {storeText("Economisești ")}
+          {storeText(money(savings))}
+        </span>
       )}
     </div>
   );

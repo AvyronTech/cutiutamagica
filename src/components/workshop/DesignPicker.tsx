@@ -1,3 +1,4 @@
+import { storeText } from "@/i18n/storefront";
 import { useEffect, useState } from "react";
 export type DesignOption = {
   id: string;
@@ -67,14 +68,14 @@ export function DesignPicker({
   }, [url, width, height, onImage]);
   return (
     <fieldset className="min-w-0">
-      <legend className="mb-2 font-display text-xl">Imaginile Atelierului</legend>
+      <legend className="mb-2 font-display text-xl">{storeText("Imaginile Atelierului")}</legend>
       <label>
-        Alege imaginea
+        {storeText("Alege imaginea")}
         <select value={value} onChange={(e) => select(e.target.value)}>
-          <option value="">Fotografie proprie sau design descris</option>
+          <option value="">{storeText("Fotografie proprie sau design descris")}</option>
           {options.map((d) => (
             <option key={d.id} value={d.id}>
-              {d.collection} · {d.name}
+              {storeText(d.collection)} · {storeText(d.name)}
             </option>
           ))}
         </select>
@@ -84,9 +85,9 @@ export function DesignPicker({
           <button
             type="button"
             key={d.id}
-            aria-label={d.name}
+            aria-label={storeText(d.name)}
             aria-pressed={value === d.id}
-            title={d.name}
+            title={storeText(d.name)}
             onClick={() => select(d.id)}
             className="overflow-hidden rounded-md border border-border focus-visible:outline-2 aria-pressed:ring-2 aria-pressed:ring-primary"
           >
@@ -102,7 +103,7 @@ export function DesignPicker({
           </button>
         ))}
       </div>
-      {error && <small role="alert">{error}</small>}
+      {error && <small role="alert">{storeText(error)}</small>}
     </fieldset>
   );
 }

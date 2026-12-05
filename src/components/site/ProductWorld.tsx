@@ -1,3 +1,4 @@
+import { storeText } from "@/i18n/storefront";
 import type { CSSProperties, ReactNode } from "react";
 import { productScene } from "@/lib/product-themes";
 import type { Product } from "@/data/products";
@@ -35,11 +36,11 @@ export function ProductWorld({ product, children }: { product: Product; children
       </div>
       <div className="relative">
         <div className="product-world-intro">
-          <span>{sceneLabel[theme.scene]}</span>
-          <p>{theme.occasion}</p>
-          <small>{product.melody || "Mecanism manual"}</small>
+          <span>{storeText(sceneLabel[theme.scene])}</span>
+          <p>{storeText(theme.occasion)}</p>
+          <small>{storeText(product.melody || "Mecanism manual")}</small>
         </div>
-        {children}
+        {storeText(children)}
       </div>
     </div>
   );

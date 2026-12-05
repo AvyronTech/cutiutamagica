@@ -1,3 +1,4 @@
+import { storeText } from "@/i18n/storefront";
 import { storefrontRequest } from "@/lib/storefront-request";
 import { useEffect } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
@@ -143,16 +144,20 @@ export function ContextualMessages() {
       const sequence = memory.shown.length;
       active = toast.custom(
         (id) => (
-          <aside className="context-message context-message--magic" aria-label={message.title}>
+          <aside
+            className="context-message context-message--magic"
+            aria-label={storeText(message.title)}
+          >
             <div className="context-message-seal" aria-hidden="true">
               <BrandMark className="h-11 w-11" />
             </div>
             <div className="context-message-copy">
               <span className="context-message-eyebrow">
-                Un strop de magie <span aria-hidden="true">✧</span>
+                {storeText("Un strop de magie ")}
+                <span aria-hidden="true">✧</span>
               </span>
-              <strong>{compactMessage(message.title, 46)}</strong>
-              <p>{compactMessage(message.message)}</p>
+              <strong>{storeText(compactMessage(message.title, 46))}</strong>
+              <p>{storeText(compactMessage(message.message))}</p>
               <Link
                 to={message.link}
                 onClick={() => {
@@ -160,7 +165,7 @@ export function ContextualMessages() {
                   finish();
                 }}
               >
-                {message.label}
+                {storeText(message.label)}
                 <ArrowUpRight size={14} />
               </Link>
               <span className="context-message-constellation" aria-hidden="true">
@@ -171,8 +176,8 @@ export function ContextualMessages() {
             </div>
             <button
               type="button"
-              aria-label="Închide și oprește sugestiile pentru această vizită"
-              title="Oprește sugestiile"
+              aria-label={storeText("Închide și oprește sugestiile pentru această vizită")}
+              title={storeText("Oprește sugestiile")}
               onClick={() => {
                 finish(true);
                 dismiss(id);
