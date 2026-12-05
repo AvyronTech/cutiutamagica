@@ -1,4 +1,4 @@
-import { localMediaPreview } from "../media-policy";
+import { localMediaPreview, mediaApprovalSql } from "../media-policy";
 import { authenticateAdminRequest } from "@/lib/admin-auth";
 import { pcmWavDuration } from "@/lib/audio-clip";
 import {
@@ -76,6 +76,19 @@ export async function handleStoryScene(request: Request, env: Env): Promise<Resp
             }
           : null,
       };
+      if (!asset && request.method === "GET") {
+        const clips = await env.DB.prepare(
+          `SELECT pm.id FROM products p
+          JOIN product_audio_config pac ON pac.product_id=p.id
+          JOIN product_media pm ON pm.id=pac.media_id AND pm.product_id=p.id
+          WHERE p.slug IN ('halloween','kitten','sunshine') AND p.status='active' AND p.published_at IS NOT NULL
+            AND pac.public_enabled=1 AND pac.status='active' AND pm.status='active'
+            AND pm.public_access=1 AND ${mediaApprovalSql("pm", localMediaPreview(env))}
+          ORDER BY CASE p.slug WHEN 'halloween' THEN 0 WHEN 'kitten' THEN 1 ELSE 2 END`,
+        ).all<{ id: string }>();
+        if (clips.results.length)
+          data.playlist = clips.results.map((clip) => ({ url: "/media/" + clip.id }));
+      }
       return request.method === "HEAD"
         ? new Response(null, { headers: { "cache-control": "no-store" } })
         : json({ data });

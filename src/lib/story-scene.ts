@@ -13,7 +13,10 @@ export const storySceneSettingsSchema = storySceneSettingsBaseSchema.refine(
     message: "Alege fragmentul și confirmă drepturile de difuzare înainte de activare.",
   },
 );
-export type StoryScenePublic = { audio: { url: string; title: string; duration: number } | null };
+export type StoryScenePublic = {
+  playlist?: { url: string }[];
+  audio: { url: string; title: string; duration: number } | null;
+};
 export type StorySceneAdmin = {
   developmentPreview?: boolean;
   settings: {

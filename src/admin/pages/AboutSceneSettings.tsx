@@ -29,8 +29,9 @@ export function AboutSceneSettings() {
         <Music2 size={20} /> Despre cutiuță · scena și melodia
       </h2>
       <p className="text-sm text-slate-400">
-        Fragmentul ales se aude când vizitatorul apasă manivela. Încărcarea îl păstrează privat;
-        activează-l după previzualizare. Configurarea aceasta este separată de melodiile produselor.
+        Manivela redă implicit fragmentele publicate pentru Halloween, Pisicuță și Lună și You Are
+        My Sunshine. Pentru a înlocui selecția cu o singură înregistrare, încarcă fragmentul,
+        verifică previzualizarea și activează-l.
       </p>
       <Link
         to="/despre-cutiuta"

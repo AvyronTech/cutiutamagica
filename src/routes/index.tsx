@@ -60,24 +60,7 @@ function Index() {
       "@type": "ListItem",
       position: index + 1,
       url: `https://cutiutamagica.eu${productPath(product.id)}`,
-      item: {
-        "@type": "Product",
-        "@id": `https://cutiutamagica.eu${productPath(product.id)}#product`,
-        name: product.name,
-        image: new URL(product.image, "https://cutiutamagica.eu").href,
-        sku: product.sku,
-        brand: { "@type": "Brand", name: product.brand || "Cutiuța Magică" },
-        offers:
-          product.price == null
-            ? undefined
-            : {
-                "@type": "Offer",
-                price: product.price,
-                priceCurrency: "RON",
-                availability: "https://schema.org/InStock",
-                url: `https://cutiutamagica.eu${productPath(product.id)}`,
-              },
-      },
+      name: product.name,
     })),
   };
   return (

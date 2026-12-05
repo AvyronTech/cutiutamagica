@@ -126,6 +126,28 @@ function save(id: string | null, override: Record<string, unknown> = {}) {
 }
 
 describe("story scene audio with real SQLite and private object storage", () => {
+  it("plays the three approved catalog clips in order and respects withdrawal", async () => {
+    for (const slug of ["sunshine", "kitten", "halloween"]) {
+      db.prepare(
+        "INSERT INTO products(id,slug,name,category,status,published_at) VALUES(?,?,?,?,'active',CURRENT_TIMESTAMP)",
+      ).run(slug, slug, slug, "music_box");
+      db.prepare(
+        `INSERT INTO product_media(id, product_id,media_type,r2_key,mime_type,rights_status,marketing_approved,public_access,status)
+        SELECT ?,id,'audio',?,'audio/wav','cleared',1,1,'active' FROM products WHERE slug=?`,
+      ).run(slug, slug + ".wav", slug);
+      db.prepare(
+        `INSERT INTO product_audio_config(product_id,media_id,status,public_enabled) SELECT id,?,'active',1 FROM products WHERE slug=?
+        ON CONFLICT(product_id) DO UPDATE SET media_id=excluded.media_id,status='active',public_enabled=1`,
+      ).run(slug, slug);
+    }
+    const selected = async () =>
+      (
+        (await (await request("story/scene")).json()) as { data: { playlist: { url: string }[] } }
+      ).data.playlist.map((t) => t.url);
+    expect(await selected()).toEqual(["/media/halloween", "/media/kitten", "/media/sunshine"]);
+    db.exec("UPDATE product_media SET marketing_approved=0 WHERE id='kitten'");
+    expect(await selected()).toEqual(["/media/halloween", "/media/sunshine"]);
+  });
   it("keeps the public scene silent by default and a new upload private", async () => {
     expect(await (await request("story/scene")).json()).toEqual({ data: { audio: null } });
     const id = await asset();

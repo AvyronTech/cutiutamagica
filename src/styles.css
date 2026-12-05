@@ -21288,3 +21288,13 @@ body:has(.privacy-policy) .page-back-dock {
   display: flex;
   justify-content: center;
 }
+
+.assembly-photo {
+  position: absolute;
+  inset: 5%;
+  width: 90%;
+  height: 90%;
+  object-fit: contain;
+  border-radius: 12px;
+}
+.assembly-stage-aurora { display: none; }

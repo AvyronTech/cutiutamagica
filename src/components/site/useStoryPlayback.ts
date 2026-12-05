@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+
 import type { StoryScenePublic } from "@/lib/story-scene";
 import { setProductAudioPlaying } from "@/lib/sound";
 
@@ -18,12 +19,15 @@ export function useStoryPlayback() {
     staleTime: 60_000,
     refetchOnWindowFocus: false,
     queryFn: async ({ signal }) => {
-      const r = await fetch("/api/v1/story/scene", { signal });
-      if (!r.ok) throw new Error("Scenă indisponibilă.");
-      return ((await r.json()) as { data: StoryScenePublic }).data;
+      const response = await fetch("/api/v1/story/scene", { signal });
+      if (!response.ok) throw Error("Selecția audio nu este disponibilă.");
+      const { data } = (await response.json()) as { data: StoryScenePublic };
+      return data.audio ? [data.audio] : (data.playlist ?? []);
     },
   });
-  const track = config.data?.audio ?? null;
+  const tracks = config.data;
+  const track = tracks?.[0] ?? null;
+  const index = useRef(0);
   const stop = useCallback(() => {
     generation.current++;
     wanted.current = false;
@@ -64,21 +68,34 @@ export function useStoryPlayback() {
     wanted.current = true;
     const attempt = ++generation.current;
     setError("");
-    if (track && audio.current) {
-      const player = audio.current;
-      if (player.ended) player.currentTime = 0;
-      if (player.error) player.load();
-      waiting();
-      // Invoked in the click handler so browsers retain the visitor's audio gesture.
-      void player.play().catch(() => {
-        if (wanted.current && generation.current === attempt) failed();
-      });
-    } else {
-      moving.current = true;
-      setPhase("playing");
-      wake.current();
-      timer.current = setTimeout(stop, 8_000);
+    if (!track || !audio.current) {
+      stop();
+      return;
     }
+    const player = audio.current;
+    index.current = 0;
+    if (player.getAttribute("src") !== track.url) player.src = track.url;
+    else if (player.error) player.load();
+    player.currentTime = 0;
+    waiting();
+    void player.play().catch(() => {
+      if (wanted.current && generation.current === attempt) failed();
+    });
+  };
+  const next = () => {
+    const player = audio.current;
+    const nextTrack = tracks?.[index.current + 1];
+    if (!wanted.current || !player || !nextTrack) {
+      stop();
+      return;
+    }
+    index.current++;
+    const attempt = generation.current;
+    player.src = nextTrack.url;
+    waiting();
+    void player.play().catch(() => {
+      if (wanted.current && generation.current === attempt) failed();
+    });
   };
   useEffect(() => {
     const player = audio.current;
@@ -114,6 +131,7 @@ export function useStoryPlayback() {
     phase,
     error,
     toggle,
+    next,
     stop,
     playing,
     waiting,

@@ -1,11 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { lazy, Suspense } from "react";
+import AssemblyStory from "@/components/site/AssemblyStory";
 import { ArrowUpRight } from "lucide-react";
-import { BrandMark } from "@/components/site/BrandMark";
 import { safeJsonLd } from "@/lib/product-discovery";
 import { seoHead } from "@/lib/seo-head";
 import { FeatureBoundary } from "@/components/FeatureBoundary";
-const AssemblyStory = lazy(() => import("@/components/site/AssemblyStory"));
 export const Route = createFileRoute("/despre-cutiuta")({
   component: AboutBox,
   head: () => {
@@ -60,16 +58,7 @@ function AboutBox() {
         </Link>
       </header>
       <FeatureBoundary name="Prezentarea cutiuței">
-        <Suspense
-          fallback={
-            <div className="assembly-placeholder">
-              <BrandMark sizes="192px" className="w-48 h-48" />
-              <p>Se conturează povestea…</p>
-            </div>
-          }
-        >
-          <AssemblyStory />
-        </Suspense>
+        <AssemblyStory />
       </FeatureBoundary>
       <section className="about-details">
         <p className="scene-eyebrow">Din atelierul poveștii, în universul tău</p>
