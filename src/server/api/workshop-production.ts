@@ -16,6 +16,11 @@ const stage = z.enum([
   "blocked",
 ]);
 const change = z.discriminatedUnion("action", [
+  z.object({
+    action: z.literal("collection"),
+    slug: z.string().regex(/^[a-z0-9-]{1,40}$/),
+    title: z.string().trim().min(2).max(80),
+  }),
   z.object({ action: z.literal("retryPrint"), serial: z.string().regex(/^[a-f0-9]{32}$/) }),
   z.object({
     action: z.literal("approveReturns"),
@@ -354,6 +359,11 @@ export async function handleWorkshopProduction(request: Request, env: Env) {
           returnPolicy: await env.DB.prepare(
             "SELECT version,status,json_extract(content_json,'$.workshopBenefit') text FROM policy_versions WHERE id='workshop-return-benefit-v1'",
           ).first(),
+          collections: (
+            await env.DB.prepare(
+              "SELECT slug,title FROM studio_design_collections ORDER BY title",
+            ).all()
+          ).results,
           designs: designs.results,
           editions: editions.results,
           services: services.results,
@@ -374,6 +384,12 @@ export async function handleWorkshopProduction(request: Request, env: Env) {
     )
       throw reviewFailure("Lipsește permisiunea de stoc.", 403);
     const writes: D1PreparedStatement[] = [];
+    if (d.action === "collection")
+      writes.push(
+        env.DB.prepare(
+          "INSERT INTO studio_design_collections(slug,title) VALUES(?1,?2) ON CONFLICT(slug) DO UPDATE SET title=excluded.title",
+        ).bind(d.slug, d.title),
+      );
     if (d.action === "design") {
       const json = JSON.stringify(d.bodies);
       if (

@@ -23,22 +23,14 @@ export type EditionRow = {
   assigned: number;
 };
 const field = "block w-full rounded bg-slate-800 p-2";
-const collections = [
-  "universe",
-  "love",
-  "fantasy",
-  "memories",
-  "seasons",
-  "pets",
-  "music",
-  "signature",
-];
 export function WorkshopCollections({
+  collections,
   designs,
   editions,
   bodies,
   save,
 }: {
+  collections: { slug: string; title: string }[];
   designs: DesignRow[];
   editions: EditionRow[];
   bodies: WorkshopBody[];
@@ -52,6 +44,39 @@ export function WorkshopCollections({
     <>
       <details className="rounded border p-3">
         <summary>Magic Design Library</summary>
+        <details>
+          <summary>Adaugă sau redenumește o colecție</summary>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              const f = new FormData(event.currentTarget);
+              void save({ action: "collection", slug: f.get("slug"), title: f.get("title") });
+            }}
+          >
+            <label>
+              Cod colecție
+              <input
+                className={field}
+                name="slug"
+                required
+                pattern="[a-z0-9-]{1,40}"
+                list="workshop-collection-slugs"
+              />
+            </label>
+            <datalist id="workshop-collection-slugs">
+              {collections.map((c) => (
+                <option key={c.slug} value={c.slug}>
+                  {c.title}
+                </option>
+              ))}
+            </datalist>
+            <label>
+              Denumire
+              <input className={field} name="title" minLength={2} maxLength={80} required />
+            </label>
+            <button>Salvează colecția</button>
+          </form>
+        </details>
         <label>
           Design
           <select className={field} value={id} onChange={(v) => select(v.target.value)}>
@@ -89,7 +114,9 @@ export function WorkshopCollections({
             Colecție
             <select name="collection" className={field} defaultValue={d?.collection_slug}>
               {collections.map((c) => (
-                <option key={c}>{c}</option>
+                <option key={c.slug} value={c.slug}>
+                  {c.title}
+                </option>
               ))}
             </select>
           </label>

@@ -256,7 +256,7 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isChrome = !pathname.startsWith("/admin") && pathname !== "/auth";
-  const showBack = isChrome && pathname !== "/" && pathname !== "/cont";
+  const showBack = isChrome && !["/", "/cont", "/personalizeaza"].includes(pathname);
   const isProductPage = isProductPath(pathname);
   const isAccountPage = pathname === "/cont";
   return (

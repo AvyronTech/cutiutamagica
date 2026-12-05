@@ -37,7 +37,16 @@ export function narrativeTiles(unit: WorkshopUnit, s: UnitSnapshot): PrintTile[]
     h = s.profile.innerDepth,
     limit = Math.floor((h - 14) / 3.7);
   if (limit < 1 || w < 20) throw Error("Formatul ghidului nu permite text lizibil.");
+  const edition = unit.certificate ? JSON.parse(unit.certificate) : null;
   const fields = {
+    collection_name: String(edition?.name ?? ""),
+    collection_story: String(edition?.story ?? ""),
+    edition_number: String(edition?.number ?? ""),
+    edition_total: String(edition?.total ?? ""),
+    product_story: s.guide?.story ?? "",
+    usage_instructions: s.guide?.use ?? "",
+    maintenance_instructions: s.guide?.care ?? "",
+    safety_information: s.guide?.safety ?? "",
     product_name: s.product,
     melody_name: s.melody,
     body_color: s.finish,

@@ -16,6 +16,7 @@ type Service = {
 type Guide = { title: string; story: string; use: string; care: string; safety: string };
 type Settings = {
   returnPolicy?: { version: string; status: string; text: string };
+  collections: { slug: string; title: string }[];
   designs: DesignRow[];
   editions: EditionRow[];
   materials: StockMaterial[];
@@ -142,6 +143,7 @@ export function WorkshopSettings() {
         save={save}
       />
       <WorkshopCollections
+        collections={data.collections}
         designs={data.designs}
         editions={data.editions}
         bodies={catalog.data?.bodies ?? []}

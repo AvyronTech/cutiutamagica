@@ -1,7 +1,6 @@
 import qrcode from "qrcode-generator";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import * as T from "three";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import type { WorkshopBody } from "@/lib/workshop";
 
@@ -62,13 +61,8 @@ export function createWorkshopModel(host: HTMLElement, body: WorkshopBody, lost:
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   const scene = new T.Scene();
   scene.background = new T.Color("#e7e1d7");
-  const environment = new RoomEnvironment();
-  const pmrem = new T.PMREMGenerator(renderer);
-  const target = pmrem.fromScene(environment, 0.04);
-  scene.environment = target.texture;
+  const lightingRequest = new AbortController();
   scene.environmentIntensity = 0.75;
-  environment.dispose();
-  pmrem.dispose();
   const max = Math.max(w, d, h);
   const camera = new T.PerspectiveCamera(36, 1, max * 0.01, max * 20);
   const controls = new OrbitControls(camera, canvas);
@@ -340,6 +334,40 @@ export function createWorkshopModel(host: HTMLElement, body: WorkshopBody, lost:
     controls.update();
     invalidate();
   }
+  async function loadLighting() {
+    const response = await fetch("/atelier/studio-light.bin.gz", {
+      signal: lightingRequest.signal,
+    });
+    if (!response.ok) return;
+    let bytes = await response.arrayBuffer();
+    if (new Uint8Array(bytes)[0] === 0x1f)
+      bytes = await new Response(
+        new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip")),
+      ).arrayBuffer();
+    if (disposed || bytes.byteLength < 4) return;
+    const header = new DataView(bytes),
+      width = header.getUint16(0, true),
+      height = header.getUint16(2, true);
+    if (width !== 336 || height !== 256 || bytes.byteLength !== 4 + width * height * 8) return;
+    const texture = new T.DataTexture(
+      new Uint16Array(bytes, 4),
+      width,
+      height,
+      T.RGBAFormat,
+      T.HalfFloatType,
+    );
+    texture.mapping = T.CubeUVReflectionMapping;
+    texture.minFilter = T.LinearFilter;
+    texture.magFilter = T.LinearFilter;
+    texture.colorSpace = T.LinearSRGBColorSpace;
+    texture.needsUpdate = true;
+    textures.add(texture);
+    scene.environment = texture;
+    invalidate();
+  }
+  void loadLighting().catch(() => {
+    /* Direct studio lights remain available. */
+  });
   const resize = new ResizeObserver(() => {
     const r = host.getBoundingClientRect();
     if (!r.width || !r.height) return;
@@ -433,7 +461,7 @@ export function createWorkshopModel(host: HTMLElement, body: WorkshopBody, lost:
       geos.forEach((g) => g.dispose());
       mats.forEach((m) => m.dispose());
       textures.forEach((t) => t.dispose());
-      target.dispose();
+      lightingRequest.abort();
       light.shadow.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
