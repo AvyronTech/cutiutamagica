@@ -175,6 +175,7 @@ async function loadCatalogItems(
       items.push({
         ...parent,
         slug: "studio-" + row.id,
+        sku: snapshot.sku || parent.sku,
         productName: parent.productName + " · personalizată",
         melodyName: snapshot.melody,
         unitPriceBani: row.total_bani,
