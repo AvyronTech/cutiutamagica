@@ -293,7 +293,6 @@ function Editor({
         </button>
         <div className={compact ? "work-collapsed" : ""}>
           <Preview
-            key={body.slug}
             body={body}
             photo={photo}
             inside={inside}
