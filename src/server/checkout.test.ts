@@ -2128,6 +2128,30 @@ it("keeps payment signature checks on compatible historical callbacks", async ()
 });
 
 describe("atelierul comercial", () => {
+  it("înregistrează individual și cutiuțele standard după acceptare", async () => {
+    const cart = { ...input(), items: [{ productId: "kitten", quantity: 2 }] };
+    const result = await createWebsiteOrder(env.DB, cart);
+    const count = () =>
+      sqlite.prepare("SELECT count(*) n FROM product_serials WHERE public_token IS NOT NULL").get()
+        ?.n;
+    expect(count()).toBe(0);
+    sqlite.prepare("UPDATE orders SET payment_status='paid' WHERE id=?").run(result.orderId);
+    sqlite.prepare("UPDATE orders SET payment_status='paid' WHERE id=?").run(result.orderId);
+    expect(count()).toBe(2);
+    const row = sqlite
+      .prepare("SELECT workshop_standard_json snapshot FROM order_items WHERE order_id=?")
+      .get(result.orderId);
+    expect(JSON.parse(String(row?.snapshot))).toMatchObject({
+      body: "kitten",
+      standard: 1,
+      extras: [],
+    });
+    expect(() =>
+      sqlite
+        .prepare("UPDATE order_items SET workshop_standard_json='{}' WHERE order_id=?")
+        .run(result.orderId),
+    ).toThrow("IMMUTABLE");
+  });
   it("calculează prețul pe server, rezervă ambii donatori și emite identități numai la acceptare", async () => {
     const uid = "workshop-buyer",
       token = "f".repeat(64),

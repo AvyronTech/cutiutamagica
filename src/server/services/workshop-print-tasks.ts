@@ -53,7 +53,7 @@ export async function runWorkshopPrint(env: Env, id: string) {
   if (!task) return;
   try {
     const unit = await env.DB.prepare(
-      `SELECT s.id,s.serial_code,s.public_token,s.studio_unit unit,s.created_at issued,o.order_number,oi.personalization_json snapshot,
+      `SELECT s.id,s.serial_code,s.public_token,s.studio_unit unit,s.created_at issued,o.order_number,coalesce(oi.workshop_standard_json,oi.personalization_json) snapshot,
  (SELECT image_id FROM studio_production_images WHERE serial_id=s.id AND side='inside' ORDER BY version DESC LIMIT 1) processedInside,
  (SELECT image_id FROM studio_production_images WHERE serial_id=s.id AND side='outside' ORDER BY version DESC LIMIT 1) processedOutside,
  (SELECT json_object('name',name,'number',number,'total',total,'story',story) FROM studio_edition_units WHERE order_item_id=oi.id AND unit=s.studio_unit) certificate
@@ -70,8 +70,16 @@ export async function runWorkshopPrint(env: Env, id: string) {
         .run();
       return;
     }
-    const s = JSON.parse(unit.snapshot) as UnitSnapshot,
-      p = s.profile,
+    const s = JSON.parse(unit.snapshot) as UnitSnapshot;
+    if (s.standard && !s.measured) {
+      await env.DB.prepare(
+        "UPDATE studio_print_tasks SET state='blocked',claim=NULL,detail='Profilul fizic al exemplarului standard nu era verificat la înregistrare.' WHERE serial_id=?1 AND claim=?2",
+      )
+        .bind(id, claim)
+        .run();
+      return;
+    }
+    const p = s.profile,
       tiles = narrativeTiles(unit, s),
       needs: string[] = [];
     if (!s.guide) needs.push("Conținut Magic Guide indisponibil în versiunea confirmată.");
@@ -100,6 +108,7 @@ export async function runWorkshopPrint(env: Env, id: string) {
       ["interior", s.inside, unit.processedInside, s.insideDesign, p.innerWidth, p.innerDepth],
       ["exterior", s.outside, unit.processedOutside, s.outsideDesign, p.outerWidth, p.outerDepth],
     ] as const) {
+      if (s.standard) continue;
       if (side === "exterior" && !s.extras.some((e) => e.id === "studio-exterior")) continue;
       const design = s.designs?.find((d) => d.id === designId);
       if (

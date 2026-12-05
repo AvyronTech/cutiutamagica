@@ -4,6 +4,8 @@ export { guideText } from "./workshop-copy";
 import { printSheets, type PrintTile, type PrintProfile } from "./workshop-print";
 import { zipSync, strToU8 } from "fflate";
 export type UnitSnapshot = {
+  standard?: number;
+  measured?: number;
   printProfiles?: PrintProfile[];
   body: string;
   insideDesign?: string;
@@ -73,8 +75,10 @@ async function cover(url: string, w: number, h: number) {
   return raster(c);
 }
 async function prepareDossier(unit: WorkshopUnit) {
-  const s = JSON.parse(unit.snapshot) as UnitSnapshot,
-    p = s.profile,
+  const s = JSON.parse(unit.snapshot) as UnitSnapshot;
+  if (s.standard && !s.measured)
+    throw Error("Profilul fizic al acestui exemplar standard necesită măsurare.");
+  const p = s.profile,
     files: Record<string, Uint8Array> = {},
     tiles: PrintTile[] = [];
   const fetchBytes = async (path: string) => {

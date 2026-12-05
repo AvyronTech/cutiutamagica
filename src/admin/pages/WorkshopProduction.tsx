@@ -142,7 +142,8 @@ export function WorkshopProduction() {
         return (
           <details key={u.id} className="rounded border p-3">
             <summary>
-              {u.order_number} · {u.serial_code} · {stages[u.stage as keyof typeof stages]}
+              {s.standard ? "Standard" : "Personalizată"} · {u.order_number} · {u.serial_code} ·{" "}
+              {stages[u.stage as keyof typeof stages]}
             </summary>
             <label>
               <input
@@ -246,7 +247,9 @@ export function WorkshopProduction() {
             )}
             {(["inside", "outside"] as const)
               .filter(
-                (side) => side === "inside" || s.extras.some((e) => e.id === "studio-exterior"),
+                (side) =>
+                  !s.standard &&
+                  (side === "inside" || s.extras.some((e) => e.id === "studio-exterior")),
               )
               .map((side) => (
                 <label key={side} className="my-2 block">
