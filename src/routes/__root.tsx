@@ -21,6 +21,7 @@ import { SideScrollMagic } from "@/components/site/SideScrollMagic";
 import { PageStoryLoader } from "@/components/site/PageStoryLoader";
 import { CartRecoveryPrompt } from "@/components/site/CartRecoveryPrompt";
 import { CookieConsent } from "@/components/site/CookieConsent";
+import { listenGoogleConsent } from "@/lib/google-analytics";
 import { MetricoolTracker } from "@/components/site/MetricoolTracker";
 import { loadStorefrontPricing, needsStorefrontPricing } from "@/lib/storefront-pricing";
 import { trackGrowthEvent } from "@/lib/growth-events";
@@ -238,7 +239,7 @@ function RootShell({ children }: { children: React.ReactNode }) {
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "let seen=false;try{seen=sessionStorage.getItem('cutiuta:cinematic-intro:v3')==='1'}catch{};if(seen)document.documentElement.classList.add('story-intro-seen');else if(!new URLSearchParams(location.search).has('story-preview'))setTimeout(()=>document.documentElement.classList.add('story-intro-timeout'),1550)",
+              "let seen=false;try{seen=sessionStorage.getItem('cutiuta:cinematic-intro:v3')==='1'}catch{};if(seen||navigator.connection?.saveData||navigator.hardwareConcurrency<=2||navigator.deviceMemory<=2||matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('story-intro-seen');else if(!new URLSearchParams(location.search).has('story-preview'))setTimeout(()=>document.documentElement.classList.add('story-intro-timeout'),700)",
           }}
         />
         <HeadContent />
@@ -255,6 +256,7 @@ function RootComponent() {
   const { pricing } = Route.useLoaderData();
   const { queryClient } = Route.useRouteContext();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  useEffect(() => listenGoogleConsent(), [pathname]);
   const isChrome = !pathname.startsWith("/admin") && pathname !== "/auth";
   const showBack = isChrome && pathname !== "/" && pathname !== "/cont";
   const isProductPage = isProductPath(pathname);
@@ -303,7 +305,7 @@ function RootComponent() {
           ) : (
             <Outlet />
           )}
-          {isChrome && <Footer />}
+          {isChrome && <Footer pathname={pathname} />}
           {isChrome && !isAccountPage && <ContextualMessages />}
           {isChrome && !isAccountPage && <SideScrollMagic />}
           {isChrome && !isProductPage && !isAccountPage && (

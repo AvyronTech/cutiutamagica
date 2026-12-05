@@ -13,11 +13,13 @@ export function visualEffectsTier(signals: DeviceSignals): VisualEffectsTier {
   if (
     signals.reducedMotion ||
     signals.saveData ||
+    (signals.hardwareConcurrency != null && signals.hardwareConcurrency <= 2) ||
     /^(slow-2g|2g)$/.test(signals.effectiveType ?? "") ||
     (signals.deviceMemory != null && signals.deviceMemory <= 2)
   )
     return "minimal";
   if (
+    signals.effectiveType === "3g" ||
     (signals.deviceMemory != null && signals.deviceMemory <= 4) ||
     (signals.hardwareConcurrency != null && signals.hardwareConcurrency <= 4) ||
     (signals.compactTouch &&

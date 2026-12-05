@@ -30,7 +30,7 @@ export function HeroProductRotator({ products }: { products: Product[] }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [interacting, setInteracting] = useState(false);
-  const [effectsTier, setEffectsTier] = useState<VisualEffectsTier>("full");
+  const [effectsTier, setEffectsTier] = useState<VisualEffectsTier>("minimal");
 
   useEffect(() => setEffectsTier(currentVisualEffectsTier()), []);
 

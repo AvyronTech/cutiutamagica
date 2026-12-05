@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { BrandMark } from "./BrandMark";
-import avyronLogo from "@/assets/avyron-logo.jpg";
+import avyronLogo from "@/assets/avyron-footer.webp";
 import { PHONE_DISPLAY, PHONE_TEL } from "@/lib/whatsapp";
 import { openConsentSettings } from "@/lib/cookie-consent";
 
@@ -36,7 +36,9 @@ const navGroups = [
   },
 ] as const;
 
-export function Footer() {
+export function Footer({ pathname }: { pathname: string }) {
+  const giftLink = pathname === "/produse" || pathname.startsWith("/produs-cutiuta-muzicala-");
+  const orderHelp = pathname === "/comanda" || pathname === "/cont";
   const year = new Date().getFullYear();
   return (
     <footer className="magic-footer text-[color:var(--cream)]">
@@ -52,13 +54,24 @@ export function Footer() {
             <p>O cutiuță din lemn, o manivelă și o melodie pentru cineva drag.</p>
             <div className="magic-footer-invitation">
               <div className="magic-footer-invitation-copy">
-                <span>O melodie poate spune atât de mult.</span>
                 <h2>
-                  Alege amintirea pe care <em>o vei dărui.</em>
+                  {orderHelp
+                    ? "Ai nevoie de ajutor cu o comandă?"
+                    : giftLink
+                      ? "Pentru cine alegi cadoul muzical?"
+                      : "Ce melodie ai alege pentru cineva drag?"}
                 </h2>
               </div>
-              <Link to="/produse" className="magic-footer-cta">
-                Găsește cutiuța potrivită <span aria-hidden>↗</span>
+              <Link
+                to={orderHelp ? "/livrare" : giftLink ? "/cadouri" : "/produse"}
+                className="magic-footer-cta"
+              >
+                {orderHelp
+                  ? "Detalii despre livrare"
+                  : giftLink
+                    ? "Idei de cadouri muzicale"
+                    : "Explorează cutiuțele muzicale"}{" "}
+                <span aria-hidden>↗</span>
               </Link>
             </div>
           </div>
@@ -83,7 +96,7 @@ export function Footer() {
             <div key={group.title}>
               <strong>{group.title}</strong>
               {group.items.map((item) => (
-                <Link key={item.to} to={item.to}>
+                <Link key={item.label} to={item.to}>
                   {item.label}
                 </Link>
               ))}
@@ -127,7 +140,10 @@ export function Footer() {
 
 function FooterTrustBadges() {
   return (
-    <section aria-label="Protecția consumatorului" className="magic-footer-consumer">
+    <section
+      aria-label="Protecția consumatorului și procesatori de plăți"
+      className="magic-footer-consumer"
+    >
       <a
         href="https://reclamatiisal.anpc.ro"
         target="_blank"
@@ -145,16 +161,34 @@ function FooterTrustBadges() {
         />
       </a>
       <a
-        href="https://commission.europa.eu/topics/consumers/consumer-rights-and-complaints/resolve-your-consumer-complaint/alternative-dispute-resolution-consumers_ro"
+        href="https://stripe.com/"
         target="_blank"
         rel="noopener noreferrer"
-        className="magic-adr-badge"
+        className="footer-provider"
       >
-        <span aria-hidden>EU</span>
-        <span>
-          <strong>Soluționarea litigiilor</strong>
-          <small>ADR și ECC-Net</small>
-        </span>
+        <img
+          src="/powered-by-stripe.svg"
+          alt="Powered by Stripe"
+          width="150"
+          height="34"
+          loading="lazy"
+          decoding="async"
+        />
+      </a>
+      <a
+        href="https://netopia-payments.com/"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="footer-provider"
+      >
+        <img
+          src="/netopia-payments.svg"
+          alt="NETOPIA Payments"
+          width="90"
+          height="34"
+          loading="lazy"
+          decoding="async"
+        />
       </a>
     </section>
   );

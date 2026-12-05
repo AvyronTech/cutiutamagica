@@ -12,7 +12,11 @@ export function metricoolPageviewUrl(
     !["cutiutamagica.eu", "www.cutiutamagica.eu"].includes(page.hostname)
   )
     return null;
-  if (page.pathname.startsWith("/admin") || ["/auth", "/cont", "/comanda"].includes(page.pathname))
+  if (
+    page.pathname.startsWith("/magic-id/") ||
+    page.pathname.startsWith("/admin") ||
+    ["/auth", "/cont", "/comanda"].includes(page.pathname)
+  )
     return null;
   // Never forward checkout tokens, search parameters, fragments or full referrer URLs.
   const query = new URLSearchParams({

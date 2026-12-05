@@ -12,7 +12,7 @@ export function HeroWorld({ children }: { children: ReactNode }) {
   useLandingInteractions(root);
   useEffect(() => {
     const about = root.current?.querySelector<HTMLElement>(".hero-about");
-    if (!about || reduced) return;
+    if (!about || reduced || currentVisualEffectsTier() !== "full") return;
     const started = performance.now();
     let timer: ReturnType<typeof setTimeout> | undefined;
     about.classList.add("hero-about--waiting");
@@ -26,7 +26,7 @@ export function HeroWorld({ children }: { children: ReactNode }) {
               about.classList.add("hero-about--revealed");
               observer.disconnect();
             },
-            Math.max(0, 2000 - (performance.now() - started)),
+            Math.max(0, 350 - (performance.now() - started)),
           );
       },
       { threshold: 0.3 },
@@ -92,7 +92,7 @@ export function HeroStoryBridge() {
   const reduced = useReducedMotion();
   useEffect(() => {
     const node = bridge.current;
-    if (!node || reduced) return;
+    if (!node || reduced || currentVisualEffectsTier() !== "full") return;
     let frame = 0;
     const draw = () => {
       frame = 0;

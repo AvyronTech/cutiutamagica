@@ -163,8 +163,9 @@ function Privacy() {
             limitele necesare.
           </li>
           <li>
-            <strong>Analiză opțională:</strong> Metricool, numai după acceptarea categoriei
-            „Experiență”, în condițiile de mai jos.
+            <strong>Analiză opțională:</strong> Cu acordul tău pentru experiență și analiză, folosim
+            Google Analytics 4 și Metricool. În Google Analytics măsurăm paginile vizitate și
+            etapele cumpărării. Poți retrage acordul din Setări cookie-uri.
           </li>
         </ul>
         <p>

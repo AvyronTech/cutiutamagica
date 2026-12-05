@@ -4,9 +4,9 @@ import { isPublicStoryPath, pageStoryProfile } from "@/lib/page-loading";
 import { BrandMark } from "./BrandMark";
 import { currentVisualEffectsTier } from "@/lib/visual-performance";
 
-const INITIAL_FULL_MS = 1550;
-const INITIAL_BALANCED_MS = 1250;
-const MIN_ROUTE_VISIBLE_MS = 480;
+const INITIAL_FULL_MS = 650;
+const INITIAL_BALANCED_MS = 280;
+const MIN_ROUTE_VISIBLE_MS = 0;
 const MAX_INITIAL_ACTIVE_MS = 1850;
 const MAX_ROUTE_ACTIVE_MS = 1050;
 const EXIT_MS = 220;
@@ -59,7 +59,12 @@ export function PageStoryLoader({ initialPath }: { initialPath: string }) {
 
   const start = useCallback(
     (path: string, initial = false) => {
-      if (!isPublicStoryPath(path) || activeRef.current?.path === path) return;
+      if (
+        currentVisualEffectsTier() !== "full" ||
+        !isPublicStoryPath(path) ||
+        activeRef.current?.path === path
+      )
+        return;
       clearTimers();
       const next = { id: ++counter.current, path, phase: "enter" as const, initial };
       startedAt.current = Date.now();
@@ -122,15 +127,14 @@ export function PageStoryLoader({ initialPath }: { initialPath: string }) {
       }
 
     const tier = currentVisualEffectsTier();
+    if (!isPreview && tier === "minimal") {
+      activeRef.current = null;
+      setActive(null);
+      return;
+    }
     introTimer.current = window.setTimeout(
       finish,
-      isPreview
-        ? 120_000
-        : tier === "minimal"
-          ? 160
-          : tier === "balanced"
-            ? INITIAL_BALANCED_MS
-            : INITIAL_FULL_MS,
+      isPreview ? 120_000 : tier === "balanced" ? INITIAL_BALANCED_MS : INITIAL_FULL_MS,
     );
     if (!isPreview) maximumTimer.current = window.setTimeout(finish, MAX_INITIAL_ACTIVE_MS);
     requestAnimationFrame(() => {
@@ -143,32 +147,6 @@ export function PageStoryLoader({ initialPath }: { initialPath: string }) {
     });
     return clearTimers;
   }, [clearTimers, finish]);
-
-  useEffect(() => {
-    const onClick = (event: MouseEvent) => {
-      if (
-        event.defaultPrevented ||
-        event.button !== 0 ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.shiftKey ||
-        event.altKey
-      )
-        return;
-      const anchor = (event.target as Element | null)?.closest<HTMLAnchorElement>("a[href]");
-      if (!anchor || anchor.target === "_blank" || anchor.hasAttribute("download")) return;
-      const destination = new URL(anchor.href, window.location.href);
-      if (
-        destination.origin !== window.location.origin ||
-        destination.pathname === window.location.pathname ||
-        !isPublicStoryPath(destination.pathname)
-      )
-        return;
-      start(destination.pathname);
-    };
-    document.addEventListener("click", onClick, { capture: true });
-    return () => document.removeEventListener("click", onClick, { capture: true });
-  }, [start]);
 
   if (!active) return null;
   const profile = pageStoryProfile(active.path);
