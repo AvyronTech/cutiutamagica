@@ -24,14 +24,14 @@ function sitemapEntries(products: SitemapProduct[]) {
     .sort()
     .at(-1);
   const entries: Array<{ path: string; lastmod?: string; images?: string[] }> = [
-    { path: "/", lastmod: "2026-10-20", images: ["/produse/hp-keeper/1.webp"] },
+    { path: "/", lastmod: "2026-12-05", images: ["/produse/hp-keeper/1.webp"] },
     {
       path: "/produse",
       lastmod: catalogDate && catalogDate > CATALOG_UPDATED ? catalogDate : CATALOG_UPDATED,
     },
     {
       path: "/despre-cutiuta",
-      lastmod: "2026-11-02",
+      lastmod: "2026-12-05",
       images: ["/scenes/catalog-atelier.webp"],
     },
     { path: "/despre-noi", lastmod: "2026-10-04", images: ["/scenes/catalog-atelier.webp"] },

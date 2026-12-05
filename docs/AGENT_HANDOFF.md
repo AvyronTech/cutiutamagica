@@ -684,3 +684,11 @@ Descrierea pull requestului trebuie să includă:
 - Staging local: `.local-artifacts/` este ignorat de Git; noile randări intermediare trebuie create acolo sau în `/tmp`, iar repository-ul păstrează numai manifestul și sursele originale justificate.
 - Verificări: typecheck, 54 fișiere / 285 teste, lint, build, `cf:types:check`, `git diff --check` și `cf:deploy:dry` trecute. Avertismentele de chunk Vite sunt preexistente și nu blochează buildul.
 - Fără efecte externe: nu s-au șters obiecte din R2, nu s-a aplicat migrarea remote și nu s-au făcut push, deploy sau schimbări de lifecycle pe bucket.
+
+## 5 decembrie 2026 · Scena din pagina Despre cutiuță
+
+Pagina livrează prin SSR textele, capitolele și fotografia de rezervă. AssemblyStory încarcă Three.js când scena se apropie de zona vizibilă, grupează geometriile după material și limitează rezoluția în funcție de dispozitiv. Fotografiile de pe model provin din catalogul Pisicuță și Lună. Pentru verificare, derulează până la ultimul capitol, pornește manivela, apoi părăsește pagina. Cu mișcare redusă folosește butoanele de capitol.
+
+Selecția implicită din GET /api/v1/story/scene folosește înregistrările publice aprobate, în ordinea Halloween, Pisicuță și Lună, You Are My Sunshine. Retragerea aprobării în catalog elimină înregistrarea din selecția publică. O înregistrare configurată explicit de administrator în setările scenei are prioritate.
+
+Pagina principală descrie lista de produse prin ItemList. Datele Product și Offer complete apar pe paginile individuale. Verifică rezultatele comerciale și starea validării separat în Search Console. Publicarea folosește schema existentă 99, fără migrare. Atelierul de personalizare are un circuit de previzualizare separat.
