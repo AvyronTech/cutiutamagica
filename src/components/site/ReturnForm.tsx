@@ -1,5 +1,5 @@
 import { useReturnDraft } from "@/lib/use-return-draft";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { CheckCircle2 } from "lucide-react";
 import { reviewApi } from "@/lib/reviews";
@@ -33,6 +33,8 @@ export function ReturnFormFields({
 }) {
   const { values, setValues, review, setReview, result, setResult, busy, setBusy, lock } = draft;
   const titleId = useId();
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
   const heading = useRef<HTMLHeadingElement>(null);
   const [error, setError] = useState("");
   const withdrawal = values.requestType === "withdrawal";
@@ -122,7 +124,14 @@ export function ReturnFormFields({
     );
 
   return (
-    <form aria-labelledby={titleId} className="withdrawal-form" aria-busy={busy} onSubmit={submit}>
+    <form
+      method="post"
+      inert={!ready}
+      aria-labelledby={titleId}
+      className="withdrawal-form"
+      aria-busy={!ready || busy}
+      onSubmit={submit}
+    >
       <h2 id={titleId} ref={heading} tabIndex={-1}>
         {review ? "Verifică solicitarea" : withdrawalOnly ? "Datele comenzii" : "Formular de retur"}
       </h2>
@@ -306,7 +315,7 @@ export function ReturnFormFields({
           </Link>
         </p>
       )}
-      <button className="withdrawal-submit" disabled={busy}>
+      <button className="withdrawal-submit" disabled={!ready || busy}>
         {busy
           ? "Se înregistrează…"
           : !review

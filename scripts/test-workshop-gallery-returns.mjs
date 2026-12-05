@@ -2,7 +2,7 @@ import { chromium, webkit, devices } from "playwright";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 (async () => {
-  const base = "http://127.0.0.1:8098",
+  const base = process.env.WORKSHOP_PREVIEW || "http://127.0.0.1:8098",
     dir = process.env.WORKSHOP_SCREENSHOTS;
   if (dir) fs.mkdirSync(dir, { recursive: true });
   for (const [name, engine, settings] of [
@@ -39,6 +39,8 @@ import fs from "node:fs";
       }
       const f = p.locator("#formular-retur form");
       assert.equal(await f.count(), 1);
+      assert.equal(await f.getAttribute("method"), "post");
+      await p.locator("#formular-retur form:not([inert])").waitFor();
       assert.equal(await f.locator("[name=requestType]").inputValue(), "withdrawal");
       await f.locator("[name=orderNumber]").fill("CM-LOCAL");
       await f.locator("[name=customerName]").fill("Verificare locală");
