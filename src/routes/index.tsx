@@ -14,7 +14,6 @@ import { UpcomingCollection } from "@/components/site/UpcomingCollection";
 import { PersonalizationSpotlight } from "@/components/site/PersonalizationSpotlight";
 import { CompactReturn } from "@/components/site/CompactReturn";
 import { HeroProductRotator } from "@/components/site/HeroProductRotator";
-import { ChristmasDrop } from "@/components/site/ChristmasDrop";
 import { GiftCalendarSpotlight } from "@/components/site/GiftCalendarSpotlight";
 import { MagicRewardsSpotlight } from "@/components/site/MagicRewardsSpotlight";
 import { getPublicMagicRewards } from "@/lib/magic-rewards.functions";
@@ -203,7 +202,6 @@ function Index() {
         </section>
         <ReviewCarousel data={reviews} />
         <GiftCalendarSpotlight />
-        <ChristmasDrop />
         <section className="landing-faq" data-world="atelier" aria-labelledby="faq-heading">
           <p className="scene-eyebrow">Lucrurile simple, explicate</p>
           <h2 id="faq-heading">
