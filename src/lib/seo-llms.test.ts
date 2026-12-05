@@ -17,7 +17,7 @@ describe("dynamic llms.txt", () => {
     expect(text).toContain("https://cutiutamagica.eu/cadouri/pentru-mama");
     expect(text).toContain("https://cutiutamagica.eu/sitemap.xml");
     expect(text).toContain("https://cutiutamagica.eu/sitemap.txt");
-    expect(text).not.toContain("https://cutiutamagica.eu/personalizeaza");
+    expect(text).toContain("[Personalizează Cutiuța](https://cutiutamagica.eu/personalizeaza)");
   });
 
   it("keeps catalog text inside a single safe Markdown line", () => {
