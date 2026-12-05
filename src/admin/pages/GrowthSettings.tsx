@@ -134,16 +134,29 @@ export function CredentialPanel({
                       : "Cheie configurată"
                   : "Neconfigurat"}
               </span>
-              <input
-                name="secret"
-                type="password"
-                autoComplete="new-password"
-                minLength={8}
-                maxLength={8192}
-                required
-                placeholder="Introdu sau înlocuiește cheia / tokenul"
-                className={input}
-              />
+              {provider === "netopia_public_key" ? (
+                <textarea
+                  name="secret"
+                  autoComplete="off"
+                  spellCheck={false}
+                  minLength={8}
+                  maxLength={8192}
+                  required
+                  placeholder="Certificatul public NETOPIA în format PEM"
+                  className={input}
+                />
+              ) : (
+                <input
+                  name="secret"
+                  type="password"
+                  autoComplete="new-password"
+                  minLength={8}
+                  maxLength={8192}
+                  required
+                  placeholder="Introdu sau înlocuiește cheia / tokenul"
+                  className={input}
+                />
+              )}
               {state?.checkedAt && (
                 <span className="block text-xs text-slate-400">
                   Verificat la {new Date(state.checkedAt).toLocaleString("ro-RO")}

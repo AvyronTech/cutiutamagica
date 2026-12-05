@@ -179,8 +179,7 @@ export async function handleWorkshopFiles(request: Request, env: Env) {
         mechanism: string;
         melody: string;
       }>();
-    if (!row?.measured)
-      throw reviewFailure("Mecanismul sau dimensiunile nu sunt validate pentru producție.", 409);
+    if (!row) throw reviewFailure("Combinația de corp și mecanism nu este disponibilă.", 409);
     const profile = profileShape.parse(JSON.parse(row.profile_json));
     const rows = await env.DB.prepare(
       `SELECT s.id,s.name,b.unit_amount_bani price,b.code,s.tax_rate_bps tax,json_extract(s.metadata_json,'$.instruction') instruction FROM service_offerings s JOIN billing_prices b ON b.id=s.id||'-ron' AND b.service_offering_id=s.id AND b.status='active' WHERE s.status='active' AND s.id IN(SELECT value FROM json_each(?1)) AND (coalesce(json_array_length(s.metadata_json,'$.bodies'),0)=0 OR ?2 IN(SELECT value FROM json_each(s.metadata_json,'$.bodies'))) AND (s.id!='studio-fragrance' OR json_extract(s.metadata_json,'$.safetyVerified')=1)`,
@@ -260,6 +259,7 @@ export async function handleWorkshopFiles(request: Request, env: Env) {
     ).first();
     const snapshot = {
       returns,
+      measured: row.measured,
       printProfiles: printProfiles.results,
       guide,
       designs: designs.results,

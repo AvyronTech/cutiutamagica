@@ -351,7 +351,7 @@ export async function getAdminCommerceOperations(db: D1Database): Promise<AdminC
     db.prepare(
       `SELECT i.*, o.order_number, o.payment_status,
               EXISTS(SELECT 1 FROM payment_attempts p WHERE p.order_id=i.order_id
-                AND p.status='captured' AND p.provider IN ('stripe','revolut_pay'))
+                AND p.status='captured' AND p.provider IN ('stripe','revolut_pay','netopia'))
                 AS has_captured_online_payment,
               (SELECT po.status FROM provider_operations po
                 WHERE po.provider='oblio' AND po.operation_type='invoice.collect'

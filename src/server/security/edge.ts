@@ -37,7 +37,9 @@ export async function guardSecurityEdge(
     url.protocol === "https:" &&
     !url.port &&
     request.method === "POST" &&
-    ["/api/v1/webhooks/stripe", "/api/v1/webhooks/revolut"].includes(url.pathname);
+    ["/api/v1/webhooks/stripe", "/api/v1/webhooks/revolut", "/api/v1/webhooks/netopia"].includes(
+      url.pathname,
+    );
   if (
     env.APP_ENV === "production" &&
     !legacyPaymentCallback &&

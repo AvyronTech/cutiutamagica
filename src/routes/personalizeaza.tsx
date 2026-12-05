@@ -556,8 +556,7 @@ function Editor({
             <span>Total estimat</span>
             <strong>{money(workshopTotal(data.base, data.extras, extraIds))}</strong>
           </div>
-          {body.measured &&
-          body.available &&
+          {body.available &&
           selected?.available &&
           data.extras.filter((e) => extraIds.includes(e.id)).every((e) => e.status === "active") ? (
             <>
@@ -576,10 +575,7 @@ function Editor({
               {inCart && <Link to="/comanda">Continuă la comandă</Link>}
             </>
           ) : (
-            <small>
-              Previzualizare de atelier. Comenzile personalizate se deschid după verificarea
-              componentelor și a profilului de imprimare.
-            </small>
+            <small>Configurația aleasă include o componentă sau un serviciu indisponibil.</small>
           )}
         </section>
       </div>

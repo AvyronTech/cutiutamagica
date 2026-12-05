@@ -72,9 +72,9 @@ export async function runWorkshopPrint(env: Env, id: string) {
       return;
     }
     const s = JSON.parse(unit.snapshot) as UnitSnapshot;
-    if (s.standard && !s.measured) {
+    if (s.measured === 0 || (s.standard && !s.measured)) {
       await env.DB.prepare(
-        "UPDATE studio_print_tasks SET state='blocked',claim=NULL,detail='Profilul fizic al exemplarului standard nu era verificat la înregistrare.' WHERE serial_id=?1 AND claim=?2",
+        "UPDATE studio_print_tasks SET state='blocked',claim=NULL,detail='Profilul fizic al exemplarului nu era verificat la înregistrare.' WHERE serial_id=?1 AND claim=?2",
       )
         .bind(id, claim)
         .run();

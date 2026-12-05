@@ -76,8 +76,8 @@ async function cover(url: string, w: number, h: number) {
 }
 async function prepareDossier(unit: WorkshopUnit) {
   const s = JSON.parse(unit.snapshot) as UnitSnapshot;
-  if (s.standard && !s.measured)
-    throw Error("Profilul fizic al acestui exemplar standard necesită măsurare.");
+  if (s.measured === 0 || (s.standard && !s.measured))
+    throw Error("Profilul fizic al acestui exemplar necesită măsurare.");
   const p = s.profile,
     files: Record<string, Uint8Array> = {},
     tiles: PrintTile[] = [];

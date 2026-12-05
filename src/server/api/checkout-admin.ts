@@ -37,7 +37,7 @@ export async function handleCheckoutAdmin(
       .safeParse(await boundedJson(request, 16384));
     if (!parsed.success) return json({ error: { message: "Verifică setările introduse." } }, 400);
     const { settings, expectedVersion } = parsed.data;
-    const ready = await checkoutReadiness(env);
+    const ready = await checkoutReadiness(env, settings);
     for (const p of paymentProviders)
       if (
         settings[p].enabled &&

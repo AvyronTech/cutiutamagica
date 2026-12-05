@@ -1,6 +1,7 @@
 import {
   checkoutSettingsSchema,
   type CheckoutOption,
+  type CheckoutSettings,
   type PaymentProvider,
 } from "@/lib/checkout-settings";
 import { credential, readSetting } from "./growth-settings";
@@ -12,10 +13,11 @@ export function paymentEnvironment(env: CommerceEnv) {
 export const adapterReady: Record<PaymentProvider, boolean> = {
   stripe: true,
   revolut_pay: true,
-  netopia: false,
+  netopia: true,
 };
-export async function checkoutReadiness(env: CommerceEnv) {
-  const settings = await readSetting(env.DB, "commerce.checkout", checkoutSettingsSchema);
+export async function checkoutReadiness(env: CommerceEnv, proposed?: CheckoutSettings) {
+  const settings =
+    proposed ?? (await readSetting(env.DB, "commerce.checkout", checkoutSettingsSchema));
   const environment = paymentEnvironment(env);
   const finance = await readSetting(env.DB, "finance", financeSettingsSchema);
   const [stripe, stripeWebhook, revolut, revolutWebhook, netopia, netopiaKey] = await Promise.all([
@@ -36,9 +38,7 @@ export async function checkoutReadiness(env: CommerceEnv) {
       ),
     ),
     revolut_pay: Boolean(revolut && revolutWebhook),
-    netopia: Boolean(
-      netopia && netopiaKey && settings.netopiaPosSignature && settings.netopiaActiveKey,
-    ),
+    netopia: Boolean(netopia && netopiaKey && settings.netopiaPosSignature),
   };
   const options: CheckoutOption[] = [];
   const definitions: CheckoutOption[] = [

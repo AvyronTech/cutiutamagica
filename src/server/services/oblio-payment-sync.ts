@@ -28,7 +28,7 @@ export async function syncPaidInvoiceCollection(env: CommerceEnv, orderId: strin
      JOIN invoice_series s ON s.id=i.series_id
      JOIN legal_entities l ON l.id='legal_entity_main' AND l.status='verified'
      JOIN payment_attempts p ON p.order_id=o.id AND p.status='captured'
-       AND p.provider IN ('stripe','revolut_pay')
+       AND p.provider IN ('stripe','revolut_pay','netopia')
      WHERE o.id=?1 AND o.payment_status='paid' AND o.paid_bani=o.total_bani
        AND i.total_bani=o.total_bani AND p.amount_bani=o.total_bani
      ORDER BY i.created_at DESC LIMIT 1`,

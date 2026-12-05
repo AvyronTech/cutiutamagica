@@ -5,10 +5,11 @@ import { type CheckoutSettings } from "@/lib/checkout-settings";
 import { CredentialPanel } from "./GrowthSettings";
 import { ProviderSetupGuide } from "./ProviderSetupGuide";
 const labels = {
+  netopia: "NETOPIA Payments",
   stripe: "Stripe",
   revolut_pay: "Revolut Pay · Merchant",
 };
-const visiblePaymentProviders = ["stripe", "revolut_pay"] as const;
+const visiblePaymentProviders = ["stripe", "revolut_pay", "netopia"] as const;
 type Snapshot = {
   settings: CheckoutSettings;
   version: number;
@@ -46,6 +47,7 @@ export function CheckoutConnections() {
     if (!query.data) return;
     const f = new FormData(event.currentTarget),
       settings = { ...query.data.settings };
+    settings.netopiaPosSignature = String(f.get("netopiaPosSignature") ?? "").trim();
     for (const p of visiblePaymentProviders)
       settings[p] = {
         enabled: f.get(`${p}-enabled`) === "on",
@@ -78,7 +80,14 @@ export function CheckoutConnections() {
         procesator.
       </p>
       <CredentialPanel
-        providers={["stripe", "stripe_webhook", "revolut_merchant", "revolut_merchant_webhook"]}
+        providers={[
+          "stripe",
+          "stripe_webhook",
+          "revolut_merchant",
+          "revolut_merchant_webhook",
+          "netopia",
+          "netopia_public_key",
+        ]}
       />
       <ProviderSetupGuide provider="stripe" />
       <ProviderSetupGuide provider="revolut_merchant" />
@@ -134,6 +143,16 @@ export function CheckoutConnections() {
             {visiblePaymentProviders.map((p) => (
               <fieldset key={p} className="rounded-lg border border-slate-700 p-4 space-y-3">
                 <legend className="px-1 font-semibold">{labels[p]}</legend>
+                {p === "netopia" && (
+                  <label>
+                    Semnătura punctului de vânzare
+                    <input
+                      className={input}
+                      name="netopiaPosSignature"
+                      defaultValue={query.data!.settings.netopiaPosSignature}
+                    />
+                  </label>
+                )}
                 <p className="text-xs text-slate-400">
                   Adaptor pregătit · testul real în sandbox rămâne obligatoriu
                 </p>
@@ -174,7 +193,8 @@ export function CheckoutConnections() {
                   Activez metoda în checkout după verificare
                 </label>
                 <p className="break-all text-xs text-slate-400">
-                  Webhook: {p === "stripe" ? "/api/v1/webhooks/stripe" : "/api/v1/webhooks/revolut"}
+                  Webhook:{" "}
+                  {p === "revolut_pay" ? "/api/v1/webhooks/revolut" : "/api/v1/webhooks/" + p}
                 </p>
               </fieldset>
             ))}

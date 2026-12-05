@@ -1680,6 +1680,63 @@ describe("Revolut Merchant and interrupted payments", () => {
       .prepare("UPDATE operational_settings SET value_json=? WHERE key='commerce.checkout'")
       .run(JSON.stringify(settings));
   }
+  it("NETOPIA hosted checkout, signed notification, server confirmation and idempotent settlement", async () => {
+    const { SignJWT, generateKeyPair, exportSPKI } = await import("jose");
+    const keys = await generateKeyPair("RS512", { extractable: true });
+    env.NETOPIA_API_KEY = "fixture";
+    env.NETOPIA_PUBLIC_KEY = await exportSPKI(keys.publicKey);
+    const settings = checkoutSettingsSchema.parse({
+      netopia: { enabled: true, environment: "sandbox", acceptanceTestReference: "fixture" },
+      netopiaPosSignature: "fixture-pos",
+    });
+    sqlite
+      .prepare("UPDATE operational_settings SET value_json=? WHERE key='commerce.checkout'")
+      .run(JSON.stringify(settings));
+    const data = input();
+    data.paymentProvider = "netopia";
+    const created = await createWebsiteOrder(env.DB, data);
+    const origin = "https://secure-sandbox.netopia-payments.com";
+    const payload = {
+      payment: { ntpID: "test-123", status: 3, amount: created.total, currency: "RON" },
+      order: { orderID: created.orderId, posSignature: "fixture-pos" },
+    };
+    const fetcher = vi.fn(async (url: string) =>
+      url.endsWith("/operation/status")
+        ? Response.json(payload)
+        : Response.json({
+            error: { code: "101" },
+            payment: { ntpID: "test-123", paymentURL: origin + "/ui/card?p=fixture" },
+          }),
+    );
+    vi.stubGlobal("fetch", fetcher);
+    for (let i = 0; i < 2; i++)
+      expect(
+        (await handlePayments(request("/api/v1/payments/checkout", created), env))!.status,
+      ).toBe(200);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    const body = JSON.stringify(payload);
+    const hash = await crypto.subtle.digest("SHA-512", new TextEncoder().encode(body));
+    const token = await new SignJWT({})
+      .setProtectedHeader({ alg: "RS512" })
+      .setIssuer("NETOPIA Payments")
+      .setAudience("fixture-pos")
+      .setSubject(btoa(String.fromCharCode(...new Uint8Array(hash))))
+      .setExpirationTime("5m")
+      .sign(keys.privateKey);
+    const ipn = (raw: string) =>
+      handlePayments(
+        new Request("https://shop.test/api/v1/webhooks/netopia", {
+          method: "POST",
+          body: raw,
+          headers: { "verification-token": token },
+        }),
+        env,
+      );
+    expect((await ipn(body + " "))!.status).toBe(401);
+    expect(storedPayment(created.orderId)).not.toBe("paid");
+    for (let i = 0; i < 2; i++) expect((await ipn(body))!.status).toBe(200);
+    expect(storedPayment(created.orderId)).toBe("paid");
+  });
   async function revolutEvent(id: string) {
     const payload = JSON.stringify({ event: "ORDER_COMPLETED", order_id: id });
     const t = String(Date.now()),
@@ -2152,24 +2209,26 @@ describe("atelierul comercial", () => {
         .run(result.orderId),
     ).toThrow("IMMUTABLE");
   });
-  it("calculează prețul pe server, rezervă ambii donatori și emite identități numai la acceptare", async () => {
-    const uid = "workshop-buyer",
-      token = "f".repeat(64),
-      customer = crypto.randomUUID();
-    sqlite
-      .prepare(
-        "INSERT INTO customers(id,email,email_normalized,full_name,customer_type,account_subject) VALUES(?,'test@example.test','test@example.test','Client local','registered',?)",
-      )
-      .run(customer, uid);
-    sqlite
-      .prepare(
-        "INSERT INTO review_accounts(id,email,display_name,password_hash,password_salt,customer_id) VALUES(?,'test@example.test','Client local','test','test',?)",
-      )
-      .run(uid, customer);
-    sqlite
-      .prepare("INSERT INTO review_sessions VALUES(?,?,?)")
-      .run(await digest(token), uid, Math.floor(Date.now() / 1000) + 3600);
-    sqlite.exec(`INSERT INTO studio_profile_versions SELECT product_id,version+1,json_set(profile_json,'$.labelWidth',48,'$.labelHeight',24),1,'test',CURRENT_TIMESTAMP FROM studio_profile_versions WHERE product_id='product_kitten' ORDER BY version DESC LIMIT 1;
+  it.each([0, 1])(
+    "înregistrează configurația la prețul de server, inclusiv cu profil din catalog (măsurat=%i)",
+    async (measured) => {
+      const uid = "workshop-buyer",
+        token = "f".repeat(64),
+        customer = crypto.randomUUID();
+      sqlite
+        .prepare(
+          "INSERT INTO customers(id,email,email_normalized,full_name,customer_type,account_subject) VALUES(?,'test@example.test','test@example.test','Client local','registered',?)",
+        )
+        .run(customer, uid);
+      sqlite
+        .prepare(
+          "INSERT INTO review_accounts(id,email,display_name,password_hash,password_salt,customer_id) VALUES(?,'test@example.test','Client local','test','test',?)",
+        )
+        .run(uid, customer);
+      sqlite
+        .prepare("INSERT INTO review_sessions VALUES(?,?,?)")
+        .run(await digest(token), uid, Math.floor(Date.now() / 1000) + 3600);
+      sqlite.exec(`INSERT INTO studio_profile_versions SELECT product_id,version+1,json_set(profile_json,'$.labelWidth',48,'$.labelHeight',24),${measured},'test',CURRENT_TIMESTAMP FROM studio_profile_versions WHERE product_id='product_kitten' ORDER BY version DESC LIMIT 1;
    INSERT INTO studio_materials(id,code,name,unit,on_hand) VALUES('mat','QA-UNIT','Suport de test','buc',4);
    INSERT INTO studio_recipes VALUES('mat','body:kitten',1),('mat','studio-wrap',1);
    UPDATE studio_compatibility SET verified=1 WHERE body_product_id='product_kitten' AND mechanism_variant_id='variant_sunshine_standard';
@@ -2177,135 +2236,141 @@ describe("atelierul comercial", () => {
    UPDATE inventory_levels SET on_hand_quantity=2,reserved_quantity=0,safety_stock_quantity=0 WHERE variant_id IN ('variant_kitten_standard','variant_sunshine_standard');
    UPDATE service_offerings SET status='active',metadata_json='{"safetyVerified":true}' WHERE id LIKE 'studio-%';
    UPDATE billing_prices SET status='active' WHERE service_offering_id LIKE 'studio-%';`);
-    const original = crypto.randomUUID(),
-      inside = crypto.randomUUID(),
-      outside = crypto.randomUUID();
-    for (const [id, width, height] of [
-      [original, 1200, 1000],
-      [inside, 550, 410],
-      [outside, 580, 440],
-    ])
-      sqlite
-        .prepare(
-          "INSERT INTO studio_images(id,account_id,storage_key,width,height,bytes,state) VALUES(?,?,?,?,?,500,'ready')",
-        )
-        .run(id, uid, id, width, height);
-    const post = async (extra: Record<string, unknown>) => {
-      const r = request("/api/v1/workshop/configurations", {
-        body: "kitten",
-        version: 3,
-        melody: "sunshine",
-        inside,
-        outside,
-        original,
-        insideBrief: "",
-        outsideBrief: "",
-        extras: ["studio-fragrance", "studio-restore", "studio-exterior", "studio-wrap"],
-        confirmed: true,
-        ...extra,
-      });
-      r.headers.set("cookie", "cm_reviewer=" + token);
-      const { handleWorkshopFiles } = await import("./api/workshop-configurations");
-      return (await handleWorkshopFiles(r, env as Env))!;
-    };
-    expect((await post({ total: 1 })).status).toBe(422);
-    expect((await post({ melody: "got-winter" })).status).toBe(409);
-    expect((await post({ inside: crypto.randomUUID() })).status).toBe(422);
-    const saved = await post({});
-    expect(saved.status).toBe(201);
-    const conf = ((await saved.json()) as { data: { id: string; total: number } }).data;
-    expect(conf.total).toBe(25900);
-    sqlite.exec(
-      "UPDATE studio_designs SET tier='limited' WHERE id='atelier-universe'; INSERT INTO studio_editions VALUES('limited-qa','Lunar QA','Colecție locală de verificare','product_kitten','atelier-universe',2,'2000-01-01','2099-12-31',1)",
-    );
-    const editionResponse = await post({
-      inside: null,
-      insideDesign: "atelier-universe",
-      edition: "limited-qa",
-      extras: ["studio-exterior", "studio-wrap"],
-      original: null,
-    });
-    expect(editionResponse.status).toBe(201);
-    const limited = ((await editionResponse.json()) as { data: { id: string } }).data.id;
-    const cart = { ...input(), items: [{ productId: "studio-" + conf.id, quantity: 2 }] };
-    expect(await checkoutSubtotal(env.DB, cart.items)).toBe(51800);
-    await expect(createWebsiteOrder(env.DB, cart)).rejects.toThrow("contul");
-    const order = await createWebsiteOrder(env.DB, cart, undefined, { customerAccountId: uid });
-    expect(
-      sqlite
-        .prepare(
-          "SELECT count(*) n,sum(line_subtotal_bani) total FROM order_items WHERE order_id=?",
-        )
-        .get(order.orderId),
-    ).toMatchObject({ n: 5, total: 51800 });
-    expect(
-      sqlite
-        .prepare("SELECT count(*) n,sum(quantity) q FROM inventory_reservations WHERE order_id=?")
-        .get(order.orderId),
-    ).toMatchObject({ n: 2, q: 4 });
-    expect(
-      sqlite.prepare("SELECT count(*) n FROM product_serials WHERE public_token IS NOT NULL").get()
-        ?.n,
-    ).toBe(0);
-    sqlite.prepare("UPDATE orders SET payment_status='paid' WHERE id=?").run(order.orderId);
-    sqlite.prepare("UPDATE orders SET payment_status='paid' WHERE id=?").run(order.orderId);
-    expect(
-      sqlite
-        .prepare(
-          "SELECT count(DISTINCT public_token) n,count(DISTINCT serial_code) serials FROM product_serials WHERE public_token IS NOT NULL",
-        )
-        .get(),
-    ).toMatchObject({ n: 2, serials: 2 });
-    expect(
-      sqlite.prepare("SELECT on_hand,reserved FROM studio_materials WHERE id='mat'").get(),
-    ).toMatchObject({ on_hand: 4, reserved: 4 });
-    const sample = sqlite
-      .prepare("SELECT public_snapshot FROM product_serials WHERE public_token IS NOT NULL LIMIT 1")
-      .get();
-    expect(Object.keys(JSON.parse(String(sample?.public_snapshot))).sort()).toEqual([
-      "finish",
-      "melody",
-      "model",
-      "slug",
-      "story",
-    ]);
-    expect(() =>
+      const original = crypto.randomUUID(),
+        inside = crypto.randomUUID(),
+        outside = crypto.randomUUID();
+      for (const [id, width, height] of [
+        [original, 1200, 1000],
+        [inside, 550, 410],
+        [outside, 580, 440],
+      ])
+        sqlite
+          .prepare(
+            "INSERT INTO studio_images(id,account_id,storage_key,width,height,bytes,state) VALUES(?,?,?,?,?,500,'ready')",
+          )
+          .run(id, uid, id, width, height);
+      const post = async (extra: Record<string, unknown>) => {
+        const r = request("/api/v1/workshop/configurations", {
+          body: "kitten",
+          version: 3,
+          melody: "sunshine",
+          inside,
+          outside,
+          original,
+          insideBrief: "",
+          outsideBrief: "",
+          extras: ["studio-fragrance", "studio-restore", "studio-exterior", "studio-wrap"],
+          confirmed: true,
+          ...extra,
+        });
+        r.headers.set("cookie", "cm_reviewer=" + token);
+        const { handleWorkshopFiles } = await import("./api/workshop-configurations");
+        return (await handleWorkshopFiles(r, env as Env))!;
+      };
+      expect((await post({ total: 1 })).status).toBe(422);
+      expect((await post({ melody: "got-winter" })).status).toBe(409);
+      expect((await post({ inside: crypto.randomUUID() })).status).toBe(422);
+      const saved = await post({});
+      expect(saved.status).toBe(201);
+      const conf = ((await saved.json()) as { data: { id: string; total: number } }).data;
+      expect(conf.total).toBe(25900);
       sqlite.exec(
-        "UPDATE order_items SET personalization_json='{}' WHERE studio_configuration_id IS NOT NULL",
-      ),
-    ).toThrow("IMMUTABLE");
-    await expect(
-      createWebsiteOrder(env.DB, { ...cart, idempotencyKey: crypto.randomUUID() }, undefined, {
+        "UPDATE studio_designs SET tier='limited' WHERE id='atelier-universe'; INSERT INTO studio_editions VALUES('limited-qa','Lunar QA','Colecție locală de verificare','product_kitten','atelier-universe',2,'2000-01-01','2099-12-31',1)",
+      );
+      const editionResponse = await post({
+        inside: null,
+        insideDesign: "atelier-universe",
+        edition: "limited-qa",
+        extras: ["studio-exterior", "studio-wrap"],
+        original: null,
+      });
+      expect(editionResponse.status).toBe(201);
+      const limited = ((await editionResponse.json()) as { data: { id: string } }).data.id;
+      const cart = { ...input(), items: [{ productId: "studio-" + conf.id, quantity: 2 }] };
+      expect(await checkoutSubtotal(env.DB, cart.items)).toBe(51800);
+      await expect(createWebsiteOrder(env.DB, cart)).rejects.toThrow("contul");
+      const order = await createWebsiteOrder(env.DB, cart, undefined, { customerAccountId: uid });
+      expect(
+        sqlite
+          .prepare(
+            "SELECT count(*) n,sum(line_subtotal_bani) total FROM order_items WHERE order_id=?",
+          )
+          .get(order.orderId),
+      ).toMatchObject({ n: 5, total: 51800 });
+      expect(
+        sqlite
+          .prepare("SELECT count(*) n,sum(quantity) q FROM inventory_reservations WHERE order_id=?")
+          .get(order.orderId),
+      ).toMatchObject({ n: 2, q: 4 });
+      expect(
+        sqlite
+          .prepare("SELECT count(*) n FROM product_serials WHERE public_token IS NOT NULL")
+          .get()?.n,
+      ).toBe(0);
+      sqlite.prepare("UPDATE orders SET payment_status='paid' WHERE id=?").run(order.orderId);
+      sqlite.prepare("UPDATE orders SET payment_status='paid' WHERE id=?").run(order.orderId);
+      expect(
+        sqlite
+          .prepare(
+            "SELECT count(DISTINCT public_token) n,count(DISTINCT serial_code) serials FROM product_serials WHERE public_token IS NOT NULL",
+          )
+          .get(),
+      ).toMatchObject({ n: 2, serials: 2 });
+      expect(
+        sqlite.prepare("SELECT on_hand,reserved FROM studio_materials WHERE id='mat'").get(),
+      ).toMatchObject({ on_hand: 4, reserved: 4 });
+      const sample = sqlite
+        .prepare(
+          "SELECT public_snapshot FROM product_serials WHERE public_token IS NOT NULL LIMIT 1",
+        )
+        .get();
+      expect(Object.keys(JSON.parse(String(sample?.public_snapshot))).sort()).toEqual([
+        "finish",
+        "melody",
+        "model",
+        "slug",
+        "story",
+      ]);
+      expect(() =>
+        sqlite.exec(
+          "UPDATE order_items SET personalization_json='{}' WHERE studio_configuration_id IS NOT NULL",
+        ),
+      ).toThrow("IMMUTABLE");
+      await expect(
+        createWebsiteOrder(env.DB, { ...cart, idempotencyKey: crypto.randomUUID() }, undefined, {
+          customerAccountId: uid,
+        }),
+      ).rejects.toThrow();
+      sqlite.prepare("UPDATE orders SET order_status='cancelled' WHERE id=?").run(order.orderId);
+      expect(
+        sqlite.prepare("SELECT on_hand,reserved FROM studio_materials WHERE id='mat'").get(),
+      ).toMatchObject({ on_hand: 4, reserved: 0 });
+      const limitedCart = {
+        ...cart,
+        idempotencyKey: crypto.randomUUID(),
+        items: [{ productId: "studio-" + limited, quantity: 2 }],
+      };
+      const allocated = await createWebsiteOrder(env.DB, limitedCart, undefined, {
         customerAccountId: uid,
-      }),
-    ).rejects.toThrow();
-    sqlite.prepare("UPDATE orders SET order_status='cancelled' WHERE id=?").run(order.orderId);
-    expect(
-      sqlite.prepare("SELECT on_hand,reserved FROM studio_materials WHERE id='mat'").get(),
-    ).toMatchObject({ on_hand: 4, reserved: 0 });
-    const limitedCart = {
-      ...cart,
-      idempotencyKey: crypto.randomUUID(),
-      items: [{ productId: "studio-" + limited, quantity: 2 }],
-    };
-    const allocated = await createWebsiteOrder(env.DB, limitedCart, undefined, {
-      customerAccountId: uid,
-    });
-    expect(
-      sqlite.prepare("SELECT number,total FROM studio_edition_units ORDER BY number").all(),
-    ).toMatchObject([
-      { number: 1, total: 2 },
-      { number: 2, total: 2 },
-    ]);
-    sqlite.prepare("UPDATE orders SET order_status='cancelled' WHERE id=?").run(allocated.orderId);
-    await expect(
-      createWebsiteOrder(
-        env.DB,
-        { ...limitedCart, idempotencyKey: crypto.randomUUID() },
-        undefined,
-        { customerAccountId: uid },
-      ),
-    ).rejects.toThrow();
-    expect(() => sqlite.exec("DELETE FROM studio_edition_units")).toThrow("EDITION_IMMUTABLE");
-  });
+      });
+      expect(
+        sqlite.prepare("SELECT number,total FROM studio_edition_units ORDER BY number").all(),
+      ).toMatchObject([
+        { number: 1, total: 2 },
+        { number: 2, total: 2 },
+      ]);
+      sqlite
+        .prepare("UPDATE orders SET order_status='cancelled' WHERE id=?")
+        .run(allocated.orderId);
+      await expect(
+        createWebsiteOrder(
+          env.DB,
+          { ...limitedCart, idempotencyKey: crypto.randomUUID() },
+          undefined,
+          { customerAccountId: uid },
+        ),
+      ).rejects.toThrow();
+      expect(() => sqlite.exec("DELETE FROM studio_edition_units")).toThrow("EDITION_IMMUTABLE");
+    },
+  );
 });

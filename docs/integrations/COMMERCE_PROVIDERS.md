@@ -10,7 +10,7 @@ Verificarea live din 19 octombrie a confirmat Oblio Nelimitat, SMS 2FA și cota 
 - Oblio are cheia configurată pentru DIGITAL ECOTECH SOLUTIONS S.R.L.; seria CM începe de la 0001. Verificarea API a contului, firmei, seriei și cotei de 0% a reușit la 19 octombrie, 02:56; nu s-a emis o factură de acceptanță. Numărul Registrului Comerțului corectat a fost confirmat prin e-mail de titular și verificat după reîncărcarea fișei firmei.
 - Stripe are cheia și webhookul configurate pentru Cutiuța Magică, dar plata cu cardul rămâne dezactivată până la testul complet de checkout.
 - Revolut Business este un cont bancar distinct. Fluxul GoCardless Revolut–Oblio este autorizat și Oblio afișează șase conturi, inclusiv contul RON al magazinului; titularul a cerut să nu modificăm conexiunile suplimentare. Nu descrie fluxul drept limitat la RON. API-ul Merchant nu este conectat. Oblio Nelimitat și SMS 2FA sunt active. Contul Merchant cere verificarea firmei înainte de emiterea unei chei.
-- NETOPIA este rezervat pentru o etapă ulterioară și va folosi Payment API v2.
+- NETOPIA utilizează Payment API v2 cu pagină găzduită.
 - SmartShip este configurat, dar cotațiile live rămân dezactivate: cererea de cost a întors codul furnizorului `91929`. Pentru comenzile eMAG, AWB-ul și curierii se tratează prin API-ul eMAG Marketplace, nu prin fluxul direct al magazinului.
 
 ## Model intern
@@ -81,7 +81,7 @@ Documentație oficială:
 
 Pentru magazinul propriu, fluxul folosește cotație, localități/lockere, creare AWB, status, anulare și etichetă prin SmartShip. Easybox necesită `locker_id`. Pentru comenzile eMAG, contul de curier și AWB-ul sunt gestionate separat prin API-ul Marketplace.
 
-## NETOPIA — etapă ulterioară
+## NETOPIA — plată găzduită
 
 Documentație oficială:
 
@@ -89,4 +89,4 @@ Documentație oficială:
 - [Payment API v2](https://doc.netopia-payments.com/docs/payment-api/v2.x/start/start-strc/)
 - [SDK-uri oficiale](https://github.com/netopiapayments)
 
-Integrarea trebuie construită pe v2, cu medii și tokenuri separate, validare IPN și reconciliere server-to-server. Tokenizarea sau plățile recurente nu se activează până când funcționalitatea contractuală și schema exactă v2 sunt confirmate pentru contul comerciantului.
+În Dashboard → Încasări cu cardul salvează cheia API, certificatul public pentru IPN și semnătura POS. Callback: /api/v1/webhooks/netopia. Verifică o tranzacție sandbox și configurează separat credențialele live. Confirmarea verifică semnătura IPN, corpul mesajului și statusul obținut de la procesator. Tokenizarea sau plățile recurente nu se activează până când funcționalitatea contractuală și schema exactă v2 sunt confirmate pentru contul comerciantului.

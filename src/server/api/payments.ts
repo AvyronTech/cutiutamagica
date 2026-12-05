@@ -1,3 +1,9 @@
+import {
+  createNetopiaCheckout,
+  verifyNetopia,
+  netopiaNotification,
+  confirmedNetopiaStatus,
+} from "../integrations/netopia";
 import { safeErrorMetadata } from "@/server/security/logging";
 import { z } from "zod";
 import { boundedJson } from "./bounded-json";
@@ -64,12 +70,21 @@ export function safeCheckoutUrl(url: string, provider: PaymentProvider, environm
   const host =
     provider === "stripe"
       ? "checkout.stripe.com"
-      : environment === "production"
-        ? "checkout.revolut.com"
-        : "sandbox-checkout.revolut.com";
+      : provider === "netopia"
+        ? environment === "production"
+          ? "secure.netopia-payments.com"
+          : "secure.sandbox.netopia-payments.com"
+        : environment === "production"
+          ? "checkout.revolut.com"
+          : "sandbox-checkout.revolut.com";
   if (
     parsed.protocol !== "https:" ||
-    parsed.hostname !== host ||
+    (parsed.hostname !== host &&
+      !(
+        provider === "netopia" &&
+        environment === "sandbox" &&
+        parsed.hostname === "secure-sandbox.netopia-payments.com"
+      )) ||
     parsed.port ||
     parsed.username ||
     parsed.password
@@ -224,7 +239,9 @@ async function checkout(request: Request, env: CommerceEnv) {
     const session =
       provider === "stripe"
         ? await createStripeCheckoutSession(env, input)
-        : await createRevolutCheckout(env, input);
+        : provider === "netopia"
+          ? await createNetopiaCheckout(env, input)
+          : await createRevolutCheckout(env, input);
     const checkoutUrl = safeCheckoutUrl(session.url, provider, readiness.environment);
     await env.DB.prepare(
       `UPDATE payment_attempts SET external_payment_id=?1,status='pending',provider_metadata_json=?2,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?3 AND status='created'`,
@@ -377,7 +394,7 @@ async function expireAttempt(
 async function webhook(
   request: Request,
   env: CommerceEnv,
-  provider: "stripe" | "revolut_pay",
+  provider: PaymentProvider,
   ctx?: Pick<ExecutionContext, "waitUntil">,
 ) {
   // Keep exact bytes for signature verification, with an enforced streaming size limit.
@@ -413,16 +430,24 @@ async function webhook(
           request.headers.get("stripe-signature"),
           (await credential(env, "stripe_webhook")) ?? undefined,
         )
-      : await verifyRevolutWebhook(
-          payload,
-          request.headers,
-          await credential(env, "revolut_merchant_webhook"),
-        );
+      : provider === "netopia"
+        ? await verifyNetopia(env, request.headers.get("verification-token"), bytes)
+        : await verifyRevolutWebhook(
+            payload,
+            request.headers,
+            await credential(env, "revolut_merchant_webhook"),
+          );
   if (!valid) return json({ error: { code: "INVALID_SIGNATURE" } }, 401);
   const event = JSON.parse(payload) as Record<string, unknown>;
-  const type = String(provider === "stripe" ? (event.type ?? "") : (event.event ?? ""));
-  const eventId =
-    provider === "stripe" ? String(event.id ?? "") : `${String(event.order_id ?? "")}/${type}`;
+  const notice = provider === "netopia" ? netopiaNotification.parse(event) : null;
+  const type = notice
+    ? "netopia." + notice.payment.status
+    : String(provider === "stripe" ? (event.type ?? "") : (event.event ?? ""));
+  const eventId = notice
+    ? notice.payment.ntpID + "/" + type
+    : provider === "stripe"
+      ? String(event.id ?? "")
+      : `${String(event.order_id ?? "")}/${type}`;
   let paidOrderId: string | null = null;
   if (provider === "stripe" && event.livemode !== (paymentEnvironment(env) === "production"))
     return json({ error: { code: "ENVIRONMENT_MISMATCH" } }, 400);
@@ -449,7 +474,7 @@ async function webhook(
   // Refunds/disputes require verified reconciliation; never infer financial changes from a redirect
   // or silently acknowledge them without an actionable internal alert.
   if (
-    /^(?:charge\.refunded|charge\.refund\.updated|refund\.(?:created|updated|failed)|charge\.dispute\.[a-z_]+|ORDER_(?:PARTIALLY_)?REFUNDED)$/.test(
+    /^(?:charge\.refunded|charge\.refund\.updated|refund\.(?:created|updated|failed)|charge\.dispute\.[a-z_]+|ORDER_(?:PARTIALLY_)?REFUNDED|netopia\.(?:8|9|10|16|17))$/.test(
       type,
     )
   ) {
@@ -501,6 +526,28 @@ async function webhook(
         object.currency,
         eventId,
       );
+  } else if (notice && [3, 5, 4, 12, 23].includes(notice.payment.status)) {
+    const payment = await confirmedNetopiaStatus(env, notice);
+    const amount = Math.round(payment.amount * 100);
+    const attempt = await attemptFor(env, notice.order.orderID);
+    if (
+      !attempt ||
+      attempt.provider !== "netopia" ||
+      attempt.environment !== paymentEnvironment(env) ||
+      attempt.amount_bani !== amount ||
+      attempt.currency !== payment.currency ||
+      (attempt.external_payment_id && attempt.external_payment_id !== payment.ntpID)
+    )
+      throw new ProviderError("Referința NETOPIA nu corespunde comenzii.", "PAYMENT_MISMATCH", 409);
+    if (!attempt.external_payment_id)
+      await env.DB.prepare(
+        "UPDATE payment_attempts SET external_payment_id=?1 WHERE id=?2 AND external_payment_id IS NULL AND status='created'",
+      )
+        .bind(payment.ntpID, attempt.id)
+        .run();
+    if ([3, 5].includes(payment.status))
+      paidOrderId = await settle(env, provider, payment.ntpID, amount, payment.currency, eventId);
+    else await expireAttempt(env, provider, payment.ntpID, eventId);
   } else if (
     provider === "revolut_pay" &&
     ["ORDER_COMPLETED", "ORDER_CANCELLED", "ORDER_FAILED"].includes(type)
@@ -663,13 +710,19 @@ export async function handlePayments(
       "/api/v1/payments/abandon",
       "/api/v1/webhooks/stripe",
       "/api/v1/webhooks/revolut",
+      "/api/v1/webhooks/netopia",
     ].includes(path)
   )
     return null;
   if (request.method !== "POST") return json({ error: { code: "METHOD_NOT_ALLOWED" } }, 405);
   try {
     if (path.includes("/webhooks/"))
-      return await webhook(request, env, path.endsWith("/stripe") ? "stripe" : "revolut_pay", ctx);
+      return await webhook(
+        request,
+        env,
+        path.endsWith("/stripe") ? "stripe" : path.endsWith("/netopia") ? "netopia" : "revolut_pay",
+        ctx,
+      );
     if (path.endsWith("/abandon")) {
       const order = await orderFor(request, env);
       const attempt = await attemptFor(env, order.id);
