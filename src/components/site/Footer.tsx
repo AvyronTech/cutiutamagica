@@ -88,7 +88,11 @@ function subscribeToHash(callback: () => void) {
 export function Footer({ pathname }: { pathname: string }) {
   const pair = languagePair(pathname);
   const search = useRouterState({ select: ({ location }) => location.searchStr });
-  const hash = useSyncExternalStore(subscribeToHash, () => window.location.hash, () => "");
+  const hash = useSyncExternalStore(
+    subscribeToHash,
+    () => window.location.hash,
+    () => "",
+  );
   const otherLanguage = isEnglishStore() ? "ro" : "en";
   const invitation = footerInvitation(pathname);
   const year = new Date().getFullYear();
