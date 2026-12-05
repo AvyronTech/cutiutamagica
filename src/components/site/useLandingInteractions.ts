@@ -23,13 +23,14 @@ export function useLandingInteractions(root: RefObject<HTMLDivElement | null>) {
       },
       { threshold: 0.08, rootMargin: "0px 0px -5% 0px" },
     );
-    revealNodes.forEach((item) => {
-      // Keep initially visible content available immediately, including on a restored scroll position.
-      if (item.getBoundingClientRect().top > innerHeight * 0.9) {
-        item.classList.add("reveal-pending");
-        reveal.observe(item);
-      }
-    });
+    // Measure the initial layout once before changing classes that affect painting.
+    const pending = revealNodes.filter(
+      (item) => item.getBoundingClientRect().top > innerHeight * 0.9,
+    );
+    for (const item of pending) {
+      item.classList.add("reveal-pending");
+      reveal.observe(item);
+    }
     const hero = node.querySelector(".magic-hero");
     let heroVisible = false;
     const sunlight = () => node.classList.toggle("hero-sunlit", heroVisible && !document.hidden);

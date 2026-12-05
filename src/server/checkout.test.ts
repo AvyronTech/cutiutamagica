@@ -2209,6 +2209,26 @@ describe("atelierul comercial", () => {
         .run(result.orderId),
     ).toThrow("IMMUTABLE");
   });
+  it("only offers workshop extras that can be purchased at an active price", async () => {
+    const { handleWorkshop } = await import("./api/workshop");
+    const catalog = async () => {
+      const response = await handleWorkshop(
+        new Request("https://cutiutamagica.eu/api/v1/workshop"),
+        env as Env,
+      );
+      const { data } = (await response!.json()) as { data: { extras: { id: string }[] } };
+      return data.extras.map((e) => e.id);
+    };
+    expect(await catalog()).toEqual([]);
+    sqlite.exec(
+      "UPDATE service_offerings SET status='active' WHERE id LIKE 'studio-%'; UPDATE billing_prices SET status='active' WHERE service_offering_id IN ('studio-wrap','studio-fragrance'); UPDATE billing_prices SET status='draft' WHERE service_offering_id IN ('studio-restore','studio-exterior');",
+    );
+    expect(await catalog()).toEqual(["studio-wrap"]);
+    sqlite.exec(
+      "UPDATE service_offerings SET metadata_json=json_set(metadata_json,'$.safetyVerified',1) WHERE id='studio-fragrance'",
+    );
+    expect(await catalog()).toEqual(expect.arrayContaining(["studio-wrap", "studio-fragrance"]));
+  });
   it.each([0, 1])(
     "înregistrează configurația la prețul de server, inclusiv cu profil din catalog (măsurat=%i)",
     async (measured) => {

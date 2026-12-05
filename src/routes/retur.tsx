@@ -1,11 +1,12 @@
 import { storeText } from "@/i18n/storefront";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ReturnForm } from "@/components/site/ReturnForm";
-import { ReturnBenefit } from "@/components/workshop/ReturnBenefit";
+import { getPublicReturnBenefit } from "@/lib/legal.functions";
 import "@/components/site/returns.css";
 import { seoHead } from "@/lib/seo-head";
 
 export const Route = createFileRoute("/retur")({
+  loader: () => getPublicReturnBenefit(),
   head: () =>
     seoHead({
       title: "Retur și garanție | Cutiuța Magică",
@@ -18,6 +19,7 @@ export const Route = createFileRoute("/retur")({
   component: ReturnsPage,
 });
 function ReturnsPage() {
+  const benefit = Route.useLoaderData();
   return (
     <div className="mx-auto max-w-4xl space-y-10 px-4 py-10 md:py-16">
       <header className="return-scene return-scene-policy policy-retur">
@@ -55,10 +57,10 @@ function ReturnsPage() {
           <h3 className="font-display text-xl">{storeText("Cutiuțe personalizate")}</h3>
           <p>
             {storeText(
-              "Produsele executate clar după specificațiile clientului pot intra în excepția legală. Analizăm individual fiecare cerere.",
+              benefit ??
+                "Produsele executate clar după specificațiile clientului pot intra în excepția legală. Analizăm individual fiecare cerere.",
             )}
           </p>
-          <ReturnBenefit />
         </div>
         <div>
           <h3 className="font-display text-xl">

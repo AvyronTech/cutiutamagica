@@ -716,3 +716,9 @@ Pagina principală, catalogul, fișele de produs, configuratorul, prezentarea me
 În colecțiile de pe landing, fiecare card cu înregistrare publică permite audiția la cerere. Cardul citește asocierea media din aceeași sursă ca pagina produsului. Datele despre fișiere sunt solicitate când cardul se apropie de zona vizibilă, iar fișierul audio începe să se încarce la comandă.
 
 Configurațiile noi primesc SKU-ul de familie CM-ATELIER-PERS și un cod individual CM-CFG derivat din ID-ul configurației. În fișa internă, fiecare serviciu suplimentar păstrează ID-ul serviciului și codul de facturare existent. Nu se atribuie GTIN pentru aceste coduri interne.
+
+## Verificări pentru serviciile atelierului și returul voluntar
+
+Registrul `policy_versions` furnizează textul aprobat pentru retur. Verifică textul în HTML-ul inițial al paginilor `/retur`, `/en/returns` și `/termeni-de-utilizare`, precum și în rezumatul configuratorului. Pentru checkoutul personalizat se folosește politica activă la înregistrarea configurației.
+
+Catalogul public al atelierului oferă servicii cu status și preț active. Parfumul necesită și confirmarea de siguranță. Testul de integrare din `src/server/checkout.test.ts` acoperă aceste condiții. În testele de browser, scriptul `scripts/test-workshop-browser.mjs` verifică selecția modelului, capacul, perspectivele, fotografia, audiția și rezerva 2D; `scripts/test-workshop-gallery-returns.mjs` verifică galeria și formularul până la previzualizarea cererii.

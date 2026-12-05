@@ -1,3 +1,4 @@
+import { readPublicReturnBenefit } from "../services/public-return-benefit";
 import { mediaApprovalSql, localMediaPreview } from "../media-policy";
 import { z } from "zod";
 import { authenticateAdminRequest } from "@/lib/admin-auth";
@@ -23,10 +24,7 @@ const edit = z
 export async function handleWorkshop(request: Request, env: Env) {
   const path = new URL(request.url).pathname;
   if (path === "/api/v1/workshop/return-benefit" && request.method === "GET") {
-    const row = await env.DB.prepare(
-      "SELECT json_extract(content_json,'$.workshopBenefit') benefit FROM policy_versions WHERE policy_type='returns' AND locale='ro-RO' AND status='active'",
-    ).first<{ benefit: string | null }>();
-    return reviewJson({ data: row?.benefit ?? null });
+    return reviewJson({ data: await readPublicReturnBenefit(env.DB) });
   }
   const adminRoute = path === "/api/v1/admin/workshop";
   if (!adminRoute && path !== "/api/v1/workshop") return null;
@@ -65,7 +63,7 @@ export async function handleWorkshop(request: Request, env: Env) {
         `SELECT b.slug body,p.slug,m.title,c.verified,EXISTS(SELECT 1 FROM inventory_levels il JOIN stock_locations sl ON sl.id=il.location_id AND sl.active=1 WHERE il.variant_id=v.id AND v.inventory_policy='deny' AND il.on_hand_quantity>il.reserved_quantity+il.safety_stock_quantity) available FROM studio_compatibility c JOIN products b ON b.id=c.body_product_id JOIN product_variants v ON v.id=c.mechanism_variant_id JOIN products p ON p.id=v.product_id JOIN melodies m ON m.id=v.melody_id WHERE p.status='active' AND v.status='active' AND p.slug NOT LIKE 'hp-%' AND p.slug!='got-winter' AND v.melody_id NOT IN (SELECT sv.melody_id FROM product_variants sv JOIN products sp ON sp.id=sv.product_id WHERE (sp.slug LIKE 'hp-%' OR sp.slug='got-winter') AND sv.melody_id IS NOT NULL) ORDER BY p.name`,
       ),
       env.DB.prepare(
-        `SELECT s.id,s.name,s.short_description description,b.unit_amount_bani price,s.status,json_extract(s.metadata_json,'$.bodies') bodies FROM service_offerings s JOIN billing_prices b ON b.id=s.id||'-ron' AND b.service_offering_id=s.id WHERE s.id IN ('studio-fragrance','studio-exterior','studio-wrap','studio-restore') AND s.status NOT IN ('retired','paused') ORDER BY s.rowid`,
+        `SELECT s.id,s.name,s.short_description description,b.unit_amount_bani price,s.status,json_extract(s.metadata_json,'$.bodies') bodies FROM service_offerings s JOIN billing_prices b ON b.id=s.id||'-ron' AND b.service_offering_id=s.id WHERE s.id IN ('studio-fragrance','studio-exterior','studio-wrap','studio-restore') AND ${adminRoute ? "s.status NOT IN ('retired','paused')" : "s.status='active' AND b.status='active' AND (s.id!='studio-fragrance' OR json_extract(s.metadata_json,'$.safetyVerified')=1)"} ORDER BY s.rowid`,
       ),
       env.DB.prepare(
         `SELECT d.id,d.name,d.tier,c.title collection,d.body_slugs,CASE WHEN d.built_in IS NOT NULL THEN '/atelier/designs/cinema-v1/'||d.built_in||'.jpg' ELSE '/media/'||d.media_id END url FROM studio_designs d JOIN studio_design_collections c ON c.slug=d.collection_slug LEFT JOIN product_media pm ON pm.id=d.media_id WHERE d.state='active' AND (d.built_in IS NOT NULL OR (pm.media_type='image' AND pm.public_access=1 AND pm.status='active' AND pm.rights_status='cleared' AND ${mediaApprovalSql("pm", localMediaPreview(env))})) ORDER BY c.title,d.name`,

@@ -137,9 +137,10 @@
   "Ceva nu a mers": "Something went wrong.",
   "Chat Cutiuța Magică": "Chat with Cutiuța Magică",
   "Cine se află în spatele poveștii": "Who's behind the story",
-  "Ciorna a fost salvată în cont.": "The nigger was saved in his account.",
+  "Ciorna a fost salvată în cont.": "Your design has been saved to your account.",
   "Ciornă indisponibilă.": "Unavailable crow.",
-  "Ciornă încărcată.": "Bound loaded.",
+  "Ciornă încărcată. Unele servicii nu mai sunt disponibile. Verifică noul total.": "Design restored. Some extras are no longer available. Please check the updated total.",
+  "Ciornă încărcată.": "Saved design restored.",
   "Clasică": "Classic",
   "Codul grafic nu a putut fi generat.": "The graphic code could not be generated.",
   "Colecția de cutiuțe": "Browse music boxes",
@@ -1340,5 +1341,6 @@
   "— fotografii": "- photographs",
   "← Înapoi": "Prev",
   "▶ Ascultă cutiuța ·": "Listen to the little box ·",
-  "♪ Pornește sunetul introductiv": "♪ Turn on the introductory sound"
+  "♪ Pornește sunetul introductiv": "♪ Turn on the introductory sound",
+  "Pentru cutiuțele personalizate cumpărate din magazinul nostru online, poți solicita returul fără motiv în 14 zile de la primire. Oferim acest beneficiu comercial și pentru cutiuțele executate după specificațiile tale. Se aplică procedura și condițiile de rambursare din politica de retur. Drepturile tale legale privind conformitatea produsului se păstrează.": "You can request a return without giving a reason within 14 days of receiving a personalised music box bought from our online shop. We offer this benefit even for music boxes made to your specifications. The return procedure and refund terms in our returns policy apply. Your statutory rights if the product does not conform to your order are unaffected."
 }

@@ -1,9 +1,11 @@
-import { ReturnBenefit } from "@/components/workshop/ReturnBenefit";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { getPublicSeller, legalHead } from "@/lib/legal.functions";
+import { getPublicSeller, getPublicReturnBenefit, legalHead } from "@/lib/legal.functions";
 import { LegalPage, LegalSection, SellerIdentity } from "@/components/site/LegalPage";
 export const Route = createFileRoute("/termeni-de-utilizare")({
-  loader: () => getPublicSeller(),
+  loader: async () => {
+    const [seller, benefit] = await Promise.all([getPublicSeller(), getPublicReturnBenefit()]);
+    return { seller, benefit };
+  },
   head: () =>
     legalHead(
       "Termeni de utilizare",
@@ -13,7 +15,7 @@ export const Route = createFileRoute("/termeni-de-utilizare")({
   component: Terms,
 });
 function Terms() {
-  const seller = Route.useLoaderData();
+  const { seller, benefit } = Route.useLoaderData();
   return (
     <LegalPage
       title="Termeni de utilizare"
@@ -89,7 +91,7 @@ function Terms() {
         </p>
       </LegalSection>
       <LegalSection title="6. Retur și garanție">
-        <ReturnBenefit />
+        {benefit && <p>{benefit}</p>}
         <p>
           Pentru cumpărături online, consumatorii au în mod obișnuit 14 zile de la primirea
           bunurilor pentru a comunica retragerea, fără justificare. Excepțiile legale, inclusiv

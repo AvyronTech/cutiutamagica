@@ -68,9 +68,16 @@ function WorkshopPage() {
         updateDraftMessage("Contul nu are o ciornă salvată.");
         return;
       }
-      setDraft(out.data);
+      const restored = out.data;
+      const availableIds = new Set(query.data?.extras.map((extra) => extra.id));
+      const availableExtras = restored.extras.filter((id) => availableIds.has(id));
+      setDraft({ ...restored, extras: availableExtras });
       select(out.data.body);
-      updateDraftMessage("Ciornă încărcată.");
+      updateDraftMessage(
+        availableExtras.length === restored.extras.length
+          ? "Ciornă încărcată."
+          : "Ciornă încărcată. Unele servicii nu mai sunt disponibile. Verifică noul total.",
+      );
     } catch (e) {
       updateDraftMessage(e instanceof Error ? e.message : "Ciornă indisponibilă.");
     }
@@ -97,7 +104,9 @@ function WorkshopPage() {
             "Alege o cutiuță din lemn bej sau negru, ascultă melodiile și așază fotografia ta pe capac. Poți încerca și o imagine din colecția atelierului, apoi verifici cadoul în previzualizarea 3D.",
           )}
         </p>
-        <button onClick={() => void resume()}>{storeText("Reia ciorna din cont")}</button>{" "}
+        <button disabled={!query.data} onClick={() => void resume()}>
+          {storeText("Reia ciorna din cont")}
+        </button>{" "}
         <small role="status">{storeText(draftMessage)}</small>
       </header>
       {query.isLoading ? (
@@ -181,7 +190,9 @@ function Editor({
   );
   const [insidePhoto, setInside] = useState<string | null>(null),
     [outsidePhoto, setOutside] = useState<string | null>(null),
-    [extraIds, setExtras] = useState<string[]>(draft?.extras ?? []),
+    [extraIds, setExtras] = useState<string[]>(() =>
+      (draft?.extras ?? []).filter((id) => extras.some((e) => e.id === id)),
+    ),
     [playing, setPlaying] = useState(false),
     [compact, setCompact] = useState(false);
   const [savedOriginal, keepOriginal] = useState(draft?.original ?? null);
@@ -598,7 +609,7 @@ function Editor({
           </div>
           {body.available &&
           selected?.available &&
-          data.extras.filter((e) => extraIds.includes(e.id)).every((e) => e.status === "active") ? (
+          extraIds.every((id) => extras.some((e) => e.id === id && e.status === "active")) ? (
             <>
               <button
                 className="magic-button"

@@ -1,6 +1,10 @@
 import { env } from "cloudflare:workers";
 import { createServerFn } from "@tanstack/react-start";
 import { seoHead } from "./seo-head";
+import { readPublicReturnBenefit } from "@/server/services/public-return-benefit";
+export const getPublicReturnBenefit = createServerFn({ method: "GET" }).handler(() =>
+  readPublicReturnBenefit(env.DB),
+);
 export const getPublicSeller = createServerFn({ method: "GET" }).handler(async () => {
   const row = await env.DB.prepare(
     "SELECT legal_name,tax_id,registration_number,public_email,public_phone FROM legal_entities WHERE id='legal_entity_main'",
