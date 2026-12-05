@@ -7,6 +7,11 @@ export type DesignOption = {
   body_slugs: string;
   tier: string;
 };
+function preview(url: string, thumbnail = false) {
+  return url.startsWith("/atelier/designs/cinema-v1/")
+    ? url.replace(/\.jpg$/, thumbnail ? "-thumb.webp" : "-preview.webp")
+    : url;
+}
 export function DesignPicker({
   options,
   value,
@@ -54,24 +59,50 @@ export function DesignPicker({
     image.onerror = () => {
       if (active) setError("Imaginea selectată nu poate fi deschisă.");
     };
-    image.src = url;
+    image.src = preview(url);
     return () => {
       active = false;
       if (href) URL.revokeObjectURL(href);
     };
   }, [url, width, height, onImage]);
   return (
-    <label>
-      Biblioteca de design
-      <select value={value} onChange={(e) => select(e.target.value)}>
-        <option value="">Fotografie proprie sau design descris</option>
+    <fieldset className="min-w-0">
+      <legend className="mb-2 font-display text-xl">Imaginile Atelierului</legend>
+      <label>
+        Alege imaginea
+        <select value={value} onChange={(e) => select(e.target.value)}>
+          <option value="">Fotografie proprie sau design descris</option>
+          {options.map((d) => (
+            <option key={d.id} value={d.id}>
+              {d.collection} · {d.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="mt-3 grid grid-cols-4 gap-2">
         {options.map((d) => (
-          <option key={d.id} value={d.id}>
-            {d.collection} · {d.name}
-          </option>
+          <button
+            type="button"
+            key={d.id}
+            aria-label={d.name}
+            aria-pressed={value === d.id}
+            title={d.name}
+            onClick={() => select(d.id)}
+            className="overflow-hidden rounded-md border border-border focus-visible:outline-2 aria-pressed:ring-2 aria-pressed:ring-primary"
+          >
+            <img
+              src={preview(d.url, true)}
+              width="160"
+              height="120"
+              alt=""
+              loading="lazy"
+              decoding="async"
+              className="aspect-4/3 w-full object-cover"
+            />
+          </button>
         ))}
-      </select>
+      </div>
       {error && <small role="alert">{error}</small>}
-    </label>
+    </fieldset>
   );
 }

@@ -43,7 +43,7 @@ export function WorkshopCollections({
   return (
     <>
       <details className="rounded border p-3">
-        <summary>Magic Design Library</summary>
+        <summary>Imaginile Atelierului</summary>
         <details>
           <summary>Adaugă sau redenumește o colecție</summary>
           <form

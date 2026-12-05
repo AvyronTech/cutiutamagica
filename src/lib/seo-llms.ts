@@ -38,7 +38,7 @@ export function renderLlmsTxt(products: LlmsProduct[]): string {
       "/livrare",
       "Curier la adresă și SAMEDAY easybox; oferta finală apare în checkout.",
     ),
-    link("Retur", "/retur", "Condiții și pași pentru retur."),
+    link("Retur și garanție", "/livrare#retur", "Condiții și pași pentru retur."),
     link("Termeni de utilizare", "/termeni-de-utilizare", "Condițiile magazinului."),
     link(
       "Politica de confidențialitate",

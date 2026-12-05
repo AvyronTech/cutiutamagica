@@ -100,9 +100,11 @@ function Terms() {
           Garanția legală de conformitate este de doi ani pentru bunurile noi. Remediile se acordă
           potrivit OUG 140/2021, fără costuri când neconformitatea intră în răspunderea
           vânzătorului.{" "}
-          <Link to="/retur">Consultă politica și formularul de retur și garanție</Link>. Formularul
-          este o facilitate; poți comunica retragerea și printr-o declarație neechivocă trimisă prin
-          e-mail.
+          <Link to="/livrare" hash="retur">
+            Consultă politica și formularul de retur și garanție
+          </Link>
+          . Formularul este o facilitate; poți comunica retragerea și printr-o declarație neechivocă
+          trimisă prin e-mail.
         </p>
       </LegalSection>
       <LegalSection title="7. Utilizare responsabilă și date personale">

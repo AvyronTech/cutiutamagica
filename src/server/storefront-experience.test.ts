@@ -540,7 +540,7 @@ describe("storefront and dashboard share one catalog", () => {
     expect(products.every((p) => p.discovery?.guides.length)).toBe(true);
     const { renderSitemap } = await import("@/lib/seo-sitemap");
     const sitemap = renderSitemap(products);
-    expect(sitemap.match(/<url>/g)).toHaveLength(10 + giftGuides.length + products.length);
+    expect(sitemap.match(/<url>/g)).toHaveLength(8 + giftGuides.length + products.length);
     expect(sitemap).toContain("<loc>https://cutiutamagica.eu/despre-noi</loc>");
     expect(sitemap).toContain("<loc>https://cutiutamagica.eu/magic-rewards</loc>");
     expect(sitemap).not.toContain("<loc>https://cutiutamagica.eu/personalizeaza</loc>");
@@ -548,7 +548,8 @@ describe("storefront and dashboard share one catalog", () => {
     expect(sitemap).not.toContain(
       "<loc>https://cutiutamagica.eu/politica-de-confidentialitate</loc>",
     );
-    expect(sitemap).toContain("<loc>https://cutiutamagica.eu/retragere</loc>");
+    expect(sitemap).not.toContain("<loc>https://cutiutamagica.eu/retragere</loc>");
+    expect(sitemap).not.toContain("<loc>https://cutiutamagica.eu/retur</loc>");
     expect(sitemap).toContain("<loc>https://cutiutamagica.eu/livrare</loc>");
     for (const guide of giftGuides)
       expect(sitemap).toContain(`<loc>https://cutiutamagica.eu/cadouri/${guide.slug}</loc>`);

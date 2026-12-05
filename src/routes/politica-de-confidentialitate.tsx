@@ -429,7 +429,7 @@ function Privacy() {
         <p>
           Informațiile despre cumpărare, livrare și retur sunt în{" "}
           <a href="/termeni-de-utilizare">Termenii de utilizare</a>, <a href="/livrare">Livrare</a>{" "}
-          și <a href="/retur">Retur și garanție</a>.
+          și <a href="/livrare#retur">Retur și garanție</a>.
         </p>
       </LegalSection>
     </LegalPage>

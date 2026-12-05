@@ -30,6 +30,7 @@ async function privateImage(env: Env, id: string) {
   return new Uint8Array(await obj.arrayBuffer());
 }
 async function designImage(env: Env, url: string) {
+  if (/^\/atelier\/designs\/cinema-v1\/[a-z]+\.jpg$/.test(url)) return asset(env, url);
   if (/^\/atelier\/designs\/[a-z]+\.svg$/.test(url))
     return asset(env, url.replace(/\.svg$/, ".png"));
   const id = /^\/media\/([A-Za-z0-9_-]+)$/.exec(url)?.[1];

@@ -646,7 +646,9 @@ function ProductPage() {
         <p className="product-about-card__documents">
           <Link to="/livrare">Livrare și costuri</Link>
           {" · "}
-          <Link to="/retur">Retur și garanție</Link>
+          <Link to="/livrare" hash="retur">
+            Retur și garanție
+          </Link>
         </p>
         <ProductMakingNote />
       </article>

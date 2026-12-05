@@ -203,7 +203,7 @@ export async function handleWorkshopFiles(request: Request, env: Env) {
       );
     const designIds = [d.insideDesign, d.outsideDesign].filter(Boolean);
     const designs = await env.DB.prepare(
-      `SELECT d.id,d.name,CASE WHEN d.built_in IS NOT NULL THEN '/atelier/designs/'||d.built_in||'.svg' ELSE '/media/'||d.media_id END url FROM studio_designs d LEFT JOIN product_media pm ON pm.id=d.media_id WHERE d.id IN(SELECT value FROM json_each(?1)) AND d.state='active' AND ?2 IN(SELECT value FROM json_each(d.body_slugs)) AND (d.built_in IS NOT NULL OR (pm.public_access=1 AND pm.status='active' AND pm.rights_status='cleared' AND ${mediaApprovalSql("pm", localMediaPreview(env))}))`,
+      `SELECT d.id,d.name,CASE WHEN d.built_in IS NOT NULL THEN '/atelier/designs/cinema-v1/'||d.built_in||'.jpg' ELSE '/media/'||d.media_id END url FROM studio_designs d LEFT JOIN product_media pm ON pm.id=d.media_id WHERE d.id IN(SELECT value FROM json_each(?1)) AND d.state='active' AND ?2 IN(SELECT value FROM json_each(d.body_slugs)) AND (d.built_in IS NOT NULL OR (pm.public_access=1 AND pm.status='active' AND pm.rights_status='cleared' AND ${mediaApprovalSql("pm", localMediaPreview(env))}))`,
     )
       .bind(JSON.stringify(designIds), d.body)
       .all<{ id: string; name: string; url: string }>();

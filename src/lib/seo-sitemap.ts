@@ -36,7 +36,7 @@ function sitemapEntries(products: SitemapProduct[]) {
     },
     { path: "/despre-noi", lastmod: "2026-10-04", images: ["/scenes/catalog-atelier.webp"] },
     { path: "/magic-rewards", lastmod: "2026-10-04", images: ["/icon-512.png"] },
-    { path: "/livrare", lastmod: "2026-11-05" },
+    { path: "/livrare", lastmod: "2026-12-05" },
     { path: "/cadouri", lastmod: DISCOVERY_UPDATED, images: ["/scenes/catalog-atelier.webp"] },
     ...giftGuides.map((g) => ({
       path: `/cadouri/${g.slug}`,
@@ -46,8 +46,6 @@ function sitemapEntries(products: SitemapProduct[]) {
         .filter((image): image is string => Boolean(image)),
     })),
     { path: "/ghid-cadouri-personalizate", lastmod: "2026-10-04" },
-    { path: "/retur", lastmod: "2026-12-05" },
-    { path: "/retragere", lastmod: "2026-12-05" },
     ...products.map((p) => {
       const productDate = date(p.updatedAt);
       return {

@@ -18,9 +18,8 @@ const navGroups = [
     title: "Comanda ta",
     items: [
       { to: "/comanda", label: "Comandă" },
-      { to: "/livrare", label: "Livrare" },
-      { to: "/retur", label: "Retur și garanție" },
-      { to: "/retragere", label: "Retrageți-vă din contract aici" },
+      { to: "/livrare", label: "Livrare, retur și garanție" },
+      { to: "/livrare", hash: "formular-retur", label: "Retrageți-vă din contract aici" },
       { to: "/cont", label: "Contul meu" },
       { to: "/magic-rewards", label: "Magic Rewards" },
     ],
@@ -83,7 +82,7 @@ export function Footer() {
             <div key={group.title}>
               <strong>{group.title}</strong>
               {group.items.map((item) => (
-                <Link key={item.to} to={item.to}>
+                <Link key={item.label} to={item.to} hash={"hash" in item ? item.hash : undefined}>
                   {item.label}
                 </Link>
               ))}
