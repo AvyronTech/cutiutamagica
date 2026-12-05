@@ -45,7 +45,7 @@ Pagina comercială folosește ruta existentă `/personalizeaza`. O fișă compat
 | Componentă | Implementare și convenții de extindere |
 |---|---|
 | Scenă și materiale | Three.js, OrbitControls, geometrie parametrică în mm, iluminare de studio cu RoomEnvironment și PMREM, lemn texturat procedural, muchii și îmbinări, balamale, șuruburi, cilindru, pieptene, manivelă și două plane imprimabile. Texturile fețelor ocupă dreptunghiul UV 0–1 pentru decupajul confirmat. Referința foto Pisicuță și Lună are o încadrare proprie. Fotografiile de produs rămân disponibile separat de randare. |
-| Interacțiuni | Șase poziții de cameră, orbită, zoom, capac articulat și buton de resetare. Audiția pornește la cerere și folosește un singur element audio. Motorul se importă pe ruta atelierului, invalidează cadrul la schimbări, observă viewportul, respectă mișcarea redusă și eliberează texturile și geometria la demontare. Pe un renderer software pornește de la fotografia de produs și permite activarea explicită a scenei. Controalele comerciale rămân disponibile în ambele moduri. |
+| Interacțiuni | Șase poziții de cameră, orbită, zoom, capac articulat și buton de resetare. Audiția pornește la cerere și folosește un singur element audio. Motorul se importă pe ruta atelierului, invalidează cadrul la schimbări, observă viewportul, respectă mișcarea redusă și eliberează texturile și geometria la demontare. La intrare afișează randarea inițială a modelului Pisicuță și Lună sau fotografia produsului preselectat. Explorarea ori personalizarea pornește motorul interactiv. Un dispozitiv fără WebGL păstrează editorul fotografic. Controalele comerciale rămân disponibile în ambele moduri. |
 | Profiluri | Profil versionat pe produsul donor. Parametrii fizici și cei de randare sunt separați de nume, SKU, GTIN și coduri de facturare. În dashboard se poate porni de la un model de referință, apoi se introduc dimensiunile măsurate, suprafețele, finisajul și instrucțiunile. Verificarea fizică este o acțiune explicită. |
 | Bibliotecă | Cele opt colecții au ilustrații vectoriale proprii și derivate PNG pentru tipar. Designurile externe se selectează din media magazinului cu drepturi confirmate, se clasifică și se asociază corpurilor eligibile. Fotografiile originale de catalog folosite ca referință vizuală și imaginile autorizate pentru reproducere comercială au roluri distincte. |
 | Fotografii | Intrare JPEG/PNG, decodare cu orientare, verificarea dimensiunilor înainte de decodare, decupare proporțională, deplasare, zoom, rotire și indicator PPI. Fișierul trimis este un PNG normalizat. Workerul verifică semnătura, CRC, structura și volumul datelor decomprimate. Pragul de respingere la server este 80 PPI, ținta de pregătire este 300 PPI. Pentru restaurare se păstrează originalul normalizat și rezultatul procesat, separat de decupajele aprobate. |
@@ -140,6 +140,8 @@ Numerele trimit la criteriile din mandat. Probele „browser” au rulat pe inst
 | 42–43 | Configurația este confirmată înaintea checkoutului. Etapele administrative de restaurare și design folosesc briefurile confirmate. Pentru retragere și retur se păstrează rutele și fluxul anterior. Versiunea voluntară necesită aprobare. |
 | 44–45 | API-urile verifică proprietarul, rolul și permisiunea. Ciornele, fotografiile și arhivele au acces privat. Dry-run Cloudflare, bază locală și servicii existente. Nu s-au activat resurse cu plată. |
 
+În profilul mobil Lighthouse, LCP de 5,5 s depășește obiectivul de 2,5 s. Timpul total de blocare a scăzut de la 12.480 ms la 310 ms prin încărcarea scenei la interacțiune. Optimizarea livrării inițiale a paginii mobile rămâne deschisă.
+
 ### Reproducerea verificărilor
 
 Din acest checkout rulează `npm ci`, `npm run typecheck`, `npm test`, `npm run lint`, `npm run build` și `npm run cf:deploy:dry`. Ultima comandă construiește configurația de producție și simulează publicarea. Se pot instala local motoarele Playwright cu `npx playwright install`. Cu o instanță locală care conține datele de atelier, `WORKSHOP_PREVIEW=http://127.0.0.1:8098 npm run test:workshop:browser` verifică navigarea și fallbackul fără WebGL. Variabilele facultative `PLAYWRIGHT_CHROMIUM_EXECUTABLE` și `WORKSHOP_SCREENSHOTS` permit un browser local compatibil și salvarea capturilor.
@@ -156,17 +158,17 @@ Cu sesiuni separate de client, operator și vizitator au fost descărcate toate 
 
 ### Rezultate de performanță și verificare a versiunii
 
-Versiunea aplicației verificată este `1d528f9`. TypeScript și ESLint au trecut. Vitest a trecut 573 de teste în 92 de fișiere. Buildul local și buildul pentru producție au reușit. Wrangler a verificat bindings și a încheiat simularea cu un Worker de 2.032,80 KiB gzip. Fotografiile și motorul 3D sunt livrate la cerere. Fișierul de iluminare preprocesat are 113.164 octeți.
+Versiunea aplicației verificată este `2d6002f`. TypeScript și ESLint au trecut. Vitest a trecut 573 de teste în 92 de fișiere. Buildul local și buildul pentru producție au reușit. Wrangler a verificat bindings și a încheiat simularea cu un Worker de 2031,10 KiB gzip. Fotografiile și motorul 3D sunt livrate la cerere. Fișierul de iluminare preprocesat are 113.164 octeți.
 
 **Măsurare de laborator cu PerformanceObserver, pe instanța locală**
 
 | Mediu | LCP | TTFB | CLS raportat | Interacțiune 3D |
 |---|---:|---:|---:|---|
-| chromium | 1044 ms | 335 ms | 0.0007 | activată explicit |
-| chromium-mobile | 804 ms | 15 ms | 0.0000 | activată explicit |
-| webkit-iphone | 877 ms | 36 ms | indisponibil | automată |
-| webkit-ipad | 1704 ms | 21 ms | indisponibil | automată |
-| firefox | 435 ms | 28 ms | indisponibil | automată |
+| chromium | 1276 ms | 82 ms | 0.0029 | verificată după activare |
+| chromium-mobile | 672 ms | 25 ms | 0.0000 | verificată după activare |
+| webkit-iphone | 1220 ms | 26 ms | indisponibil | verificată după activare |
+| webkit-ipad | 1084 ms | 28 ms | indisponibil | verificată după activare |
+| firefox | 1155 ms | 27 ms | indisponibil | verificată după activare |
 
 Toate cele cinci profiluri au afișat configurația. Pe Chromium fără WebGL s-a verificat separat fallbackul. WebKit și Firefox nu au oferit intrări Layout Shift în acest mediu. Cifrele locale nu se extrapolează la traficul real. Prima implementare a avut CLS 0,311 în Chromium desktop. După rezervarea spațiului la încărcare, rezultatul a coborât sub ținta de 0,1. Baseline-ul public al vechii pagini de așteptare este la începutul raportului.
 
@@ -174,10 +176,10 @@ Toate cele cinci profiluri au afișat configurația. Pe Chromium fără WebGL s-
 
 | Profil | Performanță | Accesibilitate | Bune practici | SEO | LCP | CLS | Total Blocking Time |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| desktop | 62 | 100 | 100 | 69 | 0.5 s | 0.004 | 3,950 ms |
-| mobile | 39 | 100 | 100 | 69 | 6.9 s | 0.003 | 12,480 ms |
+| desktop | 97 | 100 | 100 | 69 | 1.2 s | 0.003 | 90 ms |
+| mobile | 72 | 100 | 100 | 69 | 5.5 s | 0 | 310 ms |
 
-Ținta 95 pentru performanță rămâne deschisă. Profilul de execuție desktop atribuie cea mai mare parte a timpului de pornire modulului de randare și JavaScript-ului React. Vizualizarea permite fotografia pe dispozitive fără accelerare și activarea manuală a scenei. Scorul SEO include regula noindex moștenită a atelierului în pregătire. La validarea lansării comerciale se decide explicit indexarea rutei canonice. Paginile Magic ID își păstrează noindex. INP necesită măsurare pe interacțiuni reprezentative de utilizatori.
+La verificarea intermediară cu inițializare automată WebGL, scorurile de performanță erau 62 pe desktop și 39 pe mobil. Captura inițială actuală are 24.062 octeți și provine din motorul atelierului. Activarea 3D sau personalizarea produsului încarcă motorul interactiv. Scorurile din tabel corespund încărcării inițiale. Testul de browser a verificat separat randarea, rotirea și editarea după activare. Scorul SEO include regula noindex moștenită a atelierului în pregătire. La validarea lansării comerciale se decide explicit indexarea rutei canonice. Paginile Magic ID își păstrează noindex. INP necesită măsurare pe interacțiuni reprezentative de utilizatori.
 
 ### Limite ale livrării
 
@@ -280,6 +282,7 @@ Fișierele aplicației și migrațiile schimbate față de revizia publică de r
 - `public/atelier/designs/signature.svg`
 - `public/atelier/designs/universe.png`
 - `public/atelier/designs/universe.svg`
+- `public/atelier/kitten-studio.webp`
 - `public/atelier/studio-light.bin.gz`
 - `public/sw.js`
 
