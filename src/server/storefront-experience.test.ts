@@ -17,6 +17,7 @@ import { handleAdminProductApi } from "./api/admin-product";
 import { handleProductTechnicalSheet } from "./api/product-technical-sheet";
 import { getPublicProductExperience } from "./api/product-experience";
 import { encodeAudioClip } from "@/lib/audio-clip";
+import { englishPaths } from "@/lib/store-languages";
 import { giftGuides } from "@/data/gift-guides";
 vi.mock("@/lib/admin-auth", () => ({
   authenticateAdminRequest: vi.fn(async () => ({
@@ -540,7 +541,9 @@ describe("storefront and dashboard share one catalog", () => {
     expect(products.every((p) => p.discovery?.guides.length)).toBe(true);
     const { renderSitemap } = await import("@/lib/seo-sitemap");
     const sitemap = renderSitemap(products);
-    expect(sitemap.match(/<url>/g)).toHaveLength(10 + giftGuides.length + products.length);
+    expect(sitemap.match(/<url>/g)).toHaveLength(
+      10 + Object.keys(englishPaths).length + giftGuides.length + products.length,
+    );
     expect(sitemap).toContain("<loc>https://cutiutamagica.eu/despre-noi</loc>");
     expect(sitemap).toContain("<loc>https://cutiutamagica.eu/magic-rewards</loc>");
     expect(sitemap).toContain("<loc>https://cutiutamagica.eu/personalizeaza</loc>");
