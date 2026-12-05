@@ -1,3 +1,4 @@
+import { languagePair } from "./store-languages";
 import { analyticsAllowed, subscribeConsent } from "./cookie-consent";
 
 const measurementId = "G-SPE00VWPQ7";
@@ -16,7 +17,9 @@ function enabled() {
     typeof window !== "undefined" &&
     window.location.origin === site &&
     analyticsAllowed() &&
-    publicPath.test(location.pathname)
+    (publicPath.test(location.pathname) ||
+      Boolean(languagePair(location.pathname)) ||
+      ["/politica-de-confidentialitate", "/termeni-de-utilizare"].includes(location.pathname))
   );
 }
 
