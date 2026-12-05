@@ -115,6 +115,23 @@ function WorkshopPage() {
           <button onClick={() => void query.refetch()}>Reîncearcă</button>
         </p>
       )}
+      <details className="mt-6 border-t border-border pt-3">
+        <summary className="cursor-pointer font-display text-lg">
+          Cum aleg fotografia pentru capac?
+        </summary>
+        <p className="mt-2 max-w-prose">
+          Alege o fotografie în care chipurile sunt aproape de mijloc. O poți roti, mări și deplasa
+          până când încap toate detaliile dragi. Înainte de a adăuga cutiuța în coș, deschide
+          capacul în previzualizare și ascultă melodia aleasă.
+        </p>
+        <p className="mt-2 max-w-prose">
+          Dacă pregătești un cadou pentru o anumită zi, consultă{" "}
+          <Link className="underline" to="/livrare">
+            opțiunile de livrare
+          </Link>
+          .
+        </p>
+      </details>
     </div>
   );
 }

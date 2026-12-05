@@ -14,7 +14,7 @@ Ramura dedicată pornește din referința cc44ccb și include prin fast-forward 
 | Cont și administrare | review_accounts, sesiuni private și roluri existente, atelier de achiziții și fișă tehnică | Configurații personale cu controlul proprietarului, operațiuni de atelier cu roluri |
 | Producție | PDF fiscal, QRGenerator, pdf-lib, qrcode și fflate | Documente dimensionate după profil și registru pe exemplar. Niciun model GLB fizic validat găsit în arbore |
 | Retur | /retur cu formular, /retragere redirecționat permanent către /retur#formular-retur, confirmare electronică și protecția conformității | Beneficiul voluntar de 14 zile inclusiv la personalizate necesită validarea textelor de administrator |
-| SEO | Canonical și noindex pentru atelierul în pregătire, URL-uri canonice ale fișelor de produs | Parametrii de configurare nu creează pagini canonice distincte. Tokenurile individuale trebuie excluse de la indexare |
+| SEO | Configurator comercial indexabil la `/personalizeaza`, cu adresă canonică proprie. Fișele de produs au URL-uri canonice individuale | Parametrii de configurare nu creează pagini canonice distincte. Tokenurile individuale trebuie excluse de la indexare |
 | Date private | Prefixuri R2 private, limite și rate limiting pentru încărcări, retenție cu prefixul protejat private/personalizations/ | Politică dedicată de ștergere pentru fotografii. Un QR public nu poate expune fișierele private |
 | Resurse | Three.js deja instalat, Analytics Engine și logare, fără R3F | Randare la cerere și import pe rută. Generarea locală de PDF evită un serviciu cu plată |
 
