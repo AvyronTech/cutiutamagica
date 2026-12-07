@@ -38,6 +38,7 @@ import {
   getAdminProducts,
   issueAdminSmartShipAwb,
   reconcileAdminSmartShipAwb,
+  retryAdminSmartShipAwb,
   refreshAdminSmartShipTracking,
   updateAdminOrderStatus,
 } from "@/lib/admin.functions";
@@ -158,7 +159,7 @@ function OrderDetailPanel({
   order: AdminOrder;
   onClose: () => void;
   onUpdateStatus: (status: AdminOrderStatus) => Promise<void>;
-  onAwbAction: (reconcile: boolean) => Promise<void>;
+  onAwbAction: (mode: "issue" | "reconcile" | "retry") => Promise<void>;
   onTrackingRefresh: () => Promise<void>;
 }) {
   const [currentStatus, setCurrentStatus] = useState(order.status);
@@ -175,9 +176,9 @@ function OrderDetailPanel({
     order.paymentStatus !== "paid" &&
     order.status !== "Anulată";
 
-  async function handleAwb(reconcile: boolean) {
+  async function handleAwb(mode: "issue" | "reconcile" | "retry") {
     if (
-      !reconcile &&
+      mode !== "reconcile" &&
       !window.confirm(
         `Emiți AWB-ul SmartShip pentru ${order.orderNumber}? Operația poate avea cost și poate comanda ridicarea coletului.`,
       )
@@ -185,7 +186,7 @@ function OrderDetailPanel({
       return;
     setAwbBusy(true);
     try {
-      await onAwbAction(reconcile);
+      await onAwbAction(mode);
     } finally {
       setAwbBusy(false);
     }
@@ -374,17 +375,29 @@ function OrderDetailPanel({
                 )}
                 {!order.awb && order.awbRequestStatus && (
                   <p className="mt-3 rounded-lg border border-amber-400/20 bg-amber-400/5 p-2.5 text-xs text-amber-200">
-                    Emiterea AWB necesită verificare după numărul comenzii la SmartShip.
+                    {order.awbRequestErrorCode === "SMARTSHIP_AWB_605"
+                      ? "Credit SmartShip insuficient. Alimentează contul, apoi verifică AWB-ul după numărul comenzii înainte de o nouă emitere."
+                      : "SmartShip nu a confirmat emiterea AWB. Verifică după numărul comenzii înainte de o nouă încercare."}
                   </p>
                 )}
                 {!order.awb && order.awbRequestStatus && (
                   <button
                     type="button"
                     disabled={awbBusy}
-                    onClick={() => void handleAwb(true)}
+                    onClick={() => void handleAwb("reconcile")}
                     className="mt-2 min-h-10 w-full rounded-lg border border-amber-400/30 px-3 text-xs font-medium text-amber-200 disabled:opacity-50"
                   >
                     {awbBusy ? "Verificăm…" : "Verifică AWB după numărul comenzii"}
+                  </button>
+                )}
+                {!order.awb && order.awbRequestStatus === "needs_review" && (
+                  <button
+                    type="button"
+                    disabled={awbBusy || awaitingOnlinePayment}
+                    onClick={() => void handleAwb("retry")}
+                    className="mt-2 min-h-10 w-full rounded-lg border border-cyan-300/30 px-3 text-xs font-medium text-cyan-200 disabled:opacity-50"
+                  >
+                    {awbBusy ? "Verificăm…" : "Verifică și reîncearcă emiterea AWB"}
                   </button>
                 )}
                 {!order.awb &&
@@ -398,7 +411,7 @@ function OrderDetailPanel({
                         awbBusy ||
                         (order.paymentMethod === "card" && order.paymentStatus !== "paid")
                       }
-                      onClick={() => void handleAwb(false)}
+                      onClick={() => void handleAwb("issue")}
                       className="mt-3 min-h-10 w-full rounded-lg bg-cyan-300 px-3 text-xs font-semibold text-[#07111f] disabled:opacity-50"
                     >
                       {awbBusy
@@ -420,7 +433,7 @@ function OrderDetailPanel({
                         awbBusy ||
                         (order.paymentMethod === "card" && order.paymentStatus !== "paid")
                       }
-                      onClick={() => void handleAwb(true)}
+                      onClick={() => void handleAwb("reconcile")}
                       className="mt-2 min-h-10 w-full rounded-lg border border-amber-400/30 px-3 font-medium disabled:opacity-50"
                     >
                       {awbBusy ? "Verificăm…" : "Sincronizează AWB-ul SmartShip"}
@@ -713,6 +726,7 @@ export default function Orders({
   const changeOrderStatus = useServerFn(updateAdminOrderStatus);
   const issueAwb = useServerFn(issueAdminSmartShipAwb);
   const reconcileAwb = useServerFn(reconcileAdminSmartShipAwb);
+  const retryAwb = useServerFn(retryAdminSmartShipAwb);
   const refreshTracking = useServerFn(refreshAdminSmartShipTracking);
   const [searchTerm, setSearchTerm] = useState("");
   const [section, setSection] = useState("all");
@@ -1025,9 +1039,11 @@ export default function Orders({
           onUpdateStatus={async (status) => {
             await statusMutation.mutateAsync({ order: selectedOrder, status });
           }}
-          onAwbAction={async (reconcile) => {
+          onAwbAction={async (mode) => {
             try {
-              const result = await (reconcile ? reconcileAwb : issueAwb)({
+              const action =
+                mode === "reconcile" ? reconcileAwb : mode === "retry" ? retryAwb : issueAwb;
+              const result = await action({
                 data: { orderId: selectedOrder.id },
               });
               setSelectedOrder({ ...selectedOrder, awb: result.awb, awbRequestStatus: "issued" });

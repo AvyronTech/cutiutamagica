@@ -691,10 +691,17 @@ export async function createSmartShipAwb(
     unknown
   > | null;
   const awb = result && (result.awb ?? result.AWB ?? result.awb_number);
-  if (!response.ok || typeof awb !== "string") {
+  const providerStatus = Number(result?.status);
+  if (!response.ok || providerStatus !== 200 || typeof awb !== "string" || !awb.trim()) {
+    const safeStatus =
+      Number.isInteger(providerStatus) && providerStatus >= 100 && providerStatus <= 99999
+        ? String(providerStatus)
+        : "UNKNOWN";
     throw new ProviderError(
-      `SmartShip nu a putut emite AWB-ul (${response.status}).`,
-      "SMARTSHIP_AWB_FAILED",
+      safeStatus === "605"
+        ? "Credit SmartShip insuficient pentru emiterea AWB."
+        : `SmartShip nu a putut emite AWB-ul (cod ${safeStatus}).`,
+      `SMARTSHIP_AWB_${safeStatus}`,
       response.status >= 500 ? 502 : 409,
       response.status >= 500,
     );
@@ -727,7 +734,7 @@ export async function findSmartShipAwbByOrderId(
       502,
     );
   }
-  if (typeof result?.awb !== "string" || !result.awb.trim()) return null;
+  if (result?.status !== 200 || typeof result.awb !== "string" || !result.awb.trim()) return null;
   return {
     awb: result.awb,
     trackingUrl: typeof result.tracking_link === "string" ? result.tracking_link : null,

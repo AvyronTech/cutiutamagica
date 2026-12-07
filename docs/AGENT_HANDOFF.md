@@ -1,5 +1,11 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## SmartShip și comanda web din 4 decembrie · 7 decembrie 2026
+
+Comanda `CM-20261204-F1987C60` a selectat oferta SmartShip Cargus pentru livrare la adresă. Factura Oblio există, însă încercarea de emitere AWB a rămas în `needs_review`; reconcilierea după numărul comenzii nu a găsit AWB. Contul SmartShip al DIGITAL ECOTECH SOLUTIONS a avut inițial 0,00 lei credit și nicio expediere. Administratorul a alimentat ulterior contul cu 50,00 lei. Nu relansa emiterea cât timp o cerere este incertă și nu alimenta contul automat.
+
+Această revizie afișează curierul din oferta aleasă înainte de emiterea AWB, citește codul erorii din `smartship_awb_requests` și păstrează codul furnizorului la următoarele eșecuri (inclusiv 605 pentru credit insuficient). Nu modifică factura ori suma comenzii. Pentru comanda curentă, codul exact al eșecului istoric nu a fost stocat; verificarea contului indică lipsa inițială a creditului, iar rezultatul oficial al reconcilierii a fost „AWB inexistent”. Acțiunea administrativă de reîncercare verifică din nou AWB-ul după numărul comenzii, soldul disponibil și vechimea încercării, apoi revendică atomic cererea înainte de emitere. Dacă există deja un AWB, îl înregistrează fără a crea altul.
+
 ## Structura publică și verificarea SEO · 5 decembrie 2026
 
 Magazinul folosește pagini separate pentru [livrare](https://cutiutamagica.eu/livrare) și [retur și garanție](https://cutiutamagica.eu/retur). Formularul este la `/retur#formular-retur`. Ruta `/retragere` trimite un 301 către formular. Configuratorul comercial este la `/personalizeaza`. Subsolul comun conține aceste trei destinații și folosește o invitație adaptată paginii.

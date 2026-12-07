@@ -32,6 +32,7 @@ export interface AdminOrder {
   shipmentStatus?: string;
   shipmentUpdatedAt?: string;
   awbRequestStatus?: "issuing" | "needs_review" | "issued";
+  awbRequestErrorCode?: string;
   smartshipCourierId?: number;
   phone: string;
   email: string;
