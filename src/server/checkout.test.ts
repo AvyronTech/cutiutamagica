@@ -1404,6 +1404,65 @@ describe("delivery quote integrity", () => {
     expect(label?.headers.get("cache-control")).toBe("private, no-store");
     expect(await label?.text()).toBe("%PDF-1.4 local");
   });
+  it("keeps a failed AWB request blocked and records the SmartShip credit error", async () => {
+    env.SMARTSHIP_API_KEY = "private";
+    sqlite.exec(
+      "UPDATE shipping_policy_configs SET sender_name='Atelier',sender_address='Strada Test 2',sender_phone='0712345678',sender_city_id=1",
+    );
+    const { id, body } = await savedQuote();
+    sqlite
+      .prepare("UPDATE shipping_quotes SET courier_id=1,courier_name='Cargus' WHERE id=?")
+      .run(id);
+    const created = await createWebsiteOrder(env.DB, { ...body, shippingQuoteId: id });
+    sqlite
+      .prepare("UPDATE orders SET payment_status='paid',paid_bani=total_bani WHERE id=?")
+      .run(created.orderId);
+    let creditAvailable = false;
+    const fetcher = vi.fn(async (url: string) => {
+      if (url.includes("/counties"))
+        return Response.json({ counties: [{ id: 13, county: "Cluj" }] });
+      if (url.includes("/cities"))
+        return Response.json({ cities: [{ id: 256212, city: "Cluj-Napoca" }] });
+      if (url.includes("/awb/new"))
+        return creditAvailable
+          ? Response.json({ status: 200, awb: "874156063280" })
+          : Response.json({ status: 605, message: "Credit insuficient" });
+      if (url.includes("/awb/order_id/")) return Response.json({ status: 301 });
+      if (url.includes("/account/balance"))
+        return Response.json({
+          status: 200,
+          balance: 50,
+          available_for_shipping: 50,
+          credit_limit: 0,
+        });
+      if (url.includes("/awbs") || url.includes("/payouts") || url.includes("/invoices"))
+        return Response.json({ status: 200 });
+      throw new Error("Unexpected URL");
+    });
+    vi.stubGlobal("fetch", fetcher);
+    await expect(issueSmartShipAwb(env, created.orderId, "test-admin")).rejects.toThrow(
+      "Nu am confirmarea emiterii AWB",
+    );
+    expect(
+      sqlite
+        .prepare("SELECT status,last_error_code FROM smartship_awb_requests WHERE order_id=?")
+        .get(created.orderId),
+    ).toMatchObject({ status: "needs_review", last_error_code: "SMARTSHIP_AWB_605" });
+    await expect(issueSmartShipAwb(env, created.orderId, "test-admin")).rejects.toThrow(
+      "deja inițiată",
+    );
+    expect(fetcher.mock.calls.filter(([url]) => url.includes("/awb/new"))).toHaveLength(1);
+    sqlite
+      .prepare(
+        "UPDATE smartship_awb_requests SET updated_at='2026-01-01T00:00:00.000Z' WHERE order_id=?",
+      )
+      .run(created.orderId);
+    creditAvailable = true;
+    expect((await issueSmartShipAwb(env, created.orderId, "test-admin", true)).awb).toBe(
+      "874156063280",
+    );
+    expect(fetcher.mock.calls.filter(([url]) => url.includes("/awb/new"))).toHaveLength(2);
+  });
   it("chooses an eligible live courier only when issuing a fixed-price home AWB", async () => {
     env.SMARTSHIP_API_KEY = "private";
     env.SMARTSHIP_COD_IBAN = "RO49AAAA1B31007593840000";
@@ -1497,6 +1556,7 @@ describe("delivery quote integrity", () => {
         }
         if (url.includes("/awb/order_id/"))
           return Response.json({
+            status: 200,
             awb: "874156063266",
             tracking_link: "https://smartship.ro/t/recovered",
           });

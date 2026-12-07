@@ -39,7 +39,9 @@ const ORDER_SELECT = `
     oa.county,
     oa.sector,
     (SELECT status FROM smartship_awb_requests WHERE order_id=vo.id) AS awb_request_status,
+    (SELECT last_error_code FROM smartship_awb_requests WHERE order_id=vo.id) AS awb_request_error_code,
     (SELECT q.courier_id FROM shipping_quotes q WHERE q.id=o.shipping_quote_id) AS smartship_courier_id,
+    (SELECT q.courier_name FROM shipping_quotes q WHERE q.id=o.shipping_quote_id) AS quoted_courier_name,
     (SELECT tracking_url FROM shipments WHERE order_id=vo.id AND provider='smartship'
       AND awb IS NOT NULL ORDER BY created_at DESC LIMIT 1) AS smartship_tracking_url,
     (SELECT id FROM shipments WHERE order_id=vo.id AND provider='smartship'
@@ -124,7 +126,15 @@ function mapOrder(row: DbRow): AdminOrder {
     paymentMethod: stringValue(row.payment_method),
     fulfillmentStatus: stringValue(row.fulfillment_status),
     date: stringValue(row.placed_at).slice(0, 10),
-    deliveryMethod: stringValue(row.shipping_method_name) || "Nealocata",
+    deliveryMethod:
+      stringValue(row.shipping_method_name) ||
+      (stringValue(row.quoted_courier_name)
+        ? `${stringValue(row.quoted_courier_name)} · AWB neemis`
+        : stringValue(row.shipping_option_requested) === "easybox"
+          ? "Easybox · AWB neemis"
+          : stringValue(row.shipping_option_requested) === "home_delivery"
+            ? "Curier la adresă · AWB neemis"
+            : "Nealocată"),
     shippingOption: stringValue(row.shipping_option_requested),
     awb: nullableString(row.awb) ?? undefined,
     shipmentId: nullableString(row.smartship_shipment_id) ?? undefined,
@@ -145,6 +155,7 @@ function mapOrder(row: DbRow): AdminOrder {
     })(),
     awbRequestStatus:
       (nullableString(row.awb_request_status) as AdminOrder["awbRequestStatus"]) ?? undefined,
+    awbRequestErrorCode: nullableString(row.awb_request_error_code) ?? undefined,
     smartshipCourierId:
       row.smartship_courier_id == null ? undefined : numberValue(row.smartship_courier_id),
     phone: stringValue(row.customer_phone_e164),

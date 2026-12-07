@@ -862,6 +862,14 @@ export const reconcileAdminSmartShipAwb = createServerFn({ method: "POST" })
     return reconcileSmartShipAwb(env as CommerceEnv, data.orderId, context.admin.id);
   });
 
+export const retryAdminSmartShipAwb = createServerFn({ method: "POST" })
+  .middleware([requireAdminAuth])
+  .validator(smartShipOrderInput)
+  .handler(async ({ context, data }) => {
+    assertPermission(context.admin, "orders.write");
+    return issueSmartShipAwb(env as CommerceEnv, data.orderId, context.admin.id, true);
+  });
+
 const updateProductStatusInput = z.object({
   productId: z.string().min(1).max(128),
   status: z.enum(["activ", "inactiv"]),

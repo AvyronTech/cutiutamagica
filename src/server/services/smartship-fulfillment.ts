@@ -1,12 +1,14 @@
 import {
   createSmartShipAwb,
   findSmartShipAwbByOrderId,
+  getSmartShipAccountOverview,
   quoteSmartShip,
   resolveSmartShipCity,
 } from "@/server/integrations/smartship";
 import { credential } from "@/server/services/growth-settings";
 import { PRINT_REQUIRED_COURIER_IDS } from "@/server/services/smartship-couriers";
 import type { CommerceEnv } from "@/server/integrations/provider-runtime";
+import { ProviderError } from "@/server/integrations/provider-runtime";
 
 type Row = Record<string, string | number | null>;
 
@@ -131,7 +133,12 @@ async function saveIssued(
   return { awb, trackingUrl };
 }
 
-export async function issueSmartShipAwb(env: CommerceEnv, orderId: string, actorId: string) {
+export async function issueSmartShipAwb(
+  env: CommerceEnv,
+  orderId: string,
+  actorId: string,
+  retryAfterReview = false,
+) {
   const row = await orderForAwb(env, orderId, "issue");
   const cityId = await resolveSmartShipCity(env, String(row.county ?? ""), String(row.city));
   const quantity = Number(row.quantity);
@@ -179,12 +186,39 @@ export async function issueSmartShipAwb(env: CommerceEnv, orderId: string, actor
     row.own_contract = offer.ownContract ? 1 : 0;
     row.quoted_provider_cost_bani = Math.round(offer.costRon * 100);
   }
-  const claim = await env.DB.prepare(
-    `INSERT INTO smartship_awb_requests(order_id,status,requested_by)
-     VALUES(?1,'issuing',?2) ON CONFLICT(order_id) DO NOTHING`,
-  )
-    .bind(orderId, actorId)
-    .run();
+  let claim: D1Result;
+  if (retryAfterReview) {
+    const previous = await env.DB.prepare(
+      "SELECT status,updated_at FROM smartship_awb_requests WHERE order_id=?1",
+    )
+      .bind(orderId)
+      .first<{ status: string; updated_at: string }>();
+    if (
+      previous?.status !== "needs_review" ||
+      Date.now() - Date.parse(previous.updated_at) < 10 * 60_000
+    )
+      throw new FulfillmentError("Cererea AWB nu este pregătită pentru o nouă încercare.");
+    const existingAtProvider = await findSmartShipAwbByOrderId(env, String(row.order_number));
+    if (existingAtProvider)
+      return saveIssued(env, row, actorId, existingAtProvider.awb, existingAtProvider.trackingUrl);
+    const account = await getSmartShipAccountOverview(env);
+    if (!account.balance || account.balance.availableForShipping <= 0)
+      throw new FulfillmentError("Creditul SmartShip pentru expediere este insuficient.");
+    claim = await env.DB.prepare(
+      `UPDATE smartship_awb_requests SET status='issuing',requested_by=?2,last_error_code=NULL,
+       updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')
+       WHERE order_id=?1 AND status='needs_review' AND updated_at=?3`,
+    )
+      .bind(orderId, actorId, previous.updated_at)
+      .run();
+  } else {
+    claim = await env.DB.prepare(
+      `INSERT INTO smartship_awb_requests(order_id,status,requested_by)
+       VALUES(?1,'issuing',?2) ON CONFLICT(order_id) DO NOTHING`,
+    )
+      .bind(orderId, actorId)
+      .run();
+  }
   if (claim.meta.changes !== 1)
     throw new FulfillmentError(
       "Emiterea AWB a fost deja inițiată. Verifică starea înainte de o nouă acțiune.",
@@ -201,7 +235,14 @@ export async function issueSmartShipAwb(env: CommerceEnv, orderId: string, actor
       `UPDATE smartship_awb_requests SET status='needs_review',last_error_code=?2,
        updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE order_id=?1 AND status='issuing'`,
     )
-      .bind(orderId, error instanceof Error ? error.name : "UNKNOWN")
+      .bind(
+        orderId,
+        error instanceof ProviderError
+          ? error.code
+          : error instanceof Error
+            ? error.name
+            : "UNKNOWN",
+      )
       .run();
     throw new FulfillmentError(
       "Nu am confirmarea emiterii AWB. Verifică la SmartShip după numărul comenzii; nu relansa emiterea.",
