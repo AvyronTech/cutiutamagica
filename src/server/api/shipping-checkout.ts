@@ -8,6 +8,7 @@ import {
   listSmartShipEasyboxes,
   quoteSmartShip,
   resolveSmartShipCity,
+  smartShipParcelWeightKg,
 } from "../integrations/smartship";
 import type { EasyboxLocker } from "@/lib/easybox";
 import { deliverySector, isBucharest, sectorFromPostalCode } from "@/lib/bucharest-sector";
@@ -246,7 +247,7 @@ export async function handleShippingCheckout(
           content: {
             packageContent: "Cutiuțe muzicale",
             parcels: 1,
-            weightKg: (Number(policy.default_weight_g) * qty) / 1000,
+            weightKg: smartShipParcelWeightKg(Number(policy.default_weight_g), qty),
             lengthCm: Number(policy.default_length_cm),
             widthCm: Number(policy.default_width_cm),
             heightCm: Number(policy.default_height_cm) * qty,

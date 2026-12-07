@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseSmartShipTracking } from "./smartship";
+import { parseSmartShipTracking, smartShipParcelWeightKg } from "./smartship";
 
 const response = {
   status: 200,
@@ -14,6 +14,11 @@ const response = {
 };
 
 describe("SmartShip tracking", () => {
+  it("uses the carrier's minimum billable weight without reducing heavier parcels", () => {
+    expect(smartShipParcelWeightKg(350, 1)).toBe(1);
+    expect(smartShipParcelWeightKg(350, 2)).toBe(1);
+    expect(smartShipParcelWeightKg(750, 2)).toBe(1.5);
+  });
   it("accepts only the AWB requested and maps provider statuses", () => {
     expect(parseSmartShipTracking(response, response.awb)).toMatchObject({
       status: "in_transit",

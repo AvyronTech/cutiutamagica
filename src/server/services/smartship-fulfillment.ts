@@ -4,6 +4,7 @@ import {
   getSmartShipAccountOverview,
   quoteSmartShip,
   resolveSmartShipCity,
+  smartShipParcelWeightKg,
 } from "@/server/integrations/smartship";
 import { credential } from "@/server/services/growth-settings";
 import { PRINT_REQUIRED_COURIER_IDS } from "@/server/services/smartship-couriers";
@@ -103,7 +104,7 @@ async function saveIssued(
         : "shipping_smartship_home",
       awb,
       trackingUrl,
-      Number(row.default_weight_g) * Number(row.quantity),
+      smartShipParcelWeightKg(Number(row.default_weight_g), Number(row.quantity)) * 1000,
       now,
     ),
     env.DB.prepare(
@@ -162,7 +163,7 @@ export async function issueSmartShipAwb(
     content: {
       packageContent: "Cutiuțe muzicale",
       parcels: 1,
-      weightKg: (Number(row.default_weight_g) * quantity) / 1000,
+      weightKg: smartShipParcelWeightKg(Number(row.default_weight_g), quantity),
       lengthCm: Number(row.default_length_cm),
       widthCm: Number(row.default_width_cm),
       heightCm: Number(row.default_height_cm) * quantity,
