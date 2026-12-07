@@ -65,6 +65,12 @@ export interface SmartShipTrackingEvent {
   locality: string;
 }
 
+// SmartShip's shipment form rejects parcels below 1 kg. Keep the configured
+// physical estimate, but submit the carrier's minimum billable parcel weight.
+export function smartShipParcelWeightKg(weightG: number, quantity: number): number {
+  return Math.max(1, (weightG * quantity) / 1000);
+}
+
 export interface SmartShipTracking {
   awb: string;
   status: "label_created" | "in_transit" | "delivered" | "exception" | "returned" | "cancelled";
