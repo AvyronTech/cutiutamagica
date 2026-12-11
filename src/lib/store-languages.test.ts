@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { existsSync } from "node:fs";
-import { englishPaths, languagePair } from "./store-languages";
+import { isLanguageCrawler, englishPaths, languagePair } from "./store-languages";
 import { seoHead } from "./seo-head";
 describe("English storefront discovery", () => {
   for (const [ro, en] of Object.entries(englishPaths))
@@ -48,4 +48,24 @@ it("maps a product both ways and keeps pages outside the bilingual storefront in
     "/en/checkout",
   ])
     expect(languagePair(page)).toBeNull();
+});
+
+// Search engines must see both canonical language URLs even with an English browser locale.
+describe("language detection and crawlers", () => {
+  it.each([
+    "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+    "Mozilla/5.0 (compatible; Google-InspectionTool/1.0;)",
+    "Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)",
+    "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)",
+    "Mozilla/5.0 AppleWebKit/537.36 (compatible; GPTBot/1.0)",
+  ])("retains the requested URL for %s", (agent) => {
+    expect(isLanguageCrawler(agent)).toBe(true);
+  });
+  it("keeps automatic language selection for a normal mobile visitor", () => {
+    expect(
+      isLanguageCrawler(
+        "Mozilla/5.0 (Linux; Android 11; moto g power) AppleWebKit/537.36 Chrome/157.0.0.0 Mobile Safari/537.36",
+      ),
+    ).toBe(false);
+  });
 });
