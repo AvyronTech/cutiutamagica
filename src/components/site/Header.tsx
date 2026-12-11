@@ -118,7 +118,6 @@ export function Header() {
   const [compactOnScroll, setCompact] = useState(false);
   const compact = isProductPage || compactOnScroll;
   const [hidden, setHidden] = useState(false);
-  const [pastHero, setPastHero] = useState(false);
   const compactRef = useRef(false);
   const hiddenRef = useRef(false);
 
@@ -132,15 +131,13 @@ export function Header() {
     }
     let frame = 0;
     let lastY = Math.max(0, window.scrollY);
-    let heroEnd = 0;
     let storyTop = 0;
-    const story = pathname === "/" ? document.getElementById("povesti") : null;
+    const story = ["/", "/en"].includes(pathname) ? document.getElementById("povesti") : null;
     let direction: "up" | "down" | null = null;
     let directionalDistance = 0;
-    const hero = pathname === "/" ? document.getElementById("inceput") : null;
+    const hero = ["/", "/en"].includes(pathname) ? document.getElementById("inceput") : null;
     const measureHero = () => {
       storyTop = story ? story.getBoundingClientRect().top + window.scrollY - 56 : 0;
-      heroEnd = hero ? hero.offsetTop + hero.offsetHeight - 12 : 0;
     };
     measureHero();
     const heroObserver =
@@ -158,8 +155,6 @@ export function Header() {
     const update = () => {
       frame = 0;
       const y = Math.max(0, window.scrollY);
-      const nextPastHero = Boolean(hero && y >= heroEnd);
-      setPastHero((current) => (current === nextPastHero ? current : nextPastHero));
       // Hysteresis prevents the header from oscillating around one scroll threshold.
       const next = compactRef.current ? y > 28 : y > 84;
       if (next !== compactRef.current) {
@@ -436,12 +431,7 @@ export function Header() {
         </Suspense>
       )}
       {pathname !== "/cont" && (
-        <FloatingCartButton
-          pathname={pathname}
-          open={cartOpen}
-          onOpen={openCart}
-          forceVisible={pathname === "/" && pastHero}
-        />
+        <FloatingCartButton pathname={pathname} open={cartOpen} onOpen={openCart} />
       )}
     </header>
   );

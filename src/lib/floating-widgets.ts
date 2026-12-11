@@ -62,12 +62,12 @@ export const useChatPlacement = () =>
     () => initial,
   );
 export const oppositeSide = (side: WidgetSide): WidgetSide => (side === "left" ? "right" : "left");
-export function showFloatingCart(pathname: string, quantity: number) {
+export function showFloatingCart(pathname: string, _quantity: number) {
   const path = pathname.replace(/\/+$/, "") || "/";
   return (
-    quantity > 0 &&
-    path !== "/" &&
     path !== "/comanda" &&
+    path !== "/cont" &&
+    path !== "/auth" &&
     !/^\/(admin|autentificare)(\/|$)/.test(path)
   );
 }

@@ -10,7 +10,6 @@ import { ArrowDown, ArrowUpRight, Sparkles } from "lucide-react";
 import { isAvailable } from "@/data/products";
 import { ProductCarouselSection } from "@/components/site/ProductCarouselSection";
 import { ConnectSection } from "@/components/site/ConnectSection";
-import { FloatingContacts } from "@/components/site/FloatingContacts";
 import { RotatingSpotlight } from "@/components/site/RotatingSpotlight";
 import { UpcomingCollection } from "@/components/site/UpcomingCollection";
 import { PersonalizationSpotlight } from "@/components/site/PersonalizationSpotlight";
@@ -266,7 +265,6 @@ function Index() {
         </ConnectSection>
         <CompactReturn />
       </HeroWorld>
-      <FloatingContacts />
     </div>
   );
 }

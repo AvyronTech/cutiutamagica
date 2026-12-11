@@ -734,3 +734,10 @@ Configurațiile noi primesc SKU-ul de familie CM-ATELIER-PERS și un cod individ
 Registrul `policy_versions` furnizează textul aprobat pentru retur. Verifică textul în HTML-ul inițial al paginilor `/retur`, `/en/returns` și `/termeni-de-utilizare`, precum și în rezumatul configuratorului. Pentru checkoutul personalizat se folosește politica activă la înregistrarea configurației.
 
 Catalogul public al atelierului oferă servicii cu status și preț active. Parfumul necesită și confirmarea de siguranță. Testul de integrare din `src/server/checkout.test.ts` acoperă aceste condiții. În testele de browser, scriptul `scripts/test-workshop-browser.mjs` verifică selecția modelului, capacul, perspectivele, fotografia, audiția și rezerva 2D; `scripts/test-workshop-gallery-returns.mjs` verifică galeria și formularul până la previzualizarea cererii.
+
+
+## 11 decembrie 2026 · coș compact, EN și fluiditate
+
+Lot local pe `codex/landing-layout-20261211`, fără push/deploy, peste `de5a91c` și baza remote `af94472`. Trei controale publice uniforme: coș, asistent, WhatsApp; eliminate notificările mari de coș. Traduceri inițializate înainte de SSR, linkuri EN în contextul corect, două fonturi hero preîncărcate pentru stabilitate. Caruselele și pollingul chat opresc lucrul inutil în fundal. Nu sunt migrații. Raport, rezultate și limite: `docs/qa/2026-12-11-storefront-controls-localization-performance.md`.
+
+Suita completă a trecut (589 teste). GSC a acceptat retrimiterea sitemap.xml, dar fetchul reușit rămâne neconfirmat; auditul public nu a găsit probleme. Publicarea comună trebuie să reconcilieze și lotul local Workers `1cfe84e` / `908b4b9`, fără a pierde schimbările existente în worktree-ul inițial. Preview compilat local :8107 folosește numai fixtures de test.

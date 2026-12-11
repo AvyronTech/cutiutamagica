@@ -205,7 +205,6 @@ function ProductPage() {
     ...loadedProduct,
     availability: "out_of_stock" as const,
   };
-  const navigate = useNavigate();
   const [qty, setQty] = useState(1);
   const [active, setActive] = useState(0);
   const [show360, setShow360] = useState(false);
@@ -216,7 +215,7 @@ function ProductPage() {
   const addProductToCart = (event: React.MouseEvent<HTMLButtonElement>, quantity = qty) => {
     const added = addToCart(product.id, quantity);
     animateIntoCart(event.currentTarget, product.image, added);
-    notifyAddedToCart(product.name, added, () => navigate({ to: "/comanda" }));
+    notifyAddedToCart(product.name, added);
   };
 
   const related = useMemo(

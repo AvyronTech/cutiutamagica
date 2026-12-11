@@ -1,8 +1,8 @@
 import { storeText, storeFormat } from "@/i18n/storefront";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight, Pause, Play, ShoppingBag } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Product } from "@/data/products";
 import { ProductImage } from "./ProductImage";
 import { useShop } from "@/store/shop";
@@ -13,7 +13,7 @@ import { productLink } from "@/lib/product-url";
 import { currentVisualEffectsTier, type VisualEffectsTier } from "@/lib/visual-performance";
 import { isAvailable } from "@/data/products";
 
-const ROTATION_INTERVAL_MS = 2500;
+const ROTATION_INTERVAL_MS = 4800;
 const productImagePreloadSource = (src: string) =>
   /^\/produse\/(hp-keeper|got-winter|sunshine|kitten|halloween)\//.test(src) &&
   src.endsWith(".webp")
@@ -22,12 +22,13 @@ const productImagePreloadSource = (src: string) =>
 
 export function HeroProductRotator({ products }: { products: Product[] }) {
   const { addToCart } = useShop();
-  const navigate = useNavigate();
   const items = useMemo(
     () => products.filter((product) => isAvailable(product) && product.image).slice(0, 6),
     [products],
   );
   const reduced = useReducedMotion();
+  const root = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(true);
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [interacting, setInteracting] = useState(false);
@@ -39,28 +40,66 @@ export function HeroProductRotator({ products }: { products: Product[] }) {
   const active = items[activeIndex];
 
   useEffect(() => {
-    if (paused || interacting || reduced || effectsTier === "minimal" || items.length < 2) return;
-    const timer = window.setTimeout(
-      () => setIndex((value) => (value + 1) % items.length),
-      effectsTier === "balanced" ? ROTATION_INTERVAL_MS * 2 : ROTATION_INTERVAL_MS,
-    );
-    return () => window.clearTimeout(timer);
-  }, [activeIndex, effectsTier, interacting, items.length, paused, reduced]);
+    const node = root.current;
+    if (!node) return;
+    let inView = true;
+    const sync = () => setVisible(inView && !document.hidden);
+    const observer = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      sync();
+    });
+    observer.observe(node);
+    document.addEventListener("visibilitychange", sync);
+    sync();
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, []);
 
   useEffect(() => {
-    if (items.length < 2 || effectsTier !== "full") return;
-    const next = items[(activeIndex + 1) % items.length];
-    const image = new Image();
-    image.decoding = "async";
-    image.fetchPriority = "low";
-    image.src = productImagePreloadSource(next.image);
-    void image.decode().catch(() => undefined);
-  }, [activeIndex, effectsTier, items]);
+    if (
+      paused ||
+      interacting ||
+      !visible ||
+      reduced ||
+      effectsTier === "minimal" ||
+      items.length < 2
+    )
+      return;
+    let active = true;
+    const timer = window.setTimeout(
+      async () => {
+        const next = (activeIndex + 1) % items.length;
+        const image = new Image();
+        image.decoding = "async";
+        image.fetchPriority = "low";
+        image.src = productImagePreloadSource(items[next].image);
+        try {
+          await image.decode();
+        } catch {
+          image.src = items[next].image;
+          try {
+            await image.decode();
+          } catch {
+            return;
+          }
+        }
+        if (active && !document.hidden) setIndex(next);
+      },
+      effectsTier === "balanced" ? ROTATION_INTERVAL_MS * 1.5 : ROTATION_INTERVAL_MS,
+    );
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [activeIndex, effectsTier, interacting, items, paused, reduced, visible]);
 
   if (!active) return null;
 
   return (
     <div
+      ref={root}
       className="hero-photo hero-photo--rotator"
       data-magic-card
       onPointerEnter={() => setInteracting(true)}
@@ -75,10 +114,10 @@ export function HeroProductRotator({ products }: { products: Product[] }) {
         <motion.div
           key={active.id}
           className="hero-product-frame"
-          initial={reduced ? false : { opacity: 0, scale: 1.025, y: 5 }}
+          initial={reduced ? false : { opacity: 0, scale: 1.006 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={reduced ? undefined : { opacity: 0, scale: 0.992, y: -2 }}
-          transition={{ duration: reduced ? 0 : 0.62, ease: [0.22, 1, 0.36, 1] }}
+          exit={reduced ? undefined : { opacity: 0 }}
+          transition={{ duration: reduced ? 0 : 0.85, ease: [0.22, 1, 0.36, 1] }}
         >
           <Link
             {...productLink(active.id)}
@@ -114,7 +153,7 @@ export function HeroProductRotator({ products }: { products: Product[] }) {
             onClick={(event) => {
               const added = addToCart(active.id, 1);
               animateIntoCart(event.currentTarget, active.image, added);
-              notifyAddedToCart(active.name, added, () => navigate({ to: "/comanda" }));
+              notifyAddedToCart(active.name, added);
             }}
           >
             <ShoppingBag size={14} aria-hidden />

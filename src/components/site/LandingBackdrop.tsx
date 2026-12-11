@@ -126,6 +126,7 @@ export function LandingBackdrop() {
     });
     visibility.observe(world);
     world.classList.add("landing-world--enhanced");
+    world.dataset.landingMotion = simplifiedMotion ? "balanced" : "full";
     window.addEventListener("scroll", request, { passive: true });
     window.addEventListener("resize", request);
     document.addEventListener("visibilitychange", request);
@@ -135,6 +136,7 @@ export function LandingBackdrop() {
       cancelAnimationFrame(frame);
       listeners.forEach((remove) => remove());
       world.classList.remove("landing-world--enhanced");
+      delete world.dataset.landingMotion;
       layers.forEach((layer, i) => {
         layer.style.opacity = i === 0 ? "1" : "0";
       });

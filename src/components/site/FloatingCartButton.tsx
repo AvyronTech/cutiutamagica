@@ -1,67 +1,53 @@
-import { storeText } from "@/i18n/storefront";
+import { storeFormat, storeText } from "@/i18n/storefront";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { ShoppingBag, ArrowUpRight } from "lucide-react";
+import { ShoppingBag } from "lucide-react";
 import { useShop } from "@/store/shop";
-import {
-  oppositeSide,
-  showFloatingCart,
-  useChatPlacement,
-  type WidgetSide,
-} from "@/lib/floating-widgets";
+import { showFloatingCart, useChatPlacement, type WidgetSide } from "@/lib/floating-widgets";
 
 export function FloatingCartButton({
   pathname,
   open,
   onOpen,
-  forceVisible = false,
 }: {
   pathname: string;
   open: boolean;
   onOpen: (trigger: HTMLButtonElement, side: WidgetSide) => void;
-  forceVisible?: boolean;
 }) {
-  const { totalQty, totals } = useShop();
+  const { totalQty } = useShop();
   const chat = useChatPlacement();
   const [mounted, setMounted] = useState(false);
-  const [footerVisible, setFooterVisible] = useState(false);
   useEffect(() => setMounted(true), []);
-  useEffect(() => {
-    if (pathname !== "/") return;
-    const footer = document.querySelector(".magic-footer");
-    if (!footer) return;
-    const observer = new IntersectionObserver(([entry]) => setFooterVisible(entry.isIntersecting));
-    observer.observe(footer);
-    return () => observer.disconnect();
-  }, [pathname]);
-  if (!mounted || (!forceVisible && !showFloatingCart(pathname, totalQty))) return null;
-  const side = forceVisible ? "right" : oppositeSide(chat.side);
+  if (!mounted || !showFloatingCart(pathname, totalQty)) return null;
   return createPortal(
-    <button
-      type="button"
-      hidden={open || chat.open}
-      className="floating-cart-button"
-      data-side={side}
-      data-after-hero={forceVisible || undefined}
-      data-footer-visible={(pathname === "/" && footerVisible) || undefined}
-      data-cart-target="floating"
-      aria-haspopup="dialog"
-      aria-expanded={open}
-      onClick={(event) => onOpen(event.currentTarget, side)}
-    >
-      <span className="floating-cart-icon">
-        <ShoppingBag size={21} aria-hidden="true" />
-        <span>{storeText(totalQty)}</span>
+    <>
+      <button
+        type="button"
+        hidden={open || chat.open}
+        className="store-cart-bubble floating-contact"
+        data-cart-target="floating"
+        aria-label={storeFormat`Coșul meu (${totalQty})`}
+        title={storeText("Coșul meu")}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={(event) => onOpen(event.currentTarget, "right")}
+      >
+        <ShoppingBag size={21} aria-hidden />
+        {totalQty > 0 && (
+          <span className="store-cart-count" key={totalQty} aria-hidden>
+            {totalQty > 99 ? "99+" : totalQty}
+          </span>
+        )}
+        <span className="floating-contact-tooltip">{storeText("Coșul meu")}</span>
+      </button>
+      <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {totalQty === 1
+          ? storeText("Un produs în coș")
+          : totalQty > 0
+            ? storeFormat`${totalQty} produse în coș`
+            : ""}
       </span>
-      <span>
-        <strong>{storeText("Coșul tău")}</strong>
-        <small>
-          {storeText(totals.total.toLocaleString("ro-RO"))}
-          {storeText(" lei · preț final")}
-        </small>
-      </span>
-      <ArrowUpRight size={16} aria-hidden="true" />
-    </button>,
+    </>,
     document.body,
   );
 }
