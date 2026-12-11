@@ -741,3 +741,11 @@ Catalogul public al atelierului oferă servicii cu status și preț active. Parf
 Lot local pe `codex/landing-layout-20261211`, fără push/deploy, peste `de5a91c` și baza remote `af94472`. Trei controale publice uniforme: coș, asistent, WhatsApp; eliminate notificările mari de coș. Traduceri inițializate înainte de SSR, linkuri EN în contextul corect, două fonturi hero preîncărcate pentru stabilitate. Caruselele și pollingul chat opresc lucrul inutil în fundal. Nu sunt migrații. Raport, rezultate și limite: `docs/qa/2026-12-11-storefront-controls-localization-performance.md`.
 
 Suita completă a trecut (589 teste). GSC a acceptat retrimiterea sitemap.xml, dar fetchul reușit rămâne neconfirmat; auditul public nu a găsit probleme. Publicarea comună trebuie să reconcilieze și lotul local Workers `1cfe84e` / `908b4b9`, fără a pierde schimbările existente în worktree-ul inițial. Preview compilat local :8107 folosește numai fixtures de test.
+
+## 11 decembrie 2026 · grafic operațional și reconcilierea refuzului
+
+Ramură locală `codex/dashboard-order-status-20261211`, continuă lotul `0990c76`, fără push/deploy/migrare. Grafic compact sub cardul introductiv: 7/30/90 zile, sursă, număr/valoare, monede separate, animație reduced-motion, agregare D1 protejată cu `dashboard.read`.
+
+Comanda cu sufix `F1987C60` a fost reconciliată LIVE, autorizat, după confirmarea refuzului în istoricul SmartShip/Cargus: cancelled/shipped, shipment exception, e-mailuri suspendate, fără restocare sau modificări financiare. Dashboardul live a fost verificat în Opera și arată Anulată. Nu se retrimit confirmări sau recenzii pentru această comandă. Codul permanent local sincronizează și orders, detectează refuzul chiar când awb_status este întârziat și păstrează distincția față de returul fizic. Raport și limite: `docs/qa/2026-12-11-dashboard-trend-shipment-refusal.md`.
+
+La publicarea comună păstrează loturile anterioare și ramura Workers, nu reveni la checkoutul vechi din cwd inițial. Nu este necesară publicarea codului pentru a păstra corecția de date deja aplicată.

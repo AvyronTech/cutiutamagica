@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { AdminLink } from "@/admin/access";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -21,6 +21,8 @@ import {
   Wallet,
 } from "lucide-react";
 import { getAdminBusinessHub, getAdminDashboard } from "@/lib/admin.functions";
+
+const DashboardOrderTrend = lazy(() => import("./DashboardOrderTrend"));
 
 const channelColors: Record<string, string> = {
   website: "bg-violet-400",
@@ -163,6 +165,17 @@ export default function Dashboard() {
           </div>
         </div>
       </section>
+
+      <Suspense
+        fallback={
+          <div
+            className="glass-card h-64 animate-pulse rounded-2xl"
+            aria-label="Se încarcă graficul comenzilor"
+          />
+        }
+      >
+        <DashboardOrderTrend />
+      </Suspense>
 
       {isError && (
         <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-200">
