@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { generateKeyPair, SignJWT } from "jose";
 import { verifyAccessIdentity, assertAdminEdgeIdentity } from "./access";
 import { guardSecurityEdge, addSecurityHeaders } from "./edge";
-import { assertSameOrigin, securityPolicy } from "./policy";
+import { assertSameOrigin, routeMetric, securityPolicy } from "./policy";
 import type { SecurityBindings } from "./policy";
 
 const issuer = "https://cutiuta-magica.cloudflareaccess.com";
@@ -29,6 +29,11 @@ async function signed(
 }
 const req = (token?: string, url = "https://app.cutiutamagica.eu/admin") =>
   new Request(url, { headers: token ? { "cf-access-jwt-assertion": token } : {} });
+it("counts public media separately without storing individual media identifiers", () => {
+  expect(routeMetric("/media/12345678-1234-1234-1234-123456789abc")).toBe("/media/*");
+  expect(routeMetric("/_serverFn/" + "a".repeat(64))).toBe("/_serverFn/*");
+  expect(routeMetric("/x/12345678-1234-1234-1234-123456789abc")).toBe("/other");
+});
 async function verify(token?: string, allowService = false, bindings: SecurityBindings = env) {
   return verifyAccessIdentity(
     req(token),

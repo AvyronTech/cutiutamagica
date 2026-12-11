@@ -74,6 +74,25 @@ function withOperationalHeaders(
   ) {
     headers.set("cache-control", "private, no-store");
   }
+  const publicEditorialPages = new Set(["/despre-cutiuta", "/despre-noi", "/livrare", "/retur"]);
+  if (
+    env.APP_ENV === "production" &&
+    ["GET", "HEAD"].includes(request.method) &&
+    response.status === 200 &&
+    (headers.get("content-type") || "").includes("text/html") &&
+    publicEditorialPages.has(pagePath) &&
+    url.hostname === "cutiutamagica.eu" &&
+    !url.search &&
+    !request.headers.has("cookie") &&
+    !request.headers.has("authorization") &&
+    !headers.has("set-cookie") &&
+    !headers.has("cache-control")
+  ) {
+    // Browser-only reuse; the Worker remains uncached at the edge so static
+    // assets keep their free delivery and private routes never share HTML.
+    headers.set("cache-control", "private, max-age=60");
+    headers.append("vary", "Cookie");
+  }
   if (url.hostname === API_HOSTNAME) {
     headers.set("content-security-policy", "default-src 'none'; frame-ancestors 'none'");
     headers.set("x-frame-options", "DENY");

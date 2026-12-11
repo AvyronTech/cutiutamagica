@@ -104,6 +104,10 @@ export function securityResponse(error: SecurityError) {
 }
 
 export function routeMetric(path: string) {
+  // Public product media IDs may contain UUIDs. Keep their volume visible without
+  // recording individual IDs or mixing them with arbitrary probe paths.
+  if (path.startsWith("/media/")) return "/media/*";
+  if (path.startsWith("/_serverFn/")) return "/_serverFn/*";
   if (path.startsWith("/api/")) return path.split("/").slice(0, 4).join("/") + "/*";
   if (path.startsWith("/admin/")) return path.split("/").slice(0, 3).join("/") + "/*";
   if (path.length > 160 || /[0-9a-f]{32,}|[0-9a-f]{8}-[0-9a-f-]{27}|[0-9]{7,}|@|%40/i.test(path))

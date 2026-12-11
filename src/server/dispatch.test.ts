@@ -72,4 +72,21 @@ describe("bounded worker dispatch", () => {
       expect(r.headers.get("x-robots-tag")).toBe("noindex, nofollow");
     }
   });
+  it("reuses only anonymous editorial HTML in the browser", async () => {
+    for (const path of ["/livrare", "/en/delivery", "/despre-cutiuta", "/retur"]) {
+      const response = await worker.fetch(new Request("https://cutiutamagica.eu" + path), env, ctx);
+      expect(response.headers.get("cache-control")).toBe("private, max-age=60");
+      expect(response.headers.get("vary")).toContain("Cookie");
+    }
+    for (const request of [
+      new Request("https://cutiutamagica.eu/livrare?preview=1"),
+      new Request("https://cutiutamagica.eu/livrare", {
+        headers: { cookie: "cm_reviewer=session" },
+      }),
+      new Request("https://cutiutamagica.eu/produse"),
+    ]) {
+      const response = await worker.fetch(request, env, ctx);
+      expect(response.headers.get("cache-control")).not.toBe("private, max-age=60");
+    }
+  });
 });
