@@ -12,7 +12,7 @@ import { currentVisualEffectsTier } from "@/lib/visual-performance";
 
 export function UpcomingCollection({ products }: { products: Product[] }) {
   const reduced = useReducedMotion();
-  const [ref, api] = useEmblaCarousel({ loop: false, align: "start", duration: 18 });
+  const [ref, api] = useEmblaCarousel({ loop: false, align: "start", duration: reduced ? 0 : 30 });
   const [paused, setPaused] = useState(false);
   const [cooldown, setCooldown] = useState(false);
   const [visible, setVisible] = useState(false);
@@ -105,7 +105,7 @@ export function UpcomingCollection({ products }: { products: Product[] }) {
       />
       <header className="scene-heading" data-reveal>
         <p className="scene-eyebrow">
-          05 <span>{storeText("Următorul capitol")}</span>
+          04 <span>{storeText("Următorul capitol")}</span>
         </p>
         <h2 id="upcoming-title">
           {storeText("Magia care ")}

@@ -1,3 +1,5 @@
+import { inspectProductGlb, MAX_PRODUCT_GLB_BYTES } from "@/lib/glb-safety";
+import { boundedBytes } from "./bounded-json";
 import { r2UploadStream } from "./bounded-json";
 import { safeErrorMetadata } from "@/server/security/logging";
 import { localMediaPreview } from "../media-policy";
@@ -84,7 +86,7 @@ const MIME_RULES = {
   "audio/ogg": { extension: "ogg", mediaType: "audio", max: 20_000_000 },
   "video/mp4": { extension: "mp4", mediaType: "video", max: 80_000_000 },
   "video/webm": { extension: "webm", mediaType: "video", max: 80_000_000 },
-  "model/gltf-binary": { extension: "glb", mediaType: "model_3d", max: 50_000_000 },
+  "model/gltf-binary": { extension: "glb", mediaType: "model_3d", max: MAX_PRODUCT_GLB_BYTES },
   "application/pdf": { extension: "pdf", mediaType: "document", max: 10_000_000 },
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document": {
     extension: "docx",
@@ -347,9 +349,36 @@ async function uploadProductMedia(
     );
   }
 
+  let validatedStream = uploadStream;
+  if (contentType === "model/gltf-binary") {
+    try {
+      const bytes = await boundedBytes(
+        new Request("https://local-upload.invalid/", {
+          method: "POST",
+          body: uploadStream,
+          duplex: "half",
+        } as RequestInit),
+        MAX_PRODUCT_GLB_BYTES,
+      );
+      if (bytes.byteLength !== declaredSize)
+        return json({ error: { code: "MEDIA_SIZE_MISMATCH" } }, { status: 400 });
+      inspectProductGlb(bytes.buffer);
+      validatedStream = new Blob([bytes]).stream();
+    } catch (error) {
+      return json(
+        {
+          error: {
+            code: "INVALID_GLB_MODEL",
+            message: error instanceof Error ? error.message : "Modelul GLB nu este valid.",
+          },
+        },
+        { status: 400 },
+      );
+    }
+  }
   const assetId = `media_${crypto.randomUUID().replaceAll("-", "")}`;
   const key = `products/${productId}/${folder(parsed.data)}/${assetId}.${rule.extension}`;
-  const storedObject = await env.MEDIA.put(key, r2UploadStream(uploadStream, declaredSize), {
+  const storedObject = await env.MEDIA.put(key, r2UploadStream(validatedStream, declaredSize), {
     httpMetadata: {
       contentType,
       cacheControl:

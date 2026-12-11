@@ -328,6 +328,15 @@ function OrderDetailPanel({
                     Urmărește coletul la SmartShip
                   </a>
                 )}
+                {order.deliveryRefused && (
+                  <p className="mt-2 text-xs text-rose-200">
+                    Refuzată la primire.{" "}
+                    {order.fulfillmentStatus === "returned"
+                      ? "Returul coletului este confirmat de curier."
+                      : "Returul fizic al coletului nu este încă confirmat."}{" "}
+                    E-mailurile automate pentru această comandă sunt oprite.
+                  </p>
+                )}
                 {order.shipmentStatus && (
                   <p className="mt-2 text-xs text-slate-300">
                     Status SmartShip:{" "}
@@ -788,6 +797,8 @@ export default function Orders({
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["admin", "orders"] }),
         queryClient.invalidateQueries({ queryKey: ["admin", "dashboard"] }),
+        queryClient.invalidateQueries({ queryKey: ["admin", "order-trend"] }),
+        queryClient.invalidateQueries({ queryKey: ["admin", "business-hub"] }),
       ]);
     },
     onError: (error) =>
@@ -809,6 +820,9 @@ export default function Orders({
       queryClient.invalidateQueries({ queryKey: ["admin", "orders"] });
       queryClient.invalidateQueries({ queryKey: ["admin", "order", orderId] });
       queryClient.invalidateQueries({ queryKey: ["admin", "dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "order-trend"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "business-hub"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "analytics"] });
       toast.success("Statusul comenzii a fost actualizat");
     },
     onError: (error) => {
@@ -985,7 +999,12 @@ export default function Orders({
                     </p>
                     <p className="text-[10px] text-slate-500">{order.date}</p>
                   </div>
-                  <StatusBadge status={order.status} />
+                  <div className="flex flex-col items-end gap-1">
+                    <StatusBadge status={order.status} />
+                    {order.deliveryRefused && (
+                      <span className="text-[10px] text-rose-300">Refuzată la primire</span>
+                    )}
+                  </div>
                   {!(order.channelCode === "emag" && order.id.startsWith("emag-")) &&
                     order.paymentMethod === "card" &&
                     order.paymentStatus !== "paid" &&
@@ -1066,6 +1085,11 @@ export default function Orders({
               });
               setSelectedOrder({
                 ...selectedOrder,
+                status: result.orderState?.status ?? selectedOrder.status,
+                fulfillmentStatus:
+                  result.orderState?.fulfillmentStatus ?? selectedOrder.fulfillmentStatus,
+                version: result.orderState?.version ?? selectedOrder.version,
+                deliveryRefused: result.refused || selectedOrder.deliveryRefused,
                 shipmentStatus: result.status,
                 shipmentUpdatedAt: result.checkedAt,
               });
@@ -1073,6 +1097,8 @@ export default function Orders({
                 queryClient.invalidateQueries({ queryKey: ["admin", "orders"] }),
                 queryClient.invalidateQueries({ queryKey: ["admin", "shipping-insights"] }),
                 queryClient.invalidateQueries({ queryKey: ["admin", "dashboard"] }),
+                queryClient.invalidateQueries({ queryKey: ["admin", "order-trend"] }),
+                queryClient.invalidateQueries({ queryKey: ["admin", "business-hub"] }),
               ]);
               toast.success("Trackingul AWB a fost actualizat.");
             } catch (error) {

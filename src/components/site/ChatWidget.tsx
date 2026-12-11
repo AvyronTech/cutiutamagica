@@ -103,11 +103,19 @@ export function ChatWidget() {
   useEffect(() => {
     if (!open || !session) return;
     let active = true;
+    let inFlight = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const controller = new AbortController();
     const load = async () => {
+      if (!active || inFlight || document.hidden) return;
+      inFlight = true;
       try {
         const response = await storefrontRequest(
           `/api/v1/chat/conversations/${session.conversationId}/messages`,
-          { headers: { authorization: `Bearer ${session.accessToken}` } },
+          {
+            headers: { authorization: `Bearer ${session.accessToken}` },
+            signal: controller.signal,
+          },
         );
         if (response.status === 401) {
           try {
@@ -128,13 +136,22 @@ export function ChatWidget() {
         if (active) setMessages(data);
       } catch {
         // Keep the last successful transcript visible during transient network errors.
+      } finally {
+        inFlight = false;
+        if (active && !document.hidden) timer = setTimeout(load, 3000);
       }
     };
     void load();
-    const timer = window.setInterval(load, document.visibilityState === "visible" ? 2_500 : 15_000);
+    const visibility = () => {
+      clearTimeout(timer);
+      if (!document.hidden) void load();
+    };
+    document.addEventListener("visibilitychange", visibility);
     return () => {
       active = false;
-      window.clearInterval(timer);
+      clearTimeout(timer);
+      controller.abort();
+      document.removeEventListener("visibilitychange", visibility);
     };
   }, [open, session]);
 

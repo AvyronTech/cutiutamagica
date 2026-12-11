@@ -1,3 +1,4 @@
+import { languagePair } from "@/lib/store-languages";
 import { isProductPath } from "@/lib/product-url";
 
 // Brand contact helpers — centralized so messages stay consistent.
@@ -10,7 +11,19 @@ export function waLink(message: string) {
 }
 
 /** Pre-written, context-aware WhatsApp opener based on the current route. */
-export function messageForPath(pathname: string): string {
+export function messageForPath(pathname: string, english = pathname.startsWith("/en")): string {
+  pathname = languagePair(pathname)?.ro ?? pathname;
+  if (english) {
+    if (isProductPath(pathname))
+      return "Hello! I am interested in the music box I am viewing on your website. Is it available, and when could it arrive?";
+    if (pathname.startsWith("/produse"))
+      return "Hello! I would like to order a music box and would appreciate a recommendation. Could you help me choose?";
+    if (pathname.startsWith("/comanda"))
+      return "Hello! I have a question about my order. Could you help me, please?";
+    if (pathname.startsWith("/personalizeaza"))
+      return "Hello! I would like to personalise a music box. Could you help me with the photo and melody options?";
+    return "Hello! I would like to learn more about your music boxes. Thank you!";
+  }
   if (isProductPath(pathname))
     return "Bună! Sunt interesat(ă) de cutiuța muzicală pe care tocmai o privesc pe site. Îmi puteți spune dacă e disponibilă și în cât timp ajunge?";
   if (pathname.startsWith("/produse"))

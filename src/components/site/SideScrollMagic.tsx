@@ -10,8 +10,8 @@ const chapters = [
   { id: "povesti", label: "Povești", number: "01" },
   { id: "emotii", label: "Emoții", number: "02" },
   { id: "dedicate", label: "Cutiuțe dedicate", number: "03" },
-  { id: "personalizeaza", label: "Personalizează Cutiuța", number: "04" },
-  { id: "in-curand", label: "În curând", number: "05" },
+  { id: "personalizeaza", label: "Personalizează Cutiuța" },
+  { id: "in-curand", label: "În curând", number: "04" },
   { id: "ajutor", label: "Ajutor" },
 ];
 
@@ -44,7 +44,7 @@ export function SideScrollMagic() {
   }, []);
 
   useEffect(() => {
-    if (path !== "/") return;
+    if (path !== "/" && path !== "/en") return;
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) if (entry.isIntersecting) setActive(entry.target.id);
@@ -118,7 +118,7 @@ export function SideScrollMagic() {
         <div className="magic-scroll-line" aria-hidden>
           <motion.div style={{ scaleY: scrollYProgress }} />
         </div>
-        {path === "/" ? (
+        {path === "/" || path === "/en" ? (
           chapters.map((chapter) => (
             <button
               type="button"

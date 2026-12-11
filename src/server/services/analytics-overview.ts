@@ -133,3 +133,39 @@ export async function readAnalyticsOverview(db: D1Database, days: AnalyticsDays,
     generatedAt: now.toISOString(),
   };
 }
+
+/** A bounded, aggregate-only dashboard query; shares commerce eligibility rules. */
+export async function readDashboardOrderTrend(
+  db: D1Database,
+  days: AnalyticsDays,
+  source: "all" | "website" | "marketplaces",
+  now = new Date(),
+) {
+  const period = analyticsPeriod(days, now);
+  const result = await db
+    .prepare(
+      `SELECT date(o.placed_at) AS day,o.currency,
+    COUNT(*) AS registered,
+    SUM(CASE WHEN o.order_status='cancelled' THEN 1 ELSE 0 END) AS cancelled,
+    SUM(CASE WHEN o.order_status!='cancelled' AND o.fulfillment_status='delivered' THEN 1 ELSE 0 END) AS delivered,
+    SUM(CASE WHEN o.order_status!='cancelled' THEN o.total_bani-o.refunded_bani ELSE 0 END)/100.0 AS ordered
+    FROM orders o JOIN sales_channels sc ON sc.id=o.channel_id
+    WHERE julianday(o.placed_at)>=julianday(?1) AND julianday(o.placed_at)<julianday(?2)
+    AND ${eligible} AND (?3='all' OR (?3='website' AND sc.code='website')
+      OR (?3='marketplaces' AND sc.channel_type='marketplace'))
+    GROUP BY day,o.currency ORDER BY day,o.currency`,
+    )
+    .bind(period.from, period.until, source)
+    .all<Row>();
+  return {
+    period,
+    rows: result.results.map((r) => ({
+      day: String(r.day),
+      currency: String(r.currency),
+      registered: n(r, "registered"),
+      cancelled: n(r, "cancelled"),
+      delivered: n(r, "delivered"),
+      ordered: n(r, "ordered"),
+    })),
+  };
+}

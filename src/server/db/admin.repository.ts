@@ -31,6 +31,7 @@ const ORDER_SELECT = `
   SELECT
     vo.*,
     o.version,
+    EXISTS(SELECT 1 FROM order_tags WHERE order_id=o.id AND tag='delivery_refused') AS delivery_refused,
     o.payment_method_requested AS payment_method,
     o.shipping_option_requested,
     oa.line1,
@@ -139,6 +140,7 @@ function mapOrder(row: DbRow): AdminOrder {
     awb: nullableString(row.awb) ?? undefined,
     shipmentId: nullableString(row.smartship_shipment_id) ?? undefined,
     shipmentStatus: nullableString(row.smartship_shipment_status) ?? undefined,
+    deliveryRefused: numberValue(row.delivery_refused) === 1,
     shipmentUpdatedAt: nullableString(row.smartship_shipment_updated_at) ?? undefined,
     trackingUrl: (() => {
       const value = nullableString(row.smartship_tracking_url);

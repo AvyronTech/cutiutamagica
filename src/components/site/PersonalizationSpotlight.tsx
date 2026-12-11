@@ -13,10 +13,7 @@ export function PersonalizationSpotlight() {
       <div className="personalization-scene-glow" aria-hidden />
       <div className="personalization-compact-card" data-reveal>
         <div className="personalization-compact-copy">
-          <p className="scene-eyebrow">
-            <span>04</span>
-            {storeText(" Fă-o numai a ta")}
-          </p>
+          <p className="scene-eyebrow">{storeText(" Fă-o numai a ta")}</p>
           <h2 id="personalization-scene-title">
             {storeText("Personalizează ")}
             <em>{storeText("Cutiuța Magică.")}</em>

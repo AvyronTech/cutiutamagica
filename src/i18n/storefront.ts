@@ -18,9 +18,16 @@ export function isEnglishStore() {
 }
 
 let messages: Readonly<Record<string, string>> | undefined;
-export async function loadStoreMessages() {
-  if (isEnglishStore() && !messages) messages = (await import("./en.json")).default;
+async function ensureStoreMessages() {
+  if (!messages) messages = (await import("./en.json")).default;
 }
+// Router construction can run before request URL context exists. Prepare the
+// immutable dictionary on the server; Romanian clients still avoid this chunk.
+export const loadStoreMessages = createIsomorphicFn()
+  .server(ensureStoreMessages)
+  .client(async () => {
+    if (isEnglishStore()) await ensureStoreMessages();
+  });
 
 /** Only display copy is translated. Form values, SKUs and order data keep their original values. */
 export function storeText<T>(value: T): T {

@@ -25,6 +25,7 @@ export async function customerOrderSnapshot(db: D1Database, orderId: string) {
       EXISTS(SELECT 1 FROM review_accounts WHERE email=o.customer_email COLLATE NOCASE AND status='active') AS has_account
     FROM orders o LEFT JOIN shipping_quotes q ON q.id=o.shipping_quote_id
     WHERE o.id=?1 AND o.channel_id='channel_website' AND o.order_status!='cancelled'
+      AND NOT EXISTS(SELECT 1 FROM order_tags WHERE order_id=o.id AND tag IN ('customer_email_suppressed','delivery_refused'))
       AND o.customer_email IS NOT NULL AND (o.payment_method_requested!='card' OR
       (o.payment_status='paid' AND o.paid_bani=o.total_bani))`,
     )

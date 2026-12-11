@@ -1,3 +1,4 @@
+import { ProductModelReview } from "./ProductModelReview";
 import { refreshCatalogWorkflows } from "@/admin/catalog-sync";
 import { readProductDiscovery } from "@/lib/product-discovery";
 import { ProductSalesChannels } from "./ProductSalesChannels";
@@ -275,6 +276,13 @@ function AssetEditor({
             preload="metadata"
             className="h-full w-full object-contain"
           />
+        ) : asset.media_type === "model_3d" ? (
+          <div className="grid h-full place-items-center text-center text-xs text-slate-300">
+            <div>
+              <Rotate3D className="mx-auto mb-2 h-10 w-10" />
+              Model GLB · previzualizare în panoul 360°
+            </div>
+          </div>
         ) : asset.media_type === "document" ? (
           <a
             href={previewUrl}
@@ -810,6 +818,8 @@ export default function ProductStudio({ productId }: { productId: string }) {
     if (window.location.hash === "#suppliers") setTab("suppliers");
     if (window.location.hash === "#general") setTab("general");
     if (window.location.hash === "#technical") setTab("technical");
+    if (window.location.hash === "#spin360") setTab("spin360");
+    if (window.location.hash === "#documents") setTab("documents");
   }, [productId]);
   const query = useQuery({
     queryKey: ["admin", "product-studio", productId],
@@ -837,7 +847,9 @@ export default function ProductStudio({ productId }: { productId: string }) {
               ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
               : file.name.toLowerCase().endsWith(".pdf")
                 ? "application/pdf"
-                : "application/octet-stream"),
+                : file.name.toLowerCase().endsWith(".glb")
+                  ? "model/gltf-binary"
+                  : "application/octet-stream"),
           "x-media-size": String(file.size),
           "x-media-filename": encodeURIComponent(file.name),
           "x-media-metadata": encodeURIComponent(JSON.stringify(metadata)),
@@ -1115,13 +1127,10 @@ export default function ProductStudio({ productId }: { productId: string }) {
               </p>
             </div>
             <div className="grid gap-2">
-              <a
-                href={`/templates/parteneri/${data.product.slug}-dosar-produs.docx`}
-                download
-                className="rounded-lg border border-cyan-400/40 px-3 py-2 text-center text-xs font-medium text-cyan-200 hover:bg-cyan-400/10"
-              >
-                Descarcă dosarul editabil pentru acest produs
-              </a>
+              <p className="text-xs leading-5 text-slate-300">
+                Documentele specifice sunt în lista de fișiere private: PDF pentru revizuire, DOCX
+                pentru completare și semnare. O ciornă nu ține locul unui document verificat.
+              </p>
               <a
                 href="/templates/parteneri/model-universal-dosar-produs.docx"
                 download
@@ -1186,23 +1195,63 @@ export default function ProductStudio({ productId }: { productId: string }) {
         />
       )}
       {tab === "spin360" && (
-        <ExperiencePanel
-          kind="spin360"
-          data={data}
-          assets={spinAssets}
-          onChanged={refreshProduct}
-          upload={
-            <UploadButton
-              multiple
-              accept="image/jpeg,image/png,image/webp,image/avif"
-              busy={uploading === "spin360"}
-              label="Încarcă secvența de cadre"
-              onFiles={(files) =>
-                uploadFiles(files, "spin360", { mediaType: "spin_360", usageType: "360" })
-              }
-            />
-          }
-        />
+        <div className="space-y-6">
+          <ProductModelReview
+            product={data.product}
+            models={spinAssets.filter((asset) => asset.media_type === "model_3d")}
+            config={data.spin360}
+            cover={
+              imageAssets[0]
+                ? {
+                    id: imageAssets[0].id,
+                    url:
+                      imageAssets[0].source_url ??
+                      `/api/v1/admin/media/${imageAssets[0].id}/content`,
+                  }
+                : null
+            }
+            onChanged={refreshProduct}
+            upload={
+              <UploadButton
+                accept=".glb,model/gltf-binary"
+                busy={uploading === "model3d"}
+                label="Încarcă model GLB privat"
+                onFiles={(files) =>
+                  uploadFiles(files, "model3d", { mediaType: "model_3d", usageType: "360" })
+                }
+              />
+            }
+          />
+          {spinAssets
+            .filter((asset) => asset.media_type === "model_3d")
+            .map((asset) => (
+              <div key={asset.id} className="max-w-md rounded-xl border border-slate-700 p-4">
+                <h3 className="mb-3 text-sm text-white">Metadate și drepturi model</h3>
+                <AssetEditor
+                  asset={asset}
+                  developmentPreview={data.developmentPreview}
+                  onChanged={refreshProduct}
+                />
+              </div>
+            ))}
+          <ExperiencePanel
+            kind="spin360"
+            data={data}
+            assets={spinAssets.filter((asset) => asset.media_type !== "model_3d")}
+            onChanged={refreshProduct}
+            upload={
+              <UploadButton
+                multiple
+                accept="image/jpeg,image/png,image/webp,image/avif"
+                busy={uploading === "spin360"}
+                label="Încarcă secvența de cadre"
+                onFiles={(files) =>
+                  uploadFiles(files, "spin360", { mediaType: "spin_360", usageType: "360" })
+                }
+              />
+            }
+          />
+        </div>
       )}
       {tab === "animation" && (
         <ExperiencePanel

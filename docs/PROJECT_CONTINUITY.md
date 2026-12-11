@@ -128,3 +128,5 @@ PR #80 adaugă bugetul Brave comun și este publicat ca Worker `78d62115-6260-47
 ## Cum se păstrează sincronizarea
 
 Documentația din repo merge cu codul prin Git/PR și este vizibilă pentru agenții care citesc repository-ul. Nota din memoria Codex disponibilă în acest mediu este un rezumat și un indicator către repo, nu o copie autoritară a codului sau un canal automat către ChatGPT, Lovable ori Claude. La fiecare schimbare semnificativă, actualizează handofful și glosarul/fișa de brand dacă termenii sau regulile se schimbă; după merge, verifică revizia publicată separat. Nu promite sincronizare între conturi sau agenți fără o integrare verificată.
+
+- 11 decembrie 2026: lot local `codex/product-dossiers-360-20261211` peste `367ddc0`. Cele cinci produse au dosare specifice și modele GLB de aprobat. 25 de fișiere sunt înregistrate LIVE exclusiv privat; drepturile nu sunt validate și nimic nu a fost transmis brandurilor. Viewerul/aprobarea și completările 0113 sunt locale pentru release comun; schema live rămâne 112. Raport autoritativ: `docs/qa/2026-12-11-five-product-dossiers-360.md`.

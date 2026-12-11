@@ -1,0 +1,127 @@
+{
+  "kitten": {
+    "name": "Cutiuță muzicală Pisicuță și Lună",
+    "width": 64,
+    "depth": 50,
+    "height": 36,
+    "tone": "#c99758",
+    "sourceNote": "Catalog: 6,4 × 3,6 × 5 cm; render axes inferred from reference photographs.",
+    "textures": {
+      "front": "kitten/front.jpg",
+      "right": "kitten/right.jpg",
+      "inside": "kitten/inside.jpg",
+      "outside": "kitten/outside.jpg"
+    },
+    "revision": "2026-12-11-r1",
+    "unverifiedSurfaces": [
+      "left",
+      "back",
+      "bottom"
+    ],
+    "asset": {
+      "file": ".local-artifacts/product-models/export/kitten.glb",
+      "size": 3915644,
+      "sha256": "c48901ec72980f98bbc708de245609aebb7b2de9fdca88c3800dbcdf233fac6c"
+    }
+  },
+  "sunshine": {
+    "name": "Cutiuță muzicală You Are My Sunshine",
+    "width": 65,
+    "depth": 50,
+    "height": 38,
+    "tone": "#2b241f",
+    "sourceNote": "Catalog: 6,5 × 3,8 × 5 cm; render axes inferred from reference photographs.",
+    "textures": {
+      "front": "sunshine/front.jpg",
+      "right": "sunshine/right.jpg",
+      "inside": "sunshine/inside.jpg",
+      "outside": "sunshine/outside.jpg"
+    },
+    "revision": "2026-12-11-r1",
+    "unverifiedSurfaces": [
+      "left",
+      "back",
+      "bottom"
+    ],
+    "asset": {
+      "file": ".local-artifacts/product-models/export/sunshine.glb",
+      "size": 4092524,
+      "sha256": "8207ef365b14e86efb4eecf0837f39dc29e31bcd30b842fd6ea4e5604a6d9d9e"
+    }
+  },
+  "halloween": {
+    "name": "Cutiuță muzicală Halloween",
+    "width": 64,
+    "depth": 50,
+    "height": 38,
+    "tone": "#29201c",
+    "sourceNote": "Catalog: 6,4 × 3,8 × 5 cm. Surface artwork is rectified from existing catalog photographs; unseen surfaces remain unverified.",
+    "textures": {
+      "front": "halloween/front.jpg",
+      "left": "halloween/left.jpg",
+      "right": "halloween/right.jpg",
+      "inside": "halloween/inside.jpg",
+      "outside": "halloween/outside.jpg"
+    },
+    "revision": "2026-12-11-r1",
+    "unverifiedSurfaces": [
+      "back",
+      "bottom"
+    ],
+    "asset": {
+      "file": ".local-artifacts/product-models/export/halloween.glb",
+      "size": 4268476,
+      "sha256": "f7ef6c6e63883b190a40366d5c323c14332aee768ad12af57d47fcb6d630f6ba"
+    }
+  },
+  "hp-keeper": {
+    "name": "Cutiuta Muzicala Intro Harry Potter WB",
+    "width": 65,
+    "depth": 50,
+    "height": 40,
+    "tone": "#30281f",
+    "sourceNote": "Preserved catalog 6,5 × 5 × 4 cm. Reference infographic says width 6,4 cm / body height 4,2 cm; dimensional conflict is unresolved.",
+    "textures": {
+      "front": "hp-keeper/front.jpg",
+      "left": "hp-keeper/left.jpg",
+      "inside": "hp-keeper/inside.jpg"
+    },
+    "revision": "2026-12-11-r1",
+    "unverifiedSurfaces": [
+      "right",
+      "back",
+      "outside",
+      "bottom"
+    ],
+    "asset": {
+      "file": ".local-artifacts/product-models/export/hp-keeper.glb",
+      "size": 2722960,
+      "sha256": "99d0c0c8c23b3ec39eff2f07821e71e269f239ffb1af150da42a3735a37e10f2"
+    }
+  },
+  "got-winter": {
+    "name": "Cutiuță muzicală Game of Thrones Winter Is Coming",
+    "width": 65,
+    "depth": 50,
+    "height": 40,
+    "tone": "#231e1a",
+    "sourceNote": "Catalog: 6,5 × 4 × 5 cm; render axes inferred from photographs. Unseen side/rear faces are not claimed as photographed.",
+    "textures": {
+      "front": "got-winter/front.jpg",
+      "inside": "got-winter/inside.jpg",
+      "outside": "got-winter/outside.jpg"
+    },
+    "revision": "2026-12-11-r1",
+    "unverifiedSurfaces": [
+      "right",
+      "left",
+      "back",
+      "bottom"
+    ],
+    "asset": {
+      "file": ".local-artifacts/product-models/export/got-winter.glb",
+      "size": 2302960,
+      "sha256": "872119fb33afff698fe0c09359b3876731dd124b71c7c73e8593d1684b57df3a"
+    }
+  }
+}

@@ -6,8 +6,10 @@ import { currentVisualEffectsTier } from "@/lib/visual-performance";
 const scenes = [
   {
     key: "hero",
-    source: "/scenes/music-box-world.webp",
-    mobile: "/scenes/music-box-world-mobile.webp",
+    avif: "/scenes/landing-hero-atelier-v2.avif",
+    mobileAvif: "/scenes/landing-hero-atelier-mobile-v2.avif",
+    source: "/scenes/landing-hero-atelier-v2.webp",
+    mobile: "/scenes/landing-hero-atelier-mobile-v2.webp",
   },
   {
     key: "story",
@@ -15,7 +17,11 @@ const scenes = [
     mobile: "/scenes/library-mobile.webp",
   },
   { key: "emotion", source: bgEmotie },
-  { key: "dedicated", source: "/scenes/dedicated.webp", mobile: "/scenes/dedicated-mobile.webp" },
+  {
+    key: "dedicated",
+    source: "/scenes/landing-dedicated-v2.webp",
+    mobile: "/scenes/landing-dedicated-mobile-v2.webp",
+  },
   { key: "personalize", source: "/scenes/footer-atelier.webp" },
   {
     key: "future",
@@ -120,6 +126,7 @@ export function LandingBackdrop() {
     });
     visibility.observe(world);
     world.classList.add("landing-world--enhanced");
+    world.dataset.landingMotion = simplifiedMotion ? "balanced" : "full";
     window.addEventListener("scroll", request, { passive: true });
     window.addEventListener("resize", request);
     document.addEventListener("visibilitychange", request);
@@ -129,6 +136,7 @@ export function LandingBackdrop() {
       cancelAnimationFrame(frame);
       listeners.forEach((remove) => remove());
       world.classList.remove("landing-world--enhanced");
+      delete world.dataset.landingMotion;
       layers.forEach((layer, i) => {
         layer.style.opacity = i === 0 ? "1" : "0";
       });
@@ -148,7 +156,9 @@ export function LandingBackdrop() {
           >
             {i === 0 ? (
               <picture>
+                <source type="image/avif" media="(max-width: 640px)" srcSet={scene.mobileAvif} />
                 <source media="(max-width: 640px)" srcSet={scene.mobile} />
+                <source type="image/avif" srcSet={scene.avif} />
                 <img
                   src={scene.source}
                   alt=""
