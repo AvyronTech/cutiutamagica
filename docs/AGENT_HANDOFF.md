@@ -1,5 +1,13 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Optimizări Workers pregătite pentru publicarea comună · 11 decembrie 2026
+
+Lotul este în ramura locală `codex/workers-usage-20261211`, commit `1cfe84e`, pornită din referința `af94472`. Vezi [baselineul, modificările și rollbackul](handoff/2026-12-11-workers-usage.md). Codul de telemetrie, cache editorial privat și programare Trendyol nu este încă publicat. Typecheck, 592 teste, lint, build și dry run Cloudflare au trecut. Nu există migrații D1.
+
+Regula WAF pentru sonde WordPress și `.env` este deja activă. Verificarea publică din 11 decembrie confirmă homepage 200, cont 200 cu `private, no-store`, `www` 308 către domeniul canonic și sonda `/wp-login.php` 403. Rezolvarea A funcționează prin 1.1.1.1 și 8.8.8.8; IP-urile edge diferite nu indică singure o problemă DNS. Service workerul permite cache numai pentru assets, iconuri și manifest; `sw.js` este revalidat prin `max-age=0, must-revalidate`.
+
+Decizia administratorului: dezvoltarea magazinului și a platformei interne continuă; loturile se păstrează pentru publicarea comună de la final. Push/deploy intermediar numai unde este necesar pentru o remediere concretă, cu verificarea destinației și a diferențelor. Nu publica automat această ramură la următoarea cerere fără sincronizarea cu ultimele modificări. Nu s-au schimbat DNS sau planuri și nu există o urgență demonstrată pentru publicarea acestui lot.
+
 ## SmartShip și comanda web din 4 decembrie · 7 decembrie 2026
 
 Actualizare: SmartShip a emis în contul real AWB `1215766611` prin Cargus la costul de 25,92 lei și ramburs 144,92 lei. Reconcilierea din dashboard a asociat acest AWB cu comanda fără emitere duplicată. În formularul oficial, greutatea configurată de 0,35 kg a fost respinsă ca invalidă; 1 kg a fost acceptat, cu același cost Cargus. Codul automat trimite de acum minimum 1 kg la cotație și emitere, păstrând greutatea fizică estimată separat în configurație. AWB emis nu înseamnă colet ridicat sau comandă expediată; statusul comercial se actualizează după predarea reală către curier.
