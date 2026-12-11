@@ -116,7 +116,7 @@ function Index() {
                 <Link
                   to="/produse"
                   className="magic-button"
-                  aria-label={storeText("Găsește cutiuța ta — vezi toate produsele")}
+                  aria-label={`${storeText("Găsește cutiuța ta")} — ${storeText("Explorează toate cutiuțele")}`}
                 >
                   {storeText("Găsește cutiuța ta")}
                   <ArrowUpRight size={17} aria-hidden />

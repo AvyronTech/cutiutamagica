@@ -1,5 +1,9 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Publicare integrată · 11 decembrie 2026
+
+Loturile recente de storefront, dashboard, dosare de produs și Workers sunt reconciliate pe `codex/final-release-20261211`. Raportul cu inventarul ramurilor, migrațiile 0113–0114, backupul, verificările și rezultatul livrării este în [QA release integrat](qa/2026-12-11-integrated-release.md). Consultă starea finală din raport înainte de a presupune că un lot istoric mai este nepublicat.
+
 ## Landing desktop/mobil · lot local 11 decembrie 2026
 
 Ramura `codex/landing-layout-20261211` păstrează hero și 01 centrate, 02 la dreapta și 03 la stânga pe desktop, toate cardurile și textele centrate pe mobil/tabletă. Fundaluri noi pentru hero și 03, versiuni portret dedicate, capitolul viitor numerotat 04 și logo AVYRON +10%. Vezi [compoziția, imaginile și verificările](design/2026-12-11-landing-composition.md). Lotul rămâne pentru publicarea comună; reconciliază separat și lotul Workers `1cfe84e` + handoff `908b4b9`, fără a pierde schimbările vreuneia dintre ramuri.

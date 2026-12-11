@@ -20791,3 +20791,16 @@ body:has([aria-modal="true"]) {
 .product-model-controls button:focus-visible,.product-model-start:focus-visible { outline:2px solid #6f4615; outline-offset:2px; }
 .product-model-note { padding:8px 12px; font-size:12px; }
 @media (max-width:767px) { .product-model-stage { max-height:380px; } }
+
+/* Keep the complete SSR story; defer painting distant chapters until needed.
+   The browser remembers measured chapter sizes during subsequent scrolling. */
+@supports (content-visibility: auto) {
+  .hero-world-stage > .collection-scene {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 900px;
+  }
+  .hero-world-stage > :is(.story-invitation, .landing-faq, .gift-calendar) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 620px;
+  }
+}

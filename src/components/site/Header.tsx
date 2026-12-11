@@ -290,7 +290,7 @@ export function Header() {
                 type="button"
                 ref={languageTrigger}
                 className="atelier-nav-control"
-                aria-label={storeText(ro ? "Limba meniului: română" : "Menu language: English")}
+                aria-label={`${menuLanguage.toUpperCase()} · ${storeText(ro ? "Limba meniului: română" : "Menu language: English")}`}
                 aria-expanded={panel === "language"}
                 aria-controls={panel === "language" ? "atelier-popover" : undefined}
                 onClick={(e) => togglePanel("language", e.currentTarget)}

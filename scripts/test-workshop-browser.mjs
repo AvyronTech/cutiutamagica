@@ -27,7 +27,12 @@ for (const [name, engine, options] of variants) {
             executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,
             args: ["--enable-unsafe-swiftshader"],
           }
-        : {},
+        : {
+            executablePath:
+              engine === webkit
+                ? process.env.PLAYWRIGHT_WEBKIT_EXECUTABLE
+                : process.env.PLAYWRIGHT_FIREFOX_EXECUTABLE,
+          },
     );
     const page = await browser.newPage({ ...options, locale: "ro-RO" });
     page.setDefaultTimeout(30_000);
