@@ -323,7 +323,7 @@ export default {
     );
     const { enqueueTrendyolPolls } = await import("./server/services/trendyol-sync");
     ctx.waitUntil(
-      enqueueTrendyolPolls(env).catch((error: unknown) => {
+      enqueueTrendyolPolls(env, controller.scheduledTime).catch((error: unknown) => {
         console.error("trendyol.queue_failed", safeErrorMetadata(error));
       }),
     );

@@ -321,18 +321,19 @@ export async function getTrendyolStream(
   start: number,
   end: number,
   cursor?: string,
+  size = 1,
 ) {
   const raw = object(
     await trendyolRequest(c, `/integration/order/sellers/${c.sellerId}/orders/stream`, {
       lastModifiedStartDate: String(start),
       lastModifiedEndDate: String(end),
-      size: "1",
+      size: String(size),
       ...(cursor ? { nextCursor: cursor } : {}),
     }),
   );
   if (
     !Array.isArray(raw.content) ||
-    raw.content.length > 1 ||
+    raw.content.length > size ||
     typeof raw.hasMore !== "boolean" ||
     (raw.hasMore && typeof raw.nextCursor !== "string")
   )

@@ -25,3 +25,9 @@
 ## Stare de livrare
 
 Regula WAF este activă și verificată live. Schimbările din cod sunt locale în ramura `codex/workers-usage-20261211`; nu sunt publicate în producție. Nu s-au schimbat DNS, conturi Cloudflare sau planuri cu plată.
+
+## Reconciliere pentru lansarea comună
+
+Lotul `codex/final-release-20261211` include varianta mai recentă din worktree-ul `cutiuta-queue-guard-20261211`. Aceasta înlocuiește programarea simplă descrisă mai sus: revendicare atomică a intervalelor de cron/consum, checkpointuri D1 pentru comenzi și financiar, fără autoînmulțirea mesajelor, reluare la intervalul următor pentru erori ale furnizorului, stoc paginat în loturi de maximum 20 SKU/oră și fără creșteri automate. Mecanismele de telemetrie/cache privat și regula WAF sunt păstrate.
+
+Migrarea neaplicată `0113_trendyol_sync_slots.sql` din worktree-ul sursă este integrată ca **0114_trendyol_sync_slots.sql**, pentru a păstra separat 0113 pentru detaliile produselor. Nu se modifică nicio migrare deja aplicată. Testele folosesc toate migrațiile în ordine. Codul original din celelalte worktree-uri nu este șters sau rescris.

@@ -278,7 +278,8 @@ export async function consumeCommerceEvents(batch: MessageBatch<unknown>, env: E
         message.ack();
       } catch (error) {
         console.error("trendyol.sync_failed", safeErrorMetadata(error));
-        message.retry({ delaySeconds: 120 });
+        const backoff = Math.min(900, 30 * 2 ** (message.attempts - 1));
+        message.retry({ delaySeconds: backoff + Math.floor(Math.random() * 30) });
       }
       continue;
     }
