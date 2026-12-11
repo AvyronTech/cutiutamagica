@@ -179,8 +179,8 @@ function Index() {
           description={storeText(
             "Pentru iubitorii de pisici, de mister și de lucruri care îi reprezintă. Alege cutiuța care îți amintește de ei.",
           )}
-          bgImage="/scenes/dedicated.webp"
-          mobileImage="/scenes/dedicated-mobile.webp"
+          bgImage="/scenes/landing-dedicated-v2.webp"
+          mobileImage="/scenes/landing-dedicated-mobile-v2.webp"
           spotlight={<RotatingSpotlight products={collectionProducts(products, "dedicated")} />}
         />
         <PersonalizationSpotlight />

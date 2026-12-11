@@ -1,5 +1,9 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Landing desktop/mobil · lot local 11 decembrie 2026
+
+Ramura `codex/landing-layout-20261211` păstrează hero și 01 centrate, 02 la dreapta și 03 la stânga pe desktop, toate cardurile și textele centrate pe mobil/tabletă. Fundaluri noi pentru hero și 03, versiuni portret dedicate, capitolul viitor numerotat 04 și logo AVYRON +10%. Vezi [compoziția, imaginile și verificările](design/2026-12-11-landing-composition.md). Lotul rămâne pentru publicarea comună; reconciliază separat și lotul Workers `1cfe84e` + handoff `908b4b9`, fără a pierde schimbările vreuneia dintre ramuri.
+
 ## SmartShip și comanda web din 4 decembrie · 7 decembrie 2026
 
 Actualizare: SmartShip a emis în contul real AWB `1215766611` prin Cargus la costul de 25,92 lei și ramburs 144,92 lei. Reconcilierea din dashboard a asociat acest AWB cu comanda fără emitere duplicată. În formularul oficial, greutatea configurată de 0,35 kg a fost respinsă ca invalidă; 1 kg a fost acceptat, cu același cost Cargus. Codul automat trimite de acum minimum 1 kg la cotație și emitere, păstrând greutatea fizică estimată separat în configurație. AWB emis nu înseamnă colet ridicat sau comandă expediată; statusul comercial se actualizează după predarea reală către curier.

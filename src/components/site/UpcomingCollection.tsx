@@ -105,7 +105,7 @@ export function UpcomingCollection({ products }: { products: Product[] }) {
       />
       <header className="scene-heading" data-reveal>
         <p className="scene-eyebrow">
-          05 <span>{storeText("Următorul capitol")}</span>
+          04 <span>{storeText("Următorul capitol")}</span>
         </p>
         <h2 id="upcoming-title">
           {storeText("Magia care ")}
