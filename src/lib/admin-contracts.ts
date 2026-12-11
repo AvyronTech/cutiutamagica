@@ -30,6 +30,7 @@ export interface AdminOrder {
   trackingUrl?: string;
   shipmentId?: string;
   shipmentStatus?: string;
+  deliveryRefused?: boolean;
   shipmentUpdatedAt?: string;
   awbRequestStatus?: "issuing" | "needs_review" | "issued";
   awbRequestErrorCode?: string;

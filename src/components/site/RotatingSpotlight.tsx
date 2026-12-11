@@ -3,7 +3,7 @@ import { trackGrowthEvent } from "@/lib/growth-events";
 import { useCallback, useEffect, useRef, useState } from "react";
 import useEmblaCarousel from "embla-carousel-react";
 import { useReducedMotion } from "framer-motion";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import {
   ArrowLeft,
   ArrowRight,
@@ -117,7 +117,6 @@ function MelodySample({ slug, melody }: { slug: string; melody: string }) {
 
 function SpotlightCard({ product }: { product: Product }) {
   const { addToCart, products } = useShop();
-  const navigate = useNavigate();
   product = products.find((candidate) => candidate.id === product.id) ?? product;
   const available = isAvailable(product);
 
@@ -160,7 +159,7 @@ function SpotlightCard({ product }: { product: Product }) {
               onClick={(event) => {
                 const added = addToCart(product.id, 1);
                 animateIntoCart(event.currentTarget, product.image, added);
-                notifyAddedToCart(product.name, added, () => navigate({ to: "/comanda" }));
+                notifyAddedToCart(product.name, added);
               }}
             >
               <ShoppingBag aria-hidden />
@@ -184,13 +183,13 @@ export function RotatingSpotlight({
   products: Product[];
   eyebrow?: string;
 }) {
+  const reduced = useReducedMotion();
   const [viewport, api] = useEmblaCarousel({
     loop: products.length > 1,
     align: "center",
-    duration: 18,
+    duration: reduced ? 0 : 30,
     skipSnaps: false,
   });
-  const reduced = useReducedMotion();
   const [selected, setSelected] = useState(0);
   const [visible, setVisible] = useState(false);
   const [interacting, setInteracting] = useState(false);

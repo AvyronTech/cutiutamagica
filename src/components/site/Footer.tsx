@@ -21,7 +21,7 @@ const navGroups = [
   {
     title: "Comanda ta",
     items: [
-      { to: "/comanda", label: "Comandă" },
+      { to: "/comanda", label: "Coșul meu" },
       { to: "/livrare", label: "Livrare" },
       { to: "/retur", label: "Retur și garanție" },
       { to: "/cont", label: "Contul meu" },

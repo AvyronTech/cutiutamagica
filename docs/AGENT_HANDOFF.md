@@ -1,5 +1,20 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Publicare integrată · 11 decembrie 2026
+
+Loturile recente de storefront, dashboard, dosare de produs și Workers sunt reconciliate pe `codex/final-release-20261211`. Raportul cu inventarul ramurilor, migrațiile 0113–0114, backupul, verificările și rezultatul livrării este în [QA release integrat](qa/2026-12-11-integrated-release.md). Consultă starea finală din raport înainte de a presupune că un lot istoric mai este nepublicat.
+
+## Landing desktop/mobil · lot local 11 decembrie 2026
+
+Ramura `codex/landing-layout-20261211` păstrează hero și 01 centrate, 02 la dreapta și 03 la stânga pe desktop, toate cardurile și textele centrate pe mobil/tabletă. Fundaluri noi pentru hero și 03, versiuni portret dedicate, capitolul viitor numerotat 04 și logo AVYRON +10%. Vezi [compoziția, imaginile și verificările](design/2026-12-11-landing-composition.md). Lotul rămâne pentru publicarea comună; reconciliază separat și lotul Workers `1cfe84e` + handoff `908b4b9`, fără a pierde schimbările vreuneia dintre ramuri.
+## Optimizări Workers pregătite pentru publicarea comună · 11 decembrie 2026
+
+Lotul este în ramura locală `codex/workers-usage-20261211`, commit `1cfe84e`, pornită din referința `af94472`. Vezi [baselineul, modificările și rollbackul](handoff/2026-12-11-workers-usage.md). Codul de telemetrie, cache editorial privat și programare Trendyol nu este încă publicat. Typecheck, 592 teste, lint, build și dry run Cloudflare au trecut. Nu există migrații D1.
+
+Regula WAF pentru sonde WordPress și `.env` este deja activă. Verificarea publică din 11 decembrie confirmă homepage 200, cont 200 cu `private, no-store`, `www` 308 către domeniul canonic și sonda `/wp-login.php` 403. Rezolvarea A funcționează prin 1.1.1.1 și 8.8.8.8; IP-urile edge diferite nu indică singure o problemă DNS. Service workerul permite cache numai pentru assets, iconuri și manifest; `sw.js` este revalidat prin `max-age=0, must-revalidate`.
+
+Decizia administratorului: dezvoltarea magazinului și a platformei interne continuă; loturile se păstrează pentru publicarea comună de la final. Push/deploy intermediar numai unde este necesar pentru o remediere concretă, cu verificarea destinației și a diferențelor. Nu publica automat această ramură la următoarea cerere fără sincronizarea cu ultimele modificări. Nu s-au schimbat DNS sau planuri și nu există o urgență demonstrată pentru publicarea acestui lot.
+
 ## SmartShip și comanda web din 4 decembrie · 7 decembrie 2026
 
 Actualizare: SmartShip a emis în contul real AWB `1215766611` prin Cargus la costul de 25,92 lei și ramburs 144,92 lei. Reconcilierea din dashboard a asociat acest AWB cu comanda fără emitere duplicată. În formularul oficial, greutatea configurată de 0,35 kg a fost respinsă ca invalidă; 1 kg a fost acceptat, cu același cost Cargus. Codul automat trimite de acum minimum 1 kg la cotație și emitere, păstrând greutatea fizică estimată separat în configurație. AWB emis nu înseamnă colet ridicat sau comandă expediată; statusul comercial se actualizează după predarea reală către curier.
@@ -730,3 +745,34 @@ Configurațiile noi primesc SKU-ul de familie CM-ATELIER-PERS și un cod individ
 Registrul `policy_versions` furnizează textul aprobat pentru retur. Verifică textul în HTML-ul inițial al paginilor `/retur`, `/en/returns` și `/termeni-de-utilizare`, precum și în rezumatul configuratorului. Pentru checkoutul personalizat se folosește politica activă la înregistrarea configurației.
 
 Catalogul public al atelierului oferă servicii cu status și preț active. Parfumul necesită și confirmarea de siguranță. Testul de integrare din `src/server/checkout.test.ts` acoperă aceste condiții. În testele de browser, scriptul `scripts/test-workshop-browser.mjs` verifică selecția modelului, capacul, perspectivele, fotografia, audiția și rezerva 2D; `scripts/test-workshop-gallery-returns.mjs` verifică galeria și formularul până la previzualizarea cererii.
+
+
+## 11 decembrie 2026 · coș compact, EN și fluiditate
+
+Lot local pe `codex/landing-layout-20261211`, fără push/deploy, peste `de5a91c` și baza remote `af94472`. Trei controale publice uniforme: coș, asistent, WhatsApp; eliminate notificările mari de coș. Traduceri inițializate înainte de SSR, linkuri EN în contextul corect, două fonturi hero preîncărcate pentru stabilitate. Caruselele și pollingul chat opresc lucrul inutil în fundal. Nu sunt migrații. Raport, rezultate și limite: `docs/qa/2026-12-11-storefront-controls-localization-performance.md`.
+
+Suita completă a trecut (589 teste). GSC a acceptat retrimiterea sitemap.xml, dar fetchul reușit rămâne neconfirmat; auditul public nu a găsit probleme. Publicarea comună trebuie să reconcilieze și lotul local Workers `1cfe84e` / `908b4b9`, fără a pierde schimbările existente în worktree-ul inițial. Preview compilat local :8107 folosește numai fixtures de test.
+
+## 11 decembrie 2026 · grafic operațional și reconcilierea refuzului
+
+Ramură locală `codex/dashboard-order-status-20261211`, continuă lotul `0990c76`, fără push/deploy/migrare. Grafic compact sub cardul introductiv: 7/30/90 zile, sursă, număr/valoare, monede separate, animație reduced-motion, agregare D1 protejată cu `dashboard.read`.
+
+Comanda cu sufix `F1987C60` a fost reconciliată LIVE, autorizat, după confirmarea refuzului în istoricul SmartShip/Cargus: cancelled/shipped, shipment exception, e-mailuri suspendate, fără restocare sau modificări financiare. Dashboardul live a fost verificat în Opera și arată Anulată. Nu se retrimit confirmări sau recenzii pentru această comandă. Codul permanent local sincronizează și orders, detectează refuzul chiar când awb_status este întârziat și păstrează distincția față de returul fizic. Raport și limite: `docs/qa/2026-12-11-dashboard-trend-shipment-refusal.md`.
+
+La publicarea comună păstrează loturile anterioare și ramura Workers, nu reveni la checkoutul vechi din cwd inițial. Nu este necesară publicarea codului pentru a păstra corecția de date deja aplicată.
+
+## 11 decembrie 2026 · cinci dosare de produs și modele 360° private
+
+Ramură `codex/product-dossiers-360-20261211`, continuă `367ddc0`; fără push/deploy. Cinci GLB reale rectificate din fotografiile catalogului și zece documente specifice, fiecare PDF/DOCX: dosar revânzare/producție + cerere de drepturi nesemnată. Toate cele 25 de fișiere sunt deja în R2/D1 LIVE, dar private, draft, neaprobate; cinci configurații 360 dezactivate, schema live 112. Nu au fost trimise către branduri și nu justifică drepturi cleared.
+
+Local: viewer GLB lazy/demand, aprobare vizuală separată de publicare/drepturi în Produse → 360°, model aprobat ca ultim element al galeriei, validare GLB la upload și în viewer. Migrarea 0113 adaugă numai informații verificate de utilizare/îngrijire și traduceri EN; aplicată local, NU remote. Identificatorii, EAN-urile, prețurile, stocurile și denumirea HP WB sunt păstrate. Fețele nefotografiate și conflictul dimensional HP sunt documentate; nu se prezintă GLB-urile ca matrițe sau CAD validate 1:1.
+
+Raport, instrucțiuni, probe desktop/mobil și limite: `docs/qa/2026-12-11-five-product-dossiers-360.md`. Fișiere: `docs/partners/product-packets/2026-12-11`, manifeste: `docs/catalog/2026-12-11`. Typecheck/lint/build/dry trecute; suita completă 599 teste, apoi suita țintită 36 teste și 15 probe viewer + 7 probe în aplicație. Înainte de release reconciliază și loturile locale anterioare, inclusiv Workers `1cfe84e`/`908b4b9`; nu publica o bază veche.
+
+## 11 decembrie 2026 · Google Business și Merchant Center
+
+Configurări LIVE în Opera, fără deploy de site: descriere/nume/categorie cadouri, program online 08–20 luni–duminică, WhatsApp/sociale/plată, logo/copertă/două fotografii în Business Profile. Profilul rămâne neverificat și nevizibil. Nu s-a declarat magazin fizic: este în așteptare confirmarea situației reale, după vechea precizare „exclusiv online”. Nu inventa eligibilitatea prin curier sau firmă fictivă.
+
+Merchant 5860088366: adresă corectată conform administratorului, suport și trei profiluri sociale salvate și reverificate; site verificat/revendicat, feed zilnic 5 produse fără erori de import. Feed limitat la România și listări gratuite online; retur existent verificat 14 zile. Etichetare automată activată. Asocierea GA4 567548605 pregătită dar neexecutată: confirmare de acces încă așteptată.
+
+Contul Merchant rămâne respins pentru „Denaturarea adevărului”; reexaminarea cere identitate. Flux România/Organizație afișează document de înregistrare al firmei + act de identitate reprezentant + consimțământ; NU s-au trimis acte sau acceptat consimțământul. Se lasă pentru mai târziu conform cererii. Raport exact, limite și continuare: `docs/handoff/2026-12-11-google-business-merchant.md`. Nu declara Merchant sau GBP aprobate.

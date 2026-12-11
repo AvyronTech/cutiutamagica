@@ -1,0 +1,65 @@
+[
+  {
+    "device": "desktop",
+    "slug": "kitten",
+    "requestOnly": true,
+    "interactive": true,
+    "publicBlockedWithoutRights": true,
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "device": "desktop",
+    "slug": "sunshine",
+    "requestOnly": true,
+    "interactive": true,
+    "publicBlockedWithoutRights": true,
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "device": "desktop",
+    "slug": "halloween",
+    "requestOnly": true,
+    "interactive": true,
+    "publicBlockedWithoutRights": true,
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "device": "desktop",
+    "slug": "hp-keeper",
+    "requestOnly": true,
+    "interactive": true,
+    "publicBlockedWithoutRights": true,
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "device": "desktop",
+    "slug": "got-winter",
+    "requestOnly": true,
+    "interactive": true,
+    "publicBlockedWithoutRights": true,
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "device": "mobile",
+    "slug": "sunshine",
+    "requestOnly": true,
+    "interactive": true,
+    "publicBlockedWithoutRights": true,
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "device": "webkit-mobile",
+    "slug": "halloween",
+    "requestOnly": true,
+    "interactive": true,
+    "publicBlockedWithoutRights": true,
+    "overflow": false,
+    "errors": []
+  }
+]

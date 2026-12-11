@@ -1,3 +1,4 @@
+import { handleAdminProductExperienceApi } from "./api/admin-product-experience";
 import { handleStorefrontDesign } from "./api/storefront-design";
 import { handleSalesWorkbench, googleCatalogFeed } from "./api/sales-workbench";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
@@ -401,6 +402,73 @@ describe("storefront and dashboard share one catalog", () => {
     expect(halloween.gallery.some((image) => image.src === "/media/social_halloween_test")).toBe(
       false,
     );
+  });
+  it("publishes a GLB only after approval and rights checks, without exposing drafts", async () => {
+    const env = bindings();
+    const id = productId();
+    sqlite
+      .prepare(
+        `INSERT INTO product_media(id,product_id,media_type,r2_key,mime_type,usage_type,status,public_access,marketing_approved,rights_status) VALUES('review_model',?,'model_3d','private/model.glb','model/gltf-binary','360','draft',0,0,'review_required')`,
+      )
+      .run(id);
+    const path = `/api/v1/admin/products/${id}/experience`;
+    const data = {
+      section: "spin360",
+      expectedVersion: 0,
+      enabled: false,
+      spinType: "glb_model",
+      coverMediaId: null,
+      primaryMediaId: "review_model",
+      frameMediaIds: [],
+      status: "ready",
+    };
+    expect((await handleAdminProductExperienceApi(patch(path, data), env))!.status).toBe(200);
+    const experience = async () =>
+      (await (await getPublicProductExperience(env, "hp-keeper")).json()) as {
+        data: { spin360: unknown };
+      };
+    expect((await experience()).data.spin360).toBeNull();
+    expect(
+      (await handleAdminProductExperienceApi(
+        patch(path, { ...data, expectedVersion: 1, enabled: true }),
+        env,
+      ))!.status,
+    ).toBe(409);
+    sqlite.prepare("UPDATE product_media SET marketing_approved=1 WHERE id='review_model'").run();
+    expect(
+      (await handleAdminProductExperienceApi(
+        patch(path, { ...data, expectedVersion: 1, enabled: true }),
+        env,
+      ))!.status,
+    ).toBe(409);
+    const media = await handleAdminMediaApi(
+      patch("/api/v1/admin/media/review_model", {
+        expectedVersion: 1,
+        marketingApproved: true,
+        rightsStatus: "cleared",
+        publicAccess: true,
+        status: "active",
+      }),
+      env,
+    );
+    expect(media!.status).toBe(200);
+    expect(
+      (await handleAdminProductExperienceApi(
+        patch(path, { ...data, expectedVersion: 1, enabled: true }),
+        env,
+      ))!.status,
+    ).toBe(200);
+    expect((await experience()).data.spin360).toMatchObject({
+      spin_type: "glb_model",
+      primaryMediaUrl: "/media/review_model",
+    });
+    const wrongProduct = `/api/v1/admin/products/${productId("halloween")}/experience`;
+    expect(
+      (await handleAdminProductExperienceApi(patch(wrongProduct, { ...data, enabled: true }), env))!
+        .status,
+    ).not.toBe(200);
+    sqlite.prepare("UPDATE product_media SET marketing_approved=0 WHERE id='review_model'").run();
+    expect((await experience()).data.spin360).toBeNull();
   });
   it("previews unreviewed public media locally without changing rights or external sync", async () => {
     const env = bindings();

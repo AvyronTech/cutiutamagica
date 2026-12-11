@@ -10,7 +10,6 @@ import { ArrowDown, ArrowUpRight, Sparkles } from "lucide-react";
 import { isAvailable } from "@/data/products";
 import { ProductCarouselSection } from "@/components/site/ProductCarouselSection";
 import { ConnectSection } from "@/components/site/ConnectSection";
-import { FloatingContacts } from "@/components/site/FloatingContacts";
 import { RotatingSpotlight } from "@/components/site/RotatingSpotlight";
 import { UpcomingCollection } from "@/components/site/UpcomingCollection";
 import { PersonalizationSpotlight } from "@/components/site/PersonalizationSpotlight";
@@ -117,7 +116,7 @@ function Index() {
                 <Link
                   to="/produse"
                   className="magic-button"
-                  aria-label={storeText("Găsește cutiuța ta — vezi toate produsele")}
+                  aria-label={`${storeText("Găsește cutiuța ta")} — ${storeText("Explorează toate cutiuțele")}`}
                 >
                   {storeText("Găsește cutiuța ta")}
                   <ArrowUpRight size={17} aria-hidden />
@@ -179,8 +178,8 @@ function Index() {
           description={storeText(
             "Pentru iubitorii de pisici, de mister și de lucruri care îi reprezintă. Alege cutiuța care îți amintește de ei.",
           )}
-          bgImage="/scenes/dedicated.webp"
-          mobileImage="/scenes/dedicated-mobile.webp"
+          bgImage="/scenes/landing-dedicated-v2.webp"
+          mobileImage="/scenes/landing-dedicated-mobile-v2.webp"
           spotlight={<RotatingSpotlight products={collectionProducts(products, "dedicated")} />}
         />
         <PersonalizationSpotlight />
@@ -266,7 +265,6 @@ function Index() {
         </ConnectSection>
         <CompactReturn />
       </HeroWorld>
-      <FloatingContacts />
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { customerOrderSnapshot } from "./services/customer-order-email";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
@@ -11,7 +12,11 @@ import type { CommerceEnv } from "./integrations/provider-runtime";
 import { readProviderJson } from "./integrations/provider-runtime";
 import { EmailDeliveryUncertainError, sendEmail } from "./integrations/resend";
 import { checkConnection, syncTraffic } from "./services/traffic-integrations";
-import { readAnalyticsOverview, readCommerceOverview } from "./services/analytics-overview";
+import {
+  readAnalyticsOverview,
+  readCommerceOverview,
+  readDashboardOrderTrend,
+} from "./services/analytics-overview";
 import { readTrafficOverview } from "./services/traffic-overview";
 import {
   checkCustomerShipment,
@@ -25,6 +30,7 @@ import {
   getSmartShipAccountOverview,
   quoteSmartShip,
   resolveSmartShipCity,
+  parseSmartShipTracking,
 } from "./integrations/smartship";
 
 const databases: DatabaseSync[] = [];
@@ -441,6 +447,205 @@ describe("growth and commerce integration", () => {
         )
         .get(),
     ).toMatchObject({ count: 2 });
+  });
+  it("recognizes a refusal even after a later generic carrier notice, but honors actual delivery", () => {
+    const payload = {
+      status: 200,
+      awb: "AWB123",
+      awb_status: 1,
+      tracking: [
+        { date: "2026-12-09 14:39:13", event_id: "153", description: "Expediere refuzată" },
+        { date: "2026-12-09 16:08:42", event_id: "77", description: "Destinatar avizat la adresa" },
+      ],
+    };
+    expect(parseSmartShipTracking(payload, "AWB123")).toMatchObject({
+      status: "exception",
+      refused: true,
+    });
+    expect(parseSmartShipTracking({ ...payload, awb_status: 2 }, "AWB123")).toMatchObject({
+      status: "delivered",
+      refused: false,
+    });
+    expect(
+      parseSmartShipTracking(
+        {
+          ...payload,
+          tracking: [{ date: "2026-12-09", description: "Destinatarul nu a refuzat coletul" }],
+        },
+        "AWB123",
+      ).refused,
+    ).toBe(false);
+  });
+  it("reconciles refusal idempotently without emails or stock return, then tracks the physical return", async () => {
+    const { db, sql, actor } = database();
+    sql.exec(`INSERT INTO orders(id,order_number,public_token,idempotency_key,channel_id,order_status,fulfillment_status,subtotal_bani,total_bani,customer_name,customer_phone_e164,customer_email,payment_method_requested)
+      VALUES('refused-order','REFUSED','refused-token','refused-idem','channel_website','pending','unfulfilled',14492,14492,'Test','+40700000000','test@example.test','cash_on_delivery');
+      INSERT INTO shipments(id,order_id,provider,awb,status) VALUES('refused-shipment','refused-order','smartship','AWB123','in_transit');`);
+    const sendBatch = vi.fn();
+    const env = {
+      DB: db,
+      COMMERCE_EVENTS: { sendBatch },
+      INTEGRATION_ENCRYPTION_KEY: btoa("s".repeat(32)),
+    } as unknown as CommerceEnv;
+    await storeCredential(env, "smartship", "test-smartship-key", actor);
+    let status = 1;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json({
+          status: 200,
+          awb: "AWB123",
+          awb_status: status,
+          tracking: [
+            { date: "2026-12-09 14:39:13", event_id: "153", description: "Expediere refuzata" },
+          ],
+        }),
+      ),
+    );
+    await refreshSmartShipTracking(env, "refused-shipment", actor);
+    await refreshSmartShipTracking(env, "refused-shipment", actor);
+    expect(
+      sql
+        .prepare(
+          "SELECT order_status,fulfillment_status,version,paid_bani,refunded_bani FROM orders WHERE id='refused-order'",
+        )
+        .get(),
+    ).toMatchObject({
+      order_status: "cancelled",
+      fulfillment_status: "shipped",
+      version: 2,
+      paid_bani: 0,
+      refunded_bani: 0,
+    });
+    expect(
+      sql
+        .prepare(
+          "SELECT COUNT(*) AS n FROM order_events WHERE order_id='refused-order' AND event_type='shipping.status.reconciled'",
+        )
+        .get(),
+    ).toMatchObject({ n: 1 });
+    expect(
+      sql
+        .prepare(
+          "SELECT COUNT(*) AS n FROM order_tags WHERE order_id='refused-order' AND tag='customer_email_suppressed'",
+        )
+        .get(),
+    ).toMatchObject({ n: 1 });
+    expect(
+      sql
+        .prepare(
+          "SELECT COUNT(*) AS n FROM outbox_events WHERE aggregate_id='refused-order' AND destination LIKE 'customer.%' AND status='pending'",
+        )
+        .get(),
+    ).toMatchObject({ n: 0 });
+    expect(await customerOrderSnapshot(db, "refused-order")).toBeNull();
+    sql.prepare("UPDATE shipments SET tracking_checked_at=NULL WHERE id='refused-shipment'").run();
+    await enqueueTrackingChecks(env);
+    expect(sendBatch).toHaveBeenCalled(); // Cancelled refusal must still track the physical parcel.
+    status = 6;
+    await refreshSmartShipTracking(env, "refused-shipment", actor);
+    expect(
+      sql
+        .prepare("SELECT order_status,fulfillment_status FROM orders WHERE id='refused-order'")
+        .get(),
+    ).toMatchObject({ order_status: "cancelled", fulfillment_status: "returned" });
+  });
+  it("does not mark a multi-parcel order delivered or cancelled from a single parcel", async () => {
+    const { db, sql, actor } = database();
+    sql.exec(`INSERT INTO orders(id,order_number,public_token,idempotency_key,channel_id,order_status,fulfillment_status,subtotal_bani,total_bani,customer_name,customer_phone_e164)
+      VALUES('multi','MULTI','multi-token','multi-idem','channel_website','processing','shipped',1000,1000,'Test','+40700000000');
+      INSERT INTO shipments(id,order_id,provider,awb,status) VALUES('multi-1','multi','smartship','AWB123','in_transit'),('multi-2','multi','smartship','AWB456','in_transit');`);
+    const env = {
+      DB: db,
+      INTEGRATION_ENCRYPTION_KEY: btoa("s".repeat(32)),
+    } as unknown as CommerceEnv;
+    await storeCredential(env, "smartship", "test-smartship-key", actor);
+    let code = 2;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json({
+          status: 200,
+          awb: "AWB123",
+          awb_status: code,
+          tracking: code === 1 ? [{ date: "2026-12-09", description: "Expediere refuzata" }] : [],
+        }),
+      ),
+    );
+    await refreshSmartShipTracking(env, "multi-1", actor);
+    expect(
+      sql.prepare("SELECT order_status,fulfillment_status FROM orders WHERE id='multi'").get(),
+    ).toMatchObject({ order_status: "processing", fulfillment_status: "shipped" });
+    code = 1;
+    await refreshSmartShipTracking(env, "multi-1", actor);
+    expect(sql.prepare("SELECT order_status FROM orders WHERE id='multi'").get()).toMatchObject({
+      order_status: "processing",
+    });
+  });
+  it("returns bounded dashboard aggregates by source with separate currencies and no provisional card sales", async () => {
+    const { db, sql } = database();
+    const add = (
+      id: string,
+      channel: string,
+      currency: string,
+      status: string,
+      method: string,
+      day: string,
+    ) =>
+      sql
+        .prepare(
+          `INSERT INTO orders(id,order_number,public_token,idempotency_key,channel_id,currency,order_status,payment_method_requested,subtotal_bani,total_bani,customer_name,customer_phone_e164,placed_at) VALUES(?,?,?,?,?,?,?,?,1000,1000,'Test','+40700000000',?)`,
+        )
+        .run(id, id, id, id, channel, currency, status, method, day);
+    add(
+      "trend-web",
+      "channel_website",
+      "RON",
+      "confirmed",
+      "cash_on_delivery",
+      "2026-12-11T00:00:00Z",
+    );
+    add(
+      "trend-eur",
+      "channel_trendyol",
+      "EUR",
+      "confirmed",
+      "cash_on_delivery",
+      "2026-12-10T12:00:00Z",
+    );
+    add(
+      "trend-refused",
+      "channel_website",
+      "RON",
+      "cancelled",
+      "cash_on_delivery",
+      "2026-12-11T01:00:00Z",
+    );
+    add("trend-card", "channel_website", "RON", "pending", "card", "2026-12-11T02:00:00Z");
+    add(
+      "trend-old",
+      "channel_website",
+      "RON",
+      "confirmed",
+      "cash_on_delivery",
+      "2026-11-01T00:00:00Z",
+    );
+    const now = new Date("2026-12-11T12:00:00Z");
+    const all = await readDashboardOrderTrend(db, 7, "all", now);
+    expect(all.rows).toHaveLength(2);
+    expect(all.rows.find((r) => r.currency === "RON")).toMatchObject({
+      registered: 2,
+      cancelled: 1,
+      ordered: 10,
+    });
+    expect((await readDashboardOrderTrend(db, 7, "website", now)).rows).toHaveLength(1);
+    expect((await readDashboardOrderTrend(db, 7, "marketplaces", now)).rows[0]).toMatchObject({
+      currency: "EUR",
+      registered: 1,
+    });
+    expect(
+      (await readDashboardOrderTrend(db, 7, "all", new Date("2027-01-11T12:00:00Z"))).rows,
+    ).toEqual([]);
   });
   it("rejects oversized provider bodies", async () => {
     await expect(

@@ -1,6 +1,6 @@
 import { storeText } from "@/i18n/storefront";
 import { animateIntoCart } from "@/lib/cart-flight";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { ShoppingBag, Minus, Plus, Hourglass } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import { useState } from "react";
@@ -31,7 +31,6 @@ export function ProductCard({
   const reduced = useReducedMotion();
   const { addToCart, products } = useShop();
   product = products.find((p) => p.id === product.id) ?? product;
-  const navigate = useNavigate();
   const [qty, setQty] = useState(1);
   const available = isAvailable(product);
   const isGlass = variant === "glass";
@@ -178,7 +177,7 @@ export function ProductCard({
                 e.preventDefault();
                 const added = addToCart(product.id, qty);
                 animateIntoCart(e.currentTarget, product.image, added);
-                notifyAddedToCart(product.name, added, () => navigate({ to: "/comanda" }));
+                notifyAddedToCart(product.name, added);
               }}
               className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-[color:var(--gold)]/60 bg-[linear-gradient(135deg,oklch(0.82_0.13_70),oklch(0.72_0.15_55))] py-2 text-sm font-semibold text-[color:var(--wood-dark)] shadow-[0_6px_18px_-8px_rgba(120,70,20,0.7)] transition hover:scale-[1.02] hover:shadow-[0_10px_24px_-8px_rgba(120,70,20,0.85)]"
             >

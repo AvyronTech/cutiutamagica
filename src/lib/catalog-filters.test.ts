@@ -54,9 +54,12 @@ describe("small catalogue browsing", () => {
 });
 
 describe("floating cart access", () => {
-  it("stays away from landing, empty carts and checkout while remaining accessible on product pages", () => {
-    expect(showFloatingCart("/", 1)).toBe(false);
-    expect(showFloatingCart("/produse", 0)).toBe(false);
+  it("keeps a compact cart available on public pages, including empty carts, and excludes private flows", () => {
+    expect(showFloatingCart("/", 1)).toBe(true);
+    expect(showFloatingCart("/en", 0)).toBe(true);
+    expect(showFloatingCart("/cont", 1)).toBe(false);
+    expect(showFloatingCart("/auth", 1)).toBe(false);
+    expect(showFloatingCart("/produse", 0)).toBe(true);
     expect(showFloatingCart("/comanda/", 1)).toBe(false);
     expect(showFloatingCart("/admin/products", 1)).toBe(false);
     expect(showFloatingCart("/produse", 1)).toBe(true);

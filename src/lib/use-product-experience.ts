@@ -50,7 +50,8 @@ export function useProductExperience(slug: string, enabled = true) {
     enabled,
     queryKey: ["product-experience", slug],
     queryFn: () => loadProductExperience(slug),
-    staleTime: 0,
+    staleTime: 5 * 60_000,
+    refetchOnWindowFocus: false,
     retry: 1,
   });
 }

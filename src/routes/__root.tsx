@@ -15,6 +15,8 @@ import { lazy, Suspense, useEffect } from "react";
 
 import { isEnglishStore } from "@/i18n/storefront";
 import homeCss from "../styles-home.css?url";
+import heroDisplayFont from "@fontsource/cormorant-garamond/files/cormorant-garamond-latin-400-normal.woff2?url";
+import heroItalicFont from "@fontsource/cormorant-garamond/files/cormorant-garamond-latin-400-italic.woff2?url";
 import appCss from "../styles.css?url";
 import { ShopProvider } from "@/store/shop";
 import { Header } from "@/components/site/Header";
@@ -22,7 +24,7 @@ import { PreviousPageLink } from "@/components/site/PreviousPageLink";
 import { Footer } from "@/components/site/Footer";
 import { SideScrollMagic } from "@/components/site/SideScrollMagic";
 import { PageStoryLoader } from "@/components/site/PageStoryLoader";
-import { CartRecoveryPrompt } from "@/components/site/CartRecoveryPrompt";
+import { FloatingContacts } from "@/components/site/FloatingContacts";
 import { CookieConsent } from "@/components/site/CookieConsent";
 import { listenGoogleConsent } from "@/lib/google-analytics";
 import { MetricoolTracker } from "@/components/site/MetricoolTracker";
@@ -235,7 +237,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: React.ReactNode }) {
-  const home = useRouterState({ select: (state) => state.location.pathname === "/" });
+  const home = useRouterState({
+    select: (state) => ["/", "/en"].includes(state.location.pathname),
+  });
   const english = isEnglishStore();
   return (
     <html lang={english ? "en" : "ro"} suppressHydrationWarning>
@@ -246,6 +250,24 @@ function RootShell({ children }: { children: React.ReactNode }) {
               "let seen=false;try{seen=sessionStorage.getItem('cutiuta:cinematic-intro:v3')==='1'}catch{};if(seen||navigator.connection?.saveData||navigator.hardwareConcurrency<=2||navigator.deviceMemory<=2||matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('story-intro-seen');else if(!new URLSearchParams(location.search).has('story-preview'))setTimeout(()=>document.documentElement.classList.add('story-intro-timeout'),700)",
           }}
         />
+        {home && (
+          <>
+            <link
+              rel="preload"
+              as="font"
+              type="font/woff2"
+              href={heroDisplayFont}
+              crossOrigin="anonymous"
+            />
+            <link
+              rel="preload"
+              as="font"
+              type="font/woff2"
+              href={heroItalicFont}
+              crossOrigin="anonymous"
+            />
+          </>
+        )}
         <link rel="stylesheet" href={home ? homeCss : appCss} />
         <HeadContent />
       </head>
@@ -279,7 +301,7 @@ function RootComponent() {
             </a>
           )}
           {isChrome && <Header />}
-          {isChrome && !isAccountPage && <CartRecoveryPrompt pathname={pathname} />}
+          {isChrome && !isAccountPage && <FloatingContacts />}
           {showBack && (
             <div className="page-back-dock">
               <PreviousPageLink
@@ -314,7 +336,7 @@ function RootComponent() {
           {isChrome && <Footer pathname={pathname} />}
           {isChrome && !isAccountPage && <ContextualMessages />}
           {isChrome && !isAccountPage && <SideScrollMagic />}
-          {isChrome && !isProductPage && !isAccountPage && (
+          {isChrome && !isAccountPage && (
             <FeatureBoundary
               name="Asistența online"
               fallback={

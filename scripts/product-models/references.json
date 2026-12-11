@@ -1,0 +1,223 @@
+{
+  "kitten": {
+    "name": "Cutiuță muzicală Pisicuță și Lună",
+    "width": 64,
+    "depth": 50,
+    "height": 36,
+    "tone": "#c99758",
+    "sourceNote": "Catalog: 6,4 × 3,6 × 5 cm; render axes inferred from reference photographs.",
+    "surfaces": {
+      "front": {
+        "file": "3",
+        "quad": [
+          [112, 394],
+          [411, 433],
+          [404, 567],
+          [113, 529]
+        ]
+      },
+      "right": {
+        "file": "3",
+        "quad": [
+          [414, 429],
+          [486, 312],
+          [479, 463],
+          [404, 568]
+        ]
+      },
+      "inside": {
+        "file": "1",
+        "quad": [
+          [227, 129],
+          [495, 153],
+          [459, 368],
+          [199, 335]
+        ]
+      },
+      "outside": {
+        "file": "3",
+        "quad": [
+          [228, 262],
+          [474, 310],
+          [409, 425],
+          [119, 384]
+        ]
+      }
+    }
+  },
+  "sunshine": {
+    "name": "Cutiuță muzicală You Are My Sunshine",
+    "width": 65,
+    "depth": 50,
+    "height": 38,
+    "tone": "#2b241f",
+    "sourceNote": "Catalog: 6,5 × 3,8 × 5 cm; render axes inferred from reference photographs.",
+    "surfaces": {
+      "front": {
+        "file": "3",
+        "quad": [
+          [170, 390],
+          [418, 470],
+          [411, 604],
+          [171, 521]
+        ]
+      },
+      "right": {
+        "file": "3",
+        "quad": [
+          [419, 468],
+          [527, 329],
+          [521, 471],
+          [412, 603]
+        ]
+      },
+      "inside": {
+        "file": "1",
+        "quad": [
+          [304, 130],
+          [548, 194],
+          [487, 382],
+          [258, 314]
+        ]
+      },
+      "outside": {
+        "file": "3",
+        "quad": [
+          [290, 280],
+          [513, 338],
+          [414, 462],
+          [176, 383]
+        ]
+      }
+    }
+  },
+  "halloween": {
+    "name": "Cutiuță muzicală Halloween",
+    "width": 64,
+    "depth": 50,
+    "height": 38,
+    "tone": "#29201c",
+    "sourceNote": "Catalog: 6,4 × 3,8 × 5 cm. Surface artwork is rectified from existing catalog photographs; unseen surfaces remain unverified.",
+    "surfaces": {
+      "front": {
+        "file": "1",
+        "quad": [
+          [279, 452],
+          [484, 413],
+          [480, 553],
+          [281, 593]
+        ]
+      },
+      "left": {
+        "file": "1",
+        "quad": [
+          [175, 366],
+          [276, 454],
+          [278, 589],
+          [179, 500]
+        ]
+      },
+      "right": {
+        "file": "3",
+        "quad": [
+          [389, 541],
+          [472, 415],
+          [468, 567],
+          [386, 688]
+        ]
+      },
+      "inside": {
+        "file": "1",
+        "quad": [
+          [164, 207],
+          [342, 185],
+          [391, 355],
+          [199, 386]
+        ]
+      },
+      "outside": {
+        "file": "5",
+        "quad": [
+          [270, 327],
+          [479, 351],
+          [399, 430],
+          [161, 390]
+        ]
+      }
+    }
+  },
+  "hp-keeper": {
+    "name": "Cutiuta Muzicala Intro Harry Potter WB",
+    "width": 65,
+    "depth": 50,
+    "height": 40,
+    "tone": "#30281f",
+    "sourceNote": "Preserved catalog 6,5 × 5 × 4 cm. Reference infographic says width 6,4 cm / body height 4,2 cm; dimensional conflict is unresolved.",
+    "surfaces": {
+      "front": {
+        "file": "3",
+        "quad": [
+          [252, 427],
+          [554, 426],
+          [553, 558],
+          [252, 559]
+        ]
+      },
+      "left": {
+        "file": "1",
+        "quad": [
+          [211, 380],
+          [303, 457],
+          [307, 631],
+          [217, 551]
+        ]
+      },
+      "inside": {
+        "file": "3",
+        "quad": [
+          [255, 90],
+          [552, 89],
+          [552, 332],
+          [255, 333]
+        ]
+      }
+    }
+  },
+  "got-winter": {
+    "name": "Cutiuță muzicală Game of Thrones Winter Is Coming",
+    "width": 65,
+    "depth": 50,
+    "height": 40,
+    "tone": "#231e1a",
+    "sourceNote": "Catalog: 6,5 × 4 × 5 cm; render axes inferred from photographs. Unseen side/rear faces are not claimed as photographed.",
+    "surfaces": {
+      "front": {
+        "file": "1",
+        "quad": [
+          [180, 477],
+          [441, 497],
+          [433, 619],
+          [181, 594]
+        ]
+      },
+      "inside": {
+        "file": "1",
+        "quad": [
+          [242, 226],
+          [470, 243],
+          [447, 388],
+          [222, 372]
+        ]
+      },
+      "outside": {
+        "file": "3",
+        "quad": [
+          [227, 300],
+          [458, 313],
+          [442, 414],
+          [182, 401]
+        ]
+      }
+    }
+  }
+}

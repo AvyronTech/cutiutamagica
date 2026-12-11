@@ -5,7 +5,6 @@ import { createRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
 
 export const getRouter = async () => {
-  const english = isEnglishStore();
   await loadStoreMessages();
   const queryClient = new QueryClient();
 
@@ -19,7 +18,7 @@ export const getRouter = async () => {
       },
       output: ({ url }) => {
         const pair = languagePair(url.pathname);
-        if (english && pair) url.pathname = pair.en;
+        if (isEnglishStore() && pair) url.pathname = pair.en;
         return url;
       },
     },

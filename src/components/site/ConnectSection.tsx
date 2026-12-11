@@ -1,4 +1,4 @@
-import { storeText, storeFormat } from "@/i18n/storefront";
+import { isEnglishStore, storeText, storeFormat } from "@/i18n/storefront";
 import {
   Instagram,
   Facebook,
@@ -64,7 +64,7 @@ const socials: SocialCard[] = [
 
 export function ConnectSection({ children }: { children?: ReactNode }) {
   const { pathname } = useLocation();
-  const waHref = waLink(messageForPath(pathname));
+  const waHref = waLink(messageForPath(pathname, isEnglishStore()));
   const b2bHref = waLink(B2B_MESSAGE);
 
   const contacts = [

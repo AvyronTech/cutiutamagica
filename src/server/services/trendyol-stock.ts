@@ -4,7 +4,11 @@ import {
   TrendyolReviewError,
 } from "../integrations/trendyol";
 import { type CommerceEnv } from "../integrations/provider-runtime";
-import { observeTrendyolInventory, syncTrendyolOrders } from "./trendyol-sync";
+import {
+  observeTrendyolInventory,
+  syncTrendyolOrders,
+  trendyolOrderCheckpointCutoff,
+} from "./trendyol-sync";
 
 /** Publish absolute stock only, preserving marketplace campaign/list/sale prices. */
 export async function reconcileTrendyolStock(
@@ -12,18 +16,25 @@ export async function reconcileTrendyolStock(
   sku: string,
   allowIncrease = false,
   actorId: string | null = null,
+  scheduled = false,
 ) {
   // Never raise the external quantity while a newly placed order is waiting to import.
-  const orders = await syncTrendyolOrders(env);
-  if (orders.hasMore || orders.results.some((r) => !r.replayed))
-    throw new TrendyolReviewError("ORDER_CATCHUP_REQUIRED");
+  if (!scheduled) {
+    const orders = await syncTrendyolOrders(env);
+    if (orders.hasMore || orders.results.some((r) => !r.replayed))
+      throw new TrendyolReviewError("ORDER_CATCHUP_REQUIRED");
+  }
   const state = await env.DB.prepare(
-    "SELECT seller_id,last_order_sync_at,stock_buffer FROM trendyol_sync_state WHERE id=1 AND verified_at IS NOT NULL",
-  ).first<{ seller_id: string; last_order_sync_at: string; stock_buffer: number }>();
+    `SELECT seller_id,stock_buffer FROM trendyol_sync_state WHERE id=1 AND verified_at IS NOT NULL
+     AND (?1 IS NULL OR (enabled=1 AND cursor IS NULL AND last_order_sync_at>=?1))`,
+  )
+    .bind(scheduled ? trendyolOrderCheckpointCutoff() : null)
+    .first<{ seller_id: string; stock_buffer: number }>();
+  if (scheduled && !state) throw new TrendyolReviewError("ORDER_CATCHUP_REQUIRED");
   const issue = await env.DB.prepare(
-    "SELECT count(*) AS n FROM trendyol_sync_issues WHERE status='open'",
-  ).first<{ n: number }>();
-  if (!state || issue?.n) throw new TrendyolReviewError("RESOLVE_ORDER_ISSUES_FIRST");
+    "SELECT 1 FROM trendyol_sync_issues WHERE status='open' LIMIT 1",
+  ).first();
+  if (!state || issue) throw new TrendyolReviewError("RESOLVE_ORDER_ISSUES_FIRST");
   const v = await env.DB.prepare(
     `SELECT pv.inventory_policy,COALESCE(SUM(CASE WHEN sl.active=1 AND sl.location_type!='virtual' THEN MAX(0,il.on_hand_quantity-il.reserved_quantity-il.safety_stock_quantity) ELSE 0 END),0) AS available
     FROM product_variants pv LEFT JOIN inventory_levels il ON il.variant_id=pv.id LEFT JOIN stock_locations sl ON sl.id=il.location_id WHERE pv.sku=?1 AND pv.status='active' GROUP BY pv.id`,
@@ -74,7 +85,7 @@ export async function reconcileTrendyolStock(
     return { status: "confirmed", quantity: target, changed: false };
   // Polling cannot atomically lock another platform's checkout. Automatic decreases
   // are conservative; increases/restocks always require an administrator's action.
-  if (target > observed.quantity && !allowIncrease)
+  if (target > observed.quantity && (scheduled || !allowIncrease))
     throw new TrendyolReviewError("STOCK_INCREASE_REQUIRES_APPROVAL");
   const c = await trendyolCredentials(env);
   if (c.sellerId !== state.seller_id) throw new TrendyolReviewError("ACCOUNT_OR_MARKET_MISMATCH");
@@ -87,6 +98,16 @@ export async function reconcileTrendyolStock(
     .run();
   if (!lock.meta.changes) throw new TrendyolReviewError("SYNC_BUSY");
   try {
+    if (scheduled) {
+      const current = await env.DB.prepare(
+        `SELECT 1 FROM trendyol_sync_state WHERE id=1 AND enabled=1 AND cursor IS NULL
+         AND last_order_sync_at>=?1 AND stock_buffer=?2
+         AND NOT EXISTS(SELECT 1 FROM trendyol_sync_issues WHERE status='open')`,
+      )
+        .bind(trendyolOrderCheckpointCutoff(), state.stock_buffer)
+        .first();
+      if (!current) throw new TrendyolReviewError("ORDER_CATCHUP_REQUIRED");
+    }
     const pending = await env.DB.prepare(
       "SELECT count(*) AS n FROM trendyol_stock_updates WHERE json_extract(payload_json,'$.sku')=?1 AND status IN ('sending','accepted','uncertain')",
     )

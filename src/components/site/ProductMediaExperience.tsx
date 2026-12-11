@@ -1,5 +1,5 @@
 import { storeText, storeFormat } from "@/i18n/storefront";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Film, Pause, Play, Rotate3D } from "lucide-react";
 import { playTick, setProductAudioPlaying } from "@/lib/sound";
 import {
@@ -10,6 +10,8 @@ import {
   wrapFrame,
 } from "@/lib/spin";
 import { trackGrowthEvent } from "@/lib/growth-events";
+
+const ProductModelViewer = lazy(() => import("@/components/product-model/ProductModelViewer"));
 
 import type { ProductExperience } from "@/lib/use-product-experience";
 export { useProductExperience } from "@/lib/use-product-experience";
@@ -370,6 +372,18 @@ export function ProductSpinViewer({
       />
     );
   }
+  if (spin.spin_type === "glb_model" && spin.primaryMediaUrl)
+    return (
+      <Suspense
+        fallback={
+          <div className="aspect-square" role="status">
+            {storeText("Se încarcă previzualizarea…")}
+          </div>
+        }
+      >
+        <ProductModelViewer url={spin.primaryMediaUrl} poster={spin.coverUrl} title={productName} />
+      </Suspense>
+    );
   if (!isSequence) return null;
 
   function stopMotion() {

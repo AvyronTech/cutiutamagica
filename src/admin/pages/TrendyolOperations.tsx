@@ -154,7 +154,9 @@ export function TrendyolOperations() {
       else
         toast.success(
           data.hasMore
-            ? "Pagina a fost preluată; sincronizarea continuă."
+            ? q.data?.state?.enabled
+              ? "Pagina a fost preluată. Următoarea va fi preluată automat."
+              : "Pagina a fost preluată. Repetă sincronizarea pentru a prelua următoarea pagină."
             : data.status === "accepted"
               ? "Stoc acceptat de Trendyol; confirmarea finală urmează."
               : "Verificarea Trendyol s-a încheiat.",

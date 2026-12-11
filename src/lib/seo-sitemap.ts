@@ -25,7 +25,7 @@ function sitemapEntries(products: SitemapProduct[]) {
     .sort()
     .at(-1);
   const entries: Array<{ path: string; lastmod?: string; images?: string[] }> = [
-    { path: "/", lastmod: "2026-12-05", images: ["/produse/hp-keeper/1.webp"] },
+    { path: "/", lastmod: "2026-12-11", images: ["/produse/hp-keeper/1.webp"] },
     {
       path: "/produse",
       lastmod: catalogDate && catalogDate > CATALOG_UPDATED ? catalogDate : CATALOG_UPDATED,
@@ -49,7 +49,10 @@ function sitemapEntries(products: SitemapProduct[]) {
         .filter((image): image is string => Boolean(image)),
     })),
     { path: "/ghid-cadouri-personalizate", lastmod: "2026-12-05" },
-    ...Object.values(englishPaths).map((path) => ({ path })),
+    ...Object.values(englishPaths).map((path) => ({
+      path,
+      ...(path === "/en" ? { lastmod: "2026-12-11" } : {}),
+    })),
     ...products.map((p) => {
       const productDate = date(p.updatedAt);
       return {

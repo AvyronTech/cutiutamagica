@@ -205,7 +205,6 @@ function ProductPage() {
     ...loadedProduct,
     availability: "out_of_stock" as const,
   };
-  const navigate = useNavigate();
   const [qty, setQty] = useState(1);
   const [active, setActive] = useState(0);
   const [show360, setShow360] = useState(false);
@@ -216,7 +215,7 @@ function ProductPage() {
   const addProductToCart = (event: React.MouseEvent<HTMLButtonElement>, quantity = qty) => {
     const added = addToCart(product.id, quantity);
     animateIntoCart(event.currentTarget, product.image, added);
-    notifyAddedToCart(product.name, added, () => navigate({ to: "/comanda" }));
+    notifyAddedToCart(product.name, added);
   };
 
   const related = useMemo(
@@ -244,7 +243,7 @@ function ProductPage() {
   const has360 = Boolean(
     spin &&
     ((spin.spin_type === "image_sequence" && spin.frames.length >= 2) ||
-      (spin.spin_type === "turntable_video" && spin.primaryMediaUrl)),
+      (["turntable_video", "glb_model"].includes(spin.spin_type) && spin.primaryMediaUrl)),
   );
   const spinThumb = spin ? (spin.coverUrl ?? spin.frames[0]?.url ?? null) : null;
   const galleryRoot = useRef<HTMLDivElement>(null);
@@ -428,7 +427,11 @@ function ProductPage() {
             {show360 ? (
               <>
                 <Rotate3D className="w-3 h-3" />
-                {storeText(" Vedere 360° din cadre reale · trage sau folosește săgețile")}
+                {storeText(
+                  spin?.spin_type === "glb_model"
+                    ? " Model 3D interactiv · rotește și explorează detaliile"
+                    : " Vedere 360° din cadre reale · trage sau folosește săgețile",
+                )}
               </>
             ) : (
               <>
@@ -438,30 +441,6 @@ function ProductPage() {
             )}
           </p>
           <div className="mt-4 grid grid-cols-4 gap-3 sm:grid-cols-5">
-            {has360 && (
-              <button
-                type="button"
-                onClick={() => setShow360(true)}
-                aria-pressed={show360}
-                aria-label={storeText("Vedere 360 de grade")}
-                className={`group relative overflow-hidden rounded-xl border p-0 bg-card transition ${show360 ? "border-[color:var(--gold)] shadow-soft" : "border-border hover:bg-muted"}`}
-              >
-                {spinThumb ? (
-                  <img
-                    src={spinThumb}
-                    alt=""
-                    className="aspect-square w-full object-contain opacity-80 transition group-hover:opacity-100"
-                  />
-                ) : (
-                  <span className="block aspect-square w-full" />
-                )}
-                <span className="absolute inset-0 grid place-items-center">
-                  <span className="inline-flex items-center gap-1 rounded-full border border-[color:var(--gold)]/60 bg-[oklch(0.2_0.035_40/0.88)] px-2 py-1 text-[11px] font-semibold tracking-wide text-[color:var(--gold)] shadow-soft backdrop-blur">
-                    <Rotate3D className="h-3.5 w-3.5" /> 360°
-                  </span>
-                </span>
-              </button>
-            )}
             {gallery.map((image, index) => (
               <button
                 key={`${product.id}-${image.label}`}
@@ -487,6 +466,30 @@ function ProductPage() {
                 />
               </button>
             ))}
+            {has360 && (
+              <button
+                type="button"
+                onClick={() => setShow360(true)}
+                aria-pressed={show360}
+                aria-label={storeText("Vedere 360 de grade")}
+                className={`group relative overflow-hidden rounded-xl border p-0 bg-card transition ${show360 ? "border-[color:var(--gold)] shadow-soft" : "border-border hover:bg-muted"}`}
+              >
+                {spinThumb ? (
+                  <img
+                    src={spinThumb}
+                    alt=""
+                    className="aspect-square w-full object-contain opacity-80 transition group-hover:opacity-100"
+                  />
+                ) : (
+                  <span className="block aspect-square w-full" />
+                )}
+                <span className="absolute inset-0 grid place-items-center">
+                  <span className="inline-flex items-center gap-1 rounded-full border border-[color:var(--gold)]/60 bg-[oklch(0.2_0.035_40/0.88)] px-2 py-1 text-[11px] font-semibold tracking-wide text-[color:var(--gold)] shadow-soft backdrop-blur">
+                    <Rotate3D className="h-3.5 w-3.5" /> 360°
+                  </span>
+                </span>
+              </button>
+            )}
           </div>
         </div>
 

@@ -10,6 +10,7 @@ import {
 } from "./services/trendyol-documents";
 import {
   isTrendyolPoll,
+  enqueueTrendyolPolls,
   syncTrendyolFinancials,
   verifyTrendyolConnection,
   processTrendyolPoll,
@@ -150,6 +151,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   sql.close();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 const stock = () =>
@@ -510,13 +512,147 @@ function stockFetch(quantity: number, post?: () => Response | Promise<Response>)
     throw new Error("Unexpected test endpoint");
   });
 }
+describe("Trendyol queue budget", () => {
+  it("publishes at most one fixed batch per cron hour and skips disabled or unverified integrations", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-11T08:00:00Z"));
+    const env = connectedEnv();
+    sql.exec("UPDATE trendyol_sync_state SET enabled=0 WHERE id=1");
+    await enqueueTrendyolPolls(env, Date.now());
+    sql.exec("UPDATE trendyol_sync_state SET enabled=1,verified_at=NULL WHERE id=1");
+    await enqueueTrendyolPolls(env, Date.now());
+    expect(env.COMMERCE_EVENTS.sendBatch).not.toHaveBeenCalled();
+    sql.exec("UPDATE trendyol_sync_state SET verified_at='2026-12-11T07:00:00Z' WHERE id=1");
+    await enqueueTrendyolPolls(env, Date.now());
+    await enqueueTrendyolPolls(env, Date.now());
+    await enqueueTrendyolPolls(env, Date.now() - 3600000);
+    expect(env.COMMERCE_EVENTS.sendBatch).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(env.COMMERCE_EVENTS.sendBatch).mock.calls[0][0]).toHaveLength(9);
+  });
+
+  it("acknowledges duplicate queue deliveries without calling Trendyol and resumes a cursor next slot", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-11T08:05:00Z"));
+    const env = connectedEnv();
+    const fetchStream = vi.fn(async (_input: RequestInfo | URL) =>
+      Response.json({ content: [], hasMore: true, nextCursor: "saved-cursor" }),
+    );
+    vi.stubGlobal("fetch", fetchStream);
+    const poll = { version: 5, type: "trendyol.poll" } as const;
+    await Promise.all([processTrendyolPoll(env, poll), processTrendyolPoll(env, poll)]);
+    expect(fetchStream).toHaveBeenCalledTimes(1);
+    const initialUrl = new URL(String(fetchStream.mock.calls[0][0]));
+    expect(initialUrl.searchParams.get("size")).toBe("3");
+    vi.setSystemTime(new Date("2026-12-11T08:20:00Z"));
+    await processTrendyolPoll(env, poll);
+    expect(fetchStream).toHaveBeenCalledTimes(2);
+    const retryUrl = new URL(String(fetchStream.mock.calls[1][0]));
+    for (const key of ["size", "lastModifiedStartDate", "lastModifiedEndDate"])
+      expect(retryUrl.searchParams.get(key)).toBe(initialUrl.searchParams.get(key));
+    expect(retryUrl.searchParams.get("nextCursor")).toBe("saved-cursor");
+    expect(
+      sql
+        .prepare("SELECT cursor,last_error_code,last_order_sync_at FROM trendyol_sync_state")
+        .get(),
+    ).toEqual({
+      cursor: "saved-cursor",
+      last_error_code: "ORDER_CURSOR_NOT_ADVANCING",
+      last_order_sync_at: null,
+    });
+    expect(env.COMMERCE_EVENTS.send).not.toHaveBeenCalled();
+    expect(env.COMMERCE_EVENTS.sendBatch).not.toHaveBeenCalled();
+  });
+
+  it("keeps existing one-record cursor filters and finishes catch-up without spawning jobs", async () => {
+    const env = connectedEnv();
+    sql.exec(
+      "UPDATE trendyol_sync_state SET cursor='legacy-cursor',window_start_ms=1000,window_end_ms=2000 WHERE id=1",
+    );
+    const fetchStream = vi.fn(async (input: RequestInfo | URL) => {
+      const { searchParams } = new URL(String(input));
+      expect(searchParams.get("nextCursor")).toBe("legacy-cursor");
+      expect(searchParams.get("size")).toBe("1");
+      return Response.json({ content: [], hasMore: false });
+    });
+    vi.stubGlobal("fetch", fetchStream);
+    await processTrendyolPoll(env, { version: 5, type: "trendyol.poll" });
+    expect(fetchStream).toHaveBeenCalledTimes(1);
+    expect(sql.prepare("SELECT cursor,last_order_sync_at FROM trendyol_sync_state").get()).toEqual({
+      cursor: null,
+      last_order_sync_at: new Date(2000).toISOString(),
+    });
+    expect(env.COMMERCE_EVENTS.send).not.toHaveBeenCalled();
+    expect(env.COMMERCE_EVENTS.sendBatch).not.toHaveBeenCalled();
+  });
+
+  it("keeps finance pagination in D1 and defers vendor limits to the next slot", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-11T08:03:00Z"));
+    const env = connectedEnv();
+    const fetchFinance = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ content: [], totalPages: 0 }))
+      .mockResolvedValueOnce(new Response(null, { status: 429 }));
+    vi.stubGlobal("fetch", fetchFinance);
+    const poll = { version: 5, type: "trendyol.finance" } as const;
+    await processTrendyolPoll(env, poll);
+    const checkpoint = sql
+      .prepare("SELECT finance_cursor_json FROM trendyol_sync_state")
+      .get()?.finance_cursor_json;
+    expect(JSON.parse(String(checkpoint))).toMatchObject({ kind: 1, page: 0 });
+    vi.setSystemTime(new Date("2026-12-11T08:18:00Z"));
+    await processTrendyolPoll(env, poll);
+    await processTrendyolPoll(env, poll);
+    expect(fetchFinance).toHaveBeenCalledTimes(2);
+    expect(
+      sql.prepare("SELECT finance_cursor_json,last_error_code FROM trendyol_sync_state").get(),
+    ).toEqual({
+      finance_cursor_json: checkpoint,
+      last_error_code: "TRENDYOL_HTTP_429",
+    });
+    expect(env.COMMERCE_EVENTS.send).not.toHaveBeenCalled();
+  });
+});
+
 describe("Trendyol stock and financial reconciliation", () => {
+  it("pages large stock catalogs with a fixed dispatch cap and a persistent cursor", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-11T08:07:00Z"));
+    const env = connectedEnv();
+    sql.exec(`WITH RECURSIVE n(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM n WHERE i<21)
+      INSERT INTO product_variants(id,product_id,sku) SELECT printf('test-%02d',i),
+      (SELECT product_id FROM product_variants WHERE sku='CM-KITTEN'),printf('TEST-%02d',i) FROM n;
+      INSERT INTO marketplace_inventory_snapshots(provider,sku,barcode,quantity,sale_price_bani,list_price_bani,observed_at)
+      SELECT 'trendyol',sku,id,1,100,100,'2026-12-11T08:00:00Z' FROM product_variants WHERE sku LIKE 'TEST-%';`);
+    const setCheckpoint = () =>
+      sql
+        .prepare("UPDATE trendyol_sync_state SET last_order_sync_at=?")
+        .run(new Date().toISOString());
+    const sweep = { version: 5, type: "trendyol.stock" } as const;
+    setCheckpoint();
+    await processTrendyolPoll(env, sweep);
+    vi.setSystemTime(new Date("2026-12-11T09:07:00Z"));
+    setCheckpoint();
+    await processTrendyolPoll(env, sweep);
+    const [first, second] = vi.mocked(env.COMMERCE_EVENTS.sendBatch).mock.calls;
+    expect(first[0]).toHaveLength(20);
+    expect(second[0]).toMatchObject([{ body: { sku: "TEST-21" } }]);
+    expect(sql.prepare("SELECT stock_sweep_after_sku FROM trendyol_sync_state").get()).toEqual({
+      stock_sweep_after_sku: null,
+    });
+  });
+
   it("dispatches every tracked observed SKU, including products without a marketplace order", async () => {
     const env = connectedEnv();
     sql.exec(
       "UPDATE product_variants SET inventory_policy='deny' WHERE sku='CM-SUNSHINE';UPDATE inventory_levels SET on_hand_quantity=20 WHERE variant_id='variant_sunshine_standard';INSERT INTO marketplace_inventory_snapshots(provider,sku,barcode,quantity,sale_price_bani,list_price_bani,observed_at) VALUES('trendyol','CM-SUNSHINE','sunshine-test',20,11900,11900,'2026-01-01T00:00:00Z')",
     );
+    sql
+      .prepare("UPDATE trendyol_sync_state SET last_order_sync_at=?")
+      .run(new Date().toISOString());
     await processTrendyolPoll(env, { version: 5, type: "trendyol.stock" });
+    await processTrendyolPoll(env, { version: 5, type: "trendyol.stock" });
+    expect(env.COMMERCE_EVENTS.sendBatch).toHaveBeenCalledTimes(1);
     expect(env.COMMERCE_EVENTS.sendBatch).toHaveBeenCalledWith([
       {
         body: { version: 5, type: "trendyol.stock", sku: "CM-SUNSHINE" },
@@ -546,7 +682,9 @@ describe("Trendyol stock and financial reconciliation", () => {
     );
     vi.stubGlobal("fetch", f);
     await processTrendyolPoll(env, { version: 5, type: "trendyol.stock", sku: "CM-SUNSHINE" });
-    expect(f).toHaveBeenCalledTimes(2);
+    await processTrendyolPoll(env, { version: 5, type: "trendyol.stock", sku: "CM-SUNSHINE" });
+    expect(f).toHaveBeenCalledTimes(1);
+    expect(new URL(String(f.mock.calls[0][0])).pathname).toContain("inventory-and-price");
     expect(
       sql
         .prepare("SELECT observed_at FROM marketplace_inventory_snapshots WHERE sku='CM-SUNSHINE'")
