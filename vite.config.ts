@@ -7,7 +7,7 @@ import tsConfigPaths from "vite-tsconfig-paths";
 
 // Both homepages mount the same scenes. Omit only selectors owned by other layouts.
 const outsideHome =
-  /^\.(?:checkout-|customer-|admin-|privacy-policy|assembly-|product-world|product-discovery|product-detail|product-share|catalog-intro|about-us-|gift-guide-page)/;
+  /^\.(?:checkout-|customer-|admin-|privacy-policy|assembly-|product-world|product-discovery|product-detail|product-model|product-share|catalog-intro|about-us-|gift-guide-page)/;
 export default defineConfig({
   css: {
     postcss: {

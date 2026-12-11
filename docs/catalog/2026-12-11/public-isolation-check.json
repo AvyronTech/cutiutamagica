@@ -1,0 +1,38 @@
+[
+  {
+    "slug": "kitten",
+    "status": 200,
+    "spinAbsent": true
+  },
+  {
+    "slug": "sunshine",
+    "status": 200,
+    "spinAbsent": true
+  },
+  {
+    "slug": "halloween",
+    "status": 200,
+    "spinAbsent": true
+  },
+  {
+    "slug": "hp-keeper",
+    "status": 200,
+    "spinAbsent": true
+  },
+  {
+    "slug": "got-winter",
+    "status": 200,
+    "spinAbsent": true
+  },
+  {
+    "kind": "model",
+    "publicStatus": 404
+  },
+  {
+    "kind": "rights",
+    "publicStatus": 404
+  },
+  {
+    "privateWithoutSession": 401
+  }
+]

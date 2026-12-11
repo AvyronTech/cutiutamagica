@@ -20778,3 +20778,16 @@ body:has([aria-modal="true"]) {
     transition: none;
   }
 }
+
+/* Shared, demand-loaded product GLB review and storefront gallery. */
+.product-model-viewer { width:100%; min-width:0; border-radius:1rem; overflow:hidden; background:#eae4da; color:#30271e; }
+.product-model-stage { position:relative; aspect-ratio:1; min-height:240px; outline-offset:-3px; }
+.product-model-stage:focus-visible { outline:3px solid #8a571d; }
+.product-model-stage>img,.product-model-canvas { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+.product-model-canvas canvas { display:block; width:100%; height:100%; }
+.product-model-start { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); display:flex; align-items:center; gap:8px; padding:12px 18px; border:1px solid #aa7a40; border-radius:999px; background:#fff8e9f5; color:#382a18; font-size:14px; white-space:nowrap; box-shadow:0 6px 25px #21170d25; }
+.product-model-controls { display:flex; flex-wrap:wrap; justify-content:center; gap:5px; padding:8px; border-top:1px solid #47321825; }
+.product-model-controls button { display:flex; align-items:center; justify-content:center; min-width:40px; min-height:40px; padding:5px 9px; border:1px solid #47321840; border-radius:8px; background:#fffaf0; color:#382a18; font-size:12px; }
+.product-model-controls button:focus-visible,.product-model-start:focus-visible { outline:2px solid #6f4615; outline-offset:2px; }
+.product-model-note { padding:8px 12px; font-size:12px; }
+@media (max-width:767px) { .product-model-stage { max-height:380px; } }

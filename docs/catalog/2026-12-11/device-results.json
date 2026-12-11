@@ -1,0 +1,107 @@
+[
+  {
+    "device": "desktop",
+    "slug": "kitten",
+    "rotation": true,
+    "lid": true,
+    "errors": []
+  },
+  {
+    "device": "desktop",
+    "slug": "sunshine",
+    "rotation": true,
+    "lid": true,
+    "errors": []
+  },
+  {
+    "device": "desktop",
+    "slug": "halloween",
+    "rotation": true,
+    "lid": true,
+    "errors": []
+  },
+  {
+    "device": "desktop",
+    "slug": "hp-keeper",
+    "rotation": true,
+    "lid": true,
+    "errors": []
+  },
+  {
+    "device": "desktop",
+    "slug": "got-winter",
+    "rotation": true,
+    "lid": true,
+    "errors": []
+  },
+  {
+    "device": "mobile",
+    "slug": "kitten",
+    "rotation": true,
+    "lid": true,
+    "errors": []
+  },
+  {
+    "device": "mobile",
+    "slug": "sunshine",
+    "rotation": true,
+    "lid": true,
+    "errors": []
+  },
+  {
+    "device": "mobile",
+    "slug": "halloween",
+    "rotation": true,
+    "lid": true,
+    "errors": []
+  },
+  {
+    "device": "mobile",
+    "slug": "hp-keeper",
+    "rotation": true,
+    "lid": true,
+    "errors": []
+  },
+  {
+    "device": "mobile",
+    "slug": "got-winter",
+    "rotation": true,
+    "lid": true,
+    "errors": []
+  },
+  {
+    "device": "webkit-mobile",
+    "slug": "kitten",
+    "rotation": true,
+    "lid": true,
+    "errors": []
+  },
+  {
+    "device": "webkit-mobile",
+    "slug": "sunshine",
+    "rotation": true,
+    "lid": true,
+    "errors": []
+  },
+  {
+    "device": "webkit-mobile",
+    "slug": "halloween",
+    "rotation": true,
+    "lid": true,
+    "errors": []
+  },
+  {
+    "device": "webkit-mobile",
+    "slug": "hp-keeper",
+    "rotation": true,
+    "lid": true,
+    "errors": []
+  },
+  {
+    "device": "webkit-mobile",
+    "slug": "got-winter",
+    "rotation": true,
+    "lid": true,
+    "errors": []
+  }
+]

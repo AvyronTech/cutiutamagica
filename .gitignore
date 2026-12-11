@@ -37,3 +37,5 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+/output/product-packets/

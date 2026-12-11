@@ -749,3 +749,11 @@ Ramură locală `codex/dashboard-order-status-20261211`, continuă lotul `0990c7
 Comanda cu sufix `F1987C60` a fost reconciliată LIVE, autorizat, după confirmarea refuzului în istoricul SmartShip/Cargus: cancelled/shipped, shipment exception, e-mailuri suspendate, fără restocare sau modificări financiare. Dashboardul live a fost verificat în Opera și arată Anulată. Nu se retrimit confirmări sau recenzii pentru această comandă. Codul permanent local sincronizează și orders, detectează refuzul chiar când awb_status este întârziat și păstrează distincția față de returul fizic. Raport și limite: `docs/qa/2026-12-11-dashboard-trend-shipment-refusal.md`.
 
 La publicarea comună păstrează loturile anterioare și ramura Workers, nu reveni la checkoutul vechi din cwd inițial. Nu este necesară publicarea codului pentru a păstra corecția de date deja aplicată.
+
+## 11 decembrie 2026 · cinci dosare de produs și modele 360° private
+
+Ramură `codex/product-dossiers-360-20261211`, continuă `367ddc0`; fără push/deploy. Cinci GLB reale rectificate din fotografiile catalogului și zece documente specifice, fiecare PDF/DOCX: dosar revânzare/producție + cerere de drepturi nesemnată. Toate cele 25 de fișiere sunt deja în R2/D1 LIVE, dar private, draft, neaprobate; cinci configurații 360 dezactivate, schema live 112. Nu au fost trimise către branduri și nu justifică drepturi cleared.
+
+Local: viewer GLB lazy/demand, aprobare vizuală separată de publicare/drepturi în Produse → 360°, model aprobat ca ultim element al galeriei, validare GLB la upload și în viewer. Migrarea 0113 adaugă numai informații verificate de utilizare/îngrijire și traduceri EN; aplicată local, NU remote. Identificatorii, EAN-urile, prețurile, stocurile și denumirea HP WB sunt păstrate. Fețele nefotografiate și conflictul dimensional HP sunt documentate; nu se prezintă GLB-urile ca matrițe sau CAD validate 1:1.
+
+Raport, instrucțiuni, probe desktop/mobil și limite: `docs/qa/2026-12-11-five-product-dossiers-360.md`. Fișiere: `docs/partners/product-packets/2026-12-11`, manifeste: `docs/catalog/2026-12-11`. Typecheck/lint/build/dry trecute; suita completă 599 teste, apoi suita țintită 36 teste și 15 probe viewer + 7 probe în aplicație. Înainte de release reconciliază și loturile locale anterioare, inclusiv Workers `1cfe84e`/`908b4b9`; nu publica o bază veche.

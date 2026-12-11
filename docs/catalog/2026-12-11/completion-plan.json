@@ -1,0 +1,117 @@
+[
+  {
+    "productId": "product_hp_keeper",
+    "slug": "hp-keeper",
+    "appendDetails": [
+      "Melodie: Hedwig’s Theme, în mecanismul original.",
+      "Pornește prin rotirea lentă și continuă a manivelei; nu necesită baterii.",
+      "Îngrijire: lavetă moale și uscată; protejează lemnul și mecanismul de apă, căldură și șocuri.",
+      "Nu forța manivela și nu introduce obiecte între cilindru și lamelele metalice.",
+      "Decorurile de ambient din fotografii nu fac parte din cutiuța muzicală."
+    ],
+    "preserve": [
+      "name",
+      "slug",
+      "dimensions_text",
+      "weight_g",
+      "sku",
+      "ean_gtin",
+      "mpn",
+      "rights_status",
+      "prices",
+      "inventory"
+    ]
+  },
+  {
+    "productId": "product_halloween",
+    "slug": "halloween",
+    "appendDetails": [
+      "Melodie: tema de Halloween, în mecanismul original.",
+      "Pornește prin rotirea lentă și continuă a manivelei; nu necesită baterii.",
+      "Îngrijire: lavetă moale și uscată; protejează lemnul și mecanismul de apă, căldură și șocuri.",
+      "Nu forța manivela și nu introduce obiecte între cilindru și lamelele metalice.",
+      "Decorurile de ambient din fotografii nu fac parte din cutiuța muzicală."
+    ],
+    "preserve": [
+      "name",
+      "slug",
+      "dimensions_text",
+      "weight_g",
+      "sku",
+      "ean_gtin",
+      "mpn",
+      "rights_status",
+      "prices",
+      "inventory"
+    ]
+  },
+  {
+    "productId": "product_kitten",
+    "slug": "kitten",
+    "appendDetails": [
+      "Melodie: La Vie en Rose, în mecanismul original.",
+      "Pornește prin rotirea lentă și continuă a manivelei; nu necesită baterii.",
+      "Îngrijire: lavetă moale și uscată; protejează lemnul și mecanismul de apă, căldură și șocuri.",
+      "Nu forța manivela și nu introduce obiecte între cilindru și lamelele metalice.",
+      "Decorurile de ambient din fotografii nu fac parte din cutiuța muzicală."
+    ],
+    "preserve": [
+      "name",
+      "slug",
+      "dimensions_text",
+      "weight_g",
+      "sku",
+      "ean_gtin",
+      "mpn",
+      "rights_status",
+      "prices",
+      "inventory"
+    ]
+  },
+  {
+    "productId": "product_got_winter",
+    "slug": "got-winter",
+    "appendDetails": [
+      "Melodie: tema principală Game of Thrones, în mecanismul original.",
+      "Pornește prin rotirea lentă și continuă a manivelei; nu necesită baterii.",
+      "Îngrijire: lavetă moale și uscată; protejează lemnul și mecanismul de apă, căldură și șocuri.",
+      "Nu forța manivela și nu introduce obiecte între cilindru și lamelele metalice.",
+      "Decorurile de ambient din fotografii nu fac parte din cutiuța muzicală."
+    ],
+    "preserve": [
+      "name",
+      "slug",
+      "dimensions_text",
+      "weight_g",
+      "sku",
+      "ean_gtin",
+      "mpn",
+      "rights_status",
+      "prices",
+      "inventory"
+    ]
+  },
+  {
+    "productId": "product_sunshine",
+    "slug": "sunshine",
+    "appendDetails": [
+      "Melodie: You Are My Sunshine, în mecanismul original.",
+      "Pornește prin rotirea lentă și continuă a manivelei; nu necesită baterii.",
+      "Îngrijire: lavetă moale și uscată; protejează lemnul și mecanismul de apă, căldură și șocuri.",
+      "Nu forța manivela și nu introduce obiecte între cilindru și lamelele metalice.",
+      "Decorurile de ambient din fotografii nu fac parte din cutiuța muzicală."
+    ],
+    "preserve": [
+      "name",
+      "slug",
+      "dimensions_text",
+      "weight_g",
+      "sku",
+      "ean_gtin",
+      "mpn",
+      "rights_status",
+      "prices",
+      "inventory"
+    ]
+  }
+]
