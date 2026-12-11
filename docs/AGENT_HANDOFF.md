@@ -757,3 +757,11 @@ Ramură `codex/product-dossiers-360-20261211`, continuă `367ddc0`; fără push/
 Local: viewer GLB lazy/demand, aprobare vizuală separată de publicare/drepturi în Produse → 360°, model aprobat ca ultim element al galeriei, validare GLB la upload și în viewer. Migrarea 0113 adaugă numai informații verificate de utilizare/îngrijire și traduceri EN; aplicată local, NU remote. Identificatorii, EAN-urile, prețurile, stocurile și denumirea HP WB sunt păstrate. Fețele nefotografiate și conflictul dimensional HP sunt documentate; nu se prezintă GLB-urile ca matrițe sau CAD validate 1:1.
 
 Raport, instrucțiuni, probe desktop/mobil și limite: `docs/qa/2026-12-11-five-product-dossiers-360.md`. Fișiere: `docs/partners/product-packets/2026-12-11`, manifeste: `docs/catalog/2026-12-11`. Typecheck/lint/build/dry trecute; suita completă 599 teste, apoi suita țintită 36 teste și 15 probe viewer + 7 probe în aplicație. Înainte de release reconciliază și loturile locale anterioare, inclusiv Workers `1cfe84e`/`908b4b9`; nu publica o bază veche.
+
+## 11 decembrie 2026 · Google Business și Merchant Center
+
+Configurări LIVE în Opera, fără deploy de site: descriere/nume/categorie cadouri, program online 08–20 luni–duminică, WhatsApp/sociale/plată, logo/copertă/două fotografii în Business Profile. Profilul rămâne neverificat și nevizibil. Nu s-a declarat magazin fizic: este în așteptare confirmarea situației reale, după vechea precizare „exclusiv online”. Nu inventa eligibilitatea prin curier sau firmă fictivă.
+
+Merchant 5860088366: adresă corectată conform administratorului, suport și trei profiluri sociale salvate și reverificate; site verificat/revendicat, feed zilnic 5 produse fără erori de import. Feed limitat la România și listări gratuite online; retur existent verificat 14 zile. Etichetare automată activată. Asocierea GA4 567548605 pregătită dar neexecutată: confirmare de acces încă așteptată.
+
+Contul Merchant rămâne respins pentru „Denaturarea adevărului”; reexaminarea cere identitate. Flux România/Organizație afișează document de înregistrare al firmei + act de identitate reprezentant + consimțământ; NU s-au trimis acte sau acceptat consimțământul. Se lasă pentru mai târziu conform cererii. Raport exact, limite și continuare: `docs/handoff/2026-12-11-google-business-merchant.md`. Nu declara Merchant sau GBP aprobate.
