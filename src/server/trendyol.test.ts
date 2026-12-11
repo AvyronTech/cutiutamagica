@@ -10,6 +10,7 @@ import {
 } from "./services/trendyol-documents";
 import {
   isTrendyolPoll,
+  enqueueTrendyolPolls,
   syncTrendyolFinancials,
   verifyTrendyolConnection,
   processTrendyolPoll,
@@ -510,6 +511,37 @@ function stockFetch(quantity: number, post?: () => Response | Promise<Response>)
     throw new Error("Unexpected test endpoint");
   });
 }
+describe("Trendyol scheduled usage", () => {
+  it("does not enqueue anything while automation is disabled", async () => {
+    const env = connectedEnv();
+    sql.exec("UPDATE trendyol_sync_state SET enabled=0 WHERE id=1");
+    await enqueueTrendyolPolls(env);
+    expect(env.COMMERCE_EVENTS.sendBatch).not.toHaveBeenCalled();
+  });
+  it("keeps four order checks but schedules stock and finance only once per hour", async () => {
+    const env = connectedEnv();
+    await enqueueTrendyolPolls(env);
+    const batch = Array.from(vi.mocked(env.COMMERCE_EVENTS.sendBatch).mock.calls[0][0]);
+    expect(batch.map((item) => (item.body as { type: string }).type)).toEqual([
+      "trendyol.poll",
+      "trendyol.poll",
+      "trendyol.poll",
+      "trendyol.poll",
+      "trendyol.stock",
+      "trendyol.finance",
+    ]);
+    expect(batch.map((item) => item.delaySeconds)).toEqual([300, 1200, 2100, 3000, 420, 480]);
+  });
+  it("does not create stock and finance work after an empty order check", async () => {
+    const env = connectedEnv();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ content: [], hasMore: false })),
+    );
+    await processTrendyolPoll(env, { version: 5, type: "trendyol.poll" });
+    expect(env.COMMERCE_EVENTS.send).not.toHaveBeenCalled();
+  });
+});
 describe("Trendyol stock and financial reconciliation", () => {
   it("dispatches every tracked observed SKU, including products without a marketplace order", async () => {
     const env = connectedEnv();

@@ -287,14 +287,28 @@ export function isTrendyolPoll(v: unknown): v is TrendyolPollMessage {
     ["trendyol.poll", "trendyol.finance", "trendyol.stock"].includes(String(x.type))
   );
 }
-export async function enqueueTrendyolPolls(env: Pick<Env, "COMMERCE_EVENTS">) {
-  await env.COMMERCE_EVENTS.sendBatch(
-    [300, 1200, 2100, 3000].map((delaySeconds) => ({
+export async function enqueueTrendyolPolls(env: Pick<Env, "COMMERCE_EVENTS" | "DB">) {
+  const state = await env.DB.prepare(
+    "SELECT 1 FROM trendyol_sync_state WHERE id=1 AND enabled=1 AND verified_at IS NOT NULL",
+  ).first();
+  if (!state) return;
+  await env.COMMERCE_EVENTS.sendBatch([
+    ...[300, 1200, 2100, 3000].map((delaySeconds) => ({
       body: { version: 5, type: "trendyol.poll" } satisfies TrendyolPollMessage,
       contentType: "json" as const,
       delaySeconds,
     })),
-  );
+    {
+      body: { version: 5, type: "trendyol.stock" } satisfies TrendyolPollMessage,
+      contentType: "json" as const,
+      delaySeconds: 420,
+    },
+    {
+      body: { version: 5, type: "trendyol.finance" } satisfies TrendyolPollMessage,
+      contentType: "json" as const,
+      delaySeconds: 480,
+    },
+  ]);
 }
 export async function processTrendyolPoll(env: CommerceEnv, message: TrendyolPollMessage) {
   const state = await env.DB.prepare("SELECT enabled FROM trendyol_sync_state WHERE id=1").first<{
@@ -333,15 +347,12 @@ export async function processTrendyolPoll(env: CommerceEnv, message: TrendyolPol
         );
     } else {
       const result = await syncTrendyolOrders(env);
-      if (!result.hasMore)
+      // The hourly stock sweep handles quiet periods; a changed order still
+      // prompts an immediate reconciliation after its final stream page.
+      if (!result.hasMore && result.results.length)
         await env.COMMERCE_EVENTS.send(
           { version: 5, type: "trendyol.stock" },
           { delaySeconds: 60 },
-        );
-      if (!result.hasMore)
-        await env.COMMERCE_EVENTS.send(
-          { version: 5, type: "trendyol.finance" },
-          { delaySeconds: 180 },
         );
     }
   } catch (e) {
