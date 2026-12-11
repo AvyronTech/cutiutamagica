@@ -24,3 +24,11 @@ export const retiredEnglishPaths: Readonly<Record<string, string>> = {
   "/en/gift-ideas": "/cadouri",
   "/en/magic-rewards": "/magic-rewards",
 };
+
+/** Language hints must not move search/preview crawlers off the requested canonical URL.
+ * This is a presentation choice only; it grants no access or security exemption. */
+export function isLanguageCrawler(userAgent: string): boolean {
+  return /bot\b|crawler|spider|slurp|Google-InspectionTool|facebookexternalhit|Mediapartners-Google/i.test(
+    userAgent,
+  );
+}

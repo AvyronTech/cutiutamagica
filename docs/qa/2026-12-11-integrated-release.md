@@ -60,3 +60,19 @@ Lighthouse 13.6, mobil cu limitare simulată, Chrome for Testing, fără alte su
 Pe landing se păstrează SSR complet și toate efectele/funcțiile; `content-visibility:auto` amână pictarea capitolelor îndepărtate, cu fallback nativ pentru browserele fără suport. Scena sticky și hero nu sunt izolate prin această regulă. Probele de layout/scroll/CLS au trecut. Numele accesibile ale butonului de limbă și CTA-ului includ acum textul vizibil, conform verificării de accesibilitate.
 
 Pragurile Lighthouse 95+/LCP sub 2,5 s nu sunt declarate atinse. Verificarea publică după deploy și dovada versiunii/migrărilor se atașează pull requestului acestei ramuri; starea furnizorului și endpointul health se verifică independent de acest raport pregătit înaintea publicării.
+
+## Publicarea integrată confirmată
+
+PR [#128](https://github.com/AvyronTech/cutiutamagica/pull/128) integrat în `d7a486f5b8564cc0303bb0805836e95e917d2b8a`; CI pe PR și pe commitul de merge au trecut. Worker `007986ee-2311-4ef4-9b7b-451f6229b347`, activ 100% la 11 decembrie, 12:12 EET. Schema remote 114, ambele migrații aplicate, FK/integritate/prețuri/SKU/EAN/drafturi private verificate din nou. Backupul imediat anterior este `private/before-release-final.sql`, exclus din Git.
+
+Verificarea independentă a comparat SHA-256 pentru opt assets publice cu buildul local; toate identice. Endpointurile private resping cererile anonime cu 401, media draft cu 404; contul/autentificarea/dashboardul nu au cache public. Cele trei înregistrări audio ale scenei răspund corect cu Range 206. Auditul live confirmă 52 URL-uri, 52 metadate sociale, 74 imagini, opt iconuri, zero pagini orfane și zero probleme detectate. Normalizarea `$ocazie` face întâi 307 spre forma percent-encoded, apoi 404 corect.
+
+Controalele live au trecut desktop, 390 px, 360 px, profil cu resurse reduse și WebKit. Caruselul hero avansează vizibil și se oprește în afara ecranului; caruselul colecției interpolează mișcarea (șase mostre distincte). Scena despre cutiuță a trecut cinci etape și play/pause desktop/mobil. Testele au închis întâi bannerul de consimțământ; nu au trimis cereri comerciale.
+
+Comanda refuzată păstrează `cancelled`, expedierea istorică `shipped`, `delivery_refused=1` și `customer_email_suppressed=1`. Nu este declarată recepția fizică a returului. Starea istorică Trendyol rămânea la ultima verificare cu `TRENDYOL_SYNC_FAILED` anterior publicării și fără cursor; tabelul nou de sloturi nu avea încă execuții. Următorul ciclu automat trebuie observat în exploatare, nu înlocuit cu o pretinsă sincronizare live verificată sau cu ștergerea artificială a erorii.
+
+### Corecție suplimentară de indexare
+
+Proba Lighthouse a identificat că solicitarea `/` dintr-un browser englezesc este mutată la `/en` de alegerea automată a limbii. Prin urmare raportul inițial numit „after-ro” măsura două navigări și versiunea finală EN; nu este o măsurătoare validă a paginii RO. Scorurile 49 (două navigări) și 61 (EN direct) nu sunt prezentate ca un câștig față de baselineul 68. Este necesară măsurarea cu limba efectivă a browserului setată la română.
+
+Aceeași logică putea muta și crawlerul Google de pe URL-ul RO cerut. Corecția restrânge exclusiv selecția automată pentru user-agenturi de crawl/preview recunoscute; acestea primesc pagina canonică cerută. Vizitatorii obișnuiți păstrează detectarea limbii și selectorul RO/EN. Nu se acordă acces, permisiuni sau excepții de securitate pe baza user-agentului. Testele acoperă Googlebot, Google Inspection Tool, Bing, Facebook preview, GPTBot și un vizitator Android obișnuit. Recomandarea relevantă: [Google Search Central, gestionarea versiunilor lingvistice](https://developers.google.com/search/docs/specialty/international/managing-multi-regional-sites).

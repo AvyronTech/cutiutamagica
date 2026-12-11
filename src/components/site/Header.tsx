@@ -1,6 +1,6 @@
 import { storeText } from "@/i18n/storefront";
 import { isEnglishStore } from "@/i18n/storefront";
-import { englishPaths, languagePair } from "@/lib/store-languages";
+import { englishPaths, languagePair, isLanguageCrawler } from "@/lib/store-languages";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
   Menu,
@@ -43,6 +43,7 @@ export function Header() {
     try {
       if (
         window.location.pathname === "/" &&
+        !isLanguageCrawler(navigator.userAgent) &&
         !location.hash &&
         !location.search &&
         !document.referrer.startsWith(location.origin + "/") &&
