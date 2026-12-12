@@ -11,6 +11,7 @@ import { notifyAddedToCart } from "@/lib/notify";
 import { LimitedEditionBadge } from "./LimitedEditionBadge";
 import { productLink } from "@/lib/product-url";
 import { currentVisualEffectsTier, type VisualEffectsTier } from "@/lib/visual-performance";
+import { MelodySample } from "./MelodySample";
 import { isAvailable } from "@/data/products";
 
 const ROTATION_INTERVAL_MS = 4800;
@@ -31,6 +32,7 @@ export function HeroProductRotator({ products }: { products: Product[] }) {
   const [visible, setVisible] = useState(true);
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [samplePlaying, setSamplePlaying] = useState(false);
   const [interacting, setInteracting] = useState(false);
   const [effectsTier, setEffectsTier] = useState<VisualEffectsTier>("minimal");
 
@@ -60,6 +62,7 @@ export function HeroProductRotator({ products }: { products: Product[] }) {
   useEffect(() => {
     if (
       paused ||
+      samplePlaying ||
       interacting ||
       !visible ||
       reduced ||
@@ -93,7 +96,7 @@ export function HeroProductRotator({ products }: { products: Product[] }) {
       active = false;
       window.clearTimeout(timer);
     };
-  }, [activeIndex, effectsTier, interacting, items, paused, reduced, visible]);
+  }, [activeIndex, effectsTier, interacting, items, paused, samplePlaying, reduced, visible]);
 
   if (!active) return null;
 
@@ -140,8 +143,13 @@ export function HeroProductRotator({ products }: { products: Product[] }) {
       <LimitedEditionBadge edition={active.limitedEdition} surface="hero" />
       <div className="hero-photo-caption">
         <span>
-          <small>{storeText("Cutiuța din cadru")}</small>
-          {storeText(active.shortName || active.category)}
+          <small>{storeText("Melodia")}</small>
+          <MelodySample
+            key={active.id}
+            slug={active.id}
+            onPlayingChange={setSamplePlaying}
+            melody={active.melody || active.shortName || active.category}
+          />
         </span>
         <span className="hero-photo-actions">
           <Link {...productLink(active.id)}>

@@ -1,3 +1,4 @@
+import { LANDING_CHAPTER } from "@/lib/landing-chapters";
 import { storeText } from "@/i18n/storefront";
 import { useCallback, useEffect, useRef, useState } from "react";
 import useEmblaCarousel from "embla-carousel-react";
@@ -105,7 +106,7 @@ export function UpcomingCollection({ products }: { products: Product[] }) {
       />
       <header className="scene-heading" data-reveal>
         <p className="scene-eyebrow">
-          04 <span>{storeText("Următorul capitol")}</span>
+          {LANDING_CHAPTER.upcoming} <span>{storeText("Următorul capitol")}</span>
         </p>
         <h2 id="upcoming-title">
           {storeText("Magia care ")}

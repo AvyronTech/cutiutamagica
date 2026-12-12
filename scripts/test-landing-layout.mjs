@@ -113,7 +113,7 @@ for (const variant of variants.filter((item) => !selected || selected.includes(i
         `${variant.name}: ${selector} off center`,
       );
     }
-    await page.locator("footer").scrollIntoViewIfNeeded();
+    await page.locator("footer.magic-footer").scrollIntoViewIfNeeded();
     const logo = await page.locator(".magic-footer-avyron img").boundingBox();
     assert.ok(logo && Math.abs(logo.width - 92.4) < 1, `${variant.name}: logo size`);
     assert.ok(
