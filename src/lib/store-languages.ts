@@ -43,6 +43,7 @@ export function automaticStoreLanguagePath({
   visited,
   internal,
   userAgent,
+  interacting = false,
 }: {
   pathname: string;
   search?: string;
@@ -52,6 +53,7 @@ export function automaticStoreLanguagePath({
   visited: boolean;
   internal: boolean;
   userAgent: string;
+  interacting?: boolean;
 }): string | null {
   const pair = languagePair(pathname);
   if (
@@ -59,6 +61,7 @@ export function automaticStoreLanguagePath({
     pathname.replace(/\/+$/, "") === pair.en ||
     visited ||
     internal ||
+    interacting ||
     isLanguageCrawler(userAgent)
   )
     return null;

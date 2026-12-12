@@ -83,6 +83,7 @@ describe("language detection and crawlers", () => {
       { preferred: "ro" },
       { visited: true },
       { internal: true },
+      { interacting: true },
       { pathname: "/en/music-boxes" },
       { pathname: "/comanda" },
       { languages: ["ro-RO", "en-US"] },

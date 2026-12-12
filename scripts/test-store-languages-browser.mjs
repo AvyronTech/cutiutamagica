@@ -30,6 +30,13 @@ for (const v of [
     expected: "/en/music-boxes",
   },
   { name: "crawler", locale: "en-GB", crawler: true, path: "/produse", expected: "/produse" },
+  {
+    name: "preserve-early-input",
+    locale: "en-GB",
+    path: "/produse",
+    expected: "/produse",
+    delayed: true,
+  },
 ]) {
   const b = await chromium.launch({
     executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,
@@ -60,7 +67,19 @@ for (const v of [
         };
       }
     }, v);
-    await p.goto(base + v.path);
+    if (v.delayed) {
+      let release;
+      const gate = new Promise((resolve) => {
+        release = resolve;
+      });
+      await p.route("**/assets/*.js", async (route) => {
+        await gate;
+        await route.continue();
+      });
+      await p.goto(base + v.path, { waitUntil: "commit" });
+      await p.locator("input[name=q]").pressSequentially("Harry Potter", { delay: 15 });
+      release();
+    } else await p.goto(base + v.path);
     await p.waitForURL(base + v.expected);
     await p.locator(".store-cart-bubble").waitFor({ state: "attached" });
     await p.waitForTimeout(100);
@@ -68,6 +87,7 @@ for (const v of [
       new URL(p.url()).pathname + new URL(p.url()).search + new URL(p.url()).hash,
       v.expected,
     );
+    if (v.delayed) assert.equal(await p.locator("input[name=q]").inputValue(), "Harry Potter");
     assert.deepEqual(errors, []);
     results.push({ name: v.name, url: p.url(), errors });
     console.log("PASS language", v.name);

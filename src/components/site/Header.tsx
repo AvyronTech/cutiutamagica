@@ -61,6 +61,9 @@ export function Header() {
       visited,
       internal: document.referrer.startsWith(location.origin + "/"),
       userAgent: navigator.userAgent,
+      interacting: Boolean(
+        document.activeElement?.matches("input,textarea,select,[contenteditable=true]"),
+      ),
     });
     if (languagePair(location.pathname)) {
       try {
