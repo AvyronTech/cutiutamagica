@@ -1,7 +1,7 @@
 import { storeSchema } from "@/i18n/store-schema";
 import { storeText } from "@/i18n/storefront";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import { BookOpen, Heart, Gift, Search, X, ArrowRight, Music2, Sparkles } from "lucide-react";
 import { isAvailable } from "@/data/products";
@@ -96,10 +96,14 @@ function ProductsPage() {
   const { products } = useShop();
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
-  const [query, setQuery] = useState(search.q ?? "");
+  const urlQuery = search.q ?? "";
+  const [queryState, setQueryState] = useState({ url: urlQuery, value: urlQuery });
+  // Adjust before the input commits, so a delayed effect cannot erase fresh typing
+  // after Clear/Back/Forward. Keystrokes themselves never navigate.
+  if (queryState.url !== urlQuery) setQueryState({ url: urlQuery, value: urlQuery });
+  const query = queryState.url === urlQuery ? queryState.value : urlQuery;
+  const setQuery = (value: string) => setQueryState({ url: urlQuery, value });
   const searchInput = useRef<HTMLInputElement>(null);
-  // Keep Back/Forward and shared search links in sync; typing itself stays local.
-  useEffect(() => setQuery(search.q ?? ""), [search.q]);
   const filters = useMemo(() => ({ ...search, q: query }), [search, query]);
   const list = useMemo(() => filterCatalog(products, filters, storeText), [products, filters]);
   const available = list.filter(isAvailable);

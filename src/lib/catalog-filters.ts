@@ -58,6 +58,7 @@ export function filterCatalog(
       const text = normalize(
         [
           product.name,
+          product.shortName,
           product.tagline,
           product.melody,
           product.category,
