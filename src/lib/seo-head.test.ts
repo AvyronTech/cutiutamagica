@@ -15,10 +15,31 @@ describe("seoHead", () => {
     expect(head.meta).toEqual(
       expect.arrayContaining([
         { property: "og:image", content: DEFAULT_SOCIAL_IMAGE },
+        { property: "og:site_name", content: "Cutiuța Magică" },
         { name: "twitter:card", content: "summary_large_image" },
         { name: "twitter:description", content: expect.stringContaining("descriere") },
         { name: "robots", content: "index, follow, max-image-preview:large" },
       ]),
+    );
+  });
+  it("describes known social card dimensions without inventing product image dimensions", () => {
+    const head = seoHead({
+      path: "/produse",
+      title: "Catalog",
+      description: "Catalog",
+      image: "/partajare/produse.jpg",
+    });
+    expect(head.meta).toContainEqual({ property: "og:image:width", content: "1200" });
+    expect(head.meta).toContainEqual({ property: "og:image:height", content: "630" });
+    expect(head.meta).toContainEqual({ property: "og:locale:alternate", content: "en_GB" });
+    const product = seoHead({
+      path: "/produs-cutiuta-muzicala-test",
+      title: "Box",
+      description: "Box",
+      image: "/produse/test/card.webp",
+    });
+    expect(product.meta.some((m) => "property" in m && m.property === "og:image:width")).toBe(
+      false,
     );
   });
 

@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { existsSync } from "node:fs";
-import { isLanguageCrawler, englishPaths, languagePair } from "./store-languages";
+import {
+  automaticStoreLanguagePath,
+  isLanguageCrawler,
+  englishPaths,
+  languagePair,
+} from "./store-languages";
 import { seoHead } from "./seo-head";
 describe("English storefront discovery", () => {
   for (const [ro, en] of Object.entries(englishPaths))
@@ -52,6 +57,42 @@ it("maps a product both ways and keeps pages outside the bilingual storefront in
 
 // Search engines must see both canonical language URLs even with an English browser locale.
 describe("language detection and crawlers", () => {
+  const entry = {
+    pathname: "/produse",
+    languages: ["en-GB"],
+    visited: false,
+    internal: false,
+    userAgent: "Mozilla/5.0",
+  };
+  it("selects English on direct entries and preserves configuration/tracking anchors", () => {
+    expect(automaticStoreLanguagePath(entry)).toBe("/en/music-boxes");
+    expect(
+      automaticStoreLanguagePath({
+        ...entry,
+        pathname: "/personalizeaza",
+        search: "?model=kitten&utm_source=gift",
+        hash: "#atelier",
+      }),
+    ).toBe("/en/personalised-music-box?model=kitten&utm_source=gift#atelier");
+    expect(automaticStoreLanguagePath({ ...entry, languages: ["fr-FR", "en-US"] })).toBe(
+      "/en/music-boxes",
+    );
+  });
+  it("respects explicit choices, sessions, direct EN URLs and unsupported pages", () => {
+    for (const change of [
+      { preferred: "ro" },
+      { visited: true },
+      { internal: true },
+      { pathname: "/en/music-boxes" },
+      { pathname: "/comanda" },
+      { languages: ["ro-RO", "en-US"] },
+      { userAgent: "Googlebot/2.1" },
+    ])
+      expect(automaticStoreLanguagePath({ ...entry, ...change })).toBeNull();
+    expect(automaticStoreLanguagePath({ ...entry, languages: ["ro-RO"], preferred: "en" })).toBe(
+      "/en/music-boxes",
+    );
+  });
   it.each([
     "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
     "Mozilla/5.0 (compatible; Google-InspectionTool/1.0;)",

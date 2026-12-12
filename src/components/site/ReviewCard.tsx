@@ -24,13 +24,10 @@ export function ReviewCard({
   compact?: boolean;
 }) {
   return (
-    <article
-      className={`review-card ${compact ? "review-card-compact" : ""}`}
-      lang={review.language}
-    >
+    <article className={`review-card ${compact ? "review-card-compact" : ""}`}>
       <div className="review-card-top">
         <div>
-          <strong>{review.displayName}</strong>
+          <strong translate="no">{review.displayName}</strong>
           {review.sourceUrl && (
             <span className="review-source-proof">
               <BadgeCheck aria-hidden />
@@ -50,7 +47,7 @@ export function ReviewCard({
           className="review-card-photo"
         />
       )}
-      <blockquote>
+      <blockquote lang={review.language} translate="no">
         <Quote aria-hidden />
         {review.body}
       </blockquote>
@@ -74,7 +71,9 @@ export function ReviewCard({
               {storeText(countryFlag(review.countryCode))} {storeText(review.countryCode)}
             </span>
           )}
-          <span>{storeText(review.language.toUpperCase())}</span>
+          <span title={storeText("Recenzie în limba originală")}>
+            {storeText(review.language.toUpperCase())}
+          </span>
         </div>
       </footer>
     </article>

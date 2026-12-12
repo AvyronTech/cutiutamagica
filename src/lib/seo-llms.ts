@@ -1,3 +1,4 @@
+import { englishPaths, languagePair } from "./store-languages";
 import { isWorkshopOrderingEnabled } from "./workshop-availability";
 import { giftGuides } from "@/data/gift-guides";
 import { productPath } from "@/lib/product-url";
@@ -60,6 +61,24 @@ export function renderLlmsTxt(products: LlmsProduct[]): string {
       "Politica de confidențialitate",
       "/politica-de-confidentialitate",
       "Prelucrarea datelor personale.",
+    ),
+    "",
+    "## English pages",
+    ...Object.entries(englishPaths).map(([ro, en]) =>
+      link(
+        {
+          "/": "Wooden music boxes and gifts",
+          "/produse": "Music box collection",
+          "/despre-cutiuta": "How a music box works",
+          "/personalizeaza": "Personalisation studio",
+          "/livrare": "Delivery in Romania",
+          "/retur": "Returns and warranty",
+        }[ro] ?? "English store page",
+        en,
+      ),
+    ),
+    ...products.map((product) =>
+      link(product.name + " — English", languagePair(productPath(product.slug))!.en),
     ),
     "",
     "## Ghiduri pentru alegerea cadoului",

@@ -1,5 +1,9 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Traduceri, previzualizări și upbar de atelier · 13 decembrie 2026
+
+Ramură `codex/languages-story-header-20261213`, bază `2dd3255`. Auditul acoperă cele 6 pagini principale și 7 produse în EN, păstrând aceleași rute/componente și limita de traducere aprobată. Prima intrare directă într-o pagină relevantă poate alege EN după dispozitiv, inclusiv fără acces la preferința stocată; alegerea manuală și URL-urile crawlerelor sunt păstrate. Corecții pentru fragmente trunchiate înaintea traducerii, terminologie, SEO/OG și decor vectorial static în upbar. Fără migrări sau schimbări comerciale. [Inventar, surse și verificări](handoff/2026-12-13-languages-header.md); receipt-ul PR-ului identifică publicarea.
+
 ## Păstrarea căutării la pornire lentă · 13 decembrie 2026
 
 Corecția catalogului păstrează caracterele tastate în HTML-ul SSR înaintea încărcării JavaScriptului. Regresia efectivă RO/EN cu scripturi întârziate este în `scripts/test-catalog-hydration.mjs`; nu blocați inputul ca soluție și nu eliminați filtrarea locală. [Detalii și procedură](handoff/2026-12-13-catalog-delivery.md). Receipt-ul PR-ului corecției este autoritatea pentru versiunea finală publicată.
