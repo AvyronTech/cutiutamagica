@@ -20811,3 +20811,9 @@ body:has([aria-modal="true"]) {
 .hero-photo-caption .melody-sample { flex: 0 0 32px; pointer-events: auto; }
 .hero-photo-caption .melody-sample svg { width: 13px; height: 13px; }
 .hero-photo-caption .melody-sample:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+
+/* Keep the music box as the focal point of the emotion backdrop on narrow screens. */
+@media (max-width:640px) {
+  .landing-world-image--emotion .hero-world,
+  .collection-scene--emotion .scene-backdrop { object-position:28% center; }
+}

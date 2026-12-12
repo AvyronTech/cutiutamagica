@@ -1,0 +1,83 @@
+[
+  {
+    "name": "desktop",
+    "boxes": [
+      {
+        "x": 918.03125,
+        "y": -81.640625,
+        "w": 172.109375
+      },
+      {
+        "x": 1106.140625,
+        "y": -81.640625,
+        "w": 286.859375
+      }
+    ],
+    "resources": [
+      "/scenes/workshop-native-v2-page-2048.avif",
+      "/scenes/workshop-native-v2-page-960.avif",
+      "/scenes/workshop-native-v2-panorama-1024.webp"
+    ],
+    "errors": []
+  },
+  {
+    "name": "iphone",
+    "boxes": [
+      {
+        "x": 35,
+        "y": 612.984375,
+        "w": 94
+      },
+      {
+        "x": 141,
+        "y": 612.984375,
+        "w": 214
+      }
+    ],
+    "resources": [
+      "/scenes/workshop-native-v2-page-640.avif",
+      "/scenes/workshop-native-v2-panorama-1024.webp"
+    ],
+    "errors": []
+  },
+  {
+    "name": "english-320",
+    "boxes": [
+      {
+        "x": 35,
+        "y": 671.328125,
+        "w": 94
+      },
+      {
+        "x": 141,
+        "y": 671.328125,
+        "w": 144
+      }
+    ],
+    "resources": [
+      "/scenes/workshop-native-v2-page-640.avif",
+      "/scenes/workshop-native-v2-panorama-1024.webp"
+    ],
+    "errors": []
+  },
+  {
+    "name": "low-device",
+    "boxes": [
+      {
+        "x": 35,
+        "y": 703.609375,
+        "w": 94
+      },
+      {
+        "x": 141,
+        "y": 703.609375,
+        "w": 214
+      }
+    ],
+    "resources": [
+      "/scenes/workshop-native-v2-page-640.avif",
+      "/scenes/workshop-native-v2-panorama-1024.webp"
+    ],
+    "errors": []
+  }
+]

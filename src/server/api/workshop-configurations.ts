@@ -1,3 +1,4 @@
+import { isWorkshopOrderingEnabled, workshopComingSoon } from "@/lib/workshop-availability";
 import { workshopMelodyTitle } from "@/lib/workshop";
 import { mediaApprovalSql, localMediaPreview } from "../media-policy";
 import { z } from "zod";
@@ -53,6 +54,8 @@ export async function handleWorkshopFiles(request: Request, env: Env) {
       throw reviewFailure("Autentifică-te în contul tău pentru a salva configurația.", 401);
     if (availability) {
       if (request.method !== "GET") throw reviewFailure("Metodă nepermisă.", 405);
+      if (!isWorkshopOrderingEnabled())
+        return reviewJson({ error: workshopComingSoon, code: "coming_soon" }, 409);
       const item = await env.DB.prepare(
         `SELECT 1 FROM studio_configurations c JOIN products p ON p.id=c.body_id AND p.status='active' AND p.storefront_state='available' JOIN studio_compatibility cp ON cp.body_product_id=c.body_id AND cp.mechanism_variant_id=c.mechanism_id AND cp.verified=1 JOIN product_variants v ON v.product_id=p.id AND v.status='active' AND v.inventory_policy='deny'
        WHERE c.account_id=?1 AND c.id=?2 AND c.profile_version=(SELECT max(version) FROM studio_profile_versions WHERE product_id=c.body_id)
@@ -115,6 +118,8 @@ export async function handleWorkshopFiles(request: Request, env: Env) {
     }
     if (request.method !== "POST") throw reviewFailure("Metodă nepermisă.", 405);
     sameOrigin(request);
+    if (path.endsWith("configurations") && !isWorkshopOrderingEnabled())
+      throw reviewFailure(workshopComingSoon, 409);
     await reviewRate(env, ["studio:" + user.id, "studio-ip:" + requestIP(request)], 60);
     if (path.endsWith("images")) {
       if (request.headers.get("content-type") !== "image/png")

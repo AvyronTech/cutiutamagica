@@ -322,8 +322,8 @@
   background:
     linear-gradient(180deg, #101c2380 0%, #111b2266 40%, #172027 100%),
     image-set(
-        url("/scenes/workshop-story-v1-1672.avif") type("image/avif"),
-        url("/scenes/workshop-story-v1-1672.webp") type("image/webp")
+        url("/scenes/workshop-native-v2-page-2048.avif") type("image/avif"),
+        url("/scenes/workshop-native-v2-page-2048.webp") type("image/webp")
       )
       center top / cover no-repeat;
 }
@@ -378,8 +378,8 @@
   background:
     linear-gradient(#17232a30, #101c2366),
     image-set(
-        url("/scenes/workshop-story-v1-960.avif") type("image/avif"),
-        url("/scenes/workshop-story-v1-960.webp") type("image/webp")
+        url("/scenes/workshop-native-v2-page-960.avif") type("image/avif"),
+        url("/scenes/workshop-native-v2-page-960.webp") type("image/webp")
       )
       center / cover;
 }
@@ -489,8 +489,8 @@
     background-image:
       linear-gradient(180deg, #101c2380, #172027),
       image-set(
-        url("/scenes/workshop-story-v1-960.avif") type("image/avif"),
-        url("/scenes/workshop-story-v1-960.webp") type("image/webp")
+        url("/scenes/workshop-native-v2-page-960.avif") type("image/avif"),
+        url("/scenes/workshop-native-v2-page-960.webp") type("image/webp")
       );
   }
   .workshop h1 {
@@ -523,16 +523,380 @@
     background-image:
       linear-gradient(180deg, #101c23b3, #172027),
       image-set(
-        url("/scenes/workshop-story-v1-640.avif") type("image/avif"),
-        url("/scenes/workshop-story-v1-640.webp") type("image/webp")
+        url("/scenes/workshop-native-v2-page-640.avif") type("image/avif"),
+        url("/scenes/workshop-native-v2-page-640.webp") type("image/webp")
       );
   }
   .work-stage {
     background-image:
       linear-gradient(#17232a30, #101c2366),
       image-set(
-        url("/scenes/workshop-story-v1-640.avif") type("image/avif"),
-        url("/scenes/workshop-story-v1-640.webp") type("image/webp")
+        url("/scenes/workshop-native-v2-page-640.avif") type("image/avif"),
+        url("/scenes/workshop-native-v2-page-640.webp") type("image/webp")
       );
+  }
+}
+
+/* Compact, tactile controls: one image row and paired body/melody selectors. */
+.work-choices {
+  display: grid;
+  grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr);
+  gap: 16px;
+}
+.work-choices section {
+  min-width: 0;
+  margin-bottom: 1rem;
+}
+.work-choices h2 {
+  display: none;
+}
+.work-choices label {
+  display: block;
+  font-size: 0.85rem;
+}
+.work-choices select {
+  min-height: 42px;
+  padding: 0.45rem 0.55rem;
+  margin-top: 0.3rem;
+}
+.work-melody-choice {
+  position: relative;
+  padding-right: 42px;
+}
+.work-audio-toggle {
+  position: absolute;
+  right: 0;
+  top: 1.55rem;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 42px;
+  border: 1px solid #aa8555;
+  border-radius: 12px;
+  color: #f9edda;
+  background: #694824;
+  cursor: pointer;
+}
+.work-melody-choice progress {
+  width: 100%;
+  height: 3px;
+  display: block;
+  margin-top: 7px;
+  accent-color: #926934;
+}
+.work-melody-choice small {
+  font-size: 0.72rem;
+}
+.work-design-picker {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.work-design-picker legend {
+  font:
+    1rem var(--font-display),
+    Georgia,
+    serif;
+  margin-bottom: 7px;
+}
+.work-design-carousel {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.work-design-rail {
+  min-width: 0;
+  display: flex;
+  flex: 1;
+  gap: 8px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  scrollbar-color: #a98858 transparent;
+  padding: 4px 2px 8px;
+}
+.work-design-rail > button {
+  flex: 0 0 94px;
+  height: 74px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #c9ab7f;
+  border-radius: 10px;
+  scroll-snap-align: start;
+  cursor: pointer;
+  background: #f0e2cc;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.work-design-rail > button[aria-pressed="true"] {
+  border-color: #694824;
+  box-shadow: 0 0 0 2px #b78a48;
+}
+.work-design-rail img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.work-design-own {
+  display: grid;
+  place-content: center;
+  gap: 2px;
+  color: #694824;
+}
+.work-design-own > span {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+.work-design-own small {
+  font-size: 0.72rem;
+}
+.work-design-arrow {
+  flex: 0 0 24px;
+  height: 40px;
+  font-size: 1.5rem;
+  background: transparent;
+  color: #6b4c29;
+  border: 0;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.work-design-arrow:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+.work-photo > label {
+  margin-top: 8px;
+  padding: 0.6rem;
+}
+.work-photo > label > span {
+  display: block;
+  font-size: 0.75rem;
+  margin-block: 3px;
+}
+.work-photo input {
+  max-width: 100%;
+  font-size: 0.8rem;
+}
+.work-coming-soon {
+  margin-top: 1rem;
+  padding: 16px;
+  border-radius: 16px;
+  background: #eee2ce;
+  border: 1px solid #cbb38e;
+}
+.work-coming-soon > strong {
+  font:
+    1.55rem var(--font-display),
+    Georgia,
+    serif;
+}
+.work-coming-soon p {
+  font-size: 0.9rem;
+  margin-block: 0.45rem 0.8rem;
+}
+.work-coming-soon button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+@media (max-width: 760px) {
+  .work-choices {
+    gap: 12px;
+    grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr);
+  }
+  .work-choices section {
+    padding-bottom: 0.8rem;
+  }
+  .work-controls {
+    padding: 18px;
+  }
+  .work-design-rail > button {
+    flex-basis: 82px;
+    height: 66px;
+  }
+  .work-choices label {
+    font-size: 0.78rem;
+  }
+  .work-choices select {
+    font-size: 0.85rem;
+  }
+  .work-camera .work-crank {
+    border-color: #be965a;
+    background: #473c2b;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .work-design-rail > button {
+    transition: none;
+  }
+}
+.work-preview-note {
+  display: inline-block;
+  padding: 5px 12px;
+  margin: 4px 12px 4px 0;
+  border: 1px solid #d5b57a66;
+  border-radius: 999px;
+  background: #1b282c99;
+  color: #f0d7ae;
+  font-size: 0.8rem;
+}
+
+.work-lid-actions {
+  display: flex;
+  gap: 6px;
+}
+@media (min-width: 1800px) {
+  .workshop::before {
+    background-image:
+      linear-gradient(180deg, #101c2380 0%, #111b2266 40%, #172027 100%),
+      image-set(
+        url("/scenes/workshop-native-v2-page-3840.avif") type("image/avif"),
+        url("/scenes/workshop-native-v2-page-3840.webp") type("image/webp")
+      );
+  }
+}
+@media (max-width: 760px) {
+  .work-camera {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .work-camera > label {
+    font-size: 0;
+  }
+  .work-camera > label select {
+    font-size: 0.8rem;
+    max-width: 100%;
+  }
+  .work-camera .work-lid-actions {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+  .work-lid-actions button {
+    flex: 1;
+  }
+}
+.work-controls .work-photo {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.work-brief summary {
+  cursor: pointer;
+  font:
+    1.15rem var(--font-display),
+    Georgia,
+    serif;
+  padding-block: 0.2rem;
+}
+.work-brief details > p {
+  font-size: 0.85rem;
+  margin-block: 0.6rem;
+}
+.work-controls,
+.work-preview {
+  scroll-margin-block-start: 96px;
+}
+.work-melody-field {
+  position: relative;
+  display: block;
+  margin-top: 0.3rem;
+}
+.work-melody-selected {
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+  padding: 5px 22px 5px 9px;
+  border: 1px solid #b995655c;
+  border-radius: 10px;
+  background: #fffcf6;
+  font-size: 0.82rem;
+  line-height: 1.15;
+}
+.work-melody-field::after {
+  content: "⌄";
+  position: absolute;
+  right: 8px;
+  top: 10px;
+  pointer-events: none;
+}
+.work-choices .work-melody-field select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+  font-size: 16px;
+}
+.work-melody-field:focus-within {
+  outline: 3px solid #cf9a4f;
+  outline-offset: 3px;
+  border-radius: 10px;
+}
+@media (max-width: 760px) {
+  .work-choices {
+    grid-template-columns: 94px minmax(0, 1fr);
+  }
+}
+.work-photo > label {
+  position: relative;
+}
+.work-photo input[type="file"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+.work-photo > label > .work-file-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  margin-top: 5px;
+  padding: 8px 13px;
+  border-radius: 9px;
+  background: #694824;
+  color: #fff5e5;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.work-file-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+  margin-top: 5px;
+}
+.work-photo > label:focus-within,
+.work-melody-field:focus-within {
+  outline: 3px solid #81572c;
+  outline-offset: 3px;
+  border-radius: 10px;
+}
+.work-controls :focus-visible {
+  outline-color: #81572c;
+}
+.work-controls .work-coming-soon {
+  display: block;
+}
+.work-coming-soon > strong {
+  display: block;
+}
+@supports not (
+  background-image: image-set(url("/scenes/workshop-native-v2-page-960.webp") type("image/webp"))
+) {
+  .workshop::before,
+  .work-stage {
+    background-image:
+      linear-gradient(#101c2380, #172027aa), url("/scenes/workshop-native-v2-page-960.webp");
+    background-position: center;
+    background-size: cover;
   }
 }

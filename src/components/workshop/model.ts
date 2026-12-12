@@ -96,6 +96,8 @@ export function createWorkshopModel(
   };
   const wood = material(p.tone, p.roughness ?? 0.62, 0, woodMap),
     edge = material(new T.Color(p.tone).multiplyScalar(0.56), 0.75, 0, woodMap);
+  wood.bumpMap = woodMap;
+  wood.bumpScale = 0.028;
   const steel = material(0xc0c6c6, 0.25, 0.93),
     brass = material(0xab8860, 0.32, 0.84),
     dark = material(0x484441, 0.42, 0.78);
@@ -179,6 +181,8 @@ export function createWorkshopModel(
     map.anisotropy = renderer.capabilities.getMaxAnisotropy();
     textures.add(map);
     engraved.map = map;
+    engraved.bumpMap = map;
+    engraved.bumpScale = 0.035;
     engraved.needsUpdate = true;
     invalidate();
   });
@@ -291,7 +295,13 @@ export function createWorkshopModel(
     );
   const detailedStudio = currentVisualEffectsTier() === "full" && !software;
   renderer.transmissionResolutionScale = detailedStudio ? 0.5 : 0.25;
-  const studio = createStoryStudio(max, detailedStudio, { geos, mats, textures }, invalidate);
+  const studio = createStoryStudio(
+    max,
+    detailedStudio,
+    { geos, mats, textures },
+    invalidate,
+    renderer.capabilities.maxTextureSize,
+  );
   scene.add(studio.room, studio.table);
   let lidFrom = 0,
     lidTo = 0,
@@ -331,7 +341,7 @@ export function createWorkshopModel(
     }
     last = now;
     controls.update();
-    studio.inspect(camera.position.y);
+    studio.inspect(camera.position.y, canvas.width);
     renderer.render(scene, camera);
     if (playing && !reduced.matches) invalidate();
   };

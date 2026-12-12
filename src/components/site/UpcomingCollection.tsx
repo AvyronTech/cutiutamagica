@@ -94,16 +94,19 @@ export function UpcomingCollection({ products }: { products: Product[] }) {
       className="upcoming-scene"
       aria-labelledby="upcoming-title"
     >
-      <img
-        className="scene-backdrop"
-        src="/scenes/catalog-atelier.webp"
-        alt=""
-        aria-hidden
-        loading="lazy"
-        decoding="async"
-        width="1672"
-        height="941"
-      />
+      <picture style={{ display: "contents" }}>
+        <source media="(max-width:640px)" srcSet="/scenes/catalog-atelier-mobile.webp" />
+        <img
+          className="scene-backdrop"
+          src="/scenes/catalog-atelier.webp"
+          alt=""
+          aria-hidden
+          loading="lazy"
+          decoding="async"
+          width="1672"
+          height="941"
+        />
+      </picture>
       <header className="scene-heading" data-reveal>
         <p className="scene-eyebrow">
           {LANDING_CHAPTER.upcoming} <span>{storeText("Următorul capitol")}</span>

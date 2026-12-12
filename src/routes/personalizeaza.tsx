@@ -1,3 +1,5 @@
+import { isWorkshopOrderingEnabled, workshopComingSoon } from "@/lib/workshop-availability";
+import { Play, Square } from "lucide-react";
 import { isEnglishStore, storeText } from "@/i18n/storefront";
 import { trackGrowthEvent } from "@/lib/growth-events";
 import { ReturnBenefit } from "@/components/workshop/ReturnBenefit";
@@ -6,7 +8,12 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { seoHead } from "@/lib/seo-head";
 import { useShop } from "@/store/shop";
-import { type WorkshopBody, type WorkshopCatalog, workshopTotal } from "@/lib/workshop";
+import {
+  type WorkshopBody,
+  type WorkshopCatalog,
+  workshopTotal,
+  workshopMelodyTitle,
+} from "@/lib/workshop";
 import Preview from "@/components/workshop/Preview";
 import { DesignPicker } from "@/components/workshop/DesignPicker";
 import PhotoEditor from "@/components/workshop/PhotoEditor";
@@ -19,8 +26,9 @@ export const Route = createFileRoute("/personalizeaza")({
   head: () =>
     seoHead({
       title: "Cutiuță muzicală personalizată cu fotografie și melodie la alegere | Cutiuța Magică",
-      description:
-        "Alege corpul, ascultă melodia și încadrează fotografia pe capacul unei cutiuțe muzicale personalizate în atelierul 3D Cutiuța Magică.",
+      description: isWorkshopOrderingEnabled()
+        ? "Alege corpul, ascultă melodia și încadrează fotografia pe capacul unei cutiuțe muzicale personalizate în atelierul 3D Cutiuța Magică."
+        : "Explorează în 3D cutiuța muzicală personalizată: alege culoarea, fotografia și melodia. Comenzile personalizate se deschid în curând.",
       path: "/personalizeaza",
       image: "/partajare/personalizeaza.jpg",
       imageAlt: "Cutiuță muzicală personalizată în atelierul Cutiuța Magică",
@@ -104,6 +112,11 @@ function WorkshopPage() {
             "Alege o cutiuță din lemn bej sau negru, ascultă melodiile și așază fotografia ta pe capac. Poți încerca și o imagine din colecția atelierului, apoi verifici cadoul în previzualizarea 3D.",
           )}
         </p>
+        {!isWorkshopOrderingEnabled() && (
+          <span className="work-preview-note">
+            {storeText("Comenzi personalizate · În curând")}
+          </span>
+        )}
         <button disabled={!query.data} onClick={() => void resume()}>
           {storeText("Reia ciorna din cont")}
         </button>{" "}
@@ -166,7 +179,7 @@ function Editor({
   select: (slug: string) => void;
   photo: string;
 }) {
-  const { addWorkshop } = useShop();
+  const { addWorkshop, products } = useShop();
   const [original, setOriginal] = useState<ImageBitmap | null>(null),
     [brief, setBrief] = useState(draft?.insideBrief ?? ""),
     [outerBrief, setOuterBrief] = useState(draft?.outsideBrief ?? ""),
@@ -176,14 +189,30 @@ function Editor({
   const extras = data.extras.filter(
     (e) => !e.bodies || !JSON.parse(e.bodies).length || JSON.parse(e.bodies).includes(body.slug),
   );
-  const options = data.mechanisms.filter((m) => m.body === body.slug && m.verified);
+  const compatible = data.mechanisms.filter((m) => m.body === body.slug && m.verified);
+  const options = isWorkshopOrderingEnabled()
+    ? compatible
+    : products
+        .filter((p) => ["kitten", "sunshine", "halloween"].includes(p.id))
+        .map((p) => ({
+          body: body.slug,
+          slug: p.id,
+          title: workshopMelodyTitle(p.id, p.melody ?? "Melodie mecanică"),
+          verified: 0,
+          available: 0,
+        }));
   const [melody, setMelody] = useState(
     options.find((m) => m.slug === draft?.melody)?.slug ??
-      options.find((m) => m.slug === initialMelody && m.available)?.slug ??
+      options.find((m) => m.slug === initialMelody && (m.available || !isWorkshopOrderingEnabled()))
+        ?.slug ??
       options.find((m) => m.slug === body.slug)?.slug ??
       options[0]?.slug ??
       "",
   );
+  useEffect(() => {
+    if (!melody && options.length)
+      setMelody(options.find((m) => m.slug === body.slug)?.slug ?? options[0].slug);
+  }, [melody, options, body.slug]);
   const [insideDesign, setInsideDesign] = useState(draft?.insideDesign ?? ""),
     [outsideDesign, setOutsideDesign] = useState(draft?.outsideDesign ?? ""),
     [innerArt, setInnerArt] = useState<string | null>(null),
@@ -221,6 +250,10 @@ function Editor({
     },
   });
   async function submit(saveDraft = false) {
+    if (!saveDraft && !isWorkshopOrderingEnabled()) {
+      setStatus(workshopComingSoon);
+      return;
+    }
     setBusy(true);
     setStatus("");
     setInCart(false);
@@ -300,11 +333,17 @@ function Editor({
     }
   }
   function changeBody(next: string) {
-    player.current?.pause();
+    if (player.current) {
+      player.current.pause();
+      player.current.currentTime = 0;
+    }
+    setProgress(0);
     setPlaying(false);
     setInCart(false);
     setStatus("");
-    const compatible = data.mechanisms.filter((m) => m.body === next && m.verified);
+    const compatible = isWorkshopOrderingEnabled()
+      ? data.mechanisms.filter((m) => m.body === next && m.verified)
+      : options;
     if (!compatible.some((m) => m.slug === melody))
       setMelody(compatible.find((m) => m.slug === next)?.slug ?? compatible[0]?.slug ?? "");
     const allowedArt = data.designs.filter((d) =>
@@ -328,6 +367,25 @@ function Editor({
   const name = `${storeText("Cutiuță Muzicală Personalizată")} (${finish}) (${storeText(selected?.title ?? "Alege melodia")})`;
   const [progress, setProgress] = useState(0);
   const player = useRef<HTMLAudioElement>(null);
+  const toggleMelody = () => {
+    const a = player.current;
+    if (!a) return;
+    if (!a.paused) {
+      a.pause();
+      a.currentTime = 0;
+      setProgress(0);
+    } else void a.play().catch(() => setStatus("Audiția nu poate porni momentan."));
+  };
+  useEffect(() => {
+    const stop = () => {
+      if (document.hidden) {
+        player.current?.pause();
+        setPlaying(false);
+      }
+    };
+    document.addEventListener("visibilitychange", stop);
+    return () => document.removeEventListener("visibilitychange", stop);
+  }, []);
   return (
     <div
       className="work-grid"
@@ -348,6 +406,8 @@ function Editor({
             inside={inside}
             outside={hasExterior ? outside : null}
             playing={playing}
+            audioAvailable={!!audio.data?.url}
+            onCrank={toggleMelody}
           />
         </div>
         <div className="work-caption">
@@ -355,85 +415,99 @@ function Editor({
         </div>
       </div>
       <div className="work-controls">
-        <section>
-          <h2>{storeText("Corpul cutiuței")}</h2>
-          <label>
-            {storeText("Model și finisaj")}
-            <select value={body.slug} onChange={(e) => changeBody(e.target.value)}>
-              {data.bodies
-                .filter((b) => ["kitten", "sunshine"].includes(b.slug))
-                .map((b) => (
-                  <option key={b.slug} value={b.slug}>
-                    {storeText(b.slug === "kitten" ? "Bej" : "Negru")}
-                  </option>
-                ))}
-            </select>
-          </label>
-        </section>
-        <section>
-          <h2>{storeText("Melodia")}</h2>
-          {options.length ? (
-            <>
-              <label>
-                {storeText("Alege melodia")}
-                <select
-                  value={melody}
-                  onChange={(e) => {
-                    player.current?.pause();
-                    setPlaying(false);
-                    setProgress(0);
-                    setMelody(e.target.value);
-                  }}
-                >
-                  {options.map((m) => (
-                    <option value={m.slug} key={m.slug}>
-                      {storeText(m.title)}
+        <div className="work-choices">
+          <section className="work-body-choice">
+            <h2>{storeText("Corpul cutiuței")}</h2>
+            <label>
+              {storeText("Model și finisaj")}
+              <select value={body.slug} onChange={(e) => changeBody(e.target.value)}>
+                {data.bodies
+                  .filter((b) => ["kitten", "sunshine"].includes(b.slug))
+                  .map((b) => (
+                    <option key={b.slug} value={b.slug}>
+                      {storeText(b.slug === "kitten" ? "Bej" : "Negru")}
                     </option>
                   ))}
-                </select>
-              </label>
-              {audio.data?.url ? (
-                <>
-                  <audio
-                    key={melody}
-                    ref={player}
-                    aria-label={storeText("Ascultă") + " " + storeText(selected?.title ?? "")}
-                    onTimeUpdate={(e) => {
-                      const a = e.currentTarget;
-                      setProgress(a.duration ? a.currentTime / a.duration : 0);
-                    }}
-                    preload="none"
-                    src={audio.data.url}
-                    onPlay={() => setPlaying(true)}
-                    onPause={() => setPlaying(false)}
-                    onEnded={() => {
-                      setPlaying(false);
-                      setProgress(0);
-                    }}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const a = player.current;
-                      if (!a) return;
-                      if (playing) a.pause();
-                      else void a.play().catch(() => setStatus("Audiția nu poate porni momentan."));
-                    }}
-                  >
-                    {storeText(playing ? "Pauză" : "Ascultă melodia")}
-                  </button>{" "}
-                  <progress max={1} value={progress} aria-label={storeText("Progres audiție")} />
-                </>
-              ) : (
-                <small>
-                  {storeText(audio.isLoading ? "Se verifică audiția…" : "Audiție indisponibilă.")}
-                </small>
-              )}
-            </>
-          ) : (
-            <p>{storeText("Atelierul verifică mecanismele alternative pentru acest corp.")}</p>
-          )}
-        </section>
+              </select>
+            </label>
+          </section>
+          <section className="work-melody-choice">
+            <h2>{storeText("Melodia")}</h2>
+            {options.length ? (
+              <>
+                <label>
+                  {storeText("Melodia")}
+                  <span className="work-melody-field">
+                    <span className="work-melody-selected" aria-hidden="true">
+                      {storeText(selected?.title ?? "Alege melodia")}
+                    </span>
+                    <select
+                      aria-label={storeText("Alege melodia")}
+                      value={melody}
+                      onChange={(e) => {
+                        player.current?.pause();
+                        setPlaying(false);
+                        setProgress(0);
+                        setMelody(e.target.value);
+                      }}
+                    >
+                      {options.map((m) => (
+                        <option value={m.slug} key={m.slug}>
+                          {storeText(m.title)}
+                        </option>
+                      ))}
+                    </select>
+                  </span>
+                </label>
+                {audio.data?.url ? (
+                  <>
+                    <audio
+                      key={melody}
+                      ref={player}
+                      aria-label={storeText("Ascultă") + " " + storeText(selected?.title ?? "")}
+                      onTimeUpdate={(e) => {
+                        const a = e.currentTarget;
+                        setProgress(a.duration ? a.currentTime / a.duration : 0);
+                      }}
+                      preload="none"
+                      src={audio.data.url}
+                      onPlay={() => setPlaying(true)}
+                      onPause={() => setPlaying(false)}
+                      onEnded={() => {
+                        setPlaying(false);
+                        setProgress(0);
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="work-audio-toggle"
+                      onClick={toggleMelody}
+                      aria-label={storeText(playing ? "Oprește melodia" : "Ascultă melodia")}
+                      aria-pressed={playing}
+                    >
+                      {playing ? (
+                        <Square size={16} fill="currentColor" aria-hidden />
+                      ) : (
+                        <Play size={16} fill="currentColor" aria-hidden />
+                      )}
+                    </button>
+                    <progress max={1} value={progress} aria-label={storeText("Progres audiție")} />
+                  </>
+                ) : (
+                  <small>
+                    {storeText(audio.isLoading ? "Se verifică audiția…" : "Audiție indisponibilă.")}
+                  </small>
+                )}
+              </>
+            ) : (
+              <p>
+                {storeText(
+                  "Melodiile nu sunt disponibile momentan. Poți explora în continuare cutiuța.",
+                )}
+              </p>
+            )}
+          </section>
+        </div>
         <section>
           <h2>{storeText("Imaginea interioară")}</h2>
           {savedInner && (
@@ -473,25 +547,25 @@ function Editor({
               </select>
             </label>
           )}
-          {!insideDesign && (
-            <PhotoEditor
-              label={storeText("Fotografia de pe interior")}
-              width={p.innerWidth}
-              height={p.innerDepth}
-              onOriginal={setOriginal}
-              onRemove={() => {
-                keepOriginal(null);
+          <PhotoEditor
+            label={storeText("Fotografia de pe interior")}
+            width={p.innerWidth}
+            height={p.innerDepth}
+            inactive={!!insideDesign}
+            onSelect={() => setInsideDesign("")}
+            onOriginal={setOriginal}
+            onRemove={() => {
+              keepOriginal(null);
+              keepInner(null);
+            }}
+            onChange={(url) => {
+              if (url) {
                 keepInner(null);
-              }}
-              onChange={(url) => {
-                if (url) {
-                  keepInner(null);
-                  keepOriginal(null);
-                }
-                setInside(url);
-              }}
-            />
-          )}
+                keepOriginal(null);
+              }
+              setInside(url);
+            }}
+          />
         </section>
         <section className="work-finishing">
           <details>
@@ -547,27 +621,29 @@ function Editor({
             )}
           </details>
         </section>
-        <section>
-          <h2>{storeText("Design realizat în atelier")}</h2>
-          <p>
-            {storeText(
-              "În locul unei fotografii poți descrie compoziția dorită. Atelierul va lucra după specificațiile confirmate aici.",
-            )}
-          </p>
-          <label>
-            {storeText("Descriere interior")}
-            <textarea maxLength={1000} value={brief} onChange={(e) => setBrief(e.target.value)} />
-          </label>
-          {hasExterior && (
+        <section className="work-brief">
+          <details>
+            <summary>{storeText("Design realizat în atelier")}</summary>
+            <p>
+              {storeText(
+                "În locul unei fotografii poți descrie compoziția dorită. Atelierul va lucra după specificațiile confirmate aici.",
+              )}
+            </p>
             <label>
-              {storeText("Descriere exterior")}
-              <textarea
-                maxLength={1000}
-                value={outerBrief}
-                onChange={(e) => setOuterBrief(e.target.value)}
-              />
+              {storeText("Descriere interior")}
+              <textarea maxLength={1000} value={brief} onChange={(e) => setBrief(e.target.value)} />
             </label>
-          )}
+            {hasExterior && (
+              <label>
+                {storeText("Descriere exterior")}
+                <textarea
+                  maxLength={1000}
+                  value={outerBrief}
+                  onChange={(e) => setOuterBrief(e.target.value)}
+                />
+              </label>
+            )}
+          </details>
         </section>
         <section className="work-total">
           <h2>{storeText("Configurația ta")}</h2>
@@ -611,9 +687,17 @@ function Editor({
             <span>{storeText("Total estimat")}</span>
             <strong>{storeText(money(workshopTotal(data.base, data.extras, extraIds)))}</strong>
           </div>
-          {body.available &&
-          selected?.available &&
-          extraIds.every((id) => extras.some((e) => e.id === id && e.status === "active")) ? (
+          {!isWorkshopOrderingEnabled() ? (
+            <div className="work-coming-soon" role="note">
+              <strong>{storeText("În curând")}</strong>
+              <p>{storeText(workshopComingSoon)}</p>
+              <button type="button" className="magic-button" disabled>
+                {storeText("Comandă · În curând")}
+              </button>
+            </div>
+          ) : body.available &&
+            selected?.available &&
+            extraIds.every((id) => extras.some((e) => e.id === id && e.status === "active")) ? (
             <>
               <button
                 className="magic-button"

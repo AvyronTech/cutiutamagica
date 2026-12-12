@@ -22,12 +22,12 @@ const scenes = [
     source: "/scenes/landing-dedicated-v2.webp",
     mobile: "/scenes/landing-dedicated-mobile-v2.webp",
   },
-  { key: "personalize", source: "/scenes/footer-atelier.webp" },
   {
     key: "future",
     source: "/scenes/catalog-atelier.webp",
     mobile: "/scenes/catalog-atelier-mobile.webp",
   },
+  { key: "personalize", source: "/scenes/footer-atelier.webp" },
   {
     key: "atelier",
     source: "/scenes/footer-atelier.webp",
@@ -101,9 +101,9 @@ export function LandingBackdrop() {
       img.addEventListener("load", done);
       listeners.push(() => img.removeEventListener("load", done));
       const scene = scenes[index];
-      if (!img.hasAttribute("src"))
-        img.src =
-          matchMedia("(max-width: 640px)").matches && scene.mobile ? scene.mobile : scene.source!;
+      const responsive = layers[index]?.querySelector<HTMLSourceElement>("source[data-srcset]");
+      if (responsive && !responsive.srcset) responsive.srcset = responsive.dataset.srcset!;
+      if (!img.hasAttribute("src")) img.src = scene.source!;
       if (img.complete) done();
     };
     const preload = new IntersectionObserver(
@@ -171,7 +171,10 @@ export function LandingBackdrop() {
                 />
               </picture>
             ) : scene.source ? (
-              <img alt="" width={1672} height={941} decoding="async" className="hero-world" />
+              <picture>
+                {scene.mobile && <source media="(max-width: 640px)" data-srcset={scene.mobile} />}
+                <img alt="" width={1672} height={941} decoding="async" className="hero-world" />
+              </picture>
             ) : (
               <div className="landing-world-stars" />
             )}

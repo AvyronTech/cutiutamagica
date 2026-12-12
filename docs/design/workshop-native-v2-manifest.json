@@ -1,0 +1,117 @@
+[
+  {
+    "file": "docs/design/sources/workshop-native-v2-page-3840.png",
+    "pixels": [
+      3840,
+      2160
+    ],
+    "role": "native-render-master"
+  },
+  {
+    "file": "public/scenes/workshop-native-v2-page-640.webp",
+    "pixels": [
+      640,
+      360
+    ],
+    "bytes": 19558,
+    "role": "delivery"
+  },
+  {
+    "file": "public/scenes/workshop-native-v2-page-640.avif",
+    "pixels": [
+      640,
+      360
+    ],
+    "bytes": 14857,
+    "role": "delivery"
+  },
+  {
+    "file": "public/scenes/workshop-native-v2-page-960.webp",
+    "pixels": [
+      960,
+      540
+    ],
+    "bytes": 32714,
+    "role": "delivery"
+  },
+  {
+    "file": "public/scenes/workshop-native-v2-page-960.avif",
+    "pixels": [
+      960,
+      540
+    ],
+    "bytes": 23823,
+    "role": "delivery"
+  },
+  {
+    "file": "public/scenes/workshop-native-v2-page-2048.webp",
+    "pixels": [
+      2048,
+      1152
+    ],
+    "bytes": 114760,
+    "role": "delivery"
+  },
+  {
+    "file": "public/scenes/workshop-native-v2-page-2048.avif",
+    "pixels": [
+      2048,
+      1152
+    ],
+    "bytes": 64911,
+    "role": "delivery"
+  },
+  {
+    "file": "public/scenes/workshop-native-v2-page-3840.webp",
+    "pixels": [
+      3840,
+      2160
+    ],
+    "bytes": 362014,
+    "role": "delivery"
+  },
+  {
+    "file": "public/scenes/workshop-native-v2-page-3840.avif",
+    "pixels": [
+      3840,
+      2160
+    ],
+    "bytes": 171410,
+    "role": "delivery"
+  },
+  {
+    "file": "docs/design/sources/workshop-native-v2-panorama-4096.png",
+    "pixels": [
+      4096,
+      2048
+    ],
+    "role": "native-render-master"
+  },
+  {
+    "file": "public/scenes/workshop-native-v2-panorama-1024.webp",
+    "pixels": [
+      1024,
+      512
+    ],
+    "bytes": 40714,
+    "role": "delivery"
+  },
+  {
+    "file": "public/scenes/workshop-native-v2-panorama-2048.webp",
+    "pixels": [
+      2048,
+      1024
+    ],
+    "bytes": 160242,
+    "role": "delivery"
+  },
+  {
+    "file": "public/scenes/workshop-native-v2-panorama-4096.webp",
+    "pixels": [
+      4096,
+      2048
+    ],
+    "bytes": 572318,
+    "role": "delivery"
+  }
+]

@@ -1,3 +1,4 @@
+import { isWorkshopOrderingEnabled, workshopComingSoon } from "@/lib/workshop-availability";
 import { googleShopEvent } from "@/lib/google-analytics";
 import { ReturnBenefit } from "@/components/workshop/ReturnBenefit";
 import { storefrontRequest } from "@/lib/storefront-request";
@@ -152,6 +153,8 @@ function OrderPage() {
     totals,
   } = useShop();
   const hasItems = totalQty > 0;
+  const workshopPaused =
+    !isWorkshopOrderingEnabled() && itemsDetailed.some((item) => item.workshop);
   const idempotencyKey = useRef<string | null>(null);
   const submissionBody = useRef<string | null>(null);
   const submissionInFlight = useRef(false);
@@ -596,6 +599,7 @@ function OrderPage() {
     setSubmitError("");
     if (!config) return fail("Așteaptă încărcarea opțiunilor de plată și livrare.");
     if (!consent) return fail("Confirmă termenii comenzii și politica de retur.");
+    if (workshopPaused) return fail(workshopComingSoon);
     if (totalQty === 0 && !submissionLocked) return fail("Coșul este gol.");
     if (submissionInFlight.current) return;
     if (shippingOption === "easybox" && (!easyboxLocker || !activeQuote))
@@ -781,6 +785,11 @@ function OrderPage() {
                   </div>
                 )}
               </details>
+            )}
+            {workshopPaused && (
+              <p role="note" className="rounded-xl border border-border bg-muted p-4">
+                {workshopComingSoon}
+              </p>
             )}
             {itemsDetailed.length === 0 ? (
               <div className="checkout-empty mt-7 rounded-2xl border border-dashed border-[color:var(--gold)]/40 bg-card/85 p-8 text-center sm:p-10">
@@ -1466,6 +1475,7 @@ function OrderPage() {
                     ref={inlineSubmitRef}
                     disabled={
                       submitting ||
+                      workshopPaused ||
                       shippingBenefitBlocked ||
                       (totalQty === 0 && !submissionLocked) ||
                       !config
@@ -1601,6 +1611,7 @@ function OrderPage() {
                 type="submit"
                 disabled={
                   submitting ||
+                  workshopPaused ||
                   shippingBenefitBlocked ||
                   (totalQty === 0 && !submissionLocked) ||
                   !config
