@@ -1,0 +1,120 @@
+[
+  {
+    "name": "desktop",
+    "order": [
+      "dedicate",
+      "in-curand",
+      "personalizeaza"
+    ],
+    "pictures": [
+      {
+        "url": "/scenes/library.webp",
+        "width": 1672,
+        "height": 941
+      },
+      {
+        "url": "/assets/bg-emotie-BeyvcWv9.webp",
+        "width": 1600,
+        "height": 900
+      },
+      {
+        "url": "/scenes/landing-dedicated-v2.webp",
+        "width": 1672,
+        "height": 941
+      },
+      {
+        "url": "/scenes/catalog-atelier.webp",
+        "width": 1672,
+        "height": 941
+      },
+      {
+        "url": "/scenes/footer-atelier.webp",
+        "width": 1672,
+        "height": 941
+      }
+    ],
+    "errors": []
+  },
+  {
+    "name": "iphone",
+    "order": [
+      "dedicate",
+      "in-curand",
+      "personalizeaza"
+    ],
+    "pictures": [
+      {
+        "url": "/scenes/library-mobile.webp",
+        "width": 850,
+        "height": 478
+      },
+      {
+        "url": "/assets/bg-emotie-BeyvcWv9.webp",
+        "width": 1600,
+        "height": 900
+      },
+      {
+        "url": "/scenes/landing-dedicated-mobile-v2.webp",
+        "width": 720,
+        "height": 1279
+      },
+      {
+        "url": "/scenes/catalog-atelier-mobile.webp",
+        "width": 960,
+        "height": 540
+      },
+      {
+        "url": "/scenes/footer-atelier.webp",
+        "width": 1672,
+        "height": 941
+      }
+    ],
+    "errors": []
+  },
+  {
+    "name": "tablet",
+    "order": [
+      "dedicate",
+      "in-curand",
+      "personalizeaza"
+    ],
+    "pictures": [
+      {
+        "url": "/scenes/library.webp",
+        "width": 1672,
+        "height": 941
+      },
+      {
+        "url": "/assets/bg-emotie-BeyvcWv9.webp",
+        "width": 1600,
+        "height": 900
+      },
+      {
+        "url": "/scenes/landing-dedicated-v2.webp",
+        "width": 1672,
+        "height": 941
+      },
+      {
+        "url": "/scenes/catalog-atelier.webp",
+        "width": 1672,
+        "height": 941
+      },
+      {
+        "url": "/scenes/footer-atelier.webp",
+        "width": 1672,
+        "height": 941
+      }
+    ],
+    "errors": []
+  },
+  {
+    "name": "save-data",
+    "order": [
+      "dedicate",
+      "in-curand",
+      "personalizeaza"
+    ],
+    "pictures": [],
+    "errors": []
+  }
+]

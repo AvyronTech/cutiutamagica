@@ -1,3 +1,4 @@
+import { isWorkshopOrderingEnabled } from "@/lib/workshop-availability";
 import { LANDING_CHAPTER } from "@/lib/landing-chapters";
 import { storeSchema } from "@/i18n/store-schema";
 import { storeText } from "@/i18n/storefront";
@@ -183,8 +184,8 @@ function Index() {
           mobileImage="/scenes/landing-dedicated-mobile-v2.webp"
           spotlight={<RotatingSpotlight products={collectionProducts(products, "dedicated")} />}
         />
-        <PersonalizationSpotlight />
         <UpcomingCollection products={upcoming} />
+        <PersonalizationSpotlight />
         <section className="story-invitation" data-world="future">
           <p className="scene-eyebrow">{storeText("Dincolo de capac")}</p>
           <h2>
@@ -229,7 +230,9 @@ function Index() {
               ],
               [
                 "Cât durează transportul?",
-                "Cutiuțele standard ajung, de regulă, în 2–3 zile lucrătoare. Pentru modelele speciale și personalizate, termenul estimat este de 4–7 zile lucrătoare, după confirmarea detaliilor.",
+                isWorkshopOrderingEnabled()
+                  ? "Cutiuțele standard ajung, de regulă, în 2–3 zile lucrătoare. Pentru modelele speciale și personalizate, termenul estimat este de 4–7 zile lucrătoare, după confirmarea detaliilor."
+                  : "Cutiuțele standard ajung, de regulă, în 2–3 zile lucrătoare. Poți explora configuratorul, iar comenzile pentru cutiuțe personalizate se deschid în curând.",
               ],
               [
                 "Cum pot plăti?",

@@ -1,5 +1,5 @@
 import { storeText } from "@/i18n/storefront";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef, useId } from "react";
 export type DesignOption = {
   id: string;
   name: string;
@@ -29,6 +29,33 @@ export function DesignPicker({
   onImage: (url: string | null) => void;
 }) {
   const [error, setError] = useState("");
+  const rail = useRef<HTMLDivElement>(null),
+    railId = useId();
+  const [edges, setEdges] = useState({ left: false, right: false });
+  useEffect(() => {
+    const node = rail.current;
+    if (!node) return;
+    const sync = () =>
+      setEdges({
+        left: node.scrollLeft > 2,
+        right: node.scrollLeft + node.clientWidth < node.scrollWidth - 2,
+      });
+    const observer = new ResizeObserver(sync);
+    observer.observe(node);
+    sync();
+    node.addEventListener("scroll", sync, { passive: true });
+    return () => {
+      observer.disconnect();
+      node.removeEventListener("scroll", sync);
+    };
+  }, [options.length]);
+  const move = (direction: number) => {
+    const node = rail.current;
+    node?.scrollBy({
+      left: direction * node.clientWidth * 0.8,
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    });
+  };
   const url = options.find((d) => d.id === value)?.url;
   useEffect(() => {
     let active = true,
@@ -67,41 +94,65 @@ export function DesignPicker({
     };
   }, [url, width, height, onImage]);
   return (
-    <fieldset className="min-w-0">
-      <legend className="mb-2 font-display text-xl">{storeText("Imaginile Atelierului")}</legend>
-      <label>
-        {storeText("Alege imaginea")}
-        <select value={value} onChange={(e) => select(e.target.value)}>
-          <option value="">{storeText("Fotografie proprie sau design descris")}</option>
-          {options.map((d) => (
-            <option key={d.id} value={d.id}>
-              {storeText(d.collection)} · {storeText(d.name)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div className="mt-3 grid grid-cols-4 gap-2">
-        {options.map((d) => (
+    <fieldset className="work-design-picker">
+      <legend>{storeText("Imaginile Atelierului")}</legend>
+      <div className="work-design-carousel">
+        <button
+          type="button"
+          className="work-design-arrow"
+          disabled={!edges.left}
+          onClick={() => move(-1)}
+          aria-label={storeText("Imaginile anterioare")}
+          aria-controls={railId}
+        >
+          ‹
+        </button>
+        <div
+          className="work-design-rail"
+          ref={rail}
+          id={railId}
+          role="group"
+          aria-label={storeText("Alege imaginea")}
+        >
           <button
             type="button"
-            key={d.id}
-            aria-label={storeText(d.name)}
-            aria-pressed={value === d.id}
-            title={storeText(d.name)}
-            onClick={() => select(d.id)}
-            className="overflow-hidden rounded-md border border-border focus-visible:outline-2 aria-pressed:ring-2 aria-pressed:ring-primary"
+            className="work-design-own"
+            aria-pressed={!value}
+            onClick={() => select("")}
           >
-            <img
-              src={preview(d.url, true)}
-              width="160"
-              height="120"
-              alt=""
-              loading="lazy"
-              decoding="async"
-              className="aspect-4/3 w-full object-cover"
-            />
+            <span aria-hidden>＋</span>
+            <small>{storeText("Fotografia ta")}</small>
           </button>
-        ))}
+          {options.map((d) => (
+            <button
+              type="button"
+              key={d.id}
+              aria-label={storeText(d.name)}
+              aria-pressed={value === d.id}
+              title={storeText(d.name)}
+              onClick={() => select(d.id)}
+            >
+              <img
+                src={preview(d.url, true)}
+                width="160"
+                height="120"
+                alt=""
+                loading="lazy"
+                decoding="async"
+              />
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          className="work-design-arrow"
+          disabled={!edges.right}
+          onClick={() => move(1)}
+          aria-label={storeText("Imaginile următoare")}
+          aria-controls={railId}
+        >
+          ›
+        </button>
       </div>
       {error && <small role="alert">{storeText(error)}</small>}
     </fieldset>

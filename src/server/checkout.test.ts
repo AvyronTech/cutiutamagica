@@ -1,3 +1,4 @@
+import * as workshopAvailability from "@/lib/workshop-availability";
 import { guardSecurityEdge } from "./security/edge";
 import { beforeEach, afterEach, describe, it, expect, vi } from "vitest";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
@@ -2245,6 +2246,12 @@ it("keeps payment signature checks on compatible historical callbacks", async ()
 });
 
 describe("atelierul comercial", () => {
+  it("keeps personalised checkout closed while the configurator remains a preview", async () => {
+    await expect(
+      checkoutSubtotal(env.DB, [{ productId: "studio-" + crypto.randomUUID(), quantity: 1 }]),
+    ).rejects.toThrow("în curând");
+    expect(sqlite.prepare("SELECT count(*) n FROM orders").get()?.n).toBe(0);
+  });
   it("înregistrează individual și cutiuțele standard după acceptare", async () => {
     const cart = { ...input(), items: [{ productId: "kitten", quantity: 2 }] };
     const result = await createWebsiteOrder(env.DB, cart);
@@ -2347,6 +2354,8 @@ describe("atelierul comercial", () => {
         const { handleWorkshopFiles } = await import("./api/workshop-configurations");
         return (await handleWorkshopFiles(r, env as Env))!;
       };
+      expect((await post({})).status).toBe(409);
+      vi.spyOn(workshopAvailability, "isWorkshopOrderingEnabled").mockReturnValue(true);
       expect((await post({ total: 1 })).status).toBe(422);
       expect((await post({ melody: "got-winter" })).status).toBe(409);
       expect((await post({ inside: crypto.randomUUID() })).status).toBe(422);

@@ -1,3 +1,4 @@
+import { isWorkshopOrderingEnabled } from "./workshop-availability";
 import { giftGuides } from "@/data/gift-guides";
 import { productPath } from "@/lib/product-url";
 import { SITE_ORIGIN } from "@/lib/seo-head";
@@ -36,12 +37,16 @@ export function renderLlmsTxt(products: LlmsProduct[]): string {
     link(
       "Personalizează Cutiuța",
       "/personalizeaza",
-      "Configurator 3D pentru cutiuțe muzicale personalizate cu fotografie. Alege corpul bej sau negru, ascultă melodia și verifică imaginea de pe capac înainte de comandă.",
+      isWorkshopOrderingEnabled()
+        ? "Configurator 3D pentru cutiuțe muzicale personalizate cu fotografie. Alege corpul bej sau negru, ascultă melodia și verifică imaginea de pe capac înainte de comandă."
+        : "Previzualizare 3D: corp bej sau negru, fotografie pe capac și audiție. Configuratorul rămâne deschis; comenzile personalizate sunt în curând disponibile.",
     ),
     link(
       "Personalised music boxes",
       "/en/personalised-music-box",
-      "Choose a finish, melody and photograph for the lid. Explore the studio and available gift options.",
+      isWorkshopOrderingEnabled()
+        ? "Choose a finish, melody and photograph for the lid. Explore the studio and available gift options."
+        : "Explore the 3D preview, colours, photographs and melodies. The configurator stays open; personalised orders are coming soon.",
     ),
     link("Magic Rewards", "/magic-rewards", "Regulile programului de fidelitate."),
     link(

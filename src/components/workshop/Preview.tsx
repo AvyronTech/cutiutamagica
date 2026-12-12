@@ -9,12 +9,16 @@ export default function Preview({
   inside,
   outside,
   playing,
+  audioAvailable,
+  onCrank,
 }: {
   body: WorkshopBody;
   photo: string;
   inside: string | null;
   outside: string | null;
   playing: boolean;
+  audioAvailable: boolean;
+  onCrank: () => void;
 }) {
   const host = useRef<HTMLDivElement>(null),
     panel = useRef<HTMLDivElement>(null),
@@ -120,7 +124,7 @@ export default function Preview({
         aria-label={storeText("Previzualizarea cutiuței în atelier")}
       >
         <img hidden={active} src={photo} alt={storeText(body.name)} />
-        {!mode && !error && (
+        {!mode && (
           <button
             className="work-start"
             onClick={() => {
@@ -172,9 +176,19 @@ export default function Preview({
                 )}
               </select>
             </label>
-            <button onClick={() => setOpen(!open)}>
-              {storeText(open ? "Închide capacul" : "Deschide capacul")}
-            </button>
+            <div className="work-lid-actions">
+              <button onClick={() => setOpen(!open)}>
+                {storeText(open ? "Închide capacul" : "Deschide capacul")}
+              </button>
+              <button
+                className="work-crank"
+                onClick={onCrank}
+                disabled={!audioAvailable}
+                aria-pressed={playing}
+              >
+                {storeText(playing ? "Oprește manivela" : "Învârte manivela")}
+              </button>
+            </div>
             <button
               onClick={() => {
                 setOpen(true);

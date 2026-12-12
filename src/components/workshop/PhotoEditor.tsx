@@ -1,3 +1,4 @@
+import { Upload } from "lucide-react";
 import { storeText } from "@/i18n/storefront";
 import { useState, useRef, useEffect, useId } from "react";
 import { cropGeometry, effectivePpi, initialCrop } from "@/lib/workshop";
@@ -8,6 +9,8 @@ type Props = {
   height: number;
   label: string;
   onRemove?: () => void;
+  inactive?: boolean;
+  onSelect?: () => void;
   onOriginal?: (image: ImageBitmap | null) => void;
   onChange: (url: string | null) => void;
 };
@@ -18,11 +21,14 @@ export default function PhotoEditor({
   onChange,
   onOriginal,
   onRemove,
+  onSelect,
+  inactive = false,
 }: Props) {
   const id = useId(),
     sequence = useRef(0),
     canvas = useRef<HTMLCanvasElement>(null);
   const [photo, setPhoto] = useState<ImageBitmap | null>(null),
+    [fileName, setFileName] = useState(""),
     [crop, setCrop] = useState(initialCrop),
     [error, setError] = useState("");
   useEffect(
@@ -83,7 +89,7 @@ export default function PhotoEditor({
       active = false;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [photo, crop, width, height]);
+  }, [photo, crop, width, height, inactive]);
   async function accept(file?: File) {
     if (!file) return;
     const seq = ++sequence.current;
@@ -95,7 +101,9 @@ export default function PhotoEditor({
         decoded.close();
         return;
       }
+      onSelect?.();
       setPhoto(decoded);
+      setFileName(file.name);
       setCrop(initialCrop);
       setError("");
     } catch (e) {
@@ -109,6 +117,7 @@ export default function PhotoEditor({
     onRemove?.();
     if (inputRef.current) inputRef.current.value = "";
     setPhoto(null);
+    setFileName("");
     callback.current(null);
     setCrop(initialCrop);
     setError("");
@@ -125,19 +134,32 @@ export default function PhotoEditor({
         }}
       >
         <strong>{storeText(label)}</strong>
-        <span>{storeText("Alege sau trage o fotografie · JPG, PNG · maximum 8 MB")}</span>
+        <span id={id + "-help"}>
+          {storeText("Alege sau trage o fotografie · JPG, PNG · maximum 8 MB")}
+        </span>
+        <span className="work-file-action">
+          <Upload size={16} aria-hidden />
+          {storeText("Încarcă fotografia")}
+        </span>
+        {fileName && (
+          <small className="work-file-name" aria-live="polite">
+            {fileName}
+          </small>
+        )}
         <input
           ref={inputRef}
           id={id}
           type="file"
+          aria-label={label}
+          aria-describedby={id + "-help"}
           accept="image/png,image/jpeg"
           onChange={(e) => (e.target.files?.[0] ? void accept(e.target.files[0]) : clear())}
         />
       </label>
       {error && <p role="alert">{storeText(error)}</p>}
-      {photo && (
+      {photo && !inactive && (
         <>
-          <canvas ref={canvas} aria-label={storeText("Încadrare " + label)} />
+          <canvas ref={canvas} aria-label={storeText("Încadrare") + " · " + label} />
           <div className="work-crop">
             {(["zoom", "x", "y"] as const).map((field, i) => (
               <label key={field}>
@@ -165,11 +187,13 @@ export default function PhotoEditor({
           <p role="status">
             {storeText(ppi)}
             {storeText(" PPI la dimensiunea profilului.")}{" "}
-            {ppi < 80
-              ? "Rezoluție insuficientă pentru imprimare."
-              : ppi < 180
-                ? "Imaginea poate apărea mai puțin clară."
-                : "Detaliu potrivit pentru această suprafață."}
+            {storeText(
+              ppi < 80
+                ? "Rezoluție insuficientă pentru imprimare."
+                : ppi < 180
+                  ? "Imaginea poate apărea mai puțin clară."
+                  : "Detaliu potrivit pentru această suprafață.",
+            )}
           </p>
         </>
       )}

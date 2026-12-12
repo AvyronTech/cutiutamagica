@@ -1,5 +1,9 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## 4K nativ, configurator compact și pauză comercială · 12 decembrie 2026
+
+Ramură `codex/workshop-compact-4k-20261212`, bază `bb0417a`. Administratorul a ales randare 3D locală: master pagină 3840×2160 și panoramă separată 4096×2048, cu derivate mici pe mobil. Configurator compact, Imaginile Atelierului într-un rând, upload dedesubt, Play/Stop comun cu „Învârte manivela”, realism/materiale și fallback păstrate. Personalizarea este temporar **În curând**: checkoutul este blocat și pe server, fără închiderea paginii sau a ciornelor. Ordine landing/navigare/fundal: **03 → 04 → Personalizează**. Fără migrații ori costuri externe. [Surse, arhitectură, teste și procedura de redeschidere](design/2026-12-12-native4k-compact-workshop.md). Publicarea este identificată în receipt-ul PR-ului; nu confundați randările/capturile locale cu verificarea live.
+
 ## Atelier de poveste în configurator · 12 decembrie 2026
 
 Lot pornit din `ac85f0d`, ramura `codex/workshop-story-studio-20261212`. Decor original dedicat paginii RO/EN, încăpere cu elemente 3D și masă rotundă transparentă; cutiuța și fluxul comercial existente sunt păstrate. Masa se retrage la inspecția inferioară, calitatea și rezoluția GPU sunt adaptive, iar fallbackul fotografic rămâne disponibil. Fără migrații sau servicii noi. [Arhitectură, surse și verificări](design/2026-12-12-workshop-story-studio.md). Typecheck, 613 teste, lint, build, dry run Cloudflare și cinci scenarii browser au trecut; patru probe vizuale suplimentare fără erori JS. CLS local după stabilizarea fonturilor: ~0,011 desktop / 0 mobil. Capturile sunt în raport. Receipt-ul final al PR-ului identifică publicarea; această intrare singură nu dovedește deployul.

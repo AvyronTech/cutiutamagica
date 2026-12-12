@@ -1,3 +1,4 @@
+import { isWorkshopOrderingEnabled, workshopComingSoon } from "@/lib/workshop-availability";
 import { firstOrderShippingEligible } from "../services/first-order-shipping";
 import { shippingFingerprint } from "../services/shipping-fingerprint";
 import { MAX_CART_QUANTITY, STORE_CURRENCY } from "@/lib/pricing";
@@ -145,6 +146,7 @@ async function loadCatalogItems(
 ): Promise<CatalogItem[]> {
   const virtual = slugs.filter((s) => s.startsWith("studio-"));
   if (virtual.length) {
+    if (!isWorkshopOrderingEnabled()) throw new CheckoutError(workshopComingSoon, 409);
     const standard = slugs.filter((s) => !s.startsWith("studio-"));
     const items = standard.length ? await loadCatalogItems(db, standard) : [];
     const rows = await db
