@@ -26,6 +26,15 @@ describe("small catalogue browsing", () => {
     expect(matched.map((p) => p.id)).toContain("hp-keeper");
     expect(matched.every((p) => /Potter/.test(p.name))).toBe(true);
   });
+  it("searches the displayed short title and its English translation", () => {
+    const product = { ...products[0], shortName: "Pisicuță și Lună" };
+    expect(filterCatalog([product], { q: "pisicuta luna" })).toEqual([product]);
+    expect(
+      filterCatalog([product], { q: "kitten moon" }, (value) =>
+        value === "Pisicuță și Lună" ? "Kitten and Moon" : value,
+      ),
+    ).toEqual([product]);
+  });
   it("combines search, collection and actual availability without leaking other collections", () => {
     expect(filterCatalog(products, { q: "Harry Potter", collection: "emotion" })).toEqual([]);
     const ready = filterCatalog(products, { available: true });

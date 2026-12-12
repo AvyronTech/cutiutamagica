@@ -3,13 +3,19 @@ import { Music2, ShoppingBag } from "lucide-react";
 import { useEffect, useState, type CSSProperties, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import type { Product } from "@/data/products";
+import { ProductPrice } from "./ProductPrice";
+import type { QuantityPromotion } from "@/lib/product-price";
 
 export function ProductMobileBuyBar({
   product,
+  quantity,
+  promotion,
   audioAvailable,
   onAdd,
 }: {
   product: Product;
+  quantity: number;
+  promotion: QuantityPromotion | null;
   audioAvailable: boolean;
   onAdd: (event: MouseEvent<HTMLButtonElement>) => void;
 }) {
@@ -43,12 +49,15 @@ export function ProductMobileBuyBar({
       inert={!visible}
       style={{ "--world-accent": "#d9ae68" } as CSSProperties}
     >
-      <div>
-        <strong>
-          {storeText(Number(product.price ?? 0).toLocaleString("ro-RO"))}
-          {storeText(" lei")}
-        </strong>
-        <span>{storeText("În stoc · Preț final")}</span>
+      <div aria-live="polite" aria-atomic="true">
+        <ProductPrice
+          product={product}
+          quantity={quantity}
+          promotion={promotion}
+          size="compact"
+          tone="light"
+          showSavings={false}
+        />
       </div>
       {audioAvailable && (
         <button

@@ -1,5 +1,9 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Catalog compact și livrare · 13 decembrie 2026
+
+Ramură `codex/catalog-delivery-20261213`, bază `3071d85`. Colecții pătrate într-un singur rând, căutare locală cu URL partajabil, total/reducere legate de cantitate în card/fișă/bară mobilă, mesaje specifice prin editorialul existent și pagină Livrare RO/EN reorganizată. Migrare **0115** doar pentru cinci texte, fără prețuri/stocuri/comenzi modificate. [Comportament, surse și rollback](handoff/2026-12-13-catalog-delivery.md); starea publicării și probele finale sunt în receipt-ul PR-ului.
+
 ## 4K nativ, configurator compact și pauză comercială · 12 decembrie 2026
 
 Ramură `codex/workshop-compact-4k-20261212`, bază `bb0417a`. Administratorul a ales randare 3D locală: master pagină 3840×2160 și panoramă separată 4096×2048, cu derivate mici pe mobil. Configurator compact, Imaginile Atelierului într-un rând, upload dedesubt, Play/Stop comun cu „Învârte manivela”, realism/materiale și fallback păstrate. Personalizarea este temporar **În curând**: checkoutul este blocat și pe server, fără închiderea paginii sau a ciornelor. Ordine landing/navigare/fundal: **03 → 04 → Personalizează**. Fără migrații ori costuri externe. [Surse, arhitectură, teste și procedura de redeschidere](design/2026-12-12-native4k-compact-workshop.md). Publicarea este identificată în receipt-ul PR-ului; nu confundați randările/capturile locale cu verificarea live.

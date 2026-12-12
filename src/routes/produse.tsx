@@ -1,7 +1,7 @@
 import { storeSchema } from "@/i18n/store-schema";
 import { storeText } from "@/i18n/storefront";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import { BookOpen, Heart, Gift, Search, X, ArrowRight, Music2, Sparkles } from "lucide-react";
 import { isAvailable } from "@/data/products";
@@ -96,15 +96,27 @@ function ProductsPage() {
   const { products } = useShop();
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
-  const list = useMemo(() => filterCatalog(products, search, storeText), [products, search]);
+  const urlQuery = search.q ?? "";
+  const [queryState, setQueryState] = useState({ url: urlQuery, value: urlQuery });
+  // Adjust before the input commits, so a delayed effect cannot erase fresh typing
+  // after Clear/Back/Forward. Keystrokes themselves never navigate.
+  if (queryState.url !== urlQuery) setQueryState({ url: urlQuery, value: urlQuery });
+  const query = queryState.url === urlQuery ? queryState.value : urlQuery;
+  const setQuery = (value: string) => setQueryState({ url: urlQuery, value });
+  const searchInput = useRef<HTMLInputElement>(null);
+  const filters = useMemo(() => ({ ...search, q: query }), [search, query]);
+  const list = useMemo(() => filterCatalog(products, filters, storeText), [products, filters]);
   const available = list.filter(isAvailable);
   const upcoming = list.filter((product) => !isAvailable(product));
-  const filtered = Boolean(search.q || search.collection || search.available);
+  const filtered = Boolean(query || search.collection || search.available);
   const activeCollection = catalogCollections.find((c) => c.id === search.collection);
   const update = (next: CatalogSearch, replace = false) => {
     void navigate({ search: next, replace, resetScroll: false });
   };
-  const showAll = () => update({});
+  const showAll = () => {
+    setQuery("");
+    update({});
+  };
 
   return (
     <div className="catalog-world" data-collection={search.collection ?? "all"}>
@@ -171,9 +183,10 @@ function ProductsPage() {
                   className="catalog-collection"
                   data-collection={collection.id}
                   aria-pressed={search.collection === collection.id}
+                  aria-label={storeText(collection.title) + ". " + storeText(collection.detail)}
                   onClick={() =>
                     update({
-                      ...search,
+                      ...filters,
                       collection: search.collection === collection.id ? undefined : collection.id,
                     })
                   }
@@ -189,7 +202,6 @@ function ProductsPage() {
                   <span className="catalog-collection-subtitle">
                     {storeText(collection.subtitle)}
                   </span>
-                  <span className="catalog-collection-detail">{storeText(collection.detail)}</span>
                   <span className="catalog-collection-action">
                     {storeText(
                       search.collection === collection.id
@@ -211,54 +223,65 @@ function ProductsPage() {
             aria-label={storeText("Caută în colecții")}
             onSubmit={(event) => {
               event.preventDefault();
-              const data = new FormData(event.currentTarget);
               update({
-                ...search,
-                q: String(data.get("q") ?? "").trim() || undefined,
-                available: data.has("available") ? true : undefined,
+                ...filters,
+                q: query.trim() || undefined,
               });
             }}
           >
-            <label className="catalog-search-field">
-              <span className="sr-only">{storeText("Caută după melodie, poveste sau cadou")}</span>
+            <div className="catalog-search-field">
               <Search size={19} aria-hidden="true" />
-              <input
-                type="search"
-                name="q"
-                value={search.q ?? ""}
-                maxLength={100}
-                autoComplete="off"
-                onChange={(event) =>
-                  update({ ...search, q: event.target.value || undefined }, true)
-                }
-                placeholder={storeText("Harry Potter, Sunshine, un cadou…")}
-              />
-              {search.q && (
+              <label>
+                <span>{storeText("Găsește melodia unui cadou")}</span>
+                <input
+                  ref={searchInput}
+                  type="search"
+                  name="q"
+                  value={query}
+                  maxLength={100}
+                  autoComplete="off"
+                  spellCheck={false}
+                  aria-controls="catalog-results"
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder={storeText("Harry Potter, Sunshine, pisicuță…")}
+                />
+              </label>
+              {query && (
                 <button
                   type="button"
                   aria-label={storeText("Șterge căutarea")}
-                  onClick={() => update({ ...search, q: undefined }, true)}
+                  onClick={() => {
+                    setQuery("");
+                    update({ ...search, q: undefined }, true);
+                    searchInput.current?.focus();
+                  }}
                 >
                   <X size={18} />
                 </button>
               )}
-            </label>
+            </div>
             <label className="catalog-availability">
               <input
                 type="checkbox"
                 name="available"
                 checked={Boolean(search.available)}
                 onChange={(event) =>
-                  update({ ...search, available: event.target.checked ? true : undefined })
+                  update({ ...filters, available: event.target.checked ? true : undefined })
                 }
               />
               <span>{storeText("Disponibile acum")}</span>
             </label>
             <button type="submit" className="catalog-search-submit">
               {storeText("Caută")}
+              <ArrowRight size={16} aria-hidden="true" />
             </button>
           </form>
-          <div className="catalog-result-heading">
+          <p className="catalog-pricing-note">
+            {storeText(
+              "Prețul și economia se actualizează pentru cantitatea aleasă. Ofertele pentru produse combinate se verifică în coș.",
+            )}
+          </p>
+          <div className="catalog-result-heading" id="catalog-results">
             <div>
               <h2 id="catalog-results-title">
                 {storeText(activeCollection?.title ?? "Toate cutiuțele muzicale")}
@@ -266,8 +289,13 @@ function ProductsPage() {
               <p role="status" aria-live="polite" aria-atomic="true">
                 {storeText(list.length)}{" "}
                 {storeText(list.length === 1 ? "model găsit" : "modele găsite")}
-                {storeText(search.q?.trim() ? ` pentru „${search.q.trim()}”` : "")} ·{" "}
-                {storeText(available.length)} {storeText("disponibile acum")}
+                {query.trim() && (
+                  <>
+                    {" "}
+                    {storeText("pentru")} „{query.trim()}”
+                  </>
+                )}{" "}
+                · {storeText(available.length)} {storeText("disponibile acum")}
               </p>
             </div>
             {filtered && (

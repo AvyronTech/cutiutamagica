@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { isAvailable, products } from "@/data/products";
-import { calculateProductDiscountTotals, productSavingsBani } from "@/lib/product-price";
+import {
+  calculateProductDiscountTotals,
+  productSavingsBani,
+  productSelectionPrice,
+} from "@/lib/product-price";
 
 describe("product discounts", () => {
   it("keeps the initial current prices and compares them with higher reference prices", () => {
@@ -42,5 +46,42 @@ describe("product discounts", () => {
       referenceSubtotalBani: 0,
       productDiscountBani: 0,
     });
+  });
+
+  it("recalculates a selection and its documented savings in both directions", () => {
+    const product = { price: 119, originalPrice: 149 };
+    const promotion = { minQuantity: 2, unitPrice: 109 };
+    expect(productSelectionPrice(product, 1, promotion)).toMatchObject({
+      currentBani: 11900,
+      savingsBani: 3000,
+      volumeSavingsBani: 0,
+    });
+    expect(productSelectionPrice(product, 2, promotion)).toMatchObject({
+      currentBani: 21800,
+      referenceBani: 29800,
+      savingsBani: 8000,
+      volumeSavingsBani: 2000,
+    });
+    expect(productSelectionPrice(product, 1, promotion).currentBani).toBe(11900);
+    expect(productSelectionPrice(product, 5, null)).toMatchObject({
+      currentBani: 59500,
+      savingsBani: 15000,
+    });
+  });
+
+  it("never increases a cheaper catalog price or invents a reference reduction", () => {
+    expect(
+      productSelectionPrice({ price: 89 }, 2, { minQuantity: 2, unitPrice: 109 }),
+    ).toMatchObject({ currentBani: 17800, savingsBani: 0, volumeSavingsBani: 0 });
+    expect(
+      productSelectionPrice({ price: 119 }, 2, { minQuantity: 2, unitPrice: 109 }),
+    ).toMatchObject({ currentBani: 21800, savingsBani: 2000 });
+    expect(productSelectionPrice({ price: 119 }, NaN)).toMatchObject({
+      quantity: 1,
+      currentBani: 11900,
+    });
+    expect(
+      productSelectionPrice({ price: 119 }, 2, { minQuantity: 2, unitPrice: -1 }).currentBani,
+    ).toBe(23800);
   });
 });

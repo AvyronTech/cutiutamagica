@@ -1,10 +1,9 @@
-import { isEnglishStore, storeText } from "@/i18n/storefront";
+import { isEnglishStore, storeFormat, storeText } from "@/i18n/storefront";
 import type { Product } from "@/data/products";
 import {
-  currentPriceBani,
   hasProductDiscount,
-  productSavingsBani,
-  referencePriceBani,
+  productSelectionPrice,
+  type QuantityPromotion,
 } from "@/lib/product-price";
 
 const money = (bani: number) =>
@@ -15,6 +14,7 @@ const money = (bani: number) =>
 export function ProductPrice({
   product,
   quantity = 1,
+  promotion,
   size = "card",
   tone = "dark",
   className = "",
@@ -22,28 +22,44 @@ export function ProductPrice({
 }: {
   product: Pick<Product, "price" | "originalPrice">;
   quantity?: number;
+  promotion?: QuantityPromotion | null;
   size?: "compact" | "card" | "detail";
   tone?: "dark" | "light";
   className?: string;
   showSavings?: boolean;
 }) {
-  const qty = Math.max(1, Math.floor(quantity));
-  const discounted = hasProductDiscount(product);
-  const current = currentPriceBani(product) * qty;
-  const reference = referencePriceBani(product) * qty;
-  const savings = productSavingsBani(product) * qty;
+  const price = productSelectionPrice(product, quantity, promotion);
+  const { currentBani: current, referenceBani: reference, savingsBani: savings } = price;
+  const discounted = savings > 0;
 
   return (
     <div
       className={`product-price product-price--${size} product-price--${tone} ${className}`.trim()}
-      aria-label={storeText(
-        discounted
-          ? `Preț final redus ${money(current)}, de la ${money(reference)}`
-          : `Preț final ${money(current)}`,
-      )}
+      aria-label={
+        isEnglishStore()
+          ? discounted
+            ? `Discounted total ${money(current)}, from ${money(reference)}`
+            : `Total ${money(current)}`
+          : discounted
+            ? `Preț final redus ${money(current)}, de la ${money(reference)}`
+            : `Preț final ${money(current)}`
+      }
     >
+      {price.quantity > 1 && (
+        <span className="product-price__quantity">
+          {storeFormat`Total pentru ${price.quantity} cutiuțe`}
+        </span>
+      )}
       {discounted && (
-        <del title={storeText("Preț anterior documentat")}>{storeText(money(reference))}</del>
+        <del
+          title={storeText(
+            hasProductDiscount(product)
+              ? "Preț anterior documentat"
+              : "Total fără oferta de cantitate",
+          )}
+        >
+          {storeText(money(reference))}
+        </del>
       )}
       <span className="product-price__current">{storeText(money(current))}</span>
       <small className="sr-only">{storeText("Preț final")}</small>
@@ -52,6 +68,9 @@ export function ProductPrice({
           {storeText("Economisești ")}
           {storeText(money(savings))}
         </span>
+      )}
+      {price.volumeSavingsBani > 0 && showSavings && (
+        <small className="product-price__volume">{storeText("Oferta de cantitate inclusă")}</small>
       )}
     </div>
   );
