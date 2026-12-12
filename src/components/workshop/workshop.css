@@ -299,3 +299,240 @@
 .work-finishing .work-extra {
   padding-block: 0.35rem;
 }
+
+/* A quiet storybook atelier surrounds the working surfaces. Images are responsive,
+   decorative, and local; only this route loads the styling and the 3D engine. */
+.workshop {
+  position: relative;
+  isolation: isolate;
+  max-width: none;
+  min-height: 100vh;
+  margin: 0;
+  color: #f7ecdb;
+  background: #172027;
+  padding: clamp(26px, 4vw, 58px) max(18px, calc((100vw - 1440px) / 2));
+}
+.workshop::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: min(1350px, 150vh);
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, #101c2380 0%, #111b2266 40%, #172027 100%),
+    image-set(
+        url("/scenes/workshop-story-v1-1672.avif") type("image/avif"),
+        url("/scenes/workshop-story-v1-1672.webp") type("image/webp")
+      )
+      center top / cover no-repeat;
+}
+.workshop .work-intro {
+  max-width: 1200px;
+  margin: 0 auto clamp(28px, 4vw, 48px);
+  text-align: center;
+  text-wrap: balance;
+}
+.work-intro > a {
+  color: #ead0a4;
+  text-underline-offset: 4px;
+}
+.work-intro > p {
+  max-width: 64ch;
+  min-height: 4.65em;
+  margin: 1rem auto;
+  color: #f1e4d3;
+}
+.workshop h1,
+.workshop h2,
+.work-caption strong {
+  font-family: var(--font-display), Georgia, serif;
+}
+.workshop h1 {
+  font-size: clamp(2.7rem, 5vw, 4.8rem);
+  margin-block: 0.8rem;
+}
+.workshop h1 em {
+  color: #e6bf82;
+}
+.work-intro > button {
+  color: #ead0a4;
+}
+.work-grid {
+  max-width: 1440px;
+  margin-inline: auto;
+  gap: clamp(20px, 3vw, 42px);
+  grid-template-columns: minmax(0, 1.4fr) minmax(310px, 0.9fr);
+}
+.work-preview {
+  color: #f2e5d1;
+  background: #182127;
+  border: 1px solid #c799575c;
+  border-radius: 24px;
+  box-shadow:
+    0 24px 70px #080f1466,
+    inset 0 1px #fff3d51a;
+}
+.work-stage {
+  overflow: hidden;
+  background:
+    linear-gradient(#17232a30, #101c2366),
+    image-set(
+        url("/scenes/workshop-story-v1-960.avif") type("image/avif"),
+        url("/scenes/workshop-story-v1-960.webp") type("image/webp")
+      )
+      center / cover;
+}
+.work-stage > img {
+  position: absolute;
+  width: 76%;
+  height: 82%;
+  left: 12%;
+  top: 3%;
+  border-radius: 16px;
+  filter: drop-shadow(0 16px 16px #0a101666);
+}
+.work-camera {
+  padding: 12px;
+  background: #121b22;
+  border-top: 1px solid #d6af7633;
+  gap: 8px;
+}
+.work-preview button,
+.work-preview select {
+  min-height: 40px;
+  background: #273139;
+  color: #fff2df;
+  border-color: #b3936366;
+  border-radius: 10px;
+}
+.work-preview .work-start {
+  min-height: 44px;
+  bottom: 18px;
+  border-radius: 999px;
+  padding: 10px 24px;
+  color: #2c2118;
+  background: linear-gradient(125deg, #efd6a1, #c79854);
+  border-color: #efd6a1;
+  box-shadow: 0 6px 26px #0005;
+  white-space: nowrap;
+}
+.work-preview > small {
+  display: block;
+  padding: 0 14px 12px;
+}
+.work-caption {
+  padding: 6px 10px;
+  color: #f0dfc4;
+  text-align: center;
+  justify-content: center;
+}
+.work-caption strong {
+  font-size: 1.25rem;
+  font-weight: 500;
+}
+.work-controls {
+  min-width: 0;
+  padding: clamp(18px, 2.4vw, 28px);
+  border: 1px solid #e8cfaa99;
+  border-radius: 24px;
+  background: #faf3e8;
+  color: #38291e;
+  box-shadow: 0 18px 60px #080f1433;
+}
+.work-controls select,
+.work-controls textarea,
+.work-photo > label {
+  background: #fffcf6;
+  border-color: #b995655c;
+}
+.work-controls :is(select, textarea, input) {
+  accent-color: #916531;
+}
+.work-controls :is(h2, summary) {
+  color: #493320;
+}
+.work-controls .work-total {
+  margin-bottom: 0;
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.work-controls .magic-button {
+  width: 100%;
+  text-align: center;
+  justify-content: center;
+  white-space: normal;
+}
+.workshop :focus-visible {
+  outline-color: #cf9a4f;
+}
+.work-preview :focus-visible {
+  outline-color: #f0d4a0;
+}
+.work-mobile {
+  background: #233039;
+  color: #f8e8d0;
+  border-color: #bda06b66;
+  min-height: 40px;
+  border-radius: 999px;
+  padding-inline: 16px;
+}
+.work-preview:fullscreen .work-stage {
+  height: calc(100dvh - 100px);
+}
+@media (max-width: 760px) {
+  .workshop {
+    padding: 26px 16px 40px;
+  }
+  .workshop::before {
+    height: 1100px;
+    background-image:
+      linear-gradient(180deg, #101c2380, #172027),
+      image-set(
+        url("/scenes/workshop-story-v1-960.avif") type("image/avif"),
+        url("/scenes/workshop-story-v1-960.webp") type("image/webp")
+      );
+  }
+  .workshop h1 {
+    font-size: clamp(2.7rem, 10.5vw, 3.5rem);
+  }
+  .work-stage {
+    height: clamp(310px, 47svh, 420px);
+  }
+  .workshop .work-intro {
+    margin-bottom: 24px;
+  }
+  .work-preview,
+  .work-controls {
+    border-radius: 20px;
+  }
+  .work-caption {
+    padding-block: 6px 12px;
+  }
+  .work-camera {
+    font-size: 0.8rem;
+    gap: 6px;
+  }
+  .work-camera button,
+  .work-camera select {
+    min-height: 40px;
+  }
+}
+@media (max-width: 420px) {
+  .workshop::before {
+    background-image:
+      linear-gradient(180deg, #101c23b3, #172027),
+      image-set(
+        url("/scenes/workshop-story-v1-640.avif") type("image/avif"),
+        url("/scenes/workshop-story-v1-640.webp") type("image/webp")
+      );
+  }
+  .work-stage {
+    background-image:
+      linear-gradient(#17232a30, #101c2366),
+      image-set(
+        url("/scenes/workshop-story-v1-640.avif") type("image/avif"),
+        url("/scenes/workshop-story-v1-640.webp") type("image/webp")
+      );
+  }
+}

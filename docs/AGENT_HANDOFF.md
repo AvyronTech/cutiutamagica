@@ -1,5 +1,9 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Atelier de poveste în configurator · 12 decembrie 2026
+
+Lot pornit din `ac85f0d`, ramura `codex/workshop-story-studio-20261212`. Decor original dedicat paginii RO/EN, încăpere cu elemente 3D și masă rotundă transparentă; cutiuța și fluxul comercial existente sunt păstrate. Masa se retrage la inspecția inferioară, calitatea și rezoluția GPU sunt adaptive, iar fallbackul fotografic rămâne disponibil. Fără migrații sau servicii noi. [Arhitectură, surse și verificări](design/2026-12-12-workshop-story-studio.md). Typecheck, 613 teste, lint, build, dry run Cloudflare și cinci scenarii browser au trecut; patru probe vizuale suplimentare fără erori JS. CLS local după stabilizarea fonturilor: ~0,011 desktop / 0 mobil. Capturile sunt în raport. Receipt-ul final al PR-ului identifică publicarea; această intrare singură nu dovedește deployul.
+
 ## Verificarea cerințelor landing · 12 decembrie 2026
 
 Baza publicată și verificată este `cf3ef03` (PR #128/#129, schema 114); descrierile „lot local/nepublicat” din intrările istorice de mai jos nu descriu starea curentă. Verificarea directă în producție confirmă `04` în titlul „Următorul capitol” și în navigare, desktop/mobil și RO/EN. Corecțiile ulterioare reunesc numerele într-o sursă comună și completează audiția lipsă din hero, inclusiv traducerea etichetelor și pauza caruselului în timpul redării. Vezi [auditul cerințelor](qa/2026-12-12-landing-requirements.md) pentru dovezi și cerințele încă deschise; nu le declara închise doar pentru că un deploy a trecut.

@@ -1,3 +1,5 @@
+import { createStoryStudio } from "./story-studio";
+import { currentVisualEffectsTier } from "@/lib/visual-performance";
 import { catalogMovement, crankRod, shaft } from "../music-box/catalog-movement";
 import qrcode from "qrcode-generator";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
@@ -42,6 +44,7 @@ export function createWorkshopModel(
   body: WorkshopBody,
   context: WebGL2RenderingContext,
   lost: () => void,
+  accessibleLabel = "Modelează perspectiva prin glisare sau folosește butoanele de vedere.",
 ) {
   const p = body.profile,
     w = p.width,
@@ -56,19 +59,16 @@ export function createWorkshopModel(
     powerPreference: "low-power",
   });
   const canvas = renderer.domElement;
-  canvas.setAttribute(
-    "aria-label",
-    "Modelează perspectiva prin glisare sau folosește butoanele de vedere.",
-  );
+  canvas.setAttribute("aria-label", accessibleLabel);
   canvas.setAttribute("role", "img");
   host.appendChild(canvas);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, innerWidth < 700 ? 1.45 : 2));
   renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMappingExposure = 1.0;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   const scene = new T.Scene();
-  scene.background = new T.Color("#e7e1d7");
+  scene.background = new T.Color("#172129");
   const lightingRequest = new AbortController();
   scene.environmentIntensity = 0.75;
   const max = Math.max(w, d, h);
@@ -268,7 +268,7 @@ export function createWorkshopModel(
     0,
   );
   plate.rotation.x = Math.PI / 2;
-  const light = new T.DirectionalLight(0xfff1de, 3.3);
+  const light = new T.DirectionalLight(0xfff1de, 2.6);
   light.position.set(-max, max * 2, max);
   light.castShadow = true;
   light.shadow.mapSize.set(1024, 1024);
@@ -283,16 +283,16 @@ export function createWorkshopModel(
   light.shadow.normalBias = 0.09;
   scene.add(light);
   scene.add(new T.HemisphereLight(0xfff9ea, 0x897964, 1.3));
-  const floor = mesh(
-    scene,
-    new T.PlaneGeometry(max * 25, max * 25),
-    material(0xdad1c3, 0.95),
-    0,
-    -0.7,
-    0,
-  );
-  floor.rotation.x = -Math.PI / 2;
-  floor.castShadow = false;
+  const gpuInfo = context.getExtension("WEBGL_debug_renderer_info");
+  const software =
+    gpuInfo &&
+    /swiftshader|llvmpipe|softpipe|software/i.test(
+      String(context.getParameter(gpuInfo.UNMASKED_RENDERER_WEBGL)),
+    );
+  const detailedStudio = currentVisualEffectsTier() === "full" && !software;
+  renderer.transmissionResolutionScale = detailedStudio ? 0.5 : 0.25;
+  const studio = createStoryStudio(max, detailedStudio, { geos, mats, textures }, invalidate);
+  scene.add(studio.room, studio.table);
   let lidFrom = 0,
     lidTo = 0,
     lidStart = 0;
@@ -331,6 +331,7 @@ export function createWorkshopModel(
     }
     last = now;
     controls.update();
+    studio.inspect(camera.position.y);
     renderer.render(scene, camera);
     if (playing && !reduced.matches) invalidate();
   };
@@ -353,12 +354,11 @@ export function createWorkshopModel(
       Dedesubt: [0.38, -1.7, 0.6],
     };
     const [x, y, z] = positions[v];
-    floor.visible = v !== "Dedesubt";
     endTarget.set(0, h * (v === "Dedesubt" ? 0.2 : v === "Mecanism" ? 0.47 : 0.87), 0);
     if (v === "Interior") endTarget.set(0, h + d * 0.3, -d * 0.36);
     endEye
       .copy(endTarget)
-      .add(new T.Vector3(x, y, z).multiplyScalar(max * (v === "Ansamblu" ? 1.6 : 1.25)));
+      .add(new T.Vector3(x, y, z).multiplyScalar(max * (v === "Ansamblu" ? 1.65 : 1.25)));
     if (!hasView || reduced.matches) {
       camera.position.copy(endEye);
       controls.target.copy(endTarget);
@@ -408,6 +408,14 @@ export function createWorkshopModel(
   const resize = new ResizeObserver(() => {
     const r = host.getBoundingClientRect();
     if (!r.width || !r.height) return;
+    // Bound GPU buffers in fullscreen; preserve detail without allocating 8K on small devices.
+    const pixelBudget = detailedStudio ? 8_294_400 : 2_073_600;
+    const ratio = Math.min(
+      window.devicePixelRatio || 1,
+      innerWidth < 700 ? 1.45 : 2,
+      Math.sqrt(pixelBudget / (r.width * r.height)),
+    );
+    if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
     renderer.setSize(r.width, r.height, false);
     camera.aspect = r.width / r.height;
     camera.updateProjectionMatrix();
@@ -483,6 +491,7 @@ export function createWorkshopModel(
       document.removeEventListener("visibilitychange", invalidate);
       reduced.removeEventListener("change", invalidate);
       canvas.removeEventListener("webglcontextlost", onLost);
+      studio.dispose();
       geos.forEach((g) => g.dispose());
       mats.forEach((m) => m.dispose());
       textures.forEach((t) => t.dispose());
