@@ -29,7 +29,7 @@ export function ProductCard({
   compact?: boolean;
 }) {
   const reduced = useReducedMotion();
-  const { addToCart, products } = useShop();
+  const { addToCart, products, promotion } = useShop();
   product = products.find((p) => p.id === product.id) ?? product;
   const [qty, setQty] = useState(1);
   const available = isAvailable(product);
@@ -121,14 +121,21 @@ export function ProductCard({
           </h3>
           {product.tagline && (
             <p
-              className={`mt-1 text-sm leading-relaxed line-clamp-2 ${
+              className={`mt-1 text-sm leading-relaxed ${
                 isGlass ? "text-[color:var(--cream)]/85" : "text-foreground/70"
               }`}
             >
               {storeText(product.tagline)}
             </p>
           )}
-          <div className="mt-2 flex items-center justify-center">
+          {available && product.editorial?.closing && (
+            <p className="product-card-memory">{storeText(product.editorial.closing)}</p>
+          )}
+          <div
+            className="mt-2 flex items-center justify-center"
+            aria-live="polite"
+            aria-atomic="true"
+          >
             {!available && (
               <span
                 className={`text-xs uppercase tracking-[0.2em] ${isGlass ? "text-[color:var(--cream)]/80" : "text-foreground/60"}`}
@@ -141,7 +148,13 @@ export function ProductCard({
               </span>
             )}
             {available && (
-              <ProductPrice product={product} tone={isGlass ? "light" : "dark"} size="card" />
+              <ProductPrice
+                product={product}
+                quantity={qty}
+                promotion={promotion}
+                tone={isGlass ? "light" : "dark"}
+                size="card"
+              />
             )}
           </div>
         </div>
@@ -156,6 +169,8 @@ export function ProductCard({
                 }`}
               >
                 <button
+                  type="button"
+                  disabled={qty <= 1}
                   onClick={() => setQty((q) => Math.max(1, q - 1))}
                   className={`p-1 rounded ${isGlass ? "hover:bg-white/15" : "hover:bg-background"}`}
                   aria-label={storeText("Scade")}
@@ -164,6 +179,8 @@ export function ProductCard({
                 </button>
                 <span className="font-medium text-sm w-6 text-center">{storeText(qty)}</span>
                 <button
+                  type="button"
+                  disabled={qty >= MAX_QTY}
                   onClick={() => setQty((q) => Math.min(MAX_QTY, q + 1))}
                   className={`p-1 rounded ${isGlass ? "hover:bg-white/15" : "hover:bg-background"}`}
                   aria-label={storeText("Crește")}

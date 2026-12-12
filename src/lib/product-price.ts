@@ -18,6 +18,37 @@ export function hasProductDiscount(product: Pick<Product, "price" | "originalPri
   return productSavingsBani(product) > 0;
 }
 
+export type QuantityPromotion = { unitPrice: number; minQuantity: number };
+
+/** Preview only. Checkout revalidates the current catalog and eligible cart quantity. */
+export function productSelectionPrice(
+  product: Pick<Product, "price" | "originalPrice">,
+  quantity = 1,
+  promotion?: QuantityPromotion | null,
+) {
+  const qty = Number.isFinite(quantity) ? Math.max(1, Math.floor(quantity)) : 1;
+  const baseUnit = currentPriceBani(product);
+  const promoUnit =
+    promotion &&
+    Number.isFinite(promotion.unitPrice) &&
+    promotion.unitPrice >= 0 &&
+    promotion.minQuantity >= 1 &&
+    qty >= promotion.minQuantity
+      ? Math.round(promotion.unitPrice * 100)
+      : baseUnit;
+  const unitBani = Math.min(baseUnit, promoUnit);
+  const currentBani = unitBani * qty;
+  const referenceBani = referencePriceBani(product) * qty;
+  return {
+    quantity: qty,
+    unitBani,
+    currentBani,
+    referenceBani,
+    savingsBani: referenceBani - currentBani,
+    volumeSavingsBani: (baseUnit - unitBani) * qty,
+  };
+}
+
 export function calculateProductDiscountTotals(
   lines: ReadonlyArray<{
     product: Pick<Product, "price" | "originalPrice">;

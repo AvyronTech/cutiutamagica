@@ -4,7 +4,7 @@ import { DISCOVERY_UPDATED, giftGuides } from "@/data/gift-guides";
 import { productPath } from "@/lib/product-url";
 const base = "https://cutiutamagica.eu";
 const PRODUCT_EXPERIENCE_UPDATED = "2026-11-07";
-const CATALOG_UPDATED = "2026-12-05";
+const CATALOG_UPDATED = "2026-12-13";
 export type SitemapProduct = Pick<CatalogProduct, "slug" | "updatedAt" | "imageUrl" | "gallery">;
 const xml = (value: string) =>
   value
@@ -39,7 +39,7 @@ function sitemapEntries(products: SitemapProduct[]) {
     { path: "/magic-rewards", lastmod: "2026-10-04", images: ["/icon-512.png"] },
     { path: "/personalizeaza", lastmod: "2026-12-12", images: ["/produse/kitten/card.webp"] },
     { path: "/retur", lastmod: "2026-12-05" },
-    { path: "/livrare", lastmod: "2026-12-05" },
+    { path: "/livrare", lastmod: "2026-12-13" },
     { path: "/cadouri", lastmod: "2026-12-05", images: ["/scenes/catalog-atelier.webp"] },
     ...giftGuides.map((g) => ({
       path: `/cadouri/${g.slug}`,
@@ -53,9 +53,11 @@ function sitemapEntries(products: SitemapProduct[]) {
       path,
       ...(path === "/en"
         ? { lastmod: "2026-12-12" }
-        : path === "/en/personalised-music-box"
-          ? { lastmod: "2026-12-12" }
-          : {}),
+        : path === "/en/music-boxes" || path === "/en/delivery"
+          ? { lastmod: "2026-12-13" }
+          : path === "/en/personalised-music-box"
+            ? { lastmod: "2026-12-12" }
+            : {}),
     })),
     ...products.map((p) => {
       const productDate = date(p.updatedAt);

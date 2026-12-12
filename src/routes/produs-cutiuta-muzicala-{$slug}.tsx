@@ -200,7 +200,7 @@ export const Route = createFileRoute("/produs-cutiuta-muzicala-{$slug}")({
 
 function ProductPage() {
   const { product: loadedProduct, reviews, shippingPolicy } = Route.useLoaderData();
-  const { addToCart, products, itemsDetailed } = useShop();
+  const { addToCart, products, itemsDetailed, promotion } = useShop();
   const product = products.find((p) => p.id === loadedProduct.id) ?? {
     ...loadedProduct,
     availability: "out_of_stock" as const,
@@ -254,6 +254,7 @@ function ProductPage() {
   const [pageVisible, setPageVisible] = useState(true);
   useEffect(() => setGalleryReady(true), []);
   useEffect(() => {
+    setQty(1);
     setActive(0);
     setShow360(false);
     setGalleryPaused(false);
@@ -497,8 +498,14 @@ function ProductPage() {
           <h1 className="font-display text-4xl md:text-5xl mt-2">{storeText(product.name)}</h1>
           <p className="mt-3 text-lg text-muted-foreground">{storeText(product.tagline)}</p>
           {available ? (
-            <div className="product-detail-price">
-              <ProductPrice product={product} size="detail" tone="light" />
+            <div className="product-detail-price" aria-live="polite" aria-atomic="true">
+              <ProductPrice
+                product={product}
+                quantity={qty}
+                promotion={promotion}
+                size="detail"
+                tone="light"
+              />
             </div>
           ) : (
             <div className="mt-6 rounded-2xl border border-[color:var(--gold)]/40 bg-[color:var(--gold)]/10 p-4">
@@ -536,6 +543,8 @@ function ProductPage() {
                 >
                   <span className="product-quantity-control__label">{storeText("Bucăți")}</span>
                   <button
+                    type="button"
+                    disabled={qty <= 1}
                     onClick={() => setQty((q) => Math.max(1, q - 1))}
                     aria-label={storeText("Scade cantitatea")}
                   >
@@ -543,6 +552,8 @@ function ProductPage() {
                   </button>
                   <output aria-live="polite">{storeText(qty)}</output>
                   <button
+                    type="button"
+                    disabled={qty >= MAX_QTY}
                     onClick={() => setQty((q) => Math.min(MAX_QTY, q + 1))}
                     aria-label={storeText("Crește cantitatea")}
                   >
@@ -734,8 +745,10 @@ function ProductPage() {
       {available && (
         <ProductMobileBuyBar
           product={product}
+          quantity={qty}
+          promotion={promotion}
           audioAvailable={Boolean(experienceQuery.data?.audio)}
-          onAdd={(event) => addProductToCart(event, 1)}
+          onAdd={(event) => addProductToCart(event)}
         />
       )}
     </ProductWorld>
