@@ -25,3 +25,10 @@ Surse operaționale verificate: [SAMEDAY easybox](https://sameday.ro/intrebari-f
 Rezultatele finale, commitul și Workerul sunt consemnate în receipt-ul PR-ului. Capturi și script browser local: `.local-artifacts/catalog-delivery-20261213` și `.local-artifacts/test-catalog-delivery.mjs`. Baseline public desktop/390 px a fost capturat înaintea schimbării. QA nu plasează comenzi și nu generează cotații, plăți, facturi sau AWB reale; adăugarea în coș este numai în browser. Baza preview este izolată și conține date de test. Testarea WebKit/iPhone este emulare, nu probă pe dispozitiv fizic. Scorurile Lighthouse și câștigurile de trafic nu sunt presupuse.
 
 Rollback: revenire la Workerul anterior și păstrarea migrării aditive. Mesajele editoriale pot fi restaurate punctual din snapshotul public anterior, verificând că nu au fost între timp editate; nu se restaurează întreaga bază peste comenzi noi. Fără DNS, servicii cu cost sau migrări de infrastructură.
+
+
+## Corecție pentru tastare înaintea pornirii JavaScriptului
+
+Verificarea publică a surprins pierderea primelor caractere când tastarea începea în HTML-ul SSR înainte de hidratare. Referința inputului capturează acum valoarea nativă la primul commit, înaintea altor rerandări, și o păstrează în starea căutării. Nu se blochează câmpul și nu se adaugă navigări sau cereri pe literă.
+
+Regresie reproductibilă pe aplicația reală, RO desktop și EN 320 px: `scripts/test-catalog-hydration.mjs` întârzie scripturile, tastează în câmpul nativ, eliberează scripturile și verifică păstrarea textului, filtrarea și continuarea tastării. Rulează cu `QA_ORIGIN` pentru preview-ul existent; opțional `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` pentru browserul instalat local. Testul nu trimite formularul ori comenzi și nu accesează conturi. Proba standard a controalelor așteaptă montarea interfeței înaintea acțiunilor; această regresie verifică separat intervalul anterior montării. Receipt-ul corecției identifică publicarea finală.

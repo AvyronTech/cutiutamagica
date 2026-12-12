@@ -1,5 +1,9 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Păstrarea căutării la pornire lentă · 13 decembrie 2026
+
+Corecția catalogului păstrează caracterele tastate în HTML-ul SSR înaintea încărcării JavaScriptului. Regresia efectivă RO/EN cu scripturi întârziate este în `scripts/test-catalog-hydration.mjs`; nu blocați inputul ca soluție și nu eliminați filtrarea locală. [Detalii și procedură](handoff/2026-12-13-catalog-delivery.md). Receipt-ul PR-ului corecției este autoritatea pentru versiunea finală publicată.
+
 ## Catalog compact și livrare · 13 decembrie 2026
 
 Ramură `codex/catalog-delivery-20261213`, bază `3071d85`. Colecții pătrate într-un singur rând, căutare locală cu URL partajabil, total/reducere legate de cantitate în card/fișă/bară mobilă, mesaje specifice prin editorialul existent și pagină Livrare RO/EN reorganizată. Migrare **0115** doar pentru cinci texte, fără prețuri/stocuri/comenzi modificate. [Comportament, surse și rollback](handoff/2026-12-13-catalog-delivery.md); starea publicării și probele finale sunt în receipt-ul PR-ului.
