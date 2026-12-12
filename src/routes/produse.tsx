@@ -1,7 +1,7 @@
 import { storeSchema } from "@/i18n/store-schema";
 import { storeText } from "@/i18n/storefront";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 
 import { BookOpen, Heart, Gift, Search, X, ArrowRight, Music2, Sparkles } from "lucide-react";
 import { isAvailable } from "@/data/products";
@@ -104,6 +104,16 @@ function ProductsPage() {
   const query = queryState.url === urlQuery ? queryState.value : urlQuery;
   const setQuery = (value: string) => setQueryState({ url: urlQuery, value });
   const searchInput = useRef<HTMLInputElement>(null);
+  const searchValueCaptured = useRef(false);
+  const captureSearchInput = useCallback((input: HTMLInputElement | null) => {
+    searchInput.current = input;
+    if (!input || searchValueCaptured.current) return;
+    searchValueCaptured.current = true;
+    // React preserves a dirty input during hydration. Capture it at commit,
+    // before another render can replace text typed while scripts were loading.
+    const value = input.value;
+    setQueryState((current) => (current.value === value ? current : { ...current, value }));
+  }, []);
   const filters = useMemo(() => ({ ...search, q: query }), [search, query]);
   const list = useMemo(() => filterCatalog(products, filters, storeText), [products, filters]);
   const available = list.filter(isAvailable);
@@ -234,7 +244,7 @@ function ProductsPage() {
               <label>
                 <span>{storeText("Găsește melodia unui cadou")}</span>
                 <input
-                  ref={searchInput}
+                  ref={captureSearchInput}
                   type="search"
                   name="q"
                   value={query}
