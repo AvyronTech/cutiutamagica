@@ -1,3 +1,4 @@
+import { LANDING_CHAPTER } from "@/lib/landing-chapters";
 import { storeSchema } from "@/i18n/store-schema";
 import { storeText } from "@/i18n/storefront";
 import { ReviewCarousel } from "@/components/site/ReviewCarousel";
@@ -146,7 +147,7 @@ function Index() {
         <ProductCarouselSection
           id="povesti"
           scene="story"
-          number="01"
+          number={LANDING_CHAPTER.story}
           eyebrow={storeText("Pentru cei care cred în povești")}
           title={storeText("Descoperă povestea.")}
           description={storeText(
@@ -160,7 +161,7 @@ function Index() {
         <ProductCarouselSection
           id="emotii"
           scene="emotion"
-          number="02"
+          number={LANDING_CHAPTER.emotion}
           eyebrow={storeText("Pentru cineva care înseamnă totul")}
           title={storeText("Trăiește emoția.")}
           description={storeText(
@@ -172,7 +173,7 @@ function Index() {
         <ProductCarouselSection
           id="dedicate"
           scene="dedicated"
-          number="03"
+          number={LANDING_CHAPTER.dedicated}
           eyebrow={storeText("Pentru micile lumi ale fiecăruia")}
           title={storeText("Cutiuțe dedicate.")}
           description={storeText(

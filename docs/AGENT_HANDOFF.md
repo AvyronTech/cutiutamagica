@@ -1,5 +1,9 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Verificarea cerințelor landing · 12 decembrie 2026
+
+Baza publicată și verificată este `cf3ef03` (PR #128/#129, schema 114); descrierile „lot local/nepublicat” din intrările istorice de mai jos nu descriu starea curentă. Verificarea directă în producție confirmă `04` în titlul „Următorul capitol” și în navigare, desktop/mobil și RO/EN. Corecțiile ulterioare reunesc numerele într-o sursă comună și completează audiția lipsă din hero, inclusiv traducerea etichetelor și pauza caruselului în timpul redării. Vezi [auditul cerințelor](qa/2026-12-12-landing-requirements.md) pentru dovezi și cerințele încă deschise; nu le declara închise doar pentru că un deploy a trecut.
+
 ## Publicare integrată · 11 decembrie 2026
 
 Loturile recente de storefront, dashboard, dosare de produs și Workers sunt reconciliate pe `codex/final-release-20261211`. Raportul cu inventarul ramurilor, migrațiile 0113–0114, backupul, verificările și rezultatul livrării este în [QA release integrat](qa/2026-12-11-integrated-release.md). Consultă starea finală din raport înainte de a presupune că un lot istoric mai este nepublicat.

@@ -20804,3 +20804,10 @@ body:has([aria-modal="true"]) {
     contain-intrinsic-block-size: auto 620px;
   }
 }
+
+/* The hero melody reuses the same approved sample control as collection cards. */
+.hero-photo-caption > span:first-child { min-width: 0; }
+.hero-photo-caption > span:first-child > span { display: flex; align-items: center; gap: 6px; font-size: 12px; line-height: 1.3; }
+.hero-photo-caption .melody-sample { flex: 0 0 32px; pointer-events: auto; }
+.hero-photo-caption .melody-sample svg { width: 13px; height: 13px; }
+.hero-photo-caption .melody-sample:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }

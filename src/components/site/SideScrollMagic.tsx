@@ -1,3 +1,4 @@
+import { LANDING_CHAPTER } from "@/lib/landing-chapters";
 import { storeText, storeFormat } from "@/i18n/storefront";
 import { useEffect, useRef, useState } from "react";
 import { useReducedMotion, useScroll, motion } from "framer-motion";
@@ -7,11 +8,11 @@ import { BrandMark } from "./BrandMark";
 
 const chapters = [
   { id: "inceput", label: "Început" },
-  { id: "povesti", label: "Povești", number: "01" },
-  { id: "emotii", label: "Emoții", number: "02" },
-  { id: "dedicate", label: "Cutiuțe dedicate", number: "03" },
+  { id: "povesti", label: "Povești", number: LANDING_CHAPTER.story },
+  { id: "emotii", label: "Emoții", number: LANDING_CHAPTER.emotion },
+  { id: "dedicate", label: "Cutiuțe dedicate", number: LANDING_CHAPTER.dedicated },
   { id: "personalizeaza", label: "Personalizează Cutiuța" },
-  { id: "in-curand", label: "În curând", number: "04" },
+  { id: "in-curand", label: "În curând", number: LANDING_CHAPTER.upcoming },
   { id: "ajutor", label: "Ajutor" },
 ];
 
