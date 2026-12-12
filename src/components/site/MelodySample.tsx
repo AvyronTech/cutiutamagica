@@ -1,3 +1,4 @@
+import { workshopMelodyTitle } from "@/lib/melody-title";
 import { storeText } from "@/i18n/storefront";
 import { trackGrowthEvent } from "@/lib/growth-events";
 import { useEffect, useRef, useState } from "react";
@@ -14,6 +15,7 @@ export function MelodySample({
   melody: string;
   onPlayingChange?: (playing: boolean) => void;
 }) {
+  const title = workshopMelodyTitle(slug, melody);
   const box = useRef<HTMLSpanElement>(null);
   const player = useRef<HTMLAudioElement>(null);
   const [near, setNear] = useState(false);
@@ -65,7 +67,7 @@ export function MelodySample({
           <button
             type="button"
             className="melody-sample"
-            aria-label={`${storeText(playing ? "Pune pe pauză:" : "Ascultă:")} ${storeText(melody)}`}
+            aria-label={`${storeText(playing ? "Pune pe pauză:" : "Ascultă:")} ${storeText(title)}`}
             aria-pressed={playing}
             onClick={() => {
               const el = player.current;
@@ -106,7 +108,7 @@ export function MelodySample({
       ) : (
         <Music2 aria-hidden />
       )}
-      {storeText(melody)}
+      {storeText(title)}
       {failed && <small role="status">{storeText("Audiția nu a pornit. Încearcă din nou.")}</small>}
     </span>
   );

@@ -14,6 +14,8 @@ Numerele secțiunilor și ale navigării sunt reunite acum în `src/lib/landing-
 - Eticheta accesibilă a audiției concatena text românesc și titlul melodiei înainte de traducere; cheia rezultată nu exista în dicționar. Prefixul și titlul se traduc separat acum, inclusiv în EN.
 - Caruselul hero se suspendă cât timp melodia lui este redată; redarea este oprită când cardul părăsește zona vizibilă sau pagina este ascunsă. Nu există autoplay audio. Înregistrările provin exclusiv din API-ul media existent și din aprobările sale.
 
+- Eticheta publică din noul player reutilizează „Noapte de Halloween” / „Halloween Night”, conform selectorului de personalizare. Identitatea înregistrării originale nu este modificată. Funcția existentă este mutată într-un modul mic pentru a nu încărca validatoarele Zod pe hero.
+
 ## Celelalte cerințe confruntate cu implementarea
 
 - Hero și 01 centrate, 02 dreapta și 03 stânga pe desktop; titluri/categorii/descrieri centrate. Mobil/tabletă: carduri centrate și fundal vizibil. Secțiunea 04 și personalizarea sunt centrate.
