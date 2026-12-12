@@ -32,3 +32,42 @@ export function isLanguageCrawler(userAgent: string): boolean {
     userAgent,
   );
 }
+
+/** Browser-only first-entry preference; explicit EN links and crawler URLs stay put. */
+export function automaticStoreLanguagePath({
+  pathname,
+  search = "",
+  hash = "",
+  preferred,
+  languages,
+  visited,
+  internal,
+  userAgent,
+  interacting = false,
+}: {
+  pathname: string;
+  search?: string;
+  hash?: string;
+  preferred?: string | null;
+  languages: readonly string[];
+  visited: boolean;
+  internal: boolean;
+  userAgent: string;
+  interacting?: boolean;
+}): string | null {
+  const pair = languagePair(pathname);
+  if (
+    !pair ||
+    pathname.replace(/\/+$/, "") === pair.en ||
+    visited ||
+    internal ||
+    interacting ||
+    isLanguageCrawler(userAgent)
+  )
+    return null;
+  const explicit = preferred === "ro" || preferred === "en" ? preferred : null;
+  const language =
+    explicit ??
+    languages.map((l) => l.toLowerCase().split(/[-_]/)[0]).find((l) => l === "en" || l === "ro");
+  return language === "en" ? pair.en + search + hash : null;
+}

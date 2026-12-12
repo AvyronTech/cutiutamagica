@@ -1,6 +1,6 @@
 import { storeText } from "@/i18n/storefront";
 import { isEnglishStore } from "@/i18n/storefront";
-import { englishPaths, languagePair, isLanguageCrawler } from "@/lib/store-languages";
+import { automaticStoreLanguagePath, englishPaths, languagePair } from "@/lib/store-languages";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
   Menu,
@@ -40,25 +40,39 @@ export function Header() {
   const [profilePosition, setProfilePosition] = useState({ top: 0, right: 16 });
   const languageTrigger = useRef<HTMLButtonElement>(null);
   useEffect(() => {
+    let preferred: string | null = null;
+    let visited = false;
     try {
-      if (
-        window.location.pathname === "/" &&
-        !isLanguageCrawler(navigator.userAgent) &&
-        !location.hash &&
-        !location.search &&
-        !document.referrer.startsWith(location.origin + "/") &&
-        !sessionStorage.getItem("cutiuta:language-visited")
-      ) {
-        sessionStorage.setItem("cutiuta:language-visited", "1");
-        const preference =
-          localStorage.getItem("cutiuta:menu-language") ||
-          navigator.languages?.[0] ||
-          navigator.language;
-        if (preference?.split("-")[0] === "en") location.replace("/en");
-      }
+      preferred = localStorage.getItem("cutiuta:menu-language");
     } catch {
-      /* Storage is optional. */
+      /* Device language still works when storage is blocked. */
     }
+    try {
+      visited = Boolean(sessionStorage.getItem("cutiuta:language-visited"));
+    } catch {
+      /* optional */
+    }
+    const target = automaticStoreLanguagePath({
+      pathname: location.pathname,
+      search: location.search,
+      hash: location.hash,
+      preferred,
+      languages: navigator.languages?.length ? navigator.languages : [navigator.language],
+      visited,
+      internal: document.referrer.startsWith(location.origin + "/"),
+      userAgent: navigator.userAgent,
+      interacting: Boolean(
+        document.activeElement?.matches("input,textarea,select,[contenteditable=true]"),
+      ),
+    });
+    if (languagePair(location.pathname)) {
+      try {
+        sessionStorage.setItem("cutiuta:language-visited", "1");
+      } catch {
+        /* optional */
+      }
+    }
+    if (target) location.replace(target);
   }, []);
   const account = useQuery({
     queryKey: ["reviewer"],
@@ -221,6 +235,34 @@ export function Header() {
     >
       <div className="site-header__glass">
         <div aria-hidden className="site-header__liquid" />
+        <svg
+          className="site-header__atelier-art"
+          viewBox="0 0 1280 96"
+          preserveAspectRatio="xMidYMid slice"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <g
+            fill="none"
+            stroke="currentColor"
+            strokeWidth=".8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M294 79C410 53 478 89 588 57S789 31 946 62" strokeDasharray="1 8" />
+            <path d="M447 19a18 18 0 1 0 19 25 15 15 0 0 1-19-25Z" />
+            <path d="m497 21 2 6 6 2-6 2-2 6-2-6-6-2 6-2Zm91 40 2 5 5 2-5 2-2 5-2-5-5-2 5-2Zm112-44 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" />
+            <path d="m534 49 24-9 24 9-24 10Zm0 0v15l24 10 24-10V49m-24 10v15m24-16h10v9h7" />
+            <circle cx="817" cy="47" r="23" />
+            <circle cx="817" cy="47" r="16" />
+            <circle cx="817" cy="47" r="4" />
+            <path d="M817 24v-7m0 53v7m-23-30h-7m53 0h7m-46-16-5-5m37 37 5 5m-5-37 5-5m-37 37-5 5m21-33v9m0 7v9m-12-12h9m7 0h9" />
+            <path d="M922 23v31a5 5 0 1 1-4-5m4-26 14-4v30a5 5 0 1 1-4-5m-10-14 14-4" />
+            <circle cx="623" cy="26" r="1.3" />
+            <circle cx="746" cy="67" r="1.5" />
+            <circle cx="975" cy="33" r="1" />
+          </g>
+        </svg>
         <div aria-hidden className="site-header__sheen" />
         <div
           aria-hidden

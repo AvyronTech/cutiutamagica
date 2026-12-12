@@ -27,9 +27,9 @@ export function seoHead({
   robots = "index, follow, max-image-preview:large",
 }: SeoHeadOptions) {
   path = storeHref(path);
-  title = storeText(title);
-  description = storeText(description);
-  imageAlt = storeText(imageAlt);
+  title = storeText(title).trim();
+  description = storeText(description).trim();
+  imageAlt = storeText(imageAlt).trim();
   const url = absoluteUrl(path);
   const pair = languagePair(path);
   const englishCard = pair && path === pair.en && englishPaths[pair.ro];
@@ -41,6 +41,10 @@ export function seoHead({
     meta: [
       { title },
       { property: "og:locale", content: path.startsWith("/en") ? "en_GB" : "ro_RO" },
+      ...(pair
+        ? [{ property: "og:locale:alternate", content: path.startsWith("/en") ? "ro_RO" : "en_GB" }]
+        : []),
+      { property: "og:site_name", content: "Cutiuța Magică" },
       { name: "description", content: description },
       { name: "robots", content: robots },
       { property: "og:title", content: title },
@@ -49,6 +53,13 @@ export function seoHead({
       { property: "og:type", content: type },
       { property: "og:image", content: socialImage },
       { property: "og:image:alt", content: imageAlt },
+      ...(socialImage.includes("/partajare/") && socialImage.endsWith(".jpg")
+        ? [
+            { property: "og:image:type", content: "image/jpeg" },
+            { property: "og:image:width", content: "1200" },
+            { property: "og:image:height", content: "630" },
+          ]
+        : []),
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: title },
       { name: "twitter:description", content: description },

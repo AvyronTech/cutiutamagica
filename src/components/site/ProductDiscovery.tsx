@@ -1,4 +1,4 @@
-import { storeText } from "@/i18n/storefront";
+import { storeFormat, storeText } from "@/i18n/storefront";
 import { Link } from "@tanstack/react-router";
 import type { Product } from "@/data/products";
 import { giftGuidesForProduct } from "@/data/gift-guides";
@@ -40,13 +40,13 @@ export function ProductDiscovery({ product }: { product: Product }) {
         <div className="product-discovery__grid">
           <article>
             <h3>{storeText("Pentru cine")}</h3>
-            <p>{storeText(firstSentence(content.audience))}</p>
+            <p>{firstSentence(storeText(content.audience))}</p>
           </article>
           <article>
             <h3>{storeText("Ocazii")}</h3>
             <ul className="discovery-occasions">
               {content.occasions.map((text) => (
-                <li key={text}>{storeText(occasionLabel(text))}</li>
+                <li key={text}>{occasionLabel(storeText(text))}</li>
               ))}
             </ul>
           </article>
@@ -54,7 +54,7 @@ export function ProductDiscovery({ product }: { product: Product }) {
             <h3>{storeText("Unde își găsește locul")}</h3>
             <ul className="discovery-moments">
               {content.moments.map((text) => (
-                <li key={text}>{storeText(firstSentence(text))}</li>
+                <li key={text}>{firstSentence(storeText(text))}</li>
               ))}
             </ul>
           </article>
@@ -80,11 +80,11 @@ export function ProductDiscovery({ product }: { product: Product }) {
           <details name="product-faq">
             <summary>{storeText("Ce melodie redă acest model?")}</summary>
             <p>
-              {storeText(
-                product.melody
-                  ? `Melodia prezentată pentru acest model este ${product.melody}. Dacă fragmentul audio este disponibil în pagină, îl poți asculta înainte de a alege.`
-                  : "Consultă detaliile modelului și cere confirmarea melodiei înainte de comandă.",
-              )}
+              {product.melody
+                ? storeFormat`Melodia prezentată pentru acest model este ${product.melody}. Dacă fragmentul audio este disponibil în pagină, îl poți asculta înainte de a alege.`
+                : storeText(
+                    "Consultă detaliile modelului și cere confirmarea melodiei înainte de comandă.",
+                  )}
             </p>
           </details>
           <details name="product-faq">

@@ -49,16 +49,7 @@ function sitemapEntries(products: SitemapProduct[]) {
         .filter((image): image is string => Boolean(image)),
     })),
     { path: "/ghid-cadouri-personalizate", lastmod: "2026-12-05" },
-    ...Object.values(englishPaths).map((path) => ({
-      path,
-      ...(path === "/en"
-        ? { lastmod: "2026-12-12" }
-        : path === "/en/music-boxes" || path === "/en/delivery"
-          ? { lastmod: "2026-12-13" }
-          : path === "/en/personalised-music-box"
-            ? { lastmod: "2026-12-12" }
-            : {}),
-    })),
+    ...Object.values(englishPaths).map((path) => ({ path, lastmod: "2026-12-13" })),
     ...products.map((p) => {
       const productDate = date(p.updatedAt);
       return {
@@ -78,7 +69,14 @@ function sitemapEntries(products: SitemapProduct[]) {
   return entries.flatMap((entry) => {
     const pair = languagePair(entry.path);
     return pair && entry.path.startsWith("/produs-cutiuta-muzicala-")
-      ? [entry, { ...entry, path: pair.en }]
+      ? [
+          entry,
+          {
+            ...entry,
+            path: pair.en,
+            lastmod: entry.lastmod && entry.lastmod > "2026-12-13" ? entry.lastmod : "2026-12-13",
+          },
+        ]
       : [entry];
   });
 }

@@ -79,7 +79,7 @@ export const Route = createFileRoute("/produs-cutiuta-muzicala-{$slug}")({
       description,
       path,
       image,
-      imageAlt: `${loaderData.product.name} — fotografie de produs`,
+      imageAlt: storeFormat`${loaderData.product.name} — fotografie de produs`,
       type: "product",
     });
     return {
