@@ -59,10 +59,16 @@ export default function Preview({
     import("./model")
       .then(({ createWorkshopModel }) => {
         if (!active) return;
-        engine.current = createWorkshopModel(node, body, context, () => {
-          setError("Previzualizare fotografică activă.");
-          setMode(false);
-        });
+        engine.current = createWorkshopModel(
+          node,
+          body,
+          context,
+          () => {
+            setError("Previzualizare fotografică activă.");
+            setMode(false);
+          },
+          storeText("Modelează perspectiva prin glisare sau folosește butoanele de vedere."),
+        );
         setReady(true);
       })
       .catch(() => {
@@ -107,8 +113,12 @@ export default function Preview({
   }, [playing, ready, mode]);
   const active = mode && ready;
   return (
-    <div ref={panel} className="work-preview">
-      <div className="work-stage">
+    <div ref={panel} className="work-preview" data-scene="storybook-studio">
+      <div
+        className="work-stage"
+        role="group"
+        aria-label={storeText("Previzualizarea cutiuței în atelier")}
+      >
         <img hidden={active} src={photo} alt={storeText(body.name)} />
         {!mode && !error && (
           <button

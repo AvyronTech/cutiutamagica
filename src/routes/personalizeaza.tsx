@@ -23,7 +23,7 @@ export const Route = createFileRoute("/personalizeaza")({
         "Alege corpul, ascultă melodia și încadrează fotografia pe capacul unei cutiuțe muzicale personalizate în atelierul 3D Cutiuța Magică.",
       path: "/personalizeaza",
       image: "/partajare/personalizeaza.jpg",
-      imageAlt: "Cutiuța muzicală cu Pisicuță și Lună",
+      imageAlt: "Cutiuță muzicală personalizată în atelierul Cutiuța Magică",
     }),
 });
 const money = (bani: number) =>
@@ -93,7 +93,7 @@ function WorkshopPage() {
       data?.bodies.find((b) => b.slug === "sunshine");
   return (
     <div className="workshop">
-      <header>
+      <header className="work-intro">
         <Link to="/produse">{storeText("Colecția de cutiuțe")}</Link>
         <h1>
           {storeText("Cutiuța muzicală ")}
