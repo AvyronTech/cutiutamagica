@@ -7447,6 +7447,7 @@ body::-webkit-scrollbar,
   height: auto;
 }
 .assembly-story--static .assembly-sticky {
+  top: 0;
   position: relative;
   min-height: 600px;
 }

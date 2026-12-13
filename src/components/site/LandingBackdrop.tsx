@@ -3,13 +3,17 @@ import { useReducedMotion } from "framer-motion";
 import bgEmotie from "@/assets/bg-emotie.webp";
 import { worldBlend } from "@/lib/landing-motion";
 import { currentVisualEffectsTier } from "@/lib/visual-performance";
-const scenes = [
+import { LANDING_HERO_ARTWORK, LANDING_HERO_MOBILE_MEDIA } from "@/lib/landing-artwork";
+const scenes: Array<{
+  key: string;
+  source: string;
+  mobile?: string;
+  avif?: string;
+  mobileAvif?: string;
+}> = [
   {
     key: "hero",
-    avif: "/scenes/landing-hero-atelier-v2.avif",
-    mobileAvif: "/scenes/landing-hero-atelier-mobile-v2.avif",
-    source: "/scenes/landing-hero-atelier-v2.webp",
-    mobile: "/scenes/landing-hero-atelier-mobile-v2.webp",
+    ...LANDING_HERO_ARTWORK,
   },
   {
     key: "story",
@@ -156,8 +160,12 @@ export function LandingBackdrop() {
           >
             {i === 0 ? (
               <picture>
-                <source type="image/avif" media="(max-width: 640px)" srcSet={scene.mobileAvif} />
-                <source media="(max-width: 640px)" srcSet={scene.mobile} />
+                <source
+                  type="image/avif"
+                  media={LANDING_HERO_MOBILE_MEDIA}
+                  srcSet={scene.mobileAvif}
+                />
+                <source media={LANDING_HERO_MOBILE_MEDIA} srcSet={scene.mobile} />
                 <source type="image/avif" srcSet={scene.avif} />
                 <img
                   src={scene.source}

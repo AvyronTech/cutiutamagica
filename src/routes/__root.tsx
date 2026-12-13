@@ -16,6 +16,8 @@ import { isEnglishStore } from "@/i18n/storefront";
 import homeCss from "../styles-home.css?url";
 import heroDisplayFont from "@fontsource/cormorant-garamond/files/cormorant-garamond-latin-400-normal.woff2?url";
 import heroItalicFont from "@fontsource/cormorant-garamond/files/cormorant-garamond-latin-400-italic.woff2?url";
+import heroRomanianFont from "@/assets/mobile/cormorant-garamond-ro-400-normal.woff2?no-inline";
+import { LANDING_HERO_ARTWORK, LANDING_HERO_MOBILE_MEDIA } from "@/lib/landing-artwork";
 import appCss from "../styles.css?url";
 import { ShopProvider } from "@/store/shop";
 import { Header } from "@/components/site/Header";
@@ -238,6 +240,31 @@ function RootShell({ children }: { children: React.ReactNode }) {
         />
         {home && (
           <>
+            <link
+              rel="preload"
+              as="image"
+              type="image/avif"
+              media={LANDING_HERO_MOBILE_MEDIA}
+              href={LANDING_HERO_ARTWORK.mobileAvif}
+              fetchPriority="high"
+            />
+            <link
+              rel="preload"
+              as="image"
+              type="image/avif"
+              media={`not all and ${LANDING_HERO_MOBILE_MEDIA}`}
+              href={LANDING_HERO_ARTWORK.avif}
+              fetchPriority="high"
+            />
+            {!english && (
+              <link
+                rel="preload"
+                as="font"
+                type="font/woff2"
+                href={heroRomanianFont}
+                crossOrigin="anonymous"
+              />
+            )}
             <link
               rel="preload"
               as="font"

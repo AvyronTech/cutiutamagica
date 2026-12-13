@@ -28,6 +28,11 @@ export function securityDatabase() {
           meta: { changes: Number(sql.prepare(query).run(...values).changes) },
         };
       },
+      async batchResult() {
+        const prepared = sql.prepare(query);
+        if (prepared.columns().length) return { success: true, results: prepared.all(...values) };
+        return statement.run();
+      },
     };
     return statement;
   };
@@ -37,7 +42,7 @@ export function securityDatabase() {
       sql.exec("BEGIN");
       try {
         const results = [];
-        for (const statement of statements) results.push(await statement.run());
+        for (const statement of statements) results.push(await statement.batchResult());
         sql.exec("COMMIT");
         return results;
       } catch (error) {

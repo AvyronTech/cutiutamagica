@@ -164,41 +164,56 @@ export async function createApplicationBackup(
         skipped.push(table);
       }
     }
-    // At most 40 bounded data queries + metadata/status/retention. Stay below Free's 50 reads.
-    // UNION returns separate rows, avoiding a single aggregated cell above D1's 2 MB row limit.
+    // D1 permits at most five SELECT terms per compound statement. Read tables as
+    // separate statements in batches: a batch uses one binding call, also on Free.
+    // Keep a hard call budget for rare per-table retries and status/retention work.
     const groups: Array<Array<{ name: string; sql: string }>> = [];
-    for (const query of queries) {
-      const last = groups[groups.length - 1];
-      if (
-        !last ||
-        last.length >= 6 ||
-        last.reduce((n, q) => n + q.sql.length, 0) + query.sql.length > 80_000
-      )
-        groups.push([query]);
-      else last.push(query);
-    }
+    for (let i = 0; i < queries.length; i += 10) groups.push(queries.slice(i, i + 10));
     if (groups.length > 40)
       throw new Error(
         "Schema depășește bugetul exportului Free. Folosește recuperarea D1 și exportul administrativ separat.",
       );
-    for (const group of groups) {
+    type BackupRow = { table_name: string; row_json: string };
+    let dataCalls = 0;
+    const accept = (query: { name: string }, result: D1Result<BackupRow>) => {
       try {
-        const result = await env.DB.prepare(group.map((q) => q.sql).join(" UNION ALL ")).all<{
-          table_name: string;
-          row_json: string;
-        }>();
-        for (const query of group) tables[query.name] = [];
+        if (!result.success) throw new Error("Unsuccessful backup read.");
+        const rows: unknown[] = [];
         for (const row of result.results) {
-          if (!group.some((q) => q.name === row.table_name))
-            throw new Error("Invalid backup result.");
-          const target = tables[row.table_name];
-          if (target.length < ROW_LIMIT) target.push(JSON.parse(row.row_json));
-          else if (!truncated.includes(row.table_name)) truncated.push(row.table_name);
+          if (row.table_name !== query.name) throw new Error("Invalid backup result.");
+          if (rows.length < ROW_LIMIT) rows.push(JSON.parse(row.row_json));
+          else if (!truncated.includes(query.name)) truncated.push(query.name);
         }
+        tables[query.name] = rows;
       } catch {
+        skipped.push(query.name);
+      }
+    };
+    for (const group of groups) {
+      if (dataCalls >= 40) {
+        skipped.push(...group.map((query) => query.name));
+        continue;
+      }
+      dataCalls++;
+      try {
+        const results = await env.DB.batch<BackupRow>(
+          group.map((query) => env.DB.prepare(query.sql)),
+        );
+        if (results.length !== group.length) throw new Error("Incomplete backup batch.");
+        group.forEach((query, index) => accept(query, results[index]));
+      } catch {
+        // A failed read-only batch must not hide valid neighboring tables.
         for (const query of group) {
-          delete tables[query.name];
-          skipped.push(query.name);
+          if (dataCalls >= 40) {
+            skipped.push(query.name);
+            continue;
+          }
+          dataCalls++;
+          try {
+            accept(query, await env.DB.prepare(query.sql).all<BackupRow>());
+          } catch {
+            skipped.push(query.name);
+          }
         }
       }
     }
