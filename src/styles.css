@@ -6488,10 +6488,10 @@ body::-webkit-scrollbar,
   width: min(1080px, calc(100% - 40px));
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 32px;
+  gap: 16px;
   align-items: center;
   margin: 28px auto 18px;
-  padding: clamp(24px, 3.2vw, 36px);
+  padding: clamp(18px, 2.2vw, 24px);
   overflow: hidden;
   border: 1px solid #d5b17035;
   border-radius: 24px;
@@ -6520,9 +6520,9 @@ body::-webkit-scrollbar,
 @media (max-width: 700px) {
   .landing-about-entry {
     grid-template-columns: 1fr;
-    gap: 22px;
+    gap: 12px;
     margin-top: 14px;
-    padding: 25px 22px;
+    padding: 18px 22px;
   }
   .landing-about-entry .magic-button {
     width: 100%;

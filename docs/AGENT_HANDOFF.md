@@ -1,5 +1,9 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Magic Rewards și despre noi înainte de FAQ · 13 decembrie 2026
+
+Lot `codex/landing-rewards-faq-order`, bază `ab6843e`: Magic Rewards → cardul Cine se află în spatele poveștii, compactat → FAQ. Contactul și rețelele sociale rămân după întrebări; aceeași structură RO/EN, mobil/desktop. [Scop și probe](handoff/2026-12-13-rewards-faq-order.md); receipt-ul PR-ului confirmă verificarea și publicarea. Fără migrări.
+
 ## Prețuri și cantitate în landing / bara produsului · 13 decembrie 2026
 
 Lot `codex/quantity-price-controls`, bază `4475c08`: între minus și plus rămân prețul anterior, cel final și bucățile; în bara mobilă a produsului audiția este înlocuită cu plus sus / minus jos, legate de aceeași cantitate. Audiția din restul paginii și desktopul sunt păstrate. [Scop, probe și rollback](handoff/2026-12-13-quantity-price-controls.md); receipt-ul PR-ului confirmă verificarea și publicarea. Fără migrări.

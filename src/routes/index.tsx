@@ -203,6 +203,26 @@ function Index() {
         </section>
         <ReviewCarousel data={reviews} />
         <GiftCalendarSpotlight />
+        <MagicRewardsSpotlight program={rewards.program} activities={rewards.activities} />
+        <section
+          data-world="atelier"
+          className="landing-about-entry"
+          aria-labelledby="landing-about-title"
+        >
+          <div>
+            <p className="scene-eyebrow">{storeText("Cine se află în spatele poveștii")}</p>
+            <h2 id="landing-about-title">{storeText("Alegem melodii care apropie oamenii.")}</h2>
+            <p>
+              {storeText(
+                "Descoperă cum alegem cutiuțele, ce detalii contează pentru noi și de ce fiecare comandă începe cu o emoție, nu cu un produs.",
+              )}
+            </p>
+          </div>
+          <Link to="/despre-noi" className="magic-button magic-button--outline">
+            {storeText("Despre noi ")}
+            <ArrowUpRight size={17} aria-hidden />
+          </Link>
+        </section>
         <section className="landing-faq" data-world="atelier" aria-labelledby="faq-heading">
           <p className="scene-eyebrow">{storeText("Lucrurile simple, explicate")}</p>
           <h2 id="faq-heading">
@@ -249,24 +269,7 @@ function Index() {
             ))}
           </div>
         </section>
-        <MagicRewardsSpotlight program={rewards.program} activities={rewards.activities} />
-        <ConnectSection>
-          <section className="landing-about-entry" aria-labelledby="landing-about-title">
-            <div>
-              <p className="scene-eyebrow">{storeText("Cine se află în spatele poveștii")}</p>
-              <h2 id="landing-about-title">{storeText("Alegem melodii care apropie oamenii.")}</h2>
-              <p>
-                {storeText(
-                  "Descoperă cum alegem cutiuțele, ce detalii contează pentru noi și de ce fiecare comandă începe cu o emoție, nu cu un produs.",
-                )}
-              </p>
-            </div>
-            <Link to="/despre-noi" className="magic-button magic-button--outline">
-              {storeText("Despre noi ")}
-              <ArrowUpRight size={17} aria-hidden />
-            </Link>
-          </section>
-        </ConnectSection>
+        <ConnectSection />
         <CompactReturn />
       </HeroWorld>
     </div>
