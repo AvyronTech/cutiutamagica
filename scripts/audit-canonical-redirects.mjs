@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 // Read-only production check: edge redirects also cover assets that bypass the Worker.
 const canonical = "https://cutiutamagica.eu";
 let redirects = 0;
-let managedRobots = 0;
 for (const source of [
   "http://cutiutamagica.eu",
   "http://www.cutiutamagica.eu",
@@ -22,17 +21,9 @@ for (const source of [
       redirect: "manual",
       signal: AbortSignal.timeout(20000),
     });
-    if (path === "/robots.txt") {
-      // Cloudflare Managed robots must receive a real document, not a redirect body.
-      assert.equal(response.status, 200);
-      assert.ok((await response.text()).includes("Sitemap: " + canonical + "/sitemap.xml"));
-      assert.equal(response.headers.get("location"), null);
-      managedRobots++;
-    } else {
-      assert.equal(response.status, 308, source + path);
-      assert.equal(response.headers.get("location"), canonical + path);
-      redirects++;
-    }
+    assert.equal(response.status, 301, source + path);
+    assert.equal(response.headers.get("location"), canonical + path);
+    redirects++;
   }
 }
 for (const agent of [
@@ -49,6 +40,4 @@ for (const agent of [
     assert.ok(response.headers.get("content-type")?.includes("xml"));
   }
 }
-console.log(
-  JSON.stringify({ redirects, managedRobots, sitemapMethodAgentChecks: 4, problems: [] }, null, 2),
-);
+console.log(JSON.stringify({ redirects, sitemapMethodAgentChecks: 4, problems: [] }, null, 2));

@@ -4,7 +4,6 @@ import { MotionConfig } from "framer-motion";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
-  Link,
   createRootRouteWithContext,
   useRouterState,
   HeadContent,
@@ -35,6 +34,7 @@ import { subscribeConsent } from "@/lib/cookie-consent";
 import { DEFAULT_SOCIAL_IMAGE } from "@/lib/seo-head";
 import { isProductPath, productIdFromPathname } from "@/lib/product-url";
 import { FeatureBoundary } from "@/components/FeatureBoundary";
+import { ErrorPage } from "@/components/site/ErrorPage";
 
 const ChatWidget = lazy(() =>
   import("@/components/site/ChatWidget").then((module) => ({ default: module.ChatWidget })),
@@ -72,41 +72,25 @@ function GrowthPageView({ pathname }: { pathname: string }) {
   return null;
 }
 
+function OfflineSupport() {
+  useEffect(() => {
+    if (!("serviceWorker" in navigator)) return;
+    // Outside the first render; this stores only public assets and the fixed offline screen.
+    const timer = window.setTimeout(() => {
+      void navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => undefined);
+    }, 3500);
+    return () => window.clearTimeout(timer);
+  }, []);
+  return null;
+}
+
 function NotFoundComponent() {
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="font-display text-7xl">404</h1>
-        <p className="mt-2 text-sm text-muted-foreground">{storeText("Pagina nu există.")}</p>
-        <Link
-          to="/"
-          className="mt-6 inline-block bg-primary text-primary-foreground rounded-md px-4 py-2 text-sm"
-        >
-          {storeText("Înapoi acasă")}
-        </Link>
-      </div>
-    </div>
-  );
+  return <ErrorPage status={404} />;
 }
 
 function ErrorComponent({ error }: { error: unknown }) {
   console.error(error);
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="font-display text-2xl">{storeText("Ceva nu a mers")}</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          {storeText("A apărut o eroare neașteptată. Te rugăm să încerci din nou.")}
-        </p>
-        <button
-          onClick={() => window.location.reload()}
-          className="mt-6 bg-primary text-primary-foreground rounded-md px-4 py-2 text-sm"
-        >
-          {storeText("Reîncarcă pagina")}
-        </button>
-      </div>
-    </div>
-  );
+  return <ErrorPage status={500} />;
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
@@ -294,6 +278,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <MotionConfig reducedMotion="user">
         <ShopProvider pricing={pricing}>
+          <OfflineSupport />
           {isChrome && !isAccountPage && <FloatingWidgetsVisibility pathname={pathname} />}
           {isChrome && !isAccountPage && <GrowthPageView pathname={pathname} />}
           {isChrome && !isAccountPage && <PageStoryLoader initialPath={pathname} />}
