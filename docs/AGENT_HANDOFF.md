@@ -1,5 +1,9 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Magic Express: două zile lucrătoare de la data curentă · 14 decembrie 2026
+
+Lot `codex/magic-express-estimate`, bază `8192391`: cardul de livrare existent devine Magic Express, cu data estimată calculată în fusul României, două zile lucrătoare ulterioare, de la 09:00. Weekendurile și sărbătorile sunt excluse; SSR primește aceeași zi de referință ca hidratarea, iar pagina deschisă își actualizează data fără polling de rețea. RO/EN, „cost în checkout”, fără „în România” în titlul cardului. [Reguli, surse și verificări](handoff/2026-12-14-magic-express.md). Produsele indisponibile rămân fără promisiune de livrare. Fără migrări, API-uri sau activări externe; receipt-ul PR-ului confirmă publicarea.
+
 ## Prețuri pe un rând, selector lateral și asistent · 13 decembrie 2026
 
 Lot `codex/compact-controls-assistant`, bază `da70d31`: catalogul păstrează prețul anterior în stânga celui redus și pe același rând cu bucățile; săgețile modelelor viitoare centrate numai pe mobil. Bara produsului are minus/bucăți/plus lateral, înlocuind ordinea verticală istorică. Antetul asistentului folosește MessageCircleMore și subtitlu complet pe un rând RO/EN. [Scop și regresii](handoff/2026-12-13-inline-prices-buybar-chat.md). Dimensiunile cardurilor, prețurile și regulile de vizibilitate sunt păstrate; fără migrări sau activări externe. Receipt-ul PR-ului confirmă verificările finale și publicarea.

@@ -40,6 +40,7 @@ import { seoHead } from "@/lib/seo-head";
 import { productIdFromPublicSlug, productPath } from "@/lib/product-url";
 import { getPublicShippingPolicy } from "@/lib/shipping-policy.functions";
 import { offerShippingDetails } from "@/lib/shipping-seo";
+import { bucharestDay } from "@/lib/magic-express";
 
 export const Route = createFileRoute("/produs-cutiuta-muzicala-{$slug}")({
   component: ProductPage,
@@ -53,7 +54,7 @@ export const Route = createFileRoute("/produs-cutiuta-muzicala-{$slug}")({
       getPublicReviews({ data: { slug: product.id } }),
       getPublicShippingPolicy(),
     ]);
-    return { product, reviews, shippingPolicy };
+    return { product, reviews, shippingPolicy, deliveryReferenceDay: bucharestDay() };
   },
   head: ({ loaderData }) => {
     if (!loaderData) return {};
@@ -194,7 +195,12 @@ function ProductOperation() {
 }
 
 function ProductPage() {
-  const { product: loadedProduct, reviews, shippingPolicy } = Route.useLoaderData();
+  const {
+    product: loadedProduct,
+    reviews,
+    shippingPolicy,
+    deliveryReferenceDay,
+  } = Route.useLoaderData();
   const { addToCart, products, itemsDetailed, promotion } = useShop();
   const product = products.find((p) => p.id === loadedProduct.id) ?? {
     ...loadedProduct,
@@ -640,7 +646,9 @@ function ProductPage() {
             </div>
           )}
 
-          {available && <ProductDeliveryEstimate policy={shippingPolicy} />}
+          {available && (
+            <ProductDeliveryEstimate policy={shippingPolicy} referenceDay={deliveryReferenceDay} />
+          )}
 
           <ProductShare id={product.id} name={product.name} tagline={product.tagline} />
         </div>
