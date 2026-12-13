@@ -21101,6 +21101,7 @@ body:has([aria-modal="true"]) {
     box-shadow 220ms ease;
 }
 body:not([data-store-widgets="visible"]) .store-widget-trigger,
+body:has(.chat-widget[data-open="true"]) .magic-scroll-rail,
 body[data-store-footer-visible="true"]
   :is(.magic-scroll-rail, .page-back-dock, .product-mobile-buy-bar) {
   opacity: 0;
@@ -21112,6 +21113,7 @@ body[data-store-footer-visible="true"]
     translate 180ms ease,
     visibility 0s linear 180ms;
 }
+body:has(.chat-widget[data-open="true"]) .magic-scroll-rail,
 body[data-store-footer-visible="true"]
   :is(.magic-scroll-rail, .page-back-dock, .product-mobile-buy-bar) {
   opacity: 0 !important;

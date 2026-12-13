@@ -216,6 +216,10 @@ for (const variant of variants.filter((v) => !selected || selected.includes(v.na
     await p.waitForFunction(
       () => getComputedStyle(document.querySelector(".chat-panel")).opacity === "1",
     );
+    await p.waitForFunction(
+      () => getComputedStyle(document.querySelector(".magic-scroll-rail")).visibility === "hidden",
+    );
+    assert.equal(await p.locator(".chat-panel h2").innerText(), "Welcome to the workshop");
     const panel = await p.locator(".chat-panel").boundingBox();
     assert.ok(panel.width <= 333.5 && panel.height <= 522.5);
     assert.ok(
@@ -247,9 +251,8 @@ for (const variant of variants.filter((v) => !selected || selected.includes(v.na
     );
     await p.keyboard.press("Escape");
     await p.locator(".chat-panel").waitFor({ state: "hidden" });
-    assert.equal(
-      await p.locator("#continut-principal").evaluate((n) => n === document.activeElement),
-      true,
+    await p.waitForFunction(
+      () => document.getElementById("continut-principal") === document.activeElement,
     );
     await p.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
     await stack(2);
