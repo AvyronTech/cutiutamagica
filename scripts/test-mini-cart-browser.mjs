@@ -156,10 +156,14 @@ for (const [name, width, engine, en] of [
       };
     });
     assert.ok(priceLayout.beside && priceLayout.savingBelow, JSON.stringify(priceLayout));
-    const reference = Math.max(basePrice(ids[0]), catalog.find((p) => p.slug === ids[0]).originalPrice ?? 0);
+    const reference = Math.max(
+      basePrice(ids[0]),
+      catalog.find((p) => p.slug === ids[0]).originalPrice ?? 0,
+    );
     const saving = (reference - expectedUnits[0]) * 2;
     assert.equal(await first.locator(".product-price__saving").count(), saving > 0 ? 1 : 0);
-    if (saving > 0) assert.equal(amount(await first.locator(".product-price__saving").textContent()), saving);
+    if (saving > 0)
+      assert.equal(amount(await first.locator(".product-price__saving").textContent()), saving);
     for (let i = 0; i < 3; i++) await first.locator(".cart-item__increase").click();
     assert.equal((await first.locator("output").textContent()).trim(), "5");
     assert.equal(await first.locator(".cart-item__increase").isDisabled(), true);
