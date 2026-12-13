@@ -21229,6 +21229,12 @@ body[data-store-footer-visible="true"]
   align-items: center;
   gap: 4px;
 }
+.spotlight-quantity > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+}
 .spotlight-quantity > button {
   display: grid;
   place-items: center;
