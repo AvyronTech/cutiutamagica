@@ -65,9 +65,10 @@ export const oppositeSide = (side: WidgetSide): WidgetSide => (side === "left" ?
 export function isStoreHome(pathname: string) {
   return /^(\/|\/en\/?$)$/.test(pathname);
 }
-export function floatingWidgetMode(pathname: string): "full" | "compact" | "off" {
+export function floatingWidgetMode(pathname: string): "full" | "compact" | "cart" | "off" {
   const path = pathname.replace(/\/+$/, "") || "/";
   if (path === "/cont" || /^\/(admin|auth|autentificare)(\/|$)/.test(path)) return "off";
+  if (path === "/produse" || path === "/en/music-boxes") return "cart";
   return isStoreHome(path) || path === "/contact" ? "full" : "compact";
 }
 export function floatingWidgetsVisible({
