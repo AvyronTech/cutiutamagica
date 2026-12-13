@@ -7,6 +7,47 @@ const open: ReturnType<typeof securityDatabase>[] = [];
 afterEach(() => {
   for (const d of open.splice(0)) d.sql.close();
 });
+
+function limitedBinding(base: D1Database, failure?: "once" | "always") {
+  let queries = 0,
+    batches = 0;
+  const originals = new WeakMap<object, D1PreparedStatement>();
+  const bindingCall = () => {
+    if (++queries > 50) throw new Error("Free binding call budget exceeded.");
+  };
+  const track = (statement: D1PreparedStatement): D1PreparedStatement => {
+    const proxy = new Proxy(statement, {
+      get(target, key, receiver) {
+        if (key === "bind") return (...values: unknown[]) => track(target.bind(...values));
+        if (["all", "first", "run", "raw"].includes(String(key)))
+          return (...args: unknown[]) => {
+            bindingCall();
+            return Reflect.apply(Reflect.get(target, key), target, args);
+          };
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    originals.set(proxy, statement);
+    return proxy;
+  };
+  const db = {
+    ...base,
+    prepare(query: string) {
+      // SQLite's desktop default is more permissive than the actual D1 runtime.
+      if ((query.match(/\bUNION(?:\s+ALL)?\b/gi)?.length ?? 0) >= 5)
+        throw new Error("D1 supports at most five compound SELECT terms.");
+      return track(base.prepare(query));
+    },
+    async batch(statements: D1PreparedStatement[]) {
+      bindingCall();
+      batches++;
+      if (failure === "always" || (failure === "once" && batches === 1))
+        throw new Error("Simulated D1 read batch failure.");
+      return base.batch(statements.map((statement) => originals.get(statement) ?? statement));
+    },
+  } as D1Database;
+  return { db, calls: () => queries };
+}
 describe("Free-compatible private backup projection", () => {
   it("matches every current schema column, including checks, inline commas and quoted identifiers", () => {
     const d = securityDatabase();
@@ -46,14 +87,8 @@ describe("Free-compatible private backup projection", () => {
     d.sql.exec(
       "UPDATE backup_policies SET include_customer_data=1 WHERE id='default';CREATE TABLE test_sensitive(id TEXT PRIMARY KEY,public_token_hash TEXT,confirmation_token_hash TEXT,nullable_value TEXT);INSERT INTO test_sensitive VALUES('safe-id','test-token-hash','test-confirmation-hash',NULL)",
     );
-    let queries = 0;
-    const db = {
-      ...d.db,
-      prepare(query: string) {
-        queries++;
-        return d.db.prepare(query);
-      },
-    } as D1Database;
+    const budget = limitedBinding(d.db);
+    const db = budget.db;
     let payload: ArrayBuffer | undefined;
     const env = {
       DB: db,
@@ -66,7 +101,7 @@ describe("Free-compatible private backup projection", () => {
     } as unknown as Pick<Env, "DB" | "MEDIA">;
     const result = await createApplicationBackup(env, "manual", null);
     expect(result.status).toBe("completed");
-    expect(queries).toBeLessThan(48);
+    expect(budget.calls()).toBeLessThan(48);
     const exported = JSON.parse(gunzipSync(new Uint8Array(payload!)).toString());
     expect(exported.tables.test_sensitive).toEqual([{ id: "safe-id", nullable_value: null }]);
     expect(exported.manifest.redactedColumns.test_sensitive).toEqual([
@@ -84,4 +119,28 @@ describe("Free-compatible private backup projection", () => {
     expect(JSON.stringify(exported.tables)).not.toContain("test-token-hash");
     expect(exported.manifest.skipped).toEqual([]);
   });
+  for (const failure of ["once", "always"] as const)
+    it(`handles ${failure} batch failures without fake success or exceeding Free calls`, async () => {
+      const d = securityDatabase();
+      open.push(d);
+      const budget = limitedBinding(d.db, failure);
+      let payload: ArrayBuffer | undefined;
+      const env = {
+        DB: budget.db,
+        MEDIA: {
+          async put(_key: string, value: ArrayBuffer) {
+            payload = value;
+          },
+          async delete() {},
+        },
+      } as unknown as Pick<Env, "DB" | "MEDIA">;
+      const result = await createApplicationBackup(env, "manual", null);
+      const exported = JSON.parse(gunzipSync(new Uint8Array(payload!)).toString());
+      expect(budget.calls()).toBeLessThan(50);
+      expect(result.status).toBe(failure === "once" ? "completed" : "partial");
+      if (failure === "once") {
+        expect(exported.manifest.skipped).toEqual([]);
+        expect(exported.tables).toHaveProperty("products");
+      } else expect(exported.manifest.skipped.length).toBeGreaterThan(0);
+    });
 });
