@@ -12,6 +12,6 @@ Nu se modifică produse/prețuri/stocuri, URL-uri, canonical, metadate sau imagi
 
 ## Verificare
 
-`npm run typecheck`, `npm test`, `npm run lint`, `npm run build`, `npm run cf:deploy:dry`. `scripts/test-mobile-product-gallery.mjs` verifică mobile 320/390 px, EN, WebKit, reduced motion și desktop: coliziuni ale etichetelor, un singur rând, 10/5 și revenirea la prima imagine, pauză, selecție și scroll fără salt vertical. Temporizarea este verificată cu ceasul controlat Playwright; imaginile și componentele sunt cele reale, nu mockuri de UI. Rezultatele și publicarea sunt în receipt-ul PR-ului. Capturi/rezultate: `.local-artifacts/mobile-product-gallery/`.
+`npm run typecheck`, `npm test`, `npm run lint`, `npm run build`, `npm run cf:deploy:dry`. `scripts/test-mobile-product-gallery.mjs` verifică mobile 320/390 px, EN, WebKit, reduced motion și desktop: coliziuni ale etichetelor, un singur rând, 10/5 și revenirea la prima imagine, pauză, selecție și scroll fără salt vertical. Temporizarea este verificată cu ceasul controlat Playwright în Chromium și în timp real în WebKit; imaginile și componentele sunt cele reale, nu mockuri de UI. Rezultatele și publicarea sunt în receipt-ul PR-ului. Capturi/rezultate: `.local-artifacts/mobile-product-gallery/`.
 
 Rollback prin versiunea Worker anterioară, fără restaurare DB. Testele nu trimit comenzi, plăți sau mesaje reale.

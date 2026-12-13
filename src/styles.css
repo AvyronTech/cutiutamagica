@@ -19895,6 +19895,9 @@ body:has(.chat-widget[data-open="true"]) .floating-contacts {
   inset: 0;
 }
 @media (max-width: 767px) {
+  .product-detail-gallery {
+    min-width: 0;
+  }
   .product-gallery-melody {
     top: auto;
     bottom: 12px;
@@ -19910,6 +19913,8 @@ body:has(.chat-widget[data-open="true"]) .floating-contacts {
   }
   .product-gallery-thumbnails {
     position: relative;
+    min-width: 0;
+    max-width: 100%;
     display: flex;
     flex-wrap: nowrap;
     gap: 10px;

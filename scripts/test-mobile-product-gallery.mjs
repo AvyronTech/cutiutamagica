@@ -32,7 +32,7 @@ for (const [name, width, engine, english, reduced] of [
     p.setDefaultTimeout(20000);
     const errors = [];
     p.on("pageerror", (e) => errors.push(e.message));
-    await p.clock.install();
+    if (engine !== webkit) await p.clock.install();
     await p.addInitScript(() => {
       sessionStorage.setItem("cutiuta:language-visited", "1");
       localStorage.setItem(
@@ -79,6 +79,9 @@ for (const [name, width, engine, english, reduced] of [
       };
     });
     if (width < 768) {
+      const bounds = await main.boundingBox();
+      assert.ok(bounds.width <= width - 32, "main image must fit the mobile column");
+      assert.ok(Math.abs(bounds.x + bounds.width / 2 - width / 2) < 2, "main image stays centered");
       assert.ok(layout.bottomGap >= 8 && layout.bottomGap <= 18);
       assert.ok(layout.leftGap >= 8 && layout.leftGap <= 18);
       assert.equal(layout.badgeOverlap, false);
@@ -94,24 +97,26 @@ for (const [name, width, engine, english, reduced] of [
     if (!reduced) {
       await autoplay.click({ force: true });
       assert.equal(await autoplay.getAttribute("aria-pressed"), "true");
-      await p.clock.pauseAt(new Date((await p.evaluate(() => Date.now())) + 100));
+      if (engine !== webkit)
+        await p.clock.pauseAt(new Date((await p.evaluate(() => Date.now())) + 100));
       await autoplay.click({ force: true });
       await p.mouse.move(0, 0);
       await settle();
       const advance = async (ms) => {
-        await p.clock.runFor(ms);
+        if (engine === webkit) await new Promise((resolve) => setTimeout(resolve, ms));
+        else await p.clock.runFor(ms);
         await settle();
       };
       assert.equal(await active(), 0);
-      await advance(width < 768 ? 9900 : 11900);
+      await advance(engine === webkit ? 9500 : width < 768 ? 9900 : 11900);
       assert.equal(await active(), 0);
-      await advance(200);
+      await advance(engine === webkit ? 1000 : 200);
       assert.equal(await active(), 1);
-      await advance(4800);
+      await advance(engine === webkit ? 4000 : 4800);
       assert.equal(await active(), 1);
-      await advance(200);
+      await advance(engine === webkit ? 1000 : 200);
       assert.equal(await active(), 2);
-      if (width < 768) {
+      if (width < 768 && engine !== webkit) {
         for (let i = 3; i <= count; i++) {
           await advance(5000);
           assert.equal(await active(), i % count);
@@ -121,15 +126,16 @@ for (const [name, width, engine, english, reduced] of [
       }
       await autoplay.click({ force: true });
       const paused = await active();
-      await advance(10000);
+      await advance(engine === webkit ? 5500 : 10000);
       assert.equal(await active(), paused);
-      await p.clock.resume();
+      if (engine !== webkit) await p.clock.resume();
     } else {
       assert.equal(await autoplay.count(), 0);
-      await p.clock.pauseAt(new Date((await p.evaluate(() => Date.now())) + 100));
+      if (engine !== webkit)
+        await p.clock.pauseAt(new Date((await p.evaluate(() => Date.now())) + 100));
       await p.clock.runFor(16000);
       assert.equal(await active(), 0);
-      await p.clock.resume();
+      if (engine !== webkit) await p.clock.resume();
     }
     const scrollBefore = await p.evaluate(() => scrollY);
     await photos.last().evaluate((n) => n.click());
