@@ -1,5 +1,9 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## QA final, backup D1 și încărcare hero · 13 decembrie 2026
+
+Lot `codex/final-platform-qa`, bază `9aeadf1`: backupul parțial cauzat de limita D1 de cinci termeni SELECT este înlocuit cu citiri separate în batch, cu buget și recuperare controlate; verificat pe D1 local schema 116, 227 tabele fără omisiuni. Preload adaptiv hero și subset font RO numai pe landing. Varianta statică a scenei Despre nu mai păstrează decalajul sticky care acoperea comenzile. Testele controalelor reflectă catalogul actual; sunt adăugate regresii pentru resurse critice și comenzile scenei. [Matrice QA, rezultate, limite și rollback](qa/2026-12-13-final-platform-validation.md). Fără migrări, prețuri, activări comerciale sau DNS. Personalizarea rămâne În curând; receipt-ul PR-ului confirmă verificările finale și publicarea.
+
 ## Subsol cu decor cinematic adaptiv · 13 decembrie 2026
 
 Lot `codex/cinematic-footer-scene`, bază `46d625b`: două compoziții originale de atelier, panoramă și portret, integrate în subsolul comun prin componenta FooterScene existentă. AVIF/WebP responsive, lazy loading, umbrire statică pentru lizibilitate, fără canvas sau animație continuă. Navigarea, bannerele și dimensiunile subsolului sunt păstrate. [Surse, prompturi, variante și verificări](design/2026-12-13-footer-story.md); receipt-ul PR-ului confirmă rezultatele și publicarea. Fără migrări sau schimbări comerciale.

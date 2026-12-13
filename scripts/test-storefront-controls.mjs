@@ -69,7 +69,7 @@ for (const variant of variants.filter((v) => !selected || selected.includes(v.na
       await p.waitForFunction(() => {
         const nodes = [...document.querySelectorAll(".store-widget-trigger")];
         return (
-          nodes.length >= 2 &&
+          nodes.length >= (document.body.dataset.storeWidgetMode === "cart" ? 1 : 2) &&
           nodes.every(
             (n) =>
               getComputedStyle(n).opacity === "0" &&
@@ -85,7 +85,7 @@ for (const variant of variants.filter((v) => !selected || selected.includes(v.na
           visibility: getComputedStyle(n).visibility,
         })),
       );
-      assert.ok(styles.length >= 2);
+      assert.ok(styles.length >= 1);
       for (const s of styles) {
         assert.equal(s.opacity, "0");
         assert.equal(s.pointer, "none");
@@ -94,7 +94,7 @@ for (const variant of variants.filter((v) => !selected || selected.includes(v.na
     };
     const stack = async (expected) => {
       await ready("visible");
-      await p.locator(".chat-bubble").waitFor();
+      await p.locator(expected === 1 ? ".store-cart-bubble" : ".chat-bubble").waitFor();
       await p.waitForFunction((expected) => {
         const nodes = [
           ...document.querySelectorAll(
@@ -128,7 +128,7 @@ for (const variant of variants.filter((v) => !selected || selected.includes(v.na
       assert.equal(boxes.length, expected);
       boxes.sort((a, b) => a.y - b.y);
       assert.match(boxes[0].class, /store-cart-bubble/);
-      assert.match(boxes[1].class, /chat-bubble/);
+      if (expected > 1) assert.match(boxes[1].class, /chat-bubble/);
       if (expected === 3) assert.match(boxes[2].class, /whatsapp/);
       for (const r of boxes) {
         assert.ok(Math.abs(r.x - boxes[0].x) < 1);
@@ -190,6 +190,7 @@ for (const variant of variants.filter((v) => !selected || selected.includes(v.na
     await stack(3);
     for (const path of [
       "/produse",
+      "/en/music-boxes?q=&available=true",
       "/en/music-box/pisicuta-si-luna",
       "/personalizeaza",
       "/en/delivery",
@@ -197,6 +198,7 @@ for (const variant of variants.filter((v) => !selected || selected.includes(v.na
       "/despre-noi",
     ]) {
       await p.goto(origin + path, { waitUntil: "domcontentloaded" });
+      const catalog = path.startsWith("/produse") || path.startsWith("/en/music-boxes");
       const productMobile = variant.width < 768 && path.includes("/music-box/");
       if (productMobile) {
         await hidden();
@@ -204,7 +206,7 @@ for (const variant of variants.filter((v) => !selected || selected.includes(v.na
           .locator(".product-detail-audio")
           .evaluate((n) => n.scrollIntoView({ block: "center", behavior: "instant" }));
       }
-      await stack(2);
+      await stack(catalog ? 1 : 2);
       assert.equal(await p.locator(".floating-contact--whatsapp").count(), 0);
       const cards = p.locator(".catalog-grid,.product-detail-gallery");
       if (variant.width < 768 && (await cards.count())) {
@@ -214,13 +216,20 @@ for (const variant of variants.filter((v) => !selected || selected.includes(v.na
             Math.abs(rect.x + rect.width / 2 - variant.width / 2) <= 2,
             "product gallery must stay centered",
           );
-        else assert.ok(rect.x + rect.width <= variant.width - 64 + 1, path + " card clearance");
+        else {
+          assert.ok(Math.abs(rect.x + rect.width / 2 - variant.width / 2) <= 2);
+          const cards = await p.locator(".catalog-product").all();
+          for (const card of cards) {
+            const box = await card.boundingBox();
+            assert.ok(box.width <= 281, path + " compact mobile cards");
+          }
+        }
       }
       await toFooter();
       await hidden();
       await p.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
       if (productMobile) await hidden();
-      else await stack(2);
+      else await stack(catalog ? 1 : 2);
     }
     await p.goto(origin + "/en/delivery", { waitUntil: "domcontentloaded" });
     await stack(2);
