@@ -1,5 +1,7 @@
 # Navigare, CTA-uri și verificarea publicării · 13 decembrie 2026
 
+**Actualizare:** asocierea CTA-urilor Calendar/Magic Rewards este înlocuită de [corecția curentă](2026-12-13-benefits-header-glass.md): Calendar → creare cont, Rewards → Magic Star. Restul auditului istoric rămâne aplicabil.
+
 Ramură `codex/navigation-cta-release-20261213`, bază remote `3a2e947` (PR #139 publicat). Produsul rămâne independent de AVYRON. Nu există migrații, tabele, servicii sau costuri noi.
 
 ## Cerințele implementate

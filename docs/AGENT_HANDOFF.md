@@ -1,5 +1,9 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## CTA-uri corectate și glass în meniu · 13 decembrie 2026
+
+Lot `codex/landing-benefits-header-glass`, bază `0a540ff`: Calendar → „Creează-ți contul” / `/cont`; Magic Rewards → „Către Magic Star” / `/magic-rewards`. Această asociere are prioritate față de lotul CTA istoric de mai jos. Upbar cu motiv SVG repetat, vizibil și pe mobil; meniu cu reflexii statice și transparență adaptivă, inclusiv fallback fără blur. [Scop și probe](handoff/2026-12-13-benefits-header-glass.md); receipt-ul PR-ului confirmă publicarea. Fără migrări.
+
 ## Controale compacte în caruselele landing · 13 decembrie 2026
 
 Lot `codex/landing-card-compact-controls`, bază `64c5c31`: melodia/Play centrate, minus → preț → bucăți → plus pe același rând, fără eticheta suplimentară de total. Editarea cantității oprește persistent autoplay-ul caruselului respectiv, păstrând navigarea manuală. „Vezi cutiuța” mai îngust; desktop/mobil și RO/EN, fără repoziționări ori migrații. [Scop și verificări](handoff/2026-12-13-landing-card-compact-controls.md); receipt-ul PR-ului confirmă publicarea.
