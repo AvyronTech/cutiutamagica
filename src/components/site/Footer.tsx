@@ -4,6 +4,7 @@ import { languagePair } from "@/lib/store-languages";
 import { useSyncExternalStore } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { BrandMark } from "./BrandMark";
+import { FooterScene } from "./FooterScene";
 import avyronLogo from "@/assets/avyron-footer.webp";
 import { PHONE_DISPLAY, PHONE_TEL } from "@/lib/whatsapp";
 import { openConsentSettings } from "@/lib/cookie-consent";
@@ -98,6 +99,7 @@ export function Footer({ pathname }: { pathname: string }) {
   const year = new Date().getFullYear();
   return (
     <footer className="magic-footer text-[color:var(--cream)]">
+      <FooterScene />
       <div className="magic-footer-details">
         <div className="magic-footer-top">
           <div className="magic-footer-brand">

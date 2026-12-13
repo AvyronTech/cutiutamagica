@@ -8094,75 +8094,38 @@ body::-webkit-scrollbar,
   background: #ffffff05;
 }
 
-/* An atelier between wood, brass and night: a still scene underneath real 3D light. */
+/* The artwork carries the depth; the footer itself stays still and readable. */
 .footer-scene {
   position: absolute;
   inset: 0;
+  z-index: 0;
   overflow: hidden;
   pointer-events: none;
-  isolation: isolate;
 }
 .footer-scene__art {
   position: absolute;
-  inset: 0 0 auto;
-  height: min(780px, 100%);
-  overflow: hidden;
-  mask-image: linear-gradient(#000 58%, transparent 100%);
+  inset: 0;
 }
 .footer-scene__art img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 42%;
-  opacity: 0.88;
+  object-position: 72% center;
 }
 .footer-scene__shade {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(180deg, #15120f 0%, #10171808 16%, #10171800 40%, #101718cc 76%, #101718 100%),
-    radial-gradient(ellipse 32% 52% at 50% 32%, #10141694, transparent 100%);
-}
-.footer-scene__depth {
-  position: absolute;
-  inset: 0;
-}
-.footer-scene__depth canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.footer-scene__mist {
-  position: absolute;
-  width: 55%;
-  height: 70%;
-  border-radius: 50%;
-  opacity: 0.32;
-  transform: translate3d(0, 0, 0);
-  animation: footer-mist 24s ease-in-out infinite alternate;
-  animation-play-state: paused;
-}
-.footer-scene__mist--amber {
-  left: -22%;
-  top: 10%;
-  background: radial-gradient(ellipse, #b578302e, transparent 67%);
-}
-.footer-scene__mist--teal {
-  right: -18%;
-  top: -5%;
-  background: radial-gradient(ellipse, #4a979138, transparent 68%);
-  animation-delay: -12s;
-}
-.footer-scene--active .footer-scene__mist {
-  animation-play-state: running;
+    linear-gradient(90deg, #171411ad, #17141180 38%, #17141166 76%, #1714114d),
+    linear-gradient(180deg, #1916139c, #19161326 25%, #19161366 72%, #191613d9);
 }
 .footer-scene__edge {
   position: absolute;
   inset: 0;
   box-shadow:
-    inset 0 30px 45px -30px #15120f,
-    inset 0 -50px 50px -30px #101718;
+    inset 0 24px 32px -24px #191613,
+    inset 0 -24px 32px -24px #191613;
 }
 .magic-footer-invitation,
 .magic-footer-details {
@@ -8183,41 +8146,18 @@ body::-webkit-scrollbar,
 .magic-footer .magic-footer-cta:hover {
   background: #29312ae6;
 }
-@keyframes footer-mist {
-  from {
-    transform: translate3d(-3%, -2%, 0) scale(0.95);
-    opacity: 0.25;
-  }
-  to {
-    transform: translate3d(7%, 5%, 0) scale(1.12);
-    opacity: 0.48;
-  }
-}
-@media (max-width: 640px) {
-  .footer-scene__art {
-    height: 620px;
-  }
+@media (max-width: 767px) {
   .footer-scene__art img {
-    object-position: 22% center;
-    opacity: 0.7;
+    object-position: center 45%;
   }
   .footer-scene__shade {
     background:
-      linear-gradient(180deg, #15120f, #10171833 16%, #10171844 48%, #101718 72%),
-      linear-gradient(90deg, #10171822, #10171888);
-  }
-  .magic-footer-invitation {
-    padding-top: 65px;
-  }
-  .footer-scene__mist {
-    width: 90%;
+      linear-gradient(90deg, #171411a6, #17141173 45%, #171411a6),
+      linear-gradient(180deg, #191613a6, #19161333 18%, #19161366 72%, #191613e6);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .footer-scene__mist {
-    animation: none;
-  }
-  .footer-scene__depth {
+@media print, (forced-colors: active) {
+  .footer-scene {
     display: none;
   }
 }
@@ -14362,7 +14302,7 @@ body:has(.checkout-page) .page-back-dock {
   font: 500 25px/1 var(--font-display);
 }
 .magic-footer-brand em {
-  color: #e5bd7b;
+  color: #f0cb8c;
   font-weight: 400;
 }
 .magic-footer-brandmark {
@@ -19847,7 +19787,7 @@ body:has(.chat-widget[data-open="true"]) .floating-contacts {
 .magic-footer-brand p {
   max-width: 300px;
   margin-top: 6px;
-  color: #bfb09d;
+  color: #cdbfa9;
   font-size: 11px;
   line-height: 1.4;
 }
@@ -19980,8 +19920,8 @@ body:has(.chat-widget[data-open="true"]) .floating-contacts {
   }
   .magic-footer-nav strong {
     font-size: 8px;
-    letter-spacing: 0.08em;
-    white-space: nowrap;
+    letter-spacing: 0.02em;
+    white-space: normal;
   }
   .magic-footer-nav a {
     min-height: 24px;

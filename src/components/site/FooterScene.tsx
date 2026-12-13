@@ -1,87 +1,58 @@
-import { useEffect, useRef, useState } from "react";
-import { SceneAtmosphere } from "./SceneAtmosphere";
-import type { FooterDepthScene } from "./footer-depth-scene";
-import { currentVisualEffectsTier } from "@/lib/visual-performance";
+import { useEffect, useRef } from "react";
 
-/** Decorative layers load near the footer; links and copy never move with the scene. */
+/** Pre-rendered atelier depth, responsive and decorative: no canvas or animation loop. */
 export function FooterScene() {
-  const host = useRef<HTMLDivElement>(null);
-  const [active, setActive] = useState(false);
+  const image = useRef<HTMLImageElement>(null);
   useEffect(() => {
-    const node = host.current;
-    const footer = node?.closest("footer");
-    if (!node || !footer) return;
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } })
-      .connection;
-    const effectsTier = currentVisualEffectsTier();
-    let disposed = false,
-      visible = false,
-      loading = false;
-    let scene: FooterDepthScene | undefined;
-    const sync = () => {
-      const animate =
-        visible &&
-        !document.hidden &&
-        !reduced.matches &&
-        !connection?.saveData &&
-        effectsTier !== "minimal";
-      setActive(animate);
-      if (scene) scene.setActive(animate);
-      if (!animate || effectsTier !== "full" || scene || loading) return;
-      loading = true;
-      void import("./footer-depth-scene")
-        .then(({ mountFooterDepthScene }) => {
-          if (disposed || reduced.matches || document.hidden || !visible) {
-            loading = false;
-            return;
-          }
-          try {
-            scene = mountFooterDepthScene(node, footer);
-            scene.setActive(true);
-          } catch {
-            /* The composed artwork and CSS atmosphere remain available without WebGL. */
-          }
-        })
-        .catch(() => {
-          /* Keep the static artwork. */
-        });
-    };
-    const observer = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      sync();
-    });
-    observer.observe(footer);
-    document.addEventListener("visibilitychange", sync);
-    reduced.addEventListener("change", sync);
-    return () => {
-      disposed = true;
-      observer.disconnect();
-      document.removeEventListener("visibilitychange", sync);
-      reduced.removeEventListener("change", sync);
-      scene?.dispose();
-    };
+    const node = image.current;
+    if (!node || (node.complete && node.naturalWidth > 0) || !("IntersectionObserver" in window))
+      return;
+    // A one-shot near-viewport trigger also handles rapid jumps to the footer.
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        node.loading = "eager";
+        observer.disconnect();
+      },
+      { rootMargin: "400px 0px" },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
   }, []);
   return (
-    <div className={`footer-scene ${active ? "footer-scene--active" : ""}`} aria-hidden>
-      <div className="footer-scene__art">
-        <img
-          src="/scenes/footer-atelier.webp"
-          srcSet="/scenes/footer-atelier-960.webp 960w, /scenes/footer-atelier.webp 1672w"
+    <div className="footer-scene" aria-hidden="true">
+      <picture className="footer-scene__art">
+        <source
+          media="(max-width: 767px)"
+          type="image/avif"
+          srcSet="/scenes/footer-story-v3-mobile-480.avif 480w, /scenes/footer-story-v3-mobile-768.avif 768w, /scenes/footer-story-v3-mobile-1024.avif 1024w"
           sizes="100vw"
-          width={1672}
-          height={941}
+        />
+        <source
+          media="(max-width: 767px)"
+          type="image/webp"
+          srcSet="/scenes/footer-story-v3-mobile-480.webp 480w, /scenes/footer-story-v3-mobile-768.webp 768w, /scenes/footer-story-v3-mobile-1024.webp 1024w"
+          sizes="100vw"
+        />
+        <source
+          type="image/avif"
+          srcSet="/scenes/footer-story-v3-wide-960.avif 960w, /scenes/footer-story-v3-wide-1600.avif 1600w, /scenes/footer-story-v3-wide-2172.avif 2172w"
+          sizes="100vw"
+        />
+        <img
+          ref={image}
+          src="/scenes/footer-story-v3-wide-1600.webp"
+          srcSet="/scenes/footer-story-v3-wide-960.webp 960w, /scenes/footer-story-v3-wide-1600.webp 1600w, /scenes/footer-story-v3-wide-2172.webp 2172w"
+          sizes="100vw"
+          width={2172}
+          height={724}
           loading="lazy"
           decoding="async"
           fetchPriority="low"
           alt=""
         />
-      </div>
-      <div className="footer-scene__mist footer-scene__mist--amber" />
-      <div className="footer-scene__mist footer-scene__mist--teal" />
+      </picture>
       <div className="footer-scene__shade" />
-      <div ref={host} className="footer-scene__depth" />
-      <SceneAtmosphere />
       <div className="footer-scene__edge" />
     </div>
   );
