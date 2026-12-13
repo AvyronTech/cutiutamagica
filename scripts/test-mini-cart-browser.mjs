@@ -6,6 +6,20 @@ const origin = process.env.STOREFRONT_PREVIEW || "http://127.0.0.1:8108";
 const output = process.env.CART_QA_OUTPUT || ".local-artifacts/catalog-mini-cart";
 const chosen = process.env.CART_QA_CASES?.split(",");
 const baseline = process.env.CART_QA_BASELINE === "1";
+// Active offers are explicit test fixtures; never infer one from a price seen in a preview.
+const promotion = process.env.CART_QA_ACTIVE_PROMOTION
+  ? JSON.parse(process.env.CART_QA_ACTIVE_PROMOTION)
+  : null;
+const catalog = (await (await fetch(origin + "/api/v1/catalog/products")).json()).data;
+const basePrice = (id) => catalog.find((p) => p.slug === id).price;
+const amount = (text) => {
+  const raw = text.replace(/[^0-9.,]/g, "");
+  const match = raw.match(/[.,](\d{1,2})$/);
+  return match
+    ? Number(raw.slice(0, -match[0].length).replace(/[.,]/g, "") + "." + match[1])
+    : Number(raw.replace(/[.,]/g, ""));
+};
+
 await mkdir(output, { recursive: true });
 const ids = ["kitten", "sunshine", "halloween", "hp-keeper", "got-winter"];
 const results = [];
@@ -112,9 +126,18 @@ for (const [name, width, engine, en] of [
       layout.centered && layout.fits && layout.visibleRows >= 3,
       JSON.stringify({ name, layout }),
     );
-    // Five different single-unit lines must receive the cart-wide volume offer.
     const prices = await lines.locator(".product-price__current").allTextContents();
-    assert.equal(new Set(prices.map((s) => s.trim())).size, 1, JSON.stringify(prices));
+    const expectedUnits = ids.map((id) =>
+      Math.min(
+        basePrice(id),
+        promotion && ids.length >= promotion.minQuantity ? promotion.unitPrice : Infinity,
+      ),
+    );
+    assert.deepEqual(prices.map(amount), expectedUnits);
+    assert.equal(
+      amount(await panel.locator(".cart-summary .font-display").textContent()),
+      expectedUnits.reduce((a, b) => a + b, 0),
+    );
     const first = lines.first();
     await first.locator(".cart-item__increase").click();
     assert.equal((await first.locator("output").textContent()).trim(), "2");
@@ -122,7 +145,7 @@ for (const [name, width, engine, en] of [
       JSON.parse(localStorage.getItem("cm_cart") || "[]").some((i) => i.qty === 2),
     );
     const twice = await first.locator(".product-price__current").textContent();
-    assert.notEqual(twice, prices[0]);
+    assert.equal(amount(twice), expectedUnits[0] * 2);
     const priceLayout = await first.evaluate((n) => {
       const qty = n.querySelector(".cart-item__quantity").getBoundingClientRect(),
         price = n.querySelector(".product-price__current").getBoundingClientRect(),
@@ -175,10 +198,10 @@ for (const [name, width, engine, en] of [
     await open();
     for (let i = 0; i < 4; i++) await lines.first().locator(".cart-item__remove").click();
     assert.equal(await lines.count(), 1);
-    assert.notEqual(
-      (await lines.first().locator(".product-price__current").textContent()).trim(),
-      prices[0].trim(),
-      "volume offer ends below its real threshold",
+    assert.equal(
+      amount(await lines.first().locator(".product-price__current").textContent()),
+      basePrice(ids.at(-1)),
+      "one remaining unit uses its actual catalog price",
     );
     await panel.locator(".cart-checkout-action").click();
     await p.locator("#checkout-form").waitFor();

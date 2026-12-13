@@ -1,5 +1,9 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Prețuri reale RO/EN și oferta istorică încheiată · 13 decembrie 2026
+
+Lot QA `codex/pricing-live-scenarios`, bază `afb7732`: oferta istorică de 75 lei are status **ended în producție**. Capturile vechi cu 75 lei proveneau din baza locală de test, acum aliniată. Cele cinci prețuri actuale sunt 119/119/124/129/139 lei, identice RO/EN; nu le hardcodați. [Surse, 60 scenarii și limite](qa/2026-12-13-pricing-live-scenarios.md). Numai teste și documentație, fără prețuri modificate sau redeploy al aplicației.
+
 ## Catalog centrat și mini-coș compact · 13 decembrie 2026
 
 Lot `codex/catalog-mini-cart-mobile`, bază `a74839e`: grila/caruselul catalogului centrate pe mobil și numai coșul flotant pe catalogul RO/EN, inclusiv filtrat. Mini-coș compact, prețuri și economii coerente cu promoția globală, CTA centrat și închidere prin swipe în jos doar din antetul mobil. [Scop și probe](handoff/2026-12-13-catalog-mini-cart.md); receipt-ul PR-ului confirmă verificarea și publicarea. Fără migrări.
