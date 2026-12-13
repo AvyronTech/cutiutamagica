@@ -21026,3 +21026,17 @@ body:has([aria-modal="true"]) {
 .hero-world-stage .personalization-compact-mark {
   width: 180px;
 }
+
+/* Keep the brand clear of the 44px controls on narrow phones, in both languages. */
+@media (max-width: 359px) {
+  .site-header__tagline {
+    display: none;
+  }
+  .site-header__brand {
+    gap: 5px;
+  }
+  .site-header__emblem {
+    width: 36px !important;
+    height: 36px !important;
+  }
+}

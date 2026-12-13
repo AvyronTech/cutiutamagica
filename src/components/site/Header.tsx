@@ -311,7 +311,7 @@ export function Header() {
               <span className="site-header__spark site-header__spark--two" aria-hidden />
               <span className="site-header__spark site-header__spark--three" aria-hidden />
               <span
-                className={`block whitespace-nowrap uppercase text-[color:var(--wood-dark)]/60 transition-[max-height,opacity] duration-300 ${
+                className={`site-header__tagline block whitespace-nowrap uppercase text-[color:var(--wood-dark)]/60 transition-[max-height,opacity] duration-300 ${
                   compact
                     ? "max-h-0 overflow-hidden opacity-0"
                     : "max-h-4 overflow-visible text-[7px] tracking-[0.1em] opacity-100 sm:text-[9px] sm:tracking-[0.18em]"
