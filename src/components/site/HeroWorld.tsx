@@ -90,10 +90,9 @@ export function HeroWorld({ children }: { children: ReactNode }) {
 
 export function HeroStoryBridge() {
   const bridge = useRef<HTMLDivElement>(null);
-  const reduced = useReducedMotion();
   useEffect(() => {
     const node = bridge.current;
-    if (!node || reduced || currentVisualEffectsTier() !== "full") return;
+    if (!node) return;
     let frame = 0;
     const draw = () => {
       frame = 0;
@@ -117,7 +116,7 @@ export function HeroStoryBridge() {
       window.removeEventListener("scroll", request);
       window.removeEventListener("resize", request);
     };
-  }, [reduced]);
+  }, []);
   return (
     <div className="hero-story-bridge" ref={bridge}>
       <HeroFeatures />

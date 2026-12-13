@@ -7,7 +7,11 @@ export function FloatingWidgetsVisibility({ pathname }: { pathname: string }) {
     const body = document.body;
     const mode = floatingWidgetMode(pathname);
     const home = isStoreHome(pathname);
-    let chapterReached = !home;
+    const productRoute = /^\/(?:produs-cutiuta-muzicala-|en\/music-box\/)/.test(pathname);
+    let product = productRoute && matchMedia("(max-width: 767px)").matches;
+    let gated = home || product;
+    const boundary = () => (product ? innerHeight : innerHeight / 2);
+    let chapterReached = !gated;
     let heroCartAdded = false;
     let footerVisible = false;
     let marker: Element | null = null;
@@ -23,7 +27,7 @@ export function FloatingWidgetsVisibility({ pathname }: { pathname: string }) {
     const publish = () => {
       const visible = floatingWidgetsVisible({
         mode,
-        home,
+        home: gated,
         chapterReached,
         heroCartAdded,
         footerVisible,
@@ -37,7 +41,7 @@ export function FloatingWidgetsVisibility({ pathname }: { pathname: string }) {
     const measure = () => {
       if (marker) {
         chapterY = marker.getBoundingClientRect().top + scrollY;
-        chapterReached = scrollY + innerHeight / 2 >= chapterY;
+        chapterReached = scrollY + boundary() >= chapterY;
       }
       if (footer) {
         const bounds = footer.getBoundingClientRect();
@@ -46,8 +50,15 @@ export function FloatingWidgetsVisibility({ pathname }: { pathname: string }) {
       publish();
     };
     const connect = () => {
+      product = productRoute && matchMedia("(max-width: 767px)").matches;
+      gated = home || product;
+      if (!gated) chapterReached = true;
       footerObserver?.disconnect();
-      marker = home ? document.querySelector("#povesti .scene-eyebrow") : null;
+      marker = home
+        ? document.querySelector("#povesti .scene-eyebrow")
+        : product
+          ? document.querySelector(".product-detail-audio")
+          : null;
       footer = document.querySelector(".magic-footer");
       measure();
       if (typeof IntersectionObserver !== "undefined") {
@@ -62,7 +73,7 @@ export function FloatingWidgetsVisibility({ pathname }: { pathname: string }) {
           footerObserver.observe(footer);
         }
       }
-      if ((!home || marker) && footer) pending?.disconnect();
+      if ((!gated || marker) && footer) pending?.disconnect();
     };
     const schedule = () => {
       if (!frame)
@@ -78,7 +89,7 @@ export function FloatingWidgetsVisibility({ pathname }: { pathname: string }) {
     };
     publish();
     connect();
-    if ((home && !marker) || !footer) {
+    if ((gated && !marker) || !footer) {
       pending = new MutationObserver(connect);
       pending.observe(document.getElementById("continut-principal") ?? body, {
         childList: true,
@@ -98,14 +109,15 @@ export function FloatingWidgetsVisibility({ pathname }: { pathname: string }) {
             measure();
             return;
           }
-          const reached = scrollY + innerHeight / 2 >= chapterY;
+          if (!gated) return;
+          const reached = scrollY + boundary() >= chapterY;
           if (reached !== chapterReached) {
             chapterReached = reached;
             publish();
           }
         });
     };
-    if (home || typeof IntersectionObserver === "undefined")
+    if (home || productRoute || typeof IntersectionObserver === "undefined")
       window.addEventListener("scroll", onScroll, { passive: true });
     const resizeObserver =
       typeof ResizeObserver !== "undefined" ? new ResizeObserver(schedule) : undefined;

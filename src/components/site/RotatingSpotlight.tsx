@@ -3,7 +3,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import useEmblaCarousel from "embla-carousel-react";
 import { useReducedMotion } from "framer-motion";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Play, Pause, ShoppingBag } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  Play,
+  Pause,
+  ShoppingBag,
+  Minus,
+  Plus,
+} from "lucide-react";
 import { ProductImage } from "./ProductImage";
 import type { Product } from "@/data/products";
 import { LimitedEditionBadge } from "./LimitedEditionBadge";
@@ -11,13 +20,14 @@ import { ProductPrice } from "./ProductPrice";
 import { useShop } from "@/store/shop";
 import { animateIntoCart } from "@/lib/cart-flight";
 import { notifyAddedToCart } from "@/lib/notify";
-import { isAvailable } from "@/data/products";
+import { MAX_QTY, isAvailable } from "@/data/products";
 import { productLink } from "@/lib/product-url";
 
 import { MelodySample } from "./MelodySample";
 
 function SpotlightCard({ product }: { product: Product }) {
-  const { addToCart, products } = useShop();
+  const { addToCart, products, promotion } = useShop();
+  const [quantity, setQuantity] = useState(1);
   product = products.find((candidate) => candidate.id === product.id) ?? product;
   const available = isAvailable(product);
 
@@ -43,7 +53,37 @@ function SpotlightCard({ product }: { product: Product }) {
         <div className="spotlight-card__meta">
           <MelodySample slug={product.id} melody={product.melody || "Melodie mecanică"} />
           {available ? (
-            <ProductPrice product={product} size="compact" tone="light" showSavings={false} />
+            <div className="spotlight-quantity" role="group" aria-label={storeText("Cantitate")}>
+              <button
+                type="button"
+                aria-label={storeText("Scade cantitatea")}
+                disabled={quantity <= 1}
+                onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+              >
+                <Minus size={16} />
+              </button>
+              <div aria-live="polite" aria-atomic="true">
+                <ProductPrice
+                  product={product}
+                  quantity={quantity}
+                  promotion={promotion}
+                  size="compact"
+                  tone="light"
+                  showSavings={false}
+                />
+                <output className="spotlight-quantity__count">
+                  {quantity} {storeText("buc.")}
+                </output>
+              </div>
+              <button
+                type="button"
+                aria-label={storeText("Crește cantitatea")}
+                disabled={quantity >= MAX_QTY}
+                onClick={() => setQuantity((q) => Math.min(MAX_QTY, q + 1))}
+              >
+                <Plus size={16} />
+              </button>
+            </div>
           ) : (
             <span className="spotlight-card__availability">
               {storeText(
@@ -58,7 +98,7 @@ function SpotlightCard({ product }: { product: Product }) {
               type="button"
               className="spotlight-card__add"
               onClick={(event) => {
-                const added = addToCart(product.id, 1);
+                const added = addToCart(product.id, quantity);
                 animateIntoCart(event.currentTarget, product.image, added);
                 notifyAddedToCart(product.name, added);
               }}

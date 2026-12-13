@@ -21191,18 +21191,75 @@ body[data-store-footer-visible="true"]
     margin-left: 0;
     margin-right: 44px;
   }
-  :is(
-    .catalog-grid,
-    .product-world .product-detail-gallery,
-    .gift-product-grid,
-    .product-related-section .product-card-rail,
-    .catalog-upcoming .product-card-rail
-  ) {
+  :is(.catalog-grid, .gift-product-grid, .catalog-upcoming .product-card-rail) {
     width: calc(100% - 52px);
     margin-left: 0;
     margin-right: 52px;
   }
-  .product-card-rail[data-compact] .product-card-rail__slide {
+  .catalog-upcoming .product-card-rail[data-compact] .product-card-rail__slide {
     flex-basis: 100%;
   }
+}
+
+/* Shared controls and visible atelier decoration; product mobile geometry restored above. */
+.site-header__atelier-art {
+  opacity: 0.4;
+}
+@media (max-width: 767px) {
+  .site-header__atelier-art {
+    opacity: 0.34;
+  }
+}
+.hero-footnote {
+  white-space: nowrap;
+  max-width: none;
+  text-wrap: nowrap;
+  letter-spacing: 0;
+  font-size: clamp(8px, 2.45vw, 11px);
+}
+.spotlight-card__meta:has(.spotlight-quantity) {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+.spotlight-quantity {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 4px;
+}
+.spotlight-quantity > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+}
+.spotlight-quantity > button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #d5ad6866;
+  border-radius: 50%;
+  color: #f4d49b;
+  background: #fff1cf0d;
+}
+.spotlight-quantity > button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.spotlight-quantity > button:focus-visible {
+  outline: 2px solid #efcd8a;
+  outline-offset: 2px;
+}
+.spotlight-quantity .product-price {
+  margin-inline: auto;
+}
+.spotlight-quantity__count {
+  display: block;
+  text-align: center;
+  font-size: 11px;
+  color: #dfc9aa;
+  margin-top: 4px;
 }

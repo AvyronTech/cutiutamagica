@@ -588,15 +588,6 @@ function ProductPage() {
             )}
           </div>
 
-          {["kitten", "halloween", "sunshine"].includes(product.id) && (
-            <Link
-              className="product-checkout-link mt-3 inline-flex"
-              to="/personalizeaza"
-              search={{ model: product.id }}
-            >
-              {storeText("Personalizează Cutiuța")}
-            </Link>
-          )}
           {available && isInCart && (
             <Link
               to="/comanda"
