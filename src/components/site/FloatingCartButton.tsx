@@ -26,7 +26,11 @@ export function FloatingCartButton({
         hidden={open || chat.open}
         className="store-cart-bubble floating-contact"
         data-cart-target="floating"
-        aria-label={storeFormat`Coșul meu (${totalQty})`}
+        aria-label={
+          totalQty > 0
+            ? `${storeText("Coșul meu")} ${totalQty > 99 ? "99+" : totalQty}`
+            : storeText("Coșul meu")
+        }
         title={storeText("Coșul meu")}
         aria-haspopup="dialog"
         aria-expanded={open}

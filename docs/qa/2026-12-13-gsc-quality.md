@@ -77,3 +77,11 @@ Rollback operațional: dezactivați numai această regulă după ID, fără ște
 - [Cloudflare: redirecturi](https://developers.cloudflare.com/rules/url-forwarding/): regula canonică este o configurație de zonă, distinctă de deployul aplicației.
 
 Nu există mecanism în cod care să garanteze indexarea, clasarea sau ridicarea unei restricții de cont Google. Reprocesarea rapoartelor și examinarea Merchant rămân operațiuni Google; păstrați această distincție în handoffurile următoare.
+
+## Verificare publică după primul deploy și corecția etichetei
+
+Prima publicare a lotului: PR #136, merge `5c1baab`, Worker `393cab71-3f9f-4c41-a209-663191feff9d`, schema 115. Auditul public extins trece cele 52 URL-uri și cele 14 oferte RO/EN fără probleme, inclusiv identitatea politicii și descrierile Product EN. Cele 13 pagini EN trec verificarea de text, metadata și limbă. CSS-urile comune/home și dicționarul EN corespund byte-for-byte buildului verificat. Sitemapul de produse a fost retrimis după publicare și este acum **Succes**, citit la 13 decembrie, **14 pagini descoperite**.
+
+Proba publică Slow 4G/CPU ×4 după publicare: LCP 7.080 ms, CLS 0,05, față de proba inițială 7.400 ms / aproximativ 0. Diferența mică nu se prezintă drept atingerea țintei mobile; rămâne un cost important de încărcare pe acest profil sever. Testul controlat de reducere a priorității modulelor a fost exclus: prima pereche a variat 6.164 → 5.568 ms, dar perechea cu măsurarea hidratării a arătat LCP 4.612 → 6.044 ms și hidratare 7.770 → 10.171 ms. Nu se livrează o modificare care întârzie interactivitatea pentru un câștig nedovedit.
+
+Lighthouse păstrează Accessibility/Best Practices/SEO la 100, însă auditul suplimentar `label-content-name-mismatch` cere potrivirea exactă a textului coșului: simpla reordonare în DOM nu a eliminat diferența dintre contorul vizibil `1` și numele cu paranteze `(1)`. Follow-upul elimină parantezele din aria-label, folosește același contor plafonat `99+` și păstrează totalul real în anunțul live existent. Se verifică din nou în producție; nu declarați acest avertisment închis din primul receipt.
