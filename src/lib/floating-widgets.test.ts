@@ -22,15 +22,10 @@ describe("floating chat placement", () => {
   it("keeps WhatsApp on the landing/contact surfaces and excludes private routes", () => {
     for (const path of ["/", "/en", "/en/", "/contact/"])
       expect(floatingWidgetMode(path)).toBe("full");
-    for (const path of [
-      "/produse",
-      "/en/music-boxes",
-      "/personalizeaza",
-      "/livrare",
-      "/retur",
-      "/despre-noi",
-    ])
+    for (const path of ["/personalizeaza", "/livrare", "/retur", "/despre-noi"])
       expect(floatingWidgetMode(path)).toBe("compact");
+    for (const path of ["/produse", "/produse/", "/en/music-boxes", "/en/music-boxes/"])
+      expect(floatingWidgetMode(path)).toBe("cart");
     for (const path of ["/cont", "/auth", "/admin/orders", "/autentificare"])
       expect(floatingWidgetMode(path)).toBe("off");
   });

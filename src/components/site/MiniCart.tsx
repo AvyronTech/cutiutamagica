@@ -2,7 +2,7 @@ import { isEnglishStore, storeText, storeFormat } from "@/i18n/storefront";
 import { Link } from "@tanstack/react-router";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowRight, Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { MAX_QTY } from "@/data/products";
 import { ProductImage } from "@/components/site/ProductImage";
 import { ProductPrice } from "@/components/site/ProductPrice";
@@ -22,8 +22,47 @@ export function MiniCart({
   side?: "left" | "right";
   onRestoreFocus: () => void;
 }) {
-  const { itemsDetailed, setQty, removeFromCart, totalQty, totals } = useShop();
+  const { itemsDetailed, setQty, removeFromCart, totalQty, totals, promotion } = useShop();
   const [contentReady, setContentReady] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const swipe = useRef<{ id: number; x: number; y: number } | null>(null);
+  const eligibleQty = itemsDetailed.reduce((sum, item) => sum + (item.workshop ? 0 : item.qty), 0);
+  const appliedPromotion =
+    promotion && eligibleQty >= promotion.minQuantity ? { ...promotion, minQuantity: 1 } : null;
+
+  const resetSwipe = () => {
+    swipe.current = null;
+    panelRef.current?.style.removeProperty("--cart-drag-y");
+    panelRef.current?.removeAttribute("data-dragging");
+  };
+  const startSwipe = (event: PointerEvent<HTMLDivElement>) => {
+    if (
+      !event.isPrimary ||
+      event.pointerType === "mouse" ||
+      !matchMedia("(max-width: 639px)").matches ||
+      (event.target as Element).closest("button, a")
+    )
+      return;
+    swipe.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+  const moveSwipe = (event: PointerEvent<HTMLDivElement>) => {
+    const start = swipe.current;
+    if (!start || start.id !== event.pointerId) return;
+    const dy = event.clientY - start.y;
+    if (dy <= 0 || dy < Math.abs(event.clientX - start.x)) return;
+    panelRef.current?.setAttribute("data-dragging", "true");
+    panelRef.current?.style.setProperty("--cart-drag-y", `${Math.min(dy, 240)}px`);
+  };
+  const endSwipe = (event: PointerEvent<HTMLDivElement>) => {
+    const start = swipe.current;
+    if (!start || start.id !== event.pointerId) return;
+    const dy = event.clientY - start.y;
+    if (dy >= 64 && dy > Math.abs(event.clientX - start.x) * 1.2) {
+      swipe.current = null;
+      onClose();
+    } else resetSwipe();
+  };
 
   // Ultimele adăugate primele; intrările vechi (fără marcaj de timp) rămân la coadă.
   const items = useMemo(
@@ -36,6 +75,7 @@ export function MiniCart({
       setContentReady(false);
       return;
     }
+    resetSwipe();
     const contentFrame = requestAnimationFrame(() => setContentReady(true));
     const soundTimer = window.setTimeout(playWood, 0);
     return () => {
@@ -54,6 +94,7 @@ export function MiniCart({
       <Dialog.Portal>
         <Dialog.Overlay className="cart-panel-overlay" />
         <Dialog.Content
+          ref={panelRef}
           className="cart-panel"
           data-side={side}
           onCloseAutoFocus={(event) => {
@@ -61,28 +102,37 @@ export function MiniCart({
             onRestoreFocus();
           }}
         >
-          {/* mânerul panoului, doar pe telefon */}
-          <div className="flex justify-center pt-2 sm:hidden" aria-hidden>
-            <span className="h-1.5 w-10 rounded-full bg-[color:var(--wood-dark)]/20" />
-          </div>
-
-          <div className="flex items-center justify-between px-5 pb-3 pt-3">
-            <Dialog.Title className="font-display text-xl">
-              {storeText("Coșul tău")}
-              {totalQty > 0 && (
-                <span className="ml-2 text-sm text-muted-foreground">
-                  {storeText(totalQty)} {storeText(totalQty === 1 ? "cutiuță" : "cutiuțe")}
-                </span>
-              )}
-            </Dialog.Title>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label={storeText("Închide coșul")}
-              className="grid h-11 w-11 place-items-center rounded-full border border-[color:var(--gold)]/30 text-[color:var(--wood-dark)] transition hover:bg-[color:var(--gold)]/10"
-            >
-              <X className="h-4 w-4" />
-            </button>
+          <div
+            className="cart-panel__drag"
+            onPointerDown={startSwipe}
+            onPointerMove={moveSwipe}
+            onPointerUp={endSwipe}
+            onPointerCancel={resetSwipe}
+            onLostPointerCapture={() => {
+              if (swipe.current) resetSwipe();
+            }}
+          >
+            <div className="cart-panel__handle" aria-hidden>
+              <span />
+            </div>
+            <div className="cart-panel__header">
+              <Dialog.Title className="font-display text-xl">
+                {storeText("Coșul tău")}
+                {totalQty > 0 && (
+                  <span className="ml-2 text-sm text-muted-foreground">
+                    {storeText(totalQty)} {storeText(totalQty === 1 ? "cutiuță" : "cutiuțe")}
+                  </span>
+                )}
+              </Dialog.Title>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label={storeText("Închide coșul")}
+                className="cart-panel__close"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
           </div>
 
           <Dialog.Description className="sr-only">
@@ -109,13 +159,10 @@ export function MiniCart({
             </div>
           ) : (
             <>
-              <ul className="max-h-[46vh] space-y-2 overflow-y-auto overscroll-contain px-3 pb-2 sm:max-h-[320px]">
+              <ul className="cart-items">
                 {items.map((item) => {
                   return (
-                    <li
-                      key={item.id}
-                      className="flex gap-3 rounded-xl border border-[color:var(--gold)]/20 bg-white/60 p-2"
-                    >
+                    <li key={item.id} className="cart-item">
                       <Link
                         {...productLink(item.product.id)}
                         onClick={onClose}
@@ -124,20 +171,20 @@ export function MiniCart({
                         <ProductImage
                           src={item.product.image}
                           alt={storeText(item.product.name)}
-                          sizes="64px"
-                          className="h-16 w-16 rounded-lg bg-[color:var(--cream)] object-cover"
+                          sizes="52px"
+                          className="h-[52px] w-[52px] rounded-lg bg-[color:var(--cream)] object-cover"
                         />
                       </Link>
                       <div className="min-w-0 flex-1">
                         <Link
                           {...productLink(item.product.id)}
                           onClick={onClose}
-                          className="line-clamp-2 text-sm font-medium leading-snug hover:underline"
+                          className="cart-item__title"
                         >
                           {storeText(item.product.name)}
                         </Link>
-                        <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-                          <div className="inline-flex items-center rounded-full border border-[color:var(--gold)]/30 bg-[color:var(--cream)]">
+                        <div className="cart-item__purchase">
+                          <div className="cart-item__quantity">
                             <button
                               type="button"
                               aria-label={storeFormat`Scade cantitatea pentru ${item.product.name}`}
@@ -145,13 +192,11 @@ export function MiniCart({
                                 playTick();
                                 setQty(item.id, item.qty - 1);
                               }}
-                              className="grid h-11 w-11 place-items-center rounded-l-full hover:bg-[color:var(--gold)]/15"
+                              className="cart-item__decrease"
                             >
                               <Minus className="h-3.5 w-3.5" />
                             </button>
-                            <span className="w-7 text-center text-sm tabular-nums">
-                              {storeText(item.qty)}
-                            </span>
+                            <output aria-live="polite">{storeText(item.qty)}</output>
                             <button
                               type="button"
                               disabled={item.qty >= MAX_QTY}
@@ -160,19 +205,25 @@ export function MiniCart({
                                 playTick();
                                 setQty(item.id, Math.min(MAX_QTY, item.qty + 1));
                               }}
-                              className="grid h-11 w-11 place-items-center rounded-r-full disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[color:var(--gold)]/15"
+                              className="cart-item__increase"
                             >
                               <Plus className="h-3.5 w-3.5" />
                             </button>
                           </div>
-                          <ProductPrice product={item.product} quantity={item.qty} size="compact" />
+                          <ProductPrice
+                            product={item.product}
+                            quantity={item.qty}
+                            size="compact"
+                            promotion={item.workshop ? null : appliedPromotion}
+                            showQuantityLabel={false}
+                          />
                         </div>
                       </div>
                       <button
                         type="button"
                         aria-label={storeFormat`Elimină ${item.product.name}`}
                         onClick={() => removeFromCart(item.id)}
-                        className="grid h-11 w-11 shrink-0 place-items-center self-start rounded-full text-muted-foreground transition hover:bg-[oklch(0.62_0.2_25)]/10 hover:text-[oklch(0.55_0.2_25)]"
+                        className="cart-item__remove"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -181,7 +232,7 @@ export function MiniCart({
                 })}
               </ul>
 
-              <div className="border-t border-[color:var(--gold)]/25 bg-[color:var(--cream)] px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
+              <div className="cart-summary">
                 {totals.productDiscount > 0 && (
                   <div className="mb-1.5 flex items-center justify-between text-sm text-emerald-800">
                     <span>{storeText("Reduceri produse")}</span>
@@ -223,7 +274,7 @@ export function MiniCart({
                   <span className="cart-checkout-action__icon">
                     <ShoppingBag size={17} aria-hidden />
                   </span>
-                  <span>
+                  <span className="cart-checkout-action__label">
                     {storeText("Finalizează comanda")}
                     {isEnglishStore() ? " (RO)" : ""}
                   </span>

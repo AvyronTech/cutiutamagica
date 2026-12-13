@@ -1,5 +1,9 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Catalog centrat și mini-coș compact · 13 decembrie 2026
+
+Lot `codex/catalog-mini-cart-mobile`, bază `a74839e`: grila/caruselul catalogului centrate pe mobil și numai coșul flotant pe catalogul RO/EN, inclusiv filtrat. Mini-coș compact, prețuri și economii coerente cu promoția globală, CTA centrat și închidere prin swipe în jos doar din antetul mobil. [Scop și probe](handoff/2026-12-13-catalog-mini-cart.md); receipt-ul PR-ului confirmă verificarea și publicarea. Fără migrări.
+
 ## Magic Rewards și despre noi înainte de FAQ · 13 decembrie 2026
 
 Lot `codex/landing-rewards-faq-order`, bază `ab6843e`: Magic Rewards → cardul Cine se află în spatele poveștii, compactat → FAQ. Contactul și rețelele sociale rămân după întrebări; aceeași structură RO/EN, mobil/desktop. [Scop și probe](handoff/2026-12-13-rewards-faq-order.md); receipt-ul PR-ului confirmă verificarea și publicarea. Fără migrări.

@@ -25,6 +25,7 @@ import { SideScrollMagic } from "@/components/site/SideScrollMagic";
 import { PageStoryLoader } from "@/components/site/PageStoryLoader";
 import { FloatingContacts } from "@/components/site/FloatingContacts";
 import { FloatingWidgetsVisibility } from "@/components/site/FloatingWidgetsVisibility";
+import { floatingWidgetMode } from "@/lib/floating-widgets";
 import { CookieConsent } from "@/components/site/CookieConsent";
 import { listenGoogleConsent } from "@/lib/google-analytics";
 import { MetricoolTracker } from "@/components/site/MetricoolTracker";
@@ -323,7 +324,7 @@ function RootComponent() {
           {isChrome && <Footer pathname={pathname} />}
           {isChrome && !isAccountPage && <ContextualMessages />}
           {isChrome && !isAccountPage && <SideScrollMagic />}
-          {isChrome && !isAccountPage && (
+          {isChrome && !isAccountPage && floatingWidgetMode(pathname) !== "cart" && (
             <FeatureBoundary
               name="Asistența online"
               fallback={
