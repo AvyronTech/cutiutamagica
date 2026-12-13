@@ -21392,7 +21392,7 @@ body[data-store-footer-visible="true"]
   flex-shrink: 0;
   white-space: nowrap;
 }
-@media (max-width: 360px) {
+@media (max-width: 400px) {
   .spotlight-quantity,
   .spotlight-quantity > div {
     gap: 2px;
