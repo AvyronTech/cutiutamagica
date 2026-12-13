@@ -1,5 +1,9 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Galeria produselor pe mobil · 13 decembrie 2026
+
+Lot `codex/mobile-product-gallery-sequence`, bază `5ed1acc`: melodia jos în stânga imaginii mari, miniaturi într-un singur rând tactil și secvență inițială 10 secunde, apoi 5 secunde inclusiv după revenirea la prima fotografie. Tranziție discretă din dreapta; desktopul și protecțiile pentru interacțiune/reduced motion rămân păstrate. [Scop și probe](handoff/2026-12-13-mobile-product-gallery.md); receipt-ul PR-ului confirmă publicarea. Fără migrări.
+
 ## Carusele: pornire numai când există derulare · 13 decembrie 2026
 
 Lot `codex/carousel-scrollability-guard`, bază `581fa31`: remediază eroarea live `scrollBody.seek` când cele trei recenzii încap simultan pe desktop. Gardă pe numărul real de poziții, reevaluare la reInit și invalidare callbackuri după cleanup, inclusiv în caruselul de produse. Derularea mobilă și designul rămân păstrate. [Cauză și regresie](handoff/2026-12-13-carousel-scrollability.md); receipt-ul PR-ului confirmă verificarea și publicarea. Fără migrări.

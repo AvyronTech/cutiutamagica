@@ -261,6 +261,9 @@ function ProductPage() {
   );
   const spinThumb = spin ? (spin.coverUrl ?? spin.frames[0]?.url ?? null) : null;
   const galleryRoot = useRef<HTMLDivElement>(null);
+  const galleryThumbnails = useRef<HTMLDivElement>(null);
+  const firstGalleryAdvance = useRef(true);
+  const [mobileGallery, setMobileGallery] = useState(false);
   const reducedMotion = useReducedMotion();
   const [galleryPaused, setGalleryPaused] = useState(false);
   const [galleryInteracting, setGalleryInteracting] = useState(false);
@@ -268,13 +271,31 @@ function ProductPage() {
   const [pageVisible, setPageVisible] = useState(true);
   useEffect(() => setGalleryReady(true), []);
   useEffect(() => {
+    const query = matchMedia("(max-width: 767px)");
+    const sync = () => setMobileGallery(query.matches);
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
+  useEffect(() => {
     setQty(1);
     setActive(0);
     setShow360(false);
     setGalleryPaused(false);
     setZoomOpen(false);
     suppressGalleryClick.current = false;
+    firstGalleryAdvance.current = true;
   }, [product.id]);
+  useEffect(() => {
+    if (!mobileGallery) return;
+    const row = galleryThumbnails.current;
+    const selected = row?.querySelector<HTMLButtonElement>('[aria-pressed="true"]');
+    if (!row || !selected) return;
+    row.scrollTo({
+      left: selected.offsetLeft - (row.clientWidth - selected.clientWidth) / 2,
+      behavior: reducedMotion ? "instant" : "smooth",
+    });
+  }, [active, show360, mobileGallery, reducedMotion]);
   useEffect(() => {
     const node = galleryRoot.current;
     if (!node) return;
@@ -294,6 +315,7 @@ function ProductPage() {
   useEffect(() => {
     if (
       gallery.length < 2 ||
+      !galleryReady ||
       reducedMotion ||
       galleryPaused ||
       galleryInteracting ||
@@ -304,13 +326,25 @@ function ProductPage() {
     )
       return;
     const timer = window.setTimeout(
-      () => setActive((index) => (index + 1) % gallery.length),
-      active === 0 ? 12_000 : 5_000,
+      () => {
+        firstGalleryAdvance.current = false;
+        setActive((index) => (index + 1) % gallery.length);
+      },
+      mobileGallery
+        ? firstGalleryAdvance.current
+          ? 10_000
+          : 5_000
+        : active === 0
+          ? 12_000
+          : 5_000,
     );
     return () => window.clearTimeout(timer);
   }, [
     active,
+    product.id,
     gallery.length,
+    galleryReady,
+    mobileGallery,
     reducedMotion,
     galleryPaused,
     galleryInteracting,
@@ -321,6 +355,7 @@ function ProductPage() {
   ]);
   const moveGallery = (delta: number) => {
     if (gallery.length < 2) return;
+    firstGalleryAdvance.current = false;
     setActive((current) => (current + delta + gallery.length) % gallery.length);
     setShow360(false);
     playTick();
@@ -411,15 +446,17 @@ function ProductPage() {
                 aria-label={storeText("Vezi fotografia mărită")}
                 className="product-main-visual__trigger absolute inset-0 cursor-zoom-in"
               >
-                <ProductImage
-                  src={currentImage.src}
-                  alt={storeFormat`${product.name} — ${currentImage.label}`}
-                  loading="eager"
-                  fetchPriority="high"
-                  sizes="(max-width: 768px) 92vw, 620px"
-                  className="h-full w-full object-cover"
-                  style={{ objectPosition: currentImage.position ?? "center" }}
-                />
+                <span key={currentImage.src} className="product-gallery-frame">
+                  <ProductImage
+                    src={currentImage.src}
+                    alt={storeFormat`${product.name} — ${currentImage.label}`}
+                    loading="eager"
+                    fetchPriority="high"
+                    sizes="(max-width: 768px) 92vw, 620px"
+                    className="h-full w-full object-cover"
+                    style={{ objectPosition: currentImage.position ?? "center" }}
+                  />
+                </span>
               </button>
               {/* Halou cald peste fotografie: dă senzația de lumină de lumânare, fără să acopere produsul. */}
               <span
@@ -432,7 +469,7 @@ function ProductPage() {
               />
               <LimitedEditionBadge edition={product.limitedEdition} surface="detail" />
               {product.melody ? (
-                <div className="absolute top-4 left-4 flex items-center gap-1.5 rounded-full border border-[#694523]/25 bg-[#fffaf0]/95 px-3 py-1.5 text-xs font-semibold text-[#322317] shadow-[0_4px_18px_#1f150f33] backdrop-blur">
+                <div className="product-gallery-melody absolute top-4 left-4 flex items-center gap-1.5 rounded-full border border-[#694523]/25 bg-[#fffaf0]/95 px-3 py-1.5 text-xs font-semibold text-[#322317] shadow-[0_4px_18px_#1f150f33] backdrop-blur">
                   <Music className="w-3 h-3" /> {storeText(product.melody)}
                 </div>
               ) : null}
@@ -455,7 +492,12 @@ function ProductPage() {
               </>
             )}
           </p>
-          <div className="mt-4 grid grid-cols-4 gap-3 sm:grid-cols-5">
+          <div
+            ref={galleryThumbnails}
+            role="group"
+            aria-label={storeText("Fotografiile cutiuței")}
+            className="product-gallery-thumbnails mt-4 grid grid-cols-4 gap-3 sm:grid-cols-5"
+          >
             {gallery.map((image, index) => (
               <button
                 key={`${product.id}-${image.label}`}
@@ -463,6 +505,7 @@ function ProductPage() {
                 aria-label={storeFormat`Afișează imaginea: ${image.label}`}
                 aria-pressed={!show360 && active === index}
                 onClick={() => {
+                  firstGalleryAdvance.current = false;
                   setActive(index);
                   setShow360(false);
                   playTick();
