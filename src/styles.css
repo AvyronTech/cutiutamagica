@@ -19920,8 +19920,8 @@ body:has(.chat-widget[data-open="true"]) .floating-contacts {
   }
   .magic-footer-nav strong {
     font-size: 8px;
-    letter-spacing: 0.08em;
-    white-space: nowrap;
+    letter-spacing: 0.02em;
+    white-space: normal;
   }
   .magic-footer-nav a {
     min-height: 24px;
