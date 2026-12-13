@@ -194,5 +194,5 @@ export function errorPageMarkup(options: ErrorPageOptions = {}) {
 
 export function renderErrorPage(options: ErrorPageOptions = {}): string {
   const c = errorPageContent(options);
-  return `<!doctype html><html lang="${c.english ? "en" : "ro"}"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><meta name="robots" content="noindex, nofollow"/><meta name="theme-color" content="#17130f"/><title>${escapeHtml(c.title)} · Cutiuța Magică</title><meta name="description" content="${escapeHtml(c.description)}"/><style>html,body{margin:0} ${errorPageStyles}</style></head><body>${errorPageMarkup(options)}</body></html>`;
+  return `<!doctype html><html lang="${c.english ? "en" : "ro"}"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><meta name="robots" content="noindex, nofollow"/><meta name="theme-color" content="#17130f"/><title>${escapeHtml(c.title)} · Cutiuța Magică</title><meta name="description" content="${escapeHtml(c.description)}"/><style>html,body{margin:0} ${errorPageStyles.trim()}</style></head><body>${errorPageMarkup(options)}</body></html>`;
 }
