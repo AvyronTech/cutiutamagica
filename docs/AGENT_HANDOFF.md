@@ -1,5 +1,9 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Dimensiunea cardurilor din catalog pe mobil · 13 decembrie 2026
+
+Lot `codex/catalog-mobile-card-size`, bază `61567fa`: cardurile catalogului RO/EN, inclusiv filtrat, au maximum 280 px și rămân centrate pe mobil; selectorul și CTA sunt alăturate. Aceeași limită pentru caruselul modelelor viitoare. Desktopul, landingul și fișele produselor sunt păstrate. [Cauză, scop și verificări](handoff/2026-12-13-catalog-card-density.md); receipt-ul PR-ului confirmă rezultatele și publicarea. Fără migrări sau schimbări comerciale.
+
 ## Audit complet GSC și date structurate reale · 13 decembrie 2026
 
 Lot `codex/gsc-final-remediation`, bază `1e81b94`: audit în Opera al ambelor proprietăți, excluderi legitime documentate, test Google LIVE sitemap.xml Reușit, recenzii native separate în schemă de importuri, date reale ale recenziilor, limbă și lastmod actualizate, cache sitemap v6. [Ledger complet, probe și limite](qa/2026-12-13-gsc-final-remediation.md). Lipsa recenziilor pe Pisicuță RO/EN este opțională și nu se fabrică date; Merchant rămâne în examinare Google. Receipt-ul PR-ului confirmă publicarea și retrimiterea finale. Fără migrări sau schimbări comerciale.
