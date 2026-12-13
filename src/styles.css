@@ -20564,6 +20564,9 @@ body:has(.privacy-policy) .page-back-dock {
   padding: 8px;
   display: grid;
   gap: 1px;
+  background:
+    radial-gradient(ellipse at 0% 0%, #fff8, transparent 68%),
+    linear-gradient(135deg, #fffaf0d9, #f7ead6d9);
 }
 .atelier-menu-links :is(a, button) {
   display: flex;
