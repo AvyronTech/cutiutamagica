@@ -602,10 +602,13 @@ describe("storefront and dashboard share one catalog", () => {
     ).toMatchObject({ review_status: "pending" });
   });
   it("publishes all discovery profiles and their sitemap from the central catalog", async () => {
+    sqlite.exec(readFileSync(resolve(migrations, "0116_product_gift_discovery.sql"), "utf8"));
     const products = await catalog();
-    expect(products.every((p) => p.discovery?.intro && p.discovery.occasions.length === 3)).toBe(
+    expect(products.every((p) => p.discovery?.intro && p.discovery.occasions.length === 6)).toBe(
       true,
     );
+    expect(products.every((p) => p.discovery?.moments.length === 3)).toBe(true);
+    expect(products.every((p) => p.discovery?.fitReasons?.length === 6)).toBe(true);
     expect(products.every((p) => p.discovery?.guides.length)).toBe(true);
     const { renderSitemap } = await import("@/lib/seo-sitemap");
     const sitemap = renderSitemap(products);
@@ -628,6 +631,39 @@ describe("storefront and dashboard share one catalog", () => {
     for (const p of products) expect(sitemap).toContain(`${productPath(p.slug)}</loc>`);
     expect(sitemap).toContain("<image:loc>");
     expect(sitemap).not.toMatch(/\/(admin|comanda|cont|auth|api)\b/);
+  });
+  it("preserves administrator rewrites when extending gift guidance and can safely replay the migration", async () => {
+    const update = readFileSync(resolve(migrations, "0116_product_gift_discovery.sql"), "utf8");
+    const custom = {
+      moments: ["Pe biroul din atelier, conform alegerii administratorului."],
+      fitReasons: ["Un motiv deja redactat în dashboard."],
+    };
+    sqlite
+      .prepare(
+        "UPDATE products SET discovery_json=json_set(discovery_json,'$.moments',json(?),'$.fitReasons',json(?)) WHERE slug='kitten'",
+      )
+      .run(JSON.stringify(custom.moments), JSON.stringify(custom.fitReasons));
+    const previous = sqlite
+      .prepare(
+        "SELECT seo_title,seo_description,description,story FROM products WHERE slug='kitten'",
+      )
+      .get();
+    sqlite.exec(update);
+    const first = (await catalog()).find((p) => p.slug === "kitten")!;
+    expect(first.discovery).toMatchObject(custom);
+    expect(first.discovery?.occasions).toHaveLength(6);
+    expect(
+      sqlite
+        .prepare(
+          "SELECT seo_title,seo_description,description,story FROM products WHERE slug='kitten'",
+        )
+        .get(),
+    ).toEqual(previous);
+    const rows = sqlite.prepare("SELECT discovery_json,version FROM products ORDER BY id").all();
+    sqlite.exec(update);
+    expect(sqlite.prepare("SELECT discovery_json,version FROM products ORDER BY id").all()).toEqual(
+      rows,
+    );
   });
   it("honors administrator text, category, media and visibility changes", async () => {
     sqlite.exec(
@@ -836,6 +872,7 @@ describe("dashboard writes and interest registration", () => {
         audience: "Colecționari",
         occasions: ["Aniversare"],
         moments: ["La bibliotecă"],
+        fitReasons: ["Apreciază mecanismele muzicale manuale."],
         guides: ["craciun"],
       },
     };

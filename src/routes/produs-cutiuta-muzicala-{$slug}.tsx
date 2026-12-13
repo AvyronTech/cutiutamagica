@@ -199,6 +199,19 @@ export const Route = createFileRoute("/produs-cutiuta-muzicala-{$slug}")({
   },
 });
 
+function ProductOperation() {
+  return (
+    <section>
+      <h3>{storeText("Funcționare")}</h3>
+      <p>
+        {storeText(
+          "Rotești ușor manivela și melodia se aude cât timp o învârți, inclusiv cu capacul închis. Nu are nevoie de baterii; deschizi capacul când vrei să privești mecanismul.",
+        )}
+      </p>
+    </section>
+  );
+}
+
 function ProductPage() {
   const { product: loadedProduct, reviews, shippingPolicy } = Route.useLoaderData();
   const { addToCart, products, itemsDetailed, promotion } = useShop();
@@ -638,14 +651,7 @@ function ProductPage() {
               </section>
             </div>
             <div className="product-about-card__practical">
-              <section>
-                <h3>{storeText("Funcționare")}</h3>
-                <p>
-                  {storeText(
-                    "Deschizi capacul și rotești manivela pentru a asculta melodia. Mecanismul este manual și nu are nevoie de baterii.",
-                  )}
-                </p>
-              </section>
+              <ProductOperation />
               <section>
                 <h3>{storeText("Dimensiuni")}</h3>
                 <p>
@@ -666,6 +672,9 @@ function ProductPage() {
           <div className="product-about-card__fallback">
             <p>{storeText(product.description)}</p>
             <p>{storeText(product.story)}</p>
+            <div className="product-about-card__practical">
+              <ProductOperation />
+            </div>
           </div>
         )}
         <p className="product-about-card__documents">
