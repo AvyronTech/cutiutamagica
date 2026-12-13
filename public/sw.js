@@ -1,6 +1,15 @@
-const STATIC_CACHE = "cutiuta-admin-static-v2";
+const STATIC_CACHE = "cutiuta-admin-static-v3";
+const OFFLINE_PAGES = ["/offline.html", "/offline-en.html"];
 
-self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches
+      .open(STATIC_CACHE)
+      .then((cache) => cache.addAll(OFFLINE_PAGES))
+      .catch(() => undefined),
+  );
+  self.skipWaiting();
+});
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
@@ -15,6 +24,34 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
+  // Documents remain network-only, including accounts/admin/checkout. The only
+  // cached HTML is the public, fixed offline screen, never a user's response.
+  if (
+    request.method === "GET" &&
+    request.mode === "navigate" &&
+    url.origin === self.location.origin
+  ) {
+    event.respondWith(
+      fetch(request).catch(async () => {
+        const path = /^\/en(?:\/|$)/.test(url.pathname) ? OFFLINE_PAGES[1] : OFFLINE_PAGES[0];
+        const fallback = await caches.match(path);
+        return new Response(
+          fallback
+            ? await fallback.text()
+            : "Cutiuța Magică — conexiune indisponibilă. Reîncearcă după reconectare.",
+          {
+            status: 503,
+            headers: {
+              "content-type": fallback ? "text/html; charset=utf-8" : "text/plain; charset=utf-8",
+              "cache-control": "private, no-store",
+              "x-robots-tag": "noindex, nofollow",
+            },
+          },
+        );
+      }),
+    );
+    return;
+  }
   if (
     request.method !== "GET" ||
     url.origin !== self.location.origin ||

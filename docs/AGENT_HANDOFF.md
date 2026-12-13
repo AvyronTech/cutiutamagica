@@ -1,5 +1,9 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Domeniu, erori și protecții · 13 decembrie 2026
+
+Lot `codex/domain-errors-security-20261213`, bază `f866235`: navigare HTTP/www 301, metode cu date 308, HTTPS pentru API/app, erori tematice RO/EN și fallback offline fără cache de date personale. TLS strict/minimum 1.2, CAA, WAF țintit și limită server functions configurate; Lovable urmărește acum ramura Cloudflare. [Configurație, verificări, limite și rollback](security/2026-12-13-domain-errors.md). DNSSEC rămâne pending DS la Hostico; erorile native DNS/TLS/Cloudflare nu pot fi tematizate în planul Free. Fără migrări; receipt-ul PR-ului confirmă publicarea finală.
+
 ## Galeria produselor pe mobil · 13 decembrie 2026
 
 Lot `codex/mobile-product-gallery-sequence`, bază `5ed1acc`: melodia jos în stânga imaginii mari, miniaturi într-un singur rând tactil și secvență inițială 10 secunde, apoi 5 secunde inclusiv după revenirea la prima fotografie. Tranziție discretă din dreapta; desktopul și protecțiile pentru interacțiune/reduced motion rămân păstrate. [Scop și probe](handoff/2026-12-13-mobile-product-gallery.md); receipt-ul PR-ului confirmă publicarea. Fără migrări.

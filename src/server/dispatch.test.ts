@@ -26,6 +26,43 @@ beforeEach(() => {
   handlers.guard.mockResolvedValue(null);
 });
 describe("bounded worker dispatch", () => {
+  it("uses 301 for canonical navigation and preserves write methods with 308", async () => {
+    for (const method of ["GET", "HEAD", "POST"]) {
+      const r = await worker.fetch(
+        new Request("http://www.cutiutamagica.eu/produse?x=1", { method }),
+        env,
+        ctx,
+      );
+      expect(r.status).toBe(method === "POST" ? 308 : 301);
+      expect(r.headers.get("location")).toBe("https://cutiutamagica.eu/produse?x=1");
+    }
+    expect(handlers.ssr).not.toHaveBeenCalled();
+  });
+  it("brands SSR errors without converting them to successful pages", async () => {
+    handlers.ssr.mockResolvedValueOnce(new Response("private debug text", { status: 404 }));
+    const r = await worker.fetch(
+      new Request("https://cutiutamagica.eu/en/missing", { headers: { accept: "text/html" } }),
+      env,
+      ctx,
+    );
+    expect(r.status).toBe(404);
+    expect(r.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+    expect(r.headers.get("cache-control")).toBe("private, no-store");
+    const html = await r.text();
+    expect(html).toContain("The story continues");
+    expect(html).not.toContain("private debug text");
+  });
+  it("keeps API crashes JSON with no exception details", async () => {
+    handlers.api.mockRejectedValueOnce(new Error("internal SECRET"));
+    const r = await worker.fetch(
+      new Request("https://cutiutamagica.eu/api/v1/health", { headers: { accept: "text/html" } }),
+      env,
+      ctx,
+    );
+    expect(r.status).toBe(500);
+    expect(r.headers.get("content-type")).toContain("application/json");
+    expect(await r.text()).not.toContain("SECRET");
+  });
   it("replaces injected request identifiers before logging and passing to server functions", async () => {
     const response = await worker.fetch(
       new Request("https://cutiutamagica.eu/livrare", {

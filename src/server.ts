@@ -3,7 +3,7 @@ import { languagePair, retiredEnglishPaths } from "./lib/store-languages";
 
 import { safeErrorMetadata } from "./server/security/logging";
 import { consumeLastCapturedError, withRequestErrorCapture } from "./lib/error-capture";
-import { renderErrorPage } from "./lib/error-page";
+import { normalizeDocumentError } from "./server/document-errors";
 import { API_HOSTNAME, APP_HOSTNAME, resolveHostRoute } from "./server/host-routing";
 import type { CommerceQueueMessage } from "./server/queue/commerce-consumer";
 import { guardSecurityEdge, addSecurityHeaders } from "./server/security/edge";
@@ -29,11 +29,11 @@ async function getServerEntry(): Promise<ServerEntry> {
   return serverEntryPromise;
 }
 
-function brandedErrorResponse(): Response {
-  return new Response(renderErrorPage(), {
-    status: 500,
-    headers: { "content-type": "text/html; charset=utf-8" },
-  });
+function safeErrorResponse(status = 500): Response {
+  return Response.json(
+    { error: { code: "SERVICE_UNAVAILABLE", message: "Serviciul nu este disponibil momentan." } },
+    { status },
+  );
 }
 
 function withOperationalHeaders(
@@ -42,6 +42,7 @@ function withOperationalHeaders(
   requestId: string,
   env: Env,
 ): Response {
+  response = normalizeDocumentError(request, response);
   const headers = new Headers(response.headers);
   headers.set("x-content-type-options", "nosniff");
   headers.set("referrer-policy", "strict-origin-when-cross-origin");
@@ -52,6 +53,7 @@ function withOperationalHeaders(
   const url = new URL(request.url);
   const pagePath = languagePair(url.pathname)?.ro ?? url.pathname;
   if (
+    response.status >= 400 ||
     env.APP_ENV !== "production" ||
     pagePath === "/comanda" ||
     pagePath === "/cont" ||
@@ -102,7 +104,7 @@ function withOperationalHeaders(
   }
   addSecurityHeaders(headers, response, request);
 
-  return new Response(response.body, {
+  return new Response(request.method === "HEAD" ? null : response.body, {
     status: response.status,
     statusText: response.statusText,
     headers,
@@ -174,7 +176,7 @@ async function normalizeCatastrophicSsrResponse(response: Response): Promise<Res
   }
 
   console.error("ssr.failed", safeErrorMetadata(consumeLastCapturedError()));
-  return brandedErrorResponse();
+  return safeErrorResponse(response.status);
 }
 
 export default {
@@ -195,7 +197,10 @@ export default {
         if (hostRoute.type === "redirect") {
           const redirect = withOperationalHeaders(
             request,
-            Response.redirect(hostRoute.location, 308),
+            Response.redirect(
+              hostRoute.location,
+              ["GET", "HEAD"].includes(request.method) ? 301 : 308,
+            ),
             requestId,
             env,
           );
@@ -283,7 +288,7 @@ export default {
         console.error("request.failed", { requestId, ...safeErrorMetadata(error) });
         const fallback = withOperationalHeaders(
           originalRequest,
-          brandedErrorResponse(),
+          safeErrorResponse(),
           requestId,
           env,
         );

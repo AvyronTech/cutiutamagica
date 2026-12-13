@@ -1,0 +1,24 @@
+Ciornă pentru suportul Hostico — netrimisă
+Subiect: Publicarea înregistrării DS DNSSEC pentru cutiutamagica.eu
+
+Bună ziua,
+
+Vă rog să publicați la registrar/registrul .eu următoarea înregistrare DS pentru domeniul cutiutamagica.eu. Semnarea DNSSEC este deja pregătită în Cloudflare. Panoul domeniului Hostico nu afișează un formular pentru DS.
+
+cutiutamagica.eu. 3600 IN DS 2371 13 2 4790374B5AAAEAF972ABCB58E339DF1401EE494C4302CFA89FA6FCB7AF66CBBE
+
+Key tag: 2371
+Algorithm: 13 (ECDSAP256SHA256)
+Digest type: 2 (SHA-256)
+Digest: 4790374B5AAAEAF972ABCB58E339DF1401EE494C4302CFA89FA6FCB7AF66CBBE
+
+Păstrați nameserverele existente:
+dara.ns.cloudflare.com
+otto.ns.cloudflare.com
+
+Nu activați CloudDNS Hostico și nu modificați înregistrările DNS, serviciile de e-mail sau găzduirea.
+Confirmați publicarea DS. Dacă există costuri sau nu este disponibilă această operațiune, comunicați înainte de activare.
+
+Vă mulțumesc.
+
+Notă internă: înainte de transmitere sau publicare, revalidați DS-ul din Cloudflare. Aceasta este o cheie publică de validare DNS, nu o parolă sau un token.
