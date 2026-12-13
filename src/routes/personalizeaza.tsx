@@ -1,3 +1,4 @@
+import { useDisplayMoney } from "@/store/store-preferences-context";
 import { isWorkshopOrderingEnabled, workshopComingSoon } from "@/lib/workshop-availability";
 import { Play, Square } from "lucide-react";
 import { isEnglishStore, storeText } from "@/i18n/storefront";
@@ -34,11 +35,6 @@ export const Route = createFileRoute("/personalizeaza")({
       imageAlt: "Cutiuță muzicală personalizată în atelierul Cutiuța Magică",
     }),
 });
-const money = (bani: number) =>
-  new Intl.NumberFormat(isEnglishStore() ? "en-GB" : "ro-RO", {
-    style: "currency",
-    currency: "RON",
-  }).format(bani / 100);
 type Draft = {
   body: string;
   version: number;
@@ -179,6 +175,7 @@ function Editor({
   select: (slug: string) => void;
   photo: string;
 }) {
+  const money = useDisplayMoney();
   const { addWorkshop, products } = useShop();
   const [original, setOriginal] = useState<ImageBitmap | null>(null),
     [brief, setBrief] = useState(draft?.insideBrief ?? ""),

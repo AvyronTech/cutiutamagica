@@ -1,9 +1,11 @@
+import { useDisplayMoney } from "@/store/store-preferences-context";
 import { isWorkshopOrderingEnabled, workshopComingSoon } from "@/lib/workshop-availability";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useShop } from "@/store/shop";
 import { useState } from "react";
 export function SavedWorkshop({ account }: { account: string }) {
+  const money = useDisplayMoney();
   const { addWorkshop } = useShop(),
     [message, status] = useState("");
   const query = useQuery({
@@ -33,7 +35,7 @@ export function SavedWorkshop({ account }: { account: string }) {
           <strong>
             {s.finish} · {s.melody}
           </strong>{" "}
-          · {s.total / 100} lei{" "}
+          · {money(s.total)}{" "}
           <button
             disabled={!isWorkshopOrderingEnabled()}
             onClick={async () => {

@@ -19,6 +19,7 @@ import heroItalicFont from "@fontsource/cormorant-garamond/files/cormorant-garam
 import heroRomanianFont from "@/assets/mobile/cormorant-garamond-ro-400-normal.woff2?no-inline";
 import { LANDING_HERO_ARTWORK, LANDING_HERO_MOBILE_MEDIA } from "@/lib/landing-artwork";
 import appCss from "../styles.css?url";
+import { StorePreferencesProvider } from "@/store/store-preferences";
 import { ShopProvider } from "@/store/shop";
 import { Header } from "@/components/site/Header";
 import { PreviousPageLink } from "@/components/site/PreviousPageLink";
@@ -306,103 +307,105 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <MotionConfig reducedMotion="user">
         <ShopProvider pricing={pricing}>
-          <OfflineSupport />
-          {isChrome && !isAccountPage && <FloatingWidgetsVisibility pathname={pathname} />}
-          {isChrome && !isAccountPage && <GrowthPageView pathname={pathname} />}
-          {isChrome && !isAccountPage && <PageStoryLoader initialPath={pathname} />}
-          {isChrome && (
-            <a href="#continut-principal" className="skip-to-content">
-              {storeText(english ? "Skip to content" : "Mergi la conținut")}
-            </a>
-          )}
-          {isChrome && <Header />}
-          {isChrome && !isAccountPage && <FloatingContacts />}
-          {showBack && (
-            <div className="page-back-dock">
-              <PreviousPageLink
-                fallbackTo={isProductPage ? "/produse" : "/"}
-                fallbackLabel={storeText(isProductPage ? "Înapoi la cutiuțe" : "Înapoi acasă")}
-                className="page-back-link group"
-              >
-                <span className="page-back-icon">
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className="w-3.5 h-3.5"
-                  >
-                    <path d="M19 12H5" />
-                    <path d="M12 19l-7-7 7-7" />
-                  </svg>
-                </span>
-              </PreviousPageLink>
-            </div>
-          )}
-          {isChrome ? (
-            <main id="continut-principal" tabIndex={-1} className="min-h-[60vh]">
-              <Outlet />
-            </main>
-          ) : (
-            <Outlet />
-          )}
-          {isChrome && <Footer pathname={pathname} />}
-          {isChrome && !isAccountPage && <ContextualMessages />}
-          {isChrome && !isAccountPage && <SideScrollMagic />}
-          {isChrome && !isAccountPage && floatingWidgetMode(pathname) !== "cart" && (
-            <FeatureBoundary
-              name="Asistența online"
-              fallback={
-                <a
-                  href="mailto:contact@cutiutamagica.eu"
-                  className="store-widget-trigger fixed bottom-5 right-5 z-40 rounded-xl border bg-background px-4 py-3 text-sm"
+          <StorePreferencesProvider>
+            <OfflineSupport />
+            {isChrome && !isAccountPage && <FloatingWidgetsVisibility pathname={pathname} />}
+            {isChrome && !isAccountPage && <GrowthPageView pathname={pathname} />}
+            {isChrome && !isAccountPage && <PageStoryLoader initialPath={pathname} />}
+            {isChrome && (
+              <a href="#continut-principal" className="skip-to-content">
+                {storeText(english ? "Skip to content" : "Mergi la conținut")}
+              </a>
+            )}
+            {isChrome && <Header />}
+            {isChrome && !isAccountPage && <FloatingContacts />}
+            {showBack && (
+              <div className="page-back-dock">
+                <PreviousPageLink
+                  fallbackTo={isProductPage ? "/produse" : "/"}
+                  fallbackLabel={storeText(isProductPage ? "Înapoi la cutiuțe" : "Înapoi acasă")}
+                  className="page-back-link group"
                 >
-                  {storeText("Scrie-ne")}
-                </a>
-              }
-            >
-              <Suspense fallback={null}>
-                <ChatWidget />
-              </Suspense>
-            </FeatureBoundary>
-          )}
-          {isChrome && !isAccountPage && <MetricoolTracker pathname={pathname} />}
-          {isChrome && <CookieConsent english={english} />}
-          {isChrome ? (
-            <>
-              <Toaster
-                position="top-center"
-                offset={76}
-                mobileOffset={68}
-                gap={7}
-                visibleToasts={1}
-                duration={2500}
-                style={
-                  {
-                    "--normal-bg": "oklch(0.21 0.035 40 / 0.58)",
-                    "--normal-border": "oklch(0.74 0.14 78 / 0.38)",
-                    "--normal-text": "oklch(0.96 0.02 80)",
-                    "--border-radius": "13px",
-                  } as React.CSSProperties
+                  <span className="page-back-icon">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="w-3.5 h-3.5"
+                    >
+                      <path d="M19 12H5" />
+                      <path d="M12 19l-7-7 7-7" />
+                    </svg>
+                  </span>
+                </PreviousPageLink>
+              </div>
+            )}
+            {isChrome ? (
+              <main id="continut-principal" tabIndex={-1} className="min-h-[60vh]">
+                <Outlet />
+              </main>
+            ) : (
+              <Outlet />
+            )}
+            {isChrome && <Footer pathname={pathname} />}
+            {isChrome && !isAccountPage && <ContextualMessages />}
+            {isChrome && !isAccountPage && <SideScrollMagic />}
+            {isChrome && !isAccountPage && floatingWidgetMode(pathname) !== "cart" && (
+              <FeatureBoundary
+                name="Asistența online"
+                fallback={
+                  <a
+                    href="mailto:contact@cutiutamagica.eu"
+                    className="store-widget-trigger fixed bottom-5 right-5 z-40 rounded-xl border bg-background px-4 py-3 text-sm"
+                  >
+                    {storeText("Scrie-ne")}
+                  </a>
                 }
-                toastOptions={{
-                  classNames: {
-                    toast:
-                      "!backdrop-blur-xl !shadow-[0_18px_44px_-18px_oklch(0.2_0.05_40/0.55),inset_0_1px_0_oklch(0.95_0.05_85/0.16)] !font-body",
-                    title: "!font-display !text-[0.95rem] !tracking-tight",
-                    description: "!text-xs !text-[oklch(0.96_0.02_80/0.72)]",
-                    actionButton:
-                      "!rounded-full !bg-[linear-gradient(135deg,oklch(0.92_0.09_85),oklch(0.78_0.14_62))] !text-[oklch(0.25_0.04_40)] !font-medium",
-                    icon: "!text-[oklch(0.8_0.15_78)]",
-                  },
-                }}
-              />
-            </>
-          ) : (
-            <Toaster position="top-center" richColors />
-          )}
+              >
+                <Suspense fallback={null}>
+                  <ChatWidget />
+                </Suspense>
+              </FeatureBoundary>
+            )}
+            {isChrome && !isAccountPage && <MetricoolTracker pathname={pathname} />}
+            {isChrome && <CookieConsent english={english} />}
+            {isChrome ? (
+              <>
+                <Toaster
+                  position="top-center"
+                  offset={76}
+                  mobileOffset={68}
+                  gap={7}
+                  visibleToasts={1}
+                  duration={2500}
+                  style={
+                    {
+                      "--normal-bg": "oklch(0.21 0.035 40 / 0.58)",
+                      "--normal-border": "oklch(0.74 0.14 78 / 0.38)",
+                      "--normal-text": "oklch(0.96 0.02 80)",
+                      "--border-radius": "13px",
+                    } as React.CSSProperties
+                  }
+                  toastOptions={{
+                    classNames: {
+                      toast:
+                        "!backdrop-blur-xl !shadow-[0_18px_44px_-18px_oklch(0.2_0.05_40/0.55),inset_0_1px_0_oklch(0.95_0.05_85/0.16)] !font-body",
+                      title: "!font-display !text-[0.95rem] !tracking-tight",
+                      description: "!text-xs !text-[oklch(0.96_0.02_80/0.72)]",
+                      actionButton:
+                        "!rounded-full !bg-[linear-gradient(135deg,oklch(0.92_0.09_85),oklch(0.78_0.14_62))] !text-[oklch(0.25_0.04_40)] !font-medium",
+                      icon: "!text-[oklch(0.8_0.15_78)]",
+                    },
+                  }}
+                />
+              </>
+            ) : (
+              <Toaster position="top-center" richColors />
+            )}
+          </StorePreferencesProvider>
         </ShopProvider>
       </MotionConfig>
     </QueryClientProvider>

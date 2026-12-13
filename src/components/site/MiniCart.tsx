@@ -1,3 +1,5 @@
+import { useDisplayMoney, useStorePreferences } from "@/store/store-preferences-context";
+import { formatDisplayMoney } from "@/lib/display-currency";
 import { isEnglishStore, storeText, storeFormat } from "@/i18n/storefront";
 import { Link } from "@tanstack/react-router";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -23,6 +25,8 @@ export function MiniCart({
   onRestoreFocus: () => void;
 }) {
   const { itemsDetailed, setQty, removeFromCart, totalQty, totals, promotion } = useShop();
+  const money = useDisplayMoney();
+  const display = useStorePreferences();
   const [contentReady, setContentReady] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   const swipe = useRef<{ id: number; x: number; y: number } | null>(null);
@@ -236,19 +240,13 @@ export function MiniCart({
                 {totals.productDiscount > 0 && (
                   <div className="mb-1.5 flex items-center justify-between text-sm text-emerald-800">
                     <span>{storeText("Reduceri produse")}</span>
-                    <span>
-                      −{storeText(totals.productDiscount.toLocaleString("ro-RO"))}
-                      {storeText(" lei")}
-                    </span>
+                    <span>−{money(Math.round(totals.productDiscount * 100))}</span>
                   </div>
                 )}
                 {totals.discount > 0 && (
                   <div className="mb-2 flex items-center justify-between text-sm text-emerald-800">
                     <span>{storeText("Ofertă de cantitate")}</span>
-                    <span>
-                      −{storeText(totals.discount.toLocaleString("ro-RO"))}
-                      {storeText(" lei")}
-                    </span>
+                    <span>−{money(Math.round(totals.discount * 100))}</span>
                   </div>
                 )}
                 <div className="flex items-baseline justify-between">
@@ -256,8 +254,7 @@ export function MiniCart({
                     {storeText("Total produse")}
                   </span>
                   <span className="font-display text-2xl tabular-nums">
-                    {storeText(totals.total.toLocaleString("ro-RO"))}
-                    {storeText(" lei")}
+                    {money(Math.round(totals.total * 100))}
                   </span>
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">
@@ -265,6 +262,20 @@ export function MiniCart({
                     "Preț final pentru produse. Livrarea este afișată înainte să trimiți comanda.",
                   )}
                 </p>
+                {display?.currency === "EUR" && (
+                  <p className="mt-2 text-xs text-muted-foreground" role="note">
+                    {isEnglishStore()
+                      ? "EUR prices are indicative. Payment in RON: "
+                      : "Prețurile în EUR sunt orientative. Plata în RON: "}
+                    {formatDisplayMoney(
+                      Math.round(totals.total * 100),
+                      "RON",
+                      null,
+                      isEnglishStore(),
+                    )}
+                    .
+                  </p>
+                )}
                 <Link
                   hrefLang={isEnglishStore() ? "ro" : undefined}
                   to="/comanda"

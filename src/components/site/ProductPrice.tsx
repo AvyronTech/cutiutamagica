@@ -1,3 +1,4 @@
+import { useDisplayMoney } from "@/store/store-preferences-context";
 import { isEnglishStore, storeFormat, storeText } from "@/i18n/storefront";
 import type { Product } from "@/data/products";
 import {
@@ -5,11 +6,6 @@ import {
   productSelectionPrice,
   type QuantityPromotion,
 } from "@/lib/product-price";
-
-const money = (bani: number) =>
-  isEnglishStore()
-    ? `RON ${(bani / 100).toLocaleString("en-GB")}`
-    : `${(bani / 100).toLocaleString("ro-RO")} lei`;
 
 export function ProductPrice({
   product,
@@ -30,6 +26,7 @@ export function ProductPrice({
   showSavings?: boolean;
   showQuantityLabel?: boolean;
 }) {
+  const money = useDisplayMoney();
   const price = productSelectionPrice(product, quantity, promotion);
   const { currentBani: current, referenceBani: reference, savingsBani: savings } = price;
   const discounted = savings > 0;
