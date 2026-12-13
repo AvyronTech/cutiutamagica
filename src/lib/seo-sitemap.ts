@@ -3,7 +3,7 @@ import type { CatalogProduct } from "@/server/db/catalog.repository";
 import { DISCOVERY_UPDATED, giftGuides } from "@/data/gift-guides";
 import { productPath } from "@/lib/product-url";
 const base = "https://cutiutamagica.eu";
-const PRODUCT_EXPERIENCE_UPDATED = "2026-11-07";
+const PRODUCT_EXPERIENCE_UPDATED = "2026-12-13";
 const CATALOG_UPDATED = "2026-12-13";
 export type SitemapProduct = Pick<CatalogProduct, "slug" | "updatedAt" | "imageUrl" | "gallery">;
 const xml = (value: string) =>
@@ -25,7 +25,7 @@ function sitemapEntries(products: SitemapProduct[]) {
     .sort()
     .at(-1);
   const entries: Array<{ path: string; lastmod?: string; images?: string[] }> = [
-    { path: "/", lastmod: "2026-12-12", images: ["/produse/hp-keeper/1.webp"] },
+    { path: "/", lastmod: "2026-12-13", images: ["/produse/hp-keeper/1.webp"] },
     {
       path: "/produse",
       lastmod: catalogDate && catalogDate > CATALOG_UPDATED ? catalogDate : CATALOG_UPDATED,

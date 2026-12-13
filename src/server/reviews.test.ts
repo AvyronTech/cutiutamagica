@@ -136,6 +136,28 @@ async function reviewId() {
 }
 
 describe("reviews and moderation using real SQLite", () => {
+  it("keeps imported ratings out of Google aggregates while retaining visible source attribution", async () => {
+    const id = await reviewId();
+    await moderate(id);
+    sqlite
+      .prepare(
+        `INSERT INTO product_reviews(id,product_id,display_name,rating,body,language,source,source_url,origin,status)
+      SELECT 'imported-schema-test',product_id,'External customer',1,'A genuine externally sourced opinion.','en','trendyol','https://www.trendyol.com/product/reviews','import','approved' FROM product_reviews WHERE id=?`,
+      )
+      .run(id);
+    const data = await listReviews(env, "hp-keeper");
+    expect(data).toMatchObject({ total: 2, average: 2.5, nativeTotal: 1, nativeAverage: 4 });
+    expect(data.reviews.find((r) => r.id === id)).toMatchObject({
+      schemaEligible: true,
+      publishedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+    });
+    expect(data.reviews.find((r) => r.id === "imported-schema-test")).toMatchObject({
+      schemaEligible: false,
+      publishedAt: null,
+      source: "trendyol",
+    });
+  });
+
   it("keeps guests pending until explicit admin approval, excludes private data, and allows withdrawal", async () => {
     const id = await reviewId();
     expect((await listReviews(env, "hp-keeper")).reviews).toHaveLength(0);

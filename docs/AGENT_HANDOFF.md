@@ -1,5 +1,9 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Audit complet GSC și date structurate reale · 13 decembrie 2026
+
+Lot `codex/gsc-final-remediation`, bază `1e81b94`: audit în Opera al ambelor proprietăți, excluderi legitime documentate, test Google LIVE sitemap.xml Reușit, recenzii native separate în schemă de importuri, date reale ale recenziilor, limbă și lastmod actualizate, cache sitemap v6. [Ledger complet, probe și limite](qa/2026-12-13-gsc-final-remediation.md). Lipsa recenziilor pe Pisicuță RO/EN este opțională și nu se fabrică date; Merchant rămâne în examinare Google. Receipt-ul PR-ului confirmă publicarea și retrimiterea finale. Fără migrări sau schimbări comerciale.
+
 ## Prețuri reale RO/EN și oferta istorică încheiată · 13 decembrie 2026
 
 Lot QA `codex/pricing-live-scenarios`, bază `afb7732`: oferta istorică de 75 lei are status **ended în producție**. Capturile vechi cu 75 lei proveneau din baza locală de test, acum aliniată. Cele cinci prețuri actuale sunt 119/119/124/129/139 lei, identice RO/EN; nu le hardcodați. [Surse, 60 scenarii și limite](qa/2026-12-13-pricing-live-scenarios.md). Numai teste și documentație, fără prețuri modificate sau redeploy al aplicației.

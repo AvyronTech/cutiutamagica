@@ -60,12 +60,16 @@ export type PublicReview = {
   source: ReviewSource;
   sourceUrl: string | null;
   photoUrl: string | null;
+  publishedAt?: string | null;
+  schemaEligible?: boolean;
 };
 export type ReviewList = {
   reviews: PublicReview[];
   total: number;
   average: number | null;
   hasMore: boolean;
+  nativeTotal?: number;
+  nativeAverage?: number | null;
 };
 export type Reviewer = { id: string; displayName: string; email: string };
 const sourceHosts: Record<ReviewSource, string[]> = {
