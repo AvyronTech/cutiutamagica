@@ -1,5 +1,9 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Antete pentru fallbackurile statice · 13 decembrie 2026
+
+După PR #146, verificarea live a confirmat `.html` → rută fără extensie în Static Assets. Lotul `codex/offline-headers-audit-20261213` aplică CSP/noindex și pe `/offline` și `/offline-en` și adaugă auditul read-only `scripts/audit-domain-recovery.mjs`. Fără schimbări JS, DB sau comerciale. [Receipt, probe și alerta separată Lovable](security/2026-12-13-domain-errors.md). Nu considerați remediată alerta RLS a bazei PostgreSQL vechi: verificarea SQL a întâmpinat timeout; D1 rămâne independent.
+
 ## Domeniu, erori și protecții · 13 decembrie 2026
 
 Lot `codex/domain-errors-security-20261213`, bază `f866235`: navigare HTTP/www 301, metode cu date 308, HTTPS pentru API/app, erori tematice RO/EN și fallback offline fără cache de date personale. TLS strict/minimum 1.2, CAA, WAF țintit și limită server functions configurate; Lovable urmărește acum ramura Cloudflare. [Configurație, verificări, limite și rollback](security/2026-12-13-domain-errors.md). DNSSEC rămâne pending DS la Hostico; erorile native DNS/TLS/Cloudflare nu pot fi tematizate în planul Free. Fără migrări; receipt-ul PR-ului confirmă publicarea finală.
