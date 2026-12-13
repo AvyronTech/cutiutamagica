@@ -1,5 +1,9 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Prețuri pe un rând, selector lateral și asistent · 13 decembrie 2026
+
+Lot `codex/compact-controls-assistant`, bază `da70d31`: catalogul păstrează prețul anterior în stânga celui redus și pe același rând cu bucățile; săgețile modelelor viitoare centrate numai pe mobil. Bara produsului are minus/bucăți/plus lateral, înlocuind ordinea verticală istorică. Antetul asistentului folosește MessageCircleMore și subtitlu complet pe un rând RO/EN. [Scop și regresii](handoff/2026-12-13-inline-prices-buybar-chat.md). Dimensiunile cardurilor, prețurile și regulile de vizibilitate sunt păstrate; fără migrări sau activări externe. Receipt-ul PR-ului confirmă verificările finale și publicarea.
+
 ## Catalog: carduri proporționate și comenzi în ordinea cerută · 13 decembrie 2026
 
 Lot `codex/catalog-controls-proportions`, bază `2fe4164`: înlocuiește limita de 280 px și selectorul lângă CTA din lotul anterior. Catalog RO/EN complet/filtrat: minus → preț anterior/final → bucăți → plus; economie dedesubt; Adaugă în coș pe rând propriu. Carduri mobile centrate de 288–336 px, trei coloane desktop, două tabletă; instanțele ProductCard din alte pagini păstrează layoutul implicit. [Scop, dimensiuni și regresii](handoff/2026-12-13-catalog-controls-proportions.md). Fără migrări sau schimbări comerciale; receipt-ul PR-ului confirmă verificările și publicarea.

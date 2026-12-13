@@ -5,11 +5,13 @@ const origin = process.env.STOREFRONT_PREVIEW || "http://127.0.0.1:8108";
 const output = process.env.BUY_QA_OUTPUT || ".local-artifacts/quantity-controls";
 await mkdir(output, { recursive: true });
 const results = [];
-for (const [name, width, engine, en] of [
-  ["small-phone", 320, chromium, false],
-  ["english", 390, chromium, true],
-  ["webkit", 390, webkit, false],
-  ["desktop", 1440, chromium, false],
+for (const [name, width, engine, en, slug] of [
+  ["small-phone", 320, chromium, false, "pisicuta-si-luna"],
+  ["english", 390, chromium, true, "you-are-sunshine"],
+  ["english-small", 320, chromium, true, "harry-potter-hedwig"],
+  ["large-phone", 430, chromium, false, "halloween"],
+  ["webkit", 390, webkit, false, "winter-is-coming"],
+  ["desktop", 1440, chromium, false, "you-are-sunshine"],
 ]) {
   const browser = await engine.launch({
     executablePath:
@@ -40,10 +42,7 @@ for (const [name, width, engine, en] of [
         }),
       );
     });
-    await p.goto(
-      origin +
-        (en ? "/en/music-box/you-are-sunshine" : "/produs-cutiuta-muzicala-you-are-sunshine"),
-    );
+    await p.goto(origin + (en ? `/en/music-box/${slug}` : `/produs-cutiuta-muzicala-${slug}`));
     await p.waitForFunction(() => !!document.body.dataset.storeWidgetMode);
     await p.locator(".page-story-loader").waitFor({ state: "hidden" });
     await p.evaluate(() => document.fonts.ready);
@@ -83,8 +82,12 @@ for (const [name, width, engine, en] of [
       const buttons = node.querySelectorAll(".product-mobile-buy-bar__quantity button");
       return {
         ordered: price.right <= controls.left && controls.right <= add.left,
-        vertical:
-          buttons[0].getBoundingClientRect().bottom <= buttons[1].getBoundingClientRect().top,
+        horizontal:
+          buttons[0].getBoundingClientRect().right <= buttons[1].getBoundingClientRect().left &&
+          Math.abs(buttons[0].getBoundingClientRect().y - buttons[1].getBoundingClientRect().y) < 1,
+        minusFirst:
+          buttons[0].getAttribute("aria-label") ===
+          (document.documentElement.lang === "en" ? "Decrease quantity" : "Scade cantitatea"),
         fits:
           node.scrollWidth <= node.clientWidth + 1 &&
           document.documentElement.scrollWidth <= innerWidth + 1,
@@ -100,7 +103,7 @@ for (const [name, width, engine, en] of [
       JSON.parse(localStorage.getItem("cm_cart") || "[]").some((i) => i.qty === 3),
     );
     assert.deepEqual(errors, []);
-    results.push({ name, layout, quantityAdded: 3 });
+    results.push({ name, slug, layout, quantityAdded: 3 });
     console.log("PASS", name);
   } finally {
     await browser.close();
