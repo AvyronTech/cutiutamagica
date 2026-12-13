@@ -12,6 +12,9 @@ function localize(value: unknown, key: string): unknown {
     );
   }
   if (typeof value !== "string") return value;
+  // The global policy is declared by the root OnlineStore with this stable identity.
+  // Translate customer-facing links, but keep Offer references on that same entity.
+  if (key === "@id" && value === origin + "/retur") return value;
   if (value.startsWith(origin + "/") && !value.startsWith(origin + "/#")) {
     return origin + storeHref(value.slice(origin.length));
   }

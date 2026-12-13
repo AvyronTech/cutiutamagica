@@ -1,3 +1,4 @@
+import { BrandMark } from "./BrandMark";
 import { isWorkshopOrderingEnabled } from "@/lib/workshop-availability";
 import { storeText } from "@/i18n/storefront";
 import { Link } from "@tanstack/react-router";
@@ -52,14 +53,7 @@ export function PersonalizationSpotlight() {
         </div>
         <div className="personalization-compact-visual" aria-hidden>
           <span className="personalization-compact-orbit" />
-          <img
-            src="/brand/music-box-universal.webp"
-            alt=""
-            width={800}
-            height={800}
-            loading="lazy"
-            decoding="async"
-          />
+          <BrandMark className="personalization-compact-mark" sizes="180px" lazy />
           <span className="personalization-compact-spark">✦</span>
         </div>
       </div>

@@ -21016,3 +21016,13 @@ body:has([aria-modal="true"]) {
   min-width: 32px;
   min-height: 32px;
 }
+
+/* Keep the decorative box responsive without changing the existing composition. */
+.personalization-compact-mark {
+  display: block;
+  width: min(330px, 100%);
+  aspect-ratio: 1;
+}
+.hero-world-stage .personalization-compact-mark {
+  width: 180px;
+}

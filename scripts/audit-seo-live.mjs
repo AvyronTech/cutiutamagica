@@ -1,6 +1,7 @@
 const origin = process.env.SEO_AUDIT_ORIGIN || "https://cutiutamagica.eu";
 const site = new URL(origin);
 const problems = [];
+const optionalReviewNotices = [];
 const sitemapPaths = ["/sitemap-core.xml", "/sitemap-products.xml", "/sitemap-guides.xml"];
 
 // Keep the audit from sending the whole catalog to the Free Worker at once.
@@ -237,6 +238,27 @@ async function main() {
       (!(Number(productData.offers.price) > 0) || productData.offers.url !== url)
     )
       problems.push(`${url}: preț sau URL Offer invalid.`);
+    if (productData?.offers) {
+      const policy = nodes.find(
+        (node) => node?.["@type"] === "OnlineStore" && node.hasMerchantReturnPolicy,
+      )?.hasMerchantReturnPolicy;
+      if (!policy || productData.offers.hasMerchantReturnPolicy?.["@id"] !== policy["@id"])
+        problems.push(`${url}: referința politicii de retur nu corespunde entității globale.`);
+      if (!productData.description?.trim() || !productData.sku)
+        problems.push(`${url}: descriere sau SKU Product absent.`);
+      if (!productData.aggregateRating)
+        optionalReviewNotices.push({
+          url,
+          reason:
+            "Fără evaluare agregată publicată; nu se inventează recenzii pentru eliminarea avertismentului opțional.",
+        });
+      else if (!(
+        Number(productData.aggregateRating.ratingValue) >= 1 &&
+        Number(productData.aggregateRating.ratingValue) <= 5 &&
+        Number(productData.aggregateRating.reviewCount) > 0
+      ))
+        problems.push(`${url}: evaluare agregată invalidă.`);
+    }
     if (title) titles.set(title, (titles.get(title) || 0) + 1);
     if (description) descriptions.set(description, (descriptions.get(description) || 0) + 1);
     return { url, body, productData, socialImage: image };
@@ -349,6 +371,7 @@ async function main() {
         additionalInternalLinks: additionalLinks.length,
         excludedPages: excludedPaths.length,
         missingPages: missingPaths.length,
+        optionalReviewNotices,
         problems,
       },
       null,

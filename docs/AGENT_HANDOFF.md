@@ -1,5 +1,9 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Audit GSC, canonicalizare și QA · 13 decembrie 2026
+
+Ramură `codex/gsc-quality-20261213`, bază `e018eec`. Proprietățile GSC de domeniu/prefix sunt rapoarte suprapuse, nu două magazine. ReturnPolicy din Product EN trebuie să păstreze `@id` global `/retur`; linkurile de navigare rămân traduse. Regula edge `aaaa5e3ce8d14e65b69436fb68dce2cd` canonizează pagini/assets HTTP/www prin 308, cu excepția deliberată a robots.txt gestionat de Cloudflare. AVIF responsive pentru logo-uri, fără schimbarea masterelor/loaderelor/3D. [Raport, probe, starea GSC/Merchant și rollback](qa/2026-12-13-gsc-quality.md). Merchant are examinare în curs din 12 decembrie; trimiterea sitemapului nu certifică procesarea în Google. Nu transformați URL-urile șablon invalide în redirecturi către homepage și nu inventați recenzii pentru avertismente opționale.
+
 ## Traduceri, previzualizări și upbar de atelier · 13 decembrie 2026
 
 Ramură `codex/languages-story-header-20261213`, bază `2dd3255`. Auditul acoperă cele 6 pagini principale și 7 produse în EN, păstrând aceleași rute/componente și limita de traducere aprobată. Prima intrare directă într-o pagină relevantă poate alege EN după dispozitiv, inclusiv fără acces la preferința stocată; alegerea manuală și URL-urile crawlerelor sunt păstrate. Corecții pentru fragmente trunchiate înaintea traducerii, terminologie, SEO/OG și decor vectorial static în upbar. Fără migrări sau schimbări comerciale. [Inventar, surse și verificări](handoff/2026-12-13-languages-header.md); receipt-ul PR-ului identifică publicarea.
@@ -31,6 +35,7 @@ Loturile recente de storefront, dashboard, dosare de produs și Workers sunt rec
 ## Landing desktop/mobil · lot local 11 decembrie 2026
 
 Ramura `codex/landing-layout-20261211` păstrează hero și 01 centrate, 02 la dreapta și 03 la stânga pe desktop, toate cardurile și textele centrate pe mobil/tabletă. Fundaluri noi pentru hero și 03, versiuni portret dedicate, capitolul viitor numerotat 04 și logo AVYRON +10%. Vezi [compoziția, imaginile și verificările](design/2026-12-11-landing-composition.md). Lotul rămâne pentru publicarea comună; reconciliază separat și lotul Workers `1cfe84e` + handoff `908b4b9`, fără a pierde schimbările vreuneia dintre ramuri.
+
 ## Optimizări Workers pregătite pentru publicarea comună · 11 decembrie 2026
 
 Lotul este în ramura locală `codex/workers-usage-20261211`, commit `1cfe84e`, pornită din referința `af94472`. Vezi [baselineul, modificările și rollbackul](handoff/2026-12-11-workers-usage.md). Codul de telemetrie, cache editorial privat și programare Trendyol nu este încă publicat. Typecheck, 592 teste, lint, build și dry run Cloudflare au trecut. Nu există migrații D1.
@@ -769,7 +774,6 @@ Configurațiile noi primesc SKU-ul de familie CM-ATELIER-PERS și un cod individ
 Registrul `policy_versions` furnizează textul aprobat pentru retur. Verifică textul în HTML-ul inițial al paginilor `/retur`, `/en/returns` și `/termeni-de-utilizare`, precum și în rezumatul configuratorului. Pentru checkoutul personalizat se folosește politica activă la înregistrarea configurației.
 
 Catalogul public al atelierului oferă servicii cu status și preț active. Parfumul necesită și confirmarea de siguranță. Testul de integrare din `src/server/checkout.test.ts` acoperă aceste condiții. În testele de browser, scriptul `scripts/test-workshop-browser.mjs` verifică selecția modelului, capacul, perspectivele, fotografia, audiția și rezerva 2D; `scripts/test-workshop-gallery-returns.mjs` verifică galeria și formularul până la previzualizarea cererii.
-
 
 ## 11 decembrie 2026 · coș compact, EN și fluiditate
 
