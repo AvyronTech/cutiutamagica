@@ -1,3 +1,4 @@
+import { useStorePreferences } from "@/store/store-preferences-context";
 import { isWorkshopOrderingEnabled, workshopComingSoon } from "@/lib/workshop-availability";
 import { googleShopEvent } from "@/lib/google-analytics";
 import { ReturnBenefit } from "@/components/workshop/ReturnBenefit";
@@ -124,6 +125,7 @@ function usePrefersReducedMotion() {
 }
 
 function OrderPage() {
+  const displayPreferences = useStorePreferences();
   const account = useQuery({
     queryKey: ["reviewer"],
     queryFn: () => reviewApi<Reviewer | null>("/api/v1/reviewer"),
@@ -739,6 +741,13 @@ function OrderPage() {
                 <span>♩ mecanism manual, fără baterii</span>
               </div>
             )}
+            {displayPreferences?.preferences.currency === "EUR" && (
+              <p className="mt-2 text-xs text-muted-foreground" role="note">
+                Prețurile în EUR din magazin sunt orientative. Comanda și plata se finalizează în
+                RON, la sumele afișate aici.
+              </p>
+            )}
+
             {itemsDetailed.length > 0 && (
               <details className="checkout-mobile-order-review">
                 <summary>

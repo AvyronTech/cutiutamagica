@@ -4,9 +4,14 @@ import { assertAdminEdgeIdentity } from "@/server/security/access";
 import { SecurityError } from "@/server/security/policy";
 import { env } from "cloudflare:workers";
 import { createServerFn } from "@tanstack/react-start";
-import { deleteCookie, getRequest, setCookie } from "@tanstack/react-start/server";
+import {
+  deleteCookie,
+  getRequest,
+  setCookie,
+  setResponseHeader,
+} from "@tanstack/react-start/server";
 import { z } from "zod";
-import { requireAdminAuth } from "@/lib/admin-auth";
+import { authenticateAdminRequest, requireAdminAuth } from "@/lib/admin-auth";
 import {
   AdminAuthError,
   ADMIN_SESSION_COOKIE,
@@ -15,6 +20,7 @@ import {
   changeAdminPassword,
   loginAdminWithPassword,
   revokeAdminSession,
+  readAdminSessionToken,
 } from "@/lib/admin-password-auth-service";
 
 const loginInput = z.object({
@@ -114,3 +120,21 @@ export const logoutAdminAccount = createServerFn({ method: "POST" })
     });
     return { ok: true };
   });
+
+/** Minimal public-menu identity; permissions, email and session identifiers stay server-side. */
+export const getStoreMenuAdmin = createServerFn({ method: "GET" }).handler(async () => {
+  setResponseHeader("cache-control", "private, no-store");
+  const request = getRequest();
+  if (!readAdminSessionToken(request)) return null;
+  try {
+    const admin = await authenticateAdminRequest(request, env);
+    return { displayName: admin.displayName, homePath: adminLandingPath(admin.permissions) };
+  } catch (error) {
+    if (
+      (error instanceof AdminAuthError || error instanceof SecurityError) &&
+      [401, 403].includes(error.statusCode)
+    )
+      return null;
+    throw error;
+  }
+});

@@ -1,3 +1,4 @@
+import { useDisplayMoney } from "@/store/store-preferences-context";
 import { isEnglishStore, storeText } from "@/i18n/storefront";
 import { animateIntoCart } from "@/lib/cart-flight";
 import { Link } from "@tanstack/react-router";
@@ -40,9 +41,8 @@ export function ProductCard({
   const theme = productScene(product.id, product.scene);
   const catalog = layout === "catalog";
   const selection = productSelectionPrice(product, qty, promotion);
-  const savings = (selection.savingsBani / 100).toLocaleString(
-    isEnglishStore() ? "en-GB" : "ro-RO",
-  );
+  const money = useDisplayMoney();
+  const savings = money(selection.savingsBani);
 
   return (
     <motion.div
@@ -207,7 +207,7 @@ export function ProductCard({
                 {selection.savingsBani > 0 && (
                   <span className="product-price__saving">
                     {storeText("Economisești ")}
-                    {isEnglishStore() ? `RON ${savings}` : `${savings} lei`}
+                    {savings}
                   </span>
                 )}
                 {selection.volumeSavingsBani > 0 && (

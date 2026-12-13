@@ -1,5 +1,9 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Meniu utilizator: deconectare și preferințe · 14 decembrie 2026
+
+Lot `codex/user-menu-preferences`, bază `ce7e867`: deconectare sub Bun venit pentru client/admin, accesibilitate + RON/EUR + RO/EN în rând compact la baza meniului; upbarul păstrează sunet și meniu. EUR este doar conversie orientativă după cursul public BCE, cu data vizibilă; **checkoutul, încasările, facturarea și analytics rămân în RON**. Text/contrast/linkuri și reset, preferințe locale validate, fallback RON. [Arhitectură, testare și limite](handoff/2026-12-14-user-menu-preferences.md). Fără migrări, prețuri schimbate, activări plătite sau DNS; receipt-ul PR-ului confirmă publicarea și conectivitatea reală a feedului.
+
 ## Magic Express: două zile lucrătoare de la data curentă · 14 decembrie 2026
 
 Lot `codex/magic-express-estimate`, bază `8192391`: cardul de livrare existent devine Magic Express, cu data estimată calculată în fusul României, două zile lucrătoare ulterioare, de la 09:00. Weekendurile și sărbătorile sunt excluse; SSR primește aceeași zi de referință ca hidratarea, iar pagina deschisă își actualizează data fără polling de rețea. RO/EN, „cost în checkout”, fără „în România” în titlul cardului. [Reguli, surse și verificări](handoff/2026-12-14-magic-express.md). Produsele indisponibile rămân fără promisiune de livrare. Fără migrări, API-uri sau activări externe; receipt-ul PR-ului confirmă publicarea.

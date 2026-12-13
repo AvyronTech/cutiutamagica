@@ -162,10 +162,16 @@ for (const v of [
     assert.ok((await p.locator("#atelier-popover").innerText()).includes("Music boxes"));
     await p.keyboard.press("Escape");
     assert.equal(await menu.evaluate((e) => e === document.activeElement), true);
-    await p.getByRole("button", { name: /EN ·/ }).click();
-    assert.equal(await p.locator("#atelier-popover button").count(), 1);
-    assert.equal((await p.locator("#atelier-popover button").innerText()).trim(), "RO");
-    await p.locator("#atelier-popover button").click();
+    await menu.click();
+    await p
+      .getByRole("button", { name: "Language: English. Change language", exact: true })
+      .click();
+    assert.equal(await p.locator("#atelier-menu-options button").count(), 1);
+    assert.equal(
+      (await p.locator("#atelier-menu-options button").innerText()).trim(),
+      "RO · Română",
+    );
+    await p.locator("#atelier-menu-options button").click();
     await p.waitForURL(base + "/produse");
     assert.equal(await p.evaluate(() => localStorage.getItem("cutiuta:menu-language")), "ro");
     await p.evaluate(() => document.fonts.ready);

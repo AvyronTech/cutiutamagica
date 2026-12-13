@@ -1,6 +1,8 @@
+import { useDisplayMoney } from "@/store/store-preferences-context";
 import { storeText } from "@/i18n/storefront";
 import { useShop } from "@/store/shop";
 export function OfferStrip() {
+  const money = useDisplayMoney();
   const { promotion } = useShop();
   if (!promotion) return null;
   return (
@@ -15,8 +17,8 @@ export function OfferStrip() {
         </span>
         <span>
           <strong className="text-[color:var(--gold)]">
-            {storeText(promotion.unitPrice)}
-            {storeText(" lei/cutiuță sau prețul individual mai mic")}
+            {money(Math.round(promotion.unitPrice * 100))}
+            {storeText("/cutiuță sau prețul individual mai mic")}
           </strong>
         </span>
       </div>

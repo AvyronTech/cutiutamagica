@@ -12,14 +12,17 @@ import {
   Truck,
   PackageOpen,
   Gift,
-  ChevronDown,
+  LogOut,
 } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useShop } from "@/store/shop";
 import { reviewApi, type Reviewer } from "@/lib/reviews";
 
+import { clearCustomerSession } from "@/lib/customer-session";
+import { getStoreMenuAdmin, logoutAdminAccount } from "@/lib/admin-auth.functions";
+import { MenuPreferences } from "./MenuPreferences";
 import { BrandMark } from "./BrandMark";
 import { SoundToggle } from "./SoundToggle";
 import { FloatingCartButton } from "./FloatingCartButton";
@@ -34,14 +37,41 @@ export function Header() {
   const { totalQty } = useShop();
   const [cartRequested, setCartRequested] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
-  const [panel, setPanel] = useState<"language" | "menu" | null>(null);
+  const [panel, setPanel] = useState<"menu" | null>(null);
   const profileOpen = panel !== null;
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const menuLanguage = isEnglishStore() ? "en" : "ro";
   const profileRef = useRef<HTMLDivElement | null>(null);
   const profileMenuRef = useRef<HTMLElement | null>(null);
   const [profilePosition, setProfilePosition] = useState({ top: 0, right: 16 });
-  const languageTrigger = useRef<HTMLButtonElement>(null);
+  const queryClient = useQueryClient();
+  const [logoutBusy, setLogoutBusy] = useState(false);
+  const [logoutError, setLogoutError] = useState(false);
+  const adminAccount = useQuery({
+    queryKey: ["store-menu-admin"],
+    queryFn: () => getStoreMenuAdmin(),
+    enabled: profileOpen,
+    retry: false,
+    staleTime: 30_000,
+  });
+  async function logout() {
+    setLogoutBusy(true);
+    setLogoutError(false);
+    try {
+      if (account.data) {
+        await reviewApi("/api/v1/reviewer/logout", { method: "POST" });
+        await clearCustomerSession(queryClient);
+      }
+      if (adminAccount.data) {
+        await logoutAdminAccount();
+        queryClient.setQueryData(["store-menu-admin"], null);
+      }
+      location.reload();
+    } catch {
+      setLogoutError(true);
+      setLogoutBusy(false);
+    }
+  }
   useEffect(() => {
     let preferred: string | null = null;
     let visited = false;
@@ -119,7 +149,7 @@ export function Header() {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         close();
-        (panel === "language" ? languageTrigger : headerCartTrigger).current?.focus();
+        headerCartTrigger.current?.focus();
       }
     };
     profileMenuRef.current?.querySelector<HTMLElement>("a,button")?.focus({ preventScroll: true });
@@ -221,7 +251,7 @@ export function Header() {
   }, [cartOpen]);
 
   const ro = menuLanguage === "ro";
-  function togglePanel(next: "language" | "menu", button: HTMLButtonElement) {
+  function togglePanel(next: "menu", button: HTMLButtonElement) {
     const bounds = button.getBoundingClientRect();
     setProfilePosition({
       top: bounds.bottom + 8,
@@ -344,20 +374,6 @@ export function Header() {
             lang={menuLanguage}
           >
             <SoundToggle compact={compact} language={menuLanguage} />
-            {languagePair(pathname) && (
-              <button
-                type="button"
-                ref={languageTrigger}
-                className="atelier-nav-control"
-                aria-label={`${menuLanguage.toUpperCase()} · ${storeText(ro ? "Limba meniului: română" : "Menu language: English")}`}
-                aria-expanded={panel === "language"}
-                aria-controls={panel === "language" ? "atelier-popover" : undefined}
-                onClick={(e) => togglePanel("language", e.currentTarget)}
-              >
-                {storeText(menuLanguage.toUpperCase())}
-                <ChevronDown size={12} />
-              </button>
-            )}
             <button
               ref={headerCartTrigger}
               type="button"
@@ -376,17 +392,9 @@ export function Header() {
                   ref={profileMenuRef}
                   style={profilePosition}
                   lang={menuLanguage}
-                  aria-label={storeText(
-                    panel === "language"
-                      ? ro
-                        ? "Limba meniului"
-                        : "Menu language"
-                      : ro
-                        ? "Meniu utilizator"
-                        : "User menu",
-                  )}
-                  className={panel === "language" ? "atelier-language-panel" : "atelier-menu-panel"}
-                  data-effects={panel === "menu" ? currentVisualEffectsTier() : undefined}
+                  aria-label={storeText(ro ? "Meniu utilizator" : "User menu")}
+                  className="atelier-menu-panel"
+                  data-effects={currentVisualEffectsTier()}
                   onBlur={(e) => {
                     if (
                       e.relatedTarget &&
@@ -396,87 +404,98 @@ export function Header() {
                       setPanel(null);
                   }}
                 >
-                  {panel === "language" ? (
-                    <button
-                      lang={ro ? "en" : "ro"}
-                      onClick={() => {
-                        const next = ro ? "en" : "ro";
-
-                        try {
-                          localStorage.setItem("cutiuta:menu-language", next);
-                        } catch {
-                          /* optional */
-                        }
-                        setPanel(null);
-                        const pair = languagePair(pathname);
-                        if (pair) location.assign(pair[next] + location.search + location.hash);
-                      }}
-                    >
-                      {storeText(ro ? "EN" : "RO")}
-                    </button>
-                  ) : (
-                    <>
-                      <div className="atelier-menu-cover">
-                        <span>
-                          {storeText(ro ? "Bun venit" : "Welcome")}
-                          {account.data ? ", " + account.data.displayName : ""}
-                        </span>
-                      </div>
-                      <div className="atelier-menu-links" onClick={() => setPanel(null)}>
-                        <a href={ro ? "/produse" : englishPaths["/produse"]}>
-                          <Music2 />
-                          {storeText(ro ? "Cutiuțe Muzicale" : "Music boxes")}
-                        </a>
-                        <a href={ro ? "/despre-cutiuta" : englishPaths["/despre-cutiuta"]}>
-                          <Heart />
-                          {storeText(ro ? "Despre Cutiuță" : "About the music box")}
-                        </a>
-                        <a href={ro ? "/personalizeaza" : englishPaths["/personalizeaza"]}>
-                          <Palette />
-                          {storeText(
-                            ro ? "Personalizează-ți cutiuța" : "Personalize your music box",
-                          )}
-                        </a>
+                  <>
+                    <div className="atelier-menu-cover">
+                      <span>
+                        {storeText(ro ? "Bun venit" : "Welcome")}
+                        {account.data || adminAccount.data
+                          ? ", " + (account.data?.displayName ?? adminAccount.data?.displayName)
+                          : ""}
+                      </span>
+                      {(account.data || adminAccount.data) && (
                         <button
-                          onClick={() => {
-                            if (headerCartTrigger.current)
-                              openCart(headerCartTrigger.current, "right");
-                          }}
+                          className="atelier-menu-logout"
+                          type="button"
+                          disabled={logoutBusy || account.isLoading || adminAccount.isFetching}
+                          onClick={() => void logout()}
                         >
-                          <ShoppingBag />
-                          {storeText(ro ? "Coșul meu" : "My cart")}
-                          {totalQty > 0 && <small>{storeText(totalQty)}</small>}
+                          <LogOut size={13} aria-hidden />
+                          {logoutBusy
+                            ? ro
+                              ? "Se deconectează…"
+                              : "Signing out…"
+                            : ro
+                              ? "Deconectare"
+                              : "Sign out"}
                         </button>
-                        <a href={ro ? "/livrare" : englishPaths["/livrare"]}>
-                          <Truck />
-                          {storeText(ro ? "Livrare" : "Delivery")}
-                        </a>
-                        <a href={ro ? "/retur" : englishPaths["/retur"]}>
-                          <PackageOpen />
-                          {storeText(ro ? "Retur" : "Returns")}
-                        </a>
-                        <Link to="/ghid-cadouri-personalizate">
-                          <Gift />
-                          {storeText(ro ? "Ghid cadou" : "Gift guide")}
-                        </Link>
-                        <Link
-                          className="atelier-menu-account"
-                          to={account.data ? "/cont" : "/auth"}
-                        >
-                          <UserRound />
-                          {storeText(
-                            account.data
-                              ? ro
-                                ? "Contul meu"
-                                : "My account (RO)"
-                              : ro
-                                ? "Conectează-te / Înregistrează-te"
-                                : "Sign in / Register (RO)",
-                          )}
-                        </Link>
-                      </div>
-                    </>
-                  )}
+                      )}
+                      {logoutError && (
+                        <small role="alert">
+                          {ro
+                            ? "Deconectarea nu a reușit. Încearcă din nou."
+                            : "Could not sign out. Please try again."}
+                        </small>
+                      )}
+                    </div>
+                    <div className="atelier-menu-links" onClick={() => setPanel(null)}>
+                      <a href={ro ? "/produse" : englishPaths["/produse"]}>
+                        <Music2 />
+                        {storeText(ro ? "Cutiuțe Muzicale" : "Music boxes")}
+                      </a>
+                      <a href={ro ? "/despre-cutiuta" : englishPaths["/despre-cutiuta"]}>
+                        <Heart />
+                        {storeText(ro ? "Despre Cutiuță" : "About the music box")}
+                      </a>
+                      <a href={ro ? "/personalizeaza" : englishPaths["/personalizeaza"]}>
+                        <Palette />
+                        {storeText(ro ? "Personalizează-ți cutiuța" : "Personalize your music box")}
+                      </a>
+                      <button
+                        onClick={() => {
+                          if (headerCartTrigger.current)
+                            openCart(headerCartTrigger.current, "right");
+                        }}
+                      >
+                        <ShoppingBag />
+                        {storeText(ro ? "Coșul meu" : "My cart")}
+                        {totalQty > 0 && <small>{storeText(totalQty)}</small>}
+                      </button>
+                      <a href={ro ? "/livrare" : englishPaths["/livrare"]}>
+                        <Truck />
+                        {storeText(ro ? "Livrare" : "Delivery")}
+                      </a>
+                      <a href={ro ? "/retur" : englishPaths["/retur"]}>
+                        <PackageOpen />
+                        {storeText(ro ? "Retur" : "Returns")}
+                      </a>
+                      <Link to="/ghid-cadouri-personalizate">
+                        <Gift />
+                        {storeText(ro ? "Ghid cadou" : "Gift guide")}
+                      </Link>
+                      <Link
+                        className="atelier-menu-account"
+                        to={
+                          account.data
+                            ? "/cont"
+                            : adminAccount.data
+                              ? adminAccount.data.homePath
+                              : "/auth"
+                        }
+                      >
+                        <UserRound />
+                        {storeText(
+                          account.data || adminAccount.data
+                            ? ro
+                              ? "Contul meu"
+                              : "My account (RO)"
+                            : ro
+                              ? "Conectează-te / Înregistrează-te"
+                              : "Sign in / Register (RO)",
+                        )}
+                      </Link>
+                    </div>
+                    <MenuPreferences pathname={pathname} ro={ro} />
+                  </>
                 </nav>,
                 document.body,
               )}
