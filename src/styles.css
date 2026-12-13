@@ -6203,6 +6203,9 @@ body::-webkit-scrollbar,
   justify-content: center;
   gap: 7px;
   min-height: 40px;
+  justify-self: center;
+  align-self: center;
+  padding-inline: 18px;
   border: 1px solid #ddb76e55;
   border-radius: 999px;
   color: #ebcea0;
@@ -21223,6 +21226,11 @@ body[data-store-footer-visible="true"]
   align-items: stretch;
   gap: 12px;
 }
+.spotlight-card__meta > span:first-child {
+  align-self: center;
+  justify-content: center;
+  max-width: 100%;
+}
 .spotlight-quantity {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) 44px;
@@ -21232,8 +21240,9 @@ body[data-store-footer-visible="true"]
 .spotlight-quantity > div {
   display: flex;
   min-width: 0;
-  flex-direction: column;
-  align-items: center;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
 }
 .spotlight-quantity > button {
   display: grid;
@@ -21254,12 +21263,34 @@ body[data-store-footer-visible="true"]
   outline-offset: 2px;
 }
 .spotlight-quantity .product-price {
-  margin-inline: auto;
+  display: inline-grid;
+  justify-items: center;
+  gap: 2px;
+  margin: 0;
+}
+.spotlight-quantity .product-price__current {
+  grid-row: 1;
+  white-space: nowrap;
+  font-size: clamp(14px, 4vw, 16px);
+}
+.spotlight-quantity .product-price del {
+  grid-row: 2;
+  font-size: 10px;
 }
 .spotlight-quantity__count {
   display: block;
   text-align: center;
   font-size: 11px;
   color: #dfc9aa;
-  margin-top: 4px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+@media (max-width: 360px) {
+  .spotlight-quantity,
+  .spotlight-quantity > div {
+    gap: 2px;
+  }
+  .spotlight-quantity .product-price__current {
+    font-size: 13px;
+  }
 }

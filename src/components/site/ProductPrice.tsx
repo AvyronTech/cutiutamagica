@@ -19,6 +19,7 @@ export function ProductPrice({
   tone = "dark",
   className = "",
   showSavings = true,
+  showQuantityLabel = true,
 }: {
   product: Pick<Product, "price" | "originalPrice">;
   quantity?: number;
@@ -27,6 +28,7 @@ export function ProductPrice({
   tone?: "dark" | "light";
   className?: string;
   showSavings?: boolean;
+  showQuantityLabel?: boolean;
 }) {
   const price = productSelectionPrice(product, quantity, promotion);
   const { currentBani: current, referenceBani: reference, savingsBani: savings } = price;
@@ -45,7 +47,7 @@ export function ProductPrice({
             : `Preț final ${money(current)}`
       }
     >
-      {price.quantity > 1 && (
+      {showQuantityLabel && price.quantity > 1 && (
         <span className="product-price__quantity">
           {storeFormat`Total pentru ${price.quantity} cutiuțe`}
         </span>
