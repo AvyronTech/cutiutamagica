@@ -791,7 +791,7 @@ function ProductPage() {
           product={product}
           quantity={qty}
           promotion={promotion}
-          audioAvailable={Boolean(experienceQuery.data?.audio)}
+          onQuantityChange={setQty}
           onAdd={(event) => addProductToCart(event)}
         />
       )}

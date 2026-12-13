@@ -1,8 +1,9 @@
 import { storeText } from "@/i18n/storefront";
-import { Music2, ShoppingBag } from "lucide-react";
+import { Minus, Plus, ShoppingBag } from "lucide-react";
 import { useEffect, useState, type CSSProperties, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import type { Product } from "@/data/products";
+import { MAX_QTY } from "@/data/products";
 import { ProductPrice } from "./ProductPrice";
 import type { QuantityPromotion } from "@/lib/product-price";
 
@@ -10,13 +11,13 @@ export function ProductMobileBuyBar({
   product,
   quantity,
   promotion,
-  audioAvailable,
+  onQuantityChange,
   onAdd,
 }: {
   product: Product;
   quantity: number;
   promotion: QuantityPromotion | null;
-  audioAvailable: boolean;
+  onQuantityChange: (quantity: number) => void;
   onAdd: (event: MouseEvent<HTMLButtonElement>) => void;
 }) {
   const [visible, setVisible] = useState(false);
@@ -52,7 +53,6 @@ export function ProductMobileBuyBar({
     <aside
       className="product-mobile-buy-bar"
       data-visible={visible || undefined}
-      data-audio={audioAvailable || undefined}
       aria-label={storeText("Cumpără rapid")}
       inert={!visible}
       style={{ "--world-accent": "#d9ae68" } as CSSProperties}
@@ -67,16 +67,31 @@ export function ProductMobileBuyBar({
           showSavings={false}
         />
       </div>
-      {audioAvailable && (
+      <div
+        className="product-mobile-buy-bar__quantity"
+        role="group"
+        aria-label={storeText("Cantitate")}
+      >
         <button
           type="button"
-          className="product-mobile-buy-bar__audio"
-          onClick={() => window.dispatchEvent(new CustomEvent("cm:primary-audio-request"))}
-          aria-label={storeText("Ascultă cutiuța")}
+          disabled={quantity >= MAX_QTY}
+          onClick={() => onQuantityChange(Math.min(MAX_QTY, quantity + 1))}
+          aria-label={storeText("Crește cantitatea")}
         >
-          <Music2 />
+          <Plus aria-hidden />
         </button>
-      )}
+        <output aria-live="polite">
+          {quantity} {storeText("buc.")}
+        </output>
+        <button
+          type="button"
+          disabled={quantity <= 1}
+          onClick={() => onQuantityChange(Math.max(1, quantity - 1))}
+          aria-label={storeText("Scade cantitatea")}
+        >
+          <Minus aria-hidden />
+        </button>
+      </div>
       <button type="button" className="product-mobile-buy-bar__add" onClick={onAdd}>
         <ShoppingBag />
         {storeText(" Adaugă în coș")}

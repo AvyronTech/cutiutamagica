@@ -12,6 +12,7 @@ for (const [name, width, engine, language] of [
   ["desktop", 1440, chromium, "ro"],
   ["small-phone", 320, chromium, "ro"],
   ["english", 320, chromium, "en"],
+  ["english-narrow", 361, chromium, "en"],
   ["webkit", 390, webkit, "ro"],
 ].filter(([name]) => !cases || cases.includes(name))) {
   const browser = await engine.launch({
@@ -87,6 +88,7 @@ for (const [name, width, engine, language] of [
       const layout = await card.evaluate((node) => {
         const rect = (selector) => node.querySelector(selector).getBoundingClientRect();
         const price = rect(".product-price__current"),
+          reference = rect(".product-price del"),
           count = rect(".spotlight-quantity__count");
         const buttons = node.querySelectorAll(".spotlight-quantity > button");
         const melody = rect(".spotlight-card__meta > span:first-child"),
@@ -95,9 +97,13 @@ for (const [name, width, engine, language] of [
         return {
           sameRow: Math.abs(price.y + price.height / 2 - count.y - count.height / 2) < 6,
           ordered:
+            buttons[0].getBoundingClientRect().right <= reference.x &&
+            reference.right <= buttons[1].getBoundingClientRect().x &&
             buttons[0].getBoundingClientRect().right <= price.x &&
             price.right <= count.x &&
             count.right <= buttons[1].getBoundingClientRect().x,
+          referenceVisible:
+            reference.width > 0 && reference.y <= price.bottom && reference.bottom >= price.y - 20,
           melodyCentered: Math.abs(melody.x + melody.width / 2 - meta.x - meta.width / 2) < 2,
           fits: row.scrollWidth <= row.clientWidth + 1,
           compactLink:

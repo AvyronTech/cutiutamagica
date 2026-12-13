@@ -1,5 +1,9 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Prețuri și cantitate în landing / bara produsului · 13 decembrie 2026
+
+Lot `codex/quantity-price-controls`, bază `4475c08`: între minus și plus rămân prețul anterior, cel final și bucățile; în bara mobilă a produsului audiția este înlocuită cu plus sus / minus jos, legate de aceeași cantitate. Audiția din restul paginii și desktopul sunt păstrate. [Scop, probe și rollback](handoff/2026-12-13-quantity-price-controls.md); receipt-ul PR-ului confirmă verificarea și publicarea. Fără migrări.
+
 ## Antete pentru fallbackurile statice · 13 decembrie 2026
 
 După PR #146, verificarea live a confirmat `.html` → rută fără extensie în Static Assets. Lotul `codex/offline-headers-audit-20261213` aplică CSP/noindex și pe `/offline` și `/offline-en` și adaugă auditul read-only `scripts/audit-domain-recovery.mjs`. Fără schimbări JS, DB sau comerciale. [Receipt, probe și alerta separată Lovable](security/2026-12-13-domain-errors.md). Nu considerați remediată alerta RLS a bazei PostgreSQL vechi: verificarea SQL a întâmpinat timeout; D1 rămâne independent.
