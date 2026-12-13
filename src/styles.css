@@ -21196,6 +21196,9 @@ body[data-store-footer-visible="true"]
     margin-left: 0;
     margin-right: 52px;
   }
+  .catalog-upcoming .product-card-rail[data-compact] .product-card-rail__slide {
+    flex-basis: 100%;
+  }
 }
 
 /* Shared controls and visible atelier decoration; product mobile geometry restored above. */

@@ -11,7 +11,7 @@ Bază `7eb74ef`, ramură `codex/landing-quantity-product-gates`. Cerința final�
 
 ## Numai pe mobil, sub 768 px
 
-- Galeria produsului și recomandările își recapătă geometria anterioară: se elimină gutterul drept introdus pentru galerie/recomandări și suprascrierea globală care mărea slide-urile compacte. Cardurile landing 01–03 își păstrează poziționarea actuală; desktopul nu este repoziționat.
+- Galeria produsului și recomandările își recapătă geometria anterioară: se elimină gutterul drept introdus pentru galerie/recomandări și suprascrierea care mărea slide-urile compacte ale recomandărilor. Geometria caruselului „În curând” din catalog rămâne păstrată. Cardurile landing 01–03 își păstrează poziționarea actuală; desktopul nu este repoziționat.
 - Coșul/asistentul apar când blocul Test Drive intră în viewport; se retrag la revenirea deasupra lui. Pe desktop se păstrează regula de afișare anterioară.
 - Bara inferioară de cumpărare apare când centrul titlului „Povestea cutiuței” ajunge la mijlocul ecranului, în loc de pragul arbitrar 560 px. Footerul continuă să ascundă controalele și bara.
 - La rotirea/redimensionarea ecranului, coordonatele și pragul produsului sunt recalculate. Politica hero și excepția adăugării din hero rămân păstrate.
