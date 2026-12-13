@@ -197,17 +197,30 @@ for (const variant of variants.filter((v) => !selected || selected.includes(v.na
       "/despre-noi",
     ]) {
       await p.goto(origin + path, { waitUntil: "domcontentloaded" });
+      const productMobile = variant.width < 768 && path.includes("/music-box/");
+      if (productMobile) {
+        await hidden();
+        await p
+          .locator(".product-detail-audio")
+          .evaluate((n) => n.scrollIntoView({ block: "center", behavior: "instant" }));
+      }
       await stack(2);
       assert.equal(await p.locator(".floating-contact--whatsapp").count(), 0);
       const cards = p.locator(".catalog-grid,.product-detail-gallery");
       if (variant.width < 768 && (await cards.count())) {
         const rect = await cards.first().boundingBox();
-        assert.ok(rect.x + rect.width <= variant.width - 64 + 1, path + " card clearance");
+        if (productMobile)
+          assert.ok(
+            Math.abs(rect.x + rect.width / 2 - variant.width / 2) <= 2,
+            "product gallery must stay centered",
+          );
+        else assert.ok(rect.x + rect.width <= variant.width - 64 + 1, path + " card clearance");
       }
       await toFooter();
       await hidden();
       await p.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
-      await stack(2);
+      if (productMobile) await hidden();
+      else await stack(2);
     }
     await p.goto(origin + "/en/delivery", { waitUntil: "domcontentloaded" });
     await stack(2);

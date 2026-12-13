@@ -1,5 +1,9 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Corecții landing/produs și delimitarea mobil/desktop · 13 decembrie 2026
+
+Ramură `codex/landing-quantity-product-gates`, bază `7eb74ef`. Funcții comune: cantitate/preț și adăugare în caruselele 01–03, progres scroll, rând hero și decor upbar, eliminarea CTA-ului dedicat Personalizează din fișa produsului. Numai mobil: restaurarea centrării galeriei/recomandărilor, acces coș/asistent la Test Drive și bara de cumpărare la mijlocul titlului Povestea cutiuței. [Scop exact și probe](handoff/2026-12-13-landing-product-corrections.md). Cerințele acestui lot au prioritate față de regulile mobile descrise în handoffurile anterioare; fără migrații. Publicarea se confirmă în receipt-ul PR-ului.
+
 ## CTA-uri și reconcilierea publicării · 13 decembrie 2026
 
 Lot `codex/navigation-cta-release-20261213`, bază `3a2e947`. Calendar → „Către Magic Star” / `/magic-rewards`; invitația de subsol spre ghid → „Vezi toate cutiuțele” / catalog; „Ghid cadou” în meniul utilizatorului, imediat după Retur. Etichete RO/EN și destinații existente, fără migrații. Auditul include 296 refs/22 worktree-uri; drafturile istorice sunt păstrate separat, nu reintegrate automat. [Modificări, inventar, verificări și rollback](handoff/2026-12-13-navigation-cta-release.md). Receipt-ul PR-ului identifică testele și publicarea efectivă.
