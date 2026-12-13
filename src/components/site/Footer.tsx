@@ -55,10 +55,10 @@ const invitations = {
     to: "/retur",
     label: "Retur și garanție",
   },
-  guide: {
+  giftCatalog: {
     title: "Ce melodie i-ar aminti de tine?",
-    to: "/ghid-cadouri-personalizate",
-    label: "Găsește un cadou pe gustul său",
+    to: "/produse",
+    label: "Vezi toate cutiuțele",
   },
   catalog: {
     title: "Pentru cine alegi următoarea melodie?",
@@ -76,7 +76,7 @@ function footerInvitation(path: string) {
     path === "/despre-cutiuta"
   )
     return invitations.workshop;
-  if (path === "/" || path === "/despre-noi") return invitations.guide;
+  if (path === "/" || path === "/despre-noi") return invitations.giftCatalog;
   return invitations.catalog;
 }
 
