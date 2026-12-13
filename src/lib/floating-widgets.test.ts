@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { clampChatPosition, parseChatPosition } from "./floating-widgets";
+import {
+  clampChatPosition,
+  parseChatPosition,
+  floatingWidgetMode,
+  floatingWidgetsVisible,
+} from "./floating-widgets";
 
 describe("floating chat placement", () => {
   it("accepts only finite persisted coordinates", () => {
@@ -13,5 +18,42 @@ describe("floating chat placement", () => {
     expect(clampChatPosition({ x: -40, y: 900 }, 390, 844)).toEqual({ x: 12, y: 788 });
     expect(clampChatPosition({ x: 240, y: 350 }, 1280, 720)).toEqual({ x: 240, y: 350 });
     expect(clampChatPosition({ x: 1300, y: -20 }, 1280, 720)).toEqual({ x: 1224, y: 12 });
+  });
+  it("keeps WhatsApp on the landing/contact surfaces and excludes private routes", () => {
+    for (const path of ["/", "/en", "/en/", "/contact/"])
+      expect(floatingWidgetMode(path)).toBe("full");
+    for (const path of [
+      "/produse",
+      "/en/music-boxes",
+      "/personalizeaza",
+      "/livrare",
+      "/retur",
+      "/despre-noi",
+    ])
+      expect(floatingWidgetMode(path)).toBe("compact");
+    for (const path of ["/cont", "/auth", "/admin/orders", "/autentificare"])
+      expect(floatingWidgetMode(path)).toBe("off");
+  });
+  it("lets the footer override the hero-cart exception and never requires a cart to reveal chapter 01", () => {
+    const state = {
+      mode: "full" as const,
+      home: true,
+      chapterReached: false,
+      heroCartAdded: false,
+      footerVisible: false,
+    };
+    expect(floatingWidgetsVisible(state)).toBe(false);
+    expect(floatingWidgetsVisible({ ...state, chapterReached: true })).toBe(true);
+    expect(floatingWidgetsVisible({ ...state, heroCartAdded: true })).toBe(true);
+    expect(
+      floatingWidgetsVisible({
+        ...state,
+        heroCartAdded: true,
+        chapterReached: true,
+        footerVisible: true,
+      }),
+    ).toBe(false);
+    expect(floatingWidgetsVisible({ ...state, home: false, mode: "compact" })).toBe(true);
+    expect(floatingWidgetsVisible({ ...state, home: false, mode: "off" })).toBe(false);
   });
 });

@@ -38,7 +38,7 @@ try {
       inFlight--;
     }
   });
-  await page.goto(origin + "/en", { waitUntil: "domcontentloaded" });
+  await page.goto(origin + "/en/delivery", { waitUntil: "domcontentloaded" });
   await page.locator(".chat-bubble").click();
   await page.waitForTimeout(1000);
   await page.evaluate(() => {

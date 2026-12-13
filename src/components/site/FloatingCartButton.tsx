@@ -24,7 +24,7 @@ export function FloatingCartButton({
       <button
         type="button"
         hidden={open || chat.open}
-        className="store-cart-bubble floating-contact"
+        className="store-cart-bubble store-widget-trigger floating-contact"
         data-cart-target="floating"
         aria-label={
           totalQty > 0

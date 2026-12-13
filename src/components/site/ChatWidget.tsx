@@ -1,6 +1,7 @@
 import { storeText, storeHref } from "@/i18n/storefront";
 import { storefrontRequest } from "@/lib/storefront-request";
 import { DEFAULT_CHAT_SIDE, publishChatPlacement } from "@/lib/floating-widgets";
+import { currentVisualEffectsTier, type VisualEffectsTier } from "@/lib/visual-performance";
 import { useLocation } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { LoaderCircle, MessageCircle, Send, Sparkles, X } from "lucide-react";
@@ -67,6 +68,14 @@ async function responseData<T>(response: Response): Promise<T> {
   return payload.data;
 }
 
+function restoreChatFocus(trigger: HTMLButtonElement | null) {
+  const target =
+    document.body.dataset.storeWidgets === "visible"
+      ? trigger
+      : document.getElementById("continut-principal");
+  target?.focus({ preventScroll: true });
+}
+
 export function ChatWidget() {
   const pathname = useLocation().pathname;
   const [config, setConfig] = useState<PublicChatConfig | null>(null);
@@ -80,6 +89,7 @@ export function ChatWidget() {
   const [consent, setConsent] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  const [effects, setEffects] = useState<VisualEffectsTier>("minimal");
   const listRef = useRef<HTMLDivElement>(null);
   const widgetRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLElement>(null);
@@ -87,16 +97,20 @@ export function ChatWidget() {
 
   useEffect(() => {
     let active = true;
-    storefrontRequest("/api/v1/chat/config")
+    const controller = new AbortController();
+    storefrontRequest("/api/v1/chat/config", { signal: controller.signal })
       .then((response) => responseData<PublicChatConfig>(response))
       .then((data) => {
         if (!active) return;
         setConfig(data);
         setSession(loadSession());
       })
-      .catch(() => setConfig(null));
+      .catch(() => {
+        if (active) setConfig(null);
+      });
     return () => {
       active = false;
+      controller.abort();
     };
   }, []);
 
@@ -177,6 +191,7 @@ export function ChatWidget() {
 
   useEffect(() => {
     if (!open) return;
+    setEffects(currentVisualEffectsTier());
     const viewport = window.visualViewport;
     let frame = 0;
     const update = () => {
@@ -193,7 +208,7 @@ export function ChatWidget() {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setOpen(false);
-        requestAnimationFrame(() => bubbleRef.current?.focus({ preventScroll: true }));
+        requestAnimationFrame(() => restoreChatFocus(bubbleRef.current));
       }
     };
     update();
@@ -301,7 +316,7 @@ export function ChatWidget() {
   const operatorOnline = activeConfig.availability !== "offline";
   const collapseChat = () => {
     setOpen(false);
-    requestAnimationFrame(() => bubbleRef.current?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => restoreChatFocus(bubbleRef.current));
   };
 
   return (
@@ -310,6 +325,7 @@ export function ChatWidget() {
       className="chat-widget"
       data-side={side}
       data-open={open}
+      data-effects={effects}
       data-home={pathname === "/"}
       style={{ "--chat-accent": activeConfig.accentColor } as React.CSSProperties}
     >
@@ -365,7 +381,9 @@ export function ChatWidget() {
 
             <div
               ref={listRef}
-              className="flex-1 space-y-3 overflow-y-auto px-3 py-4"
+              className="chat-transcript flex-1 space-y-3 overflow-y-auto px-3 py-4"
+              role="log"
+              aria-relevant="additions text"
               aria-live="polite"
             >
               <div className="max-w-[88%] rounded-lg rounded-tl-sm border border-amber-900/10 bg-white px-3 py-2.5 text-sm leading-relaxed text-[#4b382d] shadow-sm">
@@ -402,7 +420,7 @@ export function ChatWidget() {
                           {storeText("Asistent virtual")}
                         </span>
                       )}
-                      {item.body}
+                      <span className="chat-message-body">{item.body}</span>
                       <span
                         className={`mt-1 block text-[9px] ${mine ? "text-white/65" : "text-[#8b735f]"}`}
                       >
@@ -504,13 +522,16 @@ export function ChatWidget() {
         type="button"
         hidden={open}
         aria-controls="cutiuta-chat-panel"
-        className="chat-bubble relative grid h-12 w-12 touch-manipulation place-items-center rounded-full border border-white/60 bg-[#3a281f] text-amber-100 shadow-[0_12px_35px_rgba(52,35,26,0.35)] transition-[transform,box-shadow] hover:shadow-[0_15px_38px_rgba(52,35,26,0.45)]"
+        className="chat-bubble store-widget-trigger relative grid h-12 w-12 touch-manipulation place-items-center rounded-full border border-white/60 bg-[#3a281f] text-amber-100 shadow-[0_12px_35px_rgba(52,35,26,0.35)] transition-[transform,box-shadow] hover:shadow-[0_15px_38px_rgba(52,35,26,0.45)]"
         onClick={() => setOpen(true)}
         aria-expanded={open}
         aria-label={storeText("Deschide chatul")}
         title={storeText("Deschide chatul")}
       >
-        <span className="absolute inset-[-5px] -z-10 rounded-full border border-amber-500/30 motion-safe:animate-ping [animation-duration:3s]" />
+        <span
+          className="absolute inset-[-4px] -z-10 rounded-full border border-amber-500/20"
+          aria-hidden
+        />
         <MessageCircle size={19} />
         {!open && (
           <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#fffaf1] bg-emerald-500" />

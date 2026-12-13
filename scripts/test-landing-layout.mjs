@@ -78,12 +78,20 @@ for (const variant of variants.filter((item) => !selected || selected.includes(i
         );
         return { id: node.id, card: box(card), heading: box(heading), viewport: innerWidth };
       });
+      const mobileShift = variant.width < 768 && id !== "inceput";
       assert.ok(
-        Math.abs(geometry.heading.center - variant.width / 2) <= 2,
+        (mobileShift && id === "personalizeaza") ||
+          Math.abs(geometry.heading.center - variant.width / 2) <= 2,
         `${variant.name}: ${id} heading off center`,
       );
       const side = variant.width >= 1024 && ["emotii", "dedicate"].includes(id);
-      if (!side)
+      if (mobileShift)
+        assert.ok(
+          geometry.card.center < variant.width / 2 - 5 &&
+            geometry.card.center > variant.width / 2 - 40,
+          `${variant.name}: ${id} should reserve the right widget lane`,
+        );
+      else if (!side)
         assert.ok(
           Math.abs(geometry.card.center - variant.width / 2) <= 2,
           `${variant.name}: ${id} card off center`,

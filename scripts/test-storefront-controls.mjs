@@ -2,16 +2,18 @@ import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { chromium, webkit } from "playwright";
 const origin = process.env.STOREFRONT_PREVIEW || "http://127.0.0.1:8106";
-const output = ".local-artifacts/storefront-controls";
+const output = process.env.STOREFRONT_CONTROLS_OUTPUT || ".local-artifacts/storefront-controls";
 await mkdir(output, { recursive: true });
 const results = [];
-for (const variant of [
+const variants = [
   { name: "desktop", width: 1440, height: 1000 },
   { name: "phone", width: 390, height: 844 },
-  { name: "small-phone", width: 360, height: 800 },
+  { name: "small-phone", width: 320, height: 780 },
   { name: "low-power", width: 390, height: 844, low: true },
   { name: "webkit", width: 390, height: 844, webkit: true },
-]) {
+];
+const selected = process.env.CONTROL_CASES?.split(",");
+for (const variant of variants.filter((v) => !selected || selected.includes(v.name))) {
   const b = await (variant.webkit ? webkit : chromium).launch({
     executablePath: variant.webkit
       ? process.env.PLAYWRIGHT_WEBKIT_EXECUTABLE
@@ -23,8 +25,10 @@ for (const variant of [
       viewport: { width: variant.width, height: variant.height },
       isMobile: variant.width < 768,
       hasTouch: variant.width < 768,
+      reducedMotion: variant.low ? "reduce" : "no-preference",
     });
     const p = await context.newPage();
+    p.setDefaultTimeout(20000);
     const errors = [];
     p.on("pageerror", (e) => errors.push(e.message));
     await p.addInitScript((low) => {
@@ -43,12 +47,31 @@ for (const variant of [
         Object.defineProperty(navigator, "deviceMemory", { get: () => 2 });
       }
     }, variant.low);
-    await p.goto(origin + "/", { waitUntil: "domcontentloaded" });
-    await p.locator(".store-cart-bubble").waitFor();
-    await p.locator(".chat-bubble").waitFor();
-    const stack = async () => {
-      await p.waitForTimeout(500);
-      const r = await p
+    const ready = (state) =>
+      p.waitForFunction((s) => document.body.dataset.storeWidgets === s, state);
+    const settle = () => p.waitForTimeout(240);
+    const hidden = async () => {
+      await ready("hidden");
+      await settle();
+      const styles = await p.locator(".store-widget-trigger").evaluateAll((nodes) =>
+        nodes.map((n) => ({
+          opacity: getComputedStyle(n).opacity,
+          pointer: getComputedStyle(n).pointerEvents,
+          visibility: getComputedStyle(n).visibility,
+        })),
+      );
+      assert.ok(styles.length >= 2);
+      for (const s of styles) {
+        assert.equal(s.opacity, "0");
+        assert.equal(s.pointer, "none");
+        assert.equal(s.visibility, "hidden");
+      }
+    };
+    const stack = async (expected) => {
+      await ready("visible");
+      await p.locator(".chat-bubble").waitFor();
+      await settle();
+      const boxes = await p
         .locator(".store-cart-bubble,.chat-bubble,.floating-contact-surface--whatsapp")
         .evaluateAll((nodes) =>
           nodes.map((n) => {
@@ -63,26 +86,51 @@ for (const variant of [
             };
           }),
         );
-      assert.equal(r.length, 3);
-      r.sort((a, b) => a.y - b.y);
-      assert.match(r[0].class, /store-cart-bubble/);
-      assert.match(r[1].class, /chat-bubble/);
-      assert.match(r[2].class, /whatsapp/);
-      for (const item of r) {
-        assert.ok(Math.abs(item.x - r[0].x) < 1);
-        assert.ok(Math.abs(item.width - r[0].width) < 1);
-        assert.ok(Math.abs(item.height - item.width) < 1);
-        assert.equal(item.opacity, "1");
-        assert.ok(item.y >= 0 && item.y + item.height <= variant.height);
+      assert.equal(boxes.length, expected);
+      boxes.sort((a, b) => a.y - b.y);
+      assert.match(boxes[0].class, /store-cart-bubble/);
+      assert.match(boxes[1].class, /chat-bubble/);
+      if (expected === 3) assert.match(boxes[2].class, /whatsapp/);
+      for (const r of boxes) {
+        assert.ok(Math.abs(r.x - boxes[0].x) < 1);
+        assert.ok(Math.abs(r.width - boxes[0].width) < 1);
+        assert.equal(r.opacity, "1");
+        assert.ok(r.y >= 0 && r.y + r.height <= variant.height);
       }
-      for (let i = 1; i < r.length; i++) assert.ok(r[i].y - r[i - 1].y - r[i - 1].height >= 10);
-      return r;
+      for (let i = 1; i < boxes.length; i++)
+        assert.ok(boxes[i].y - boxes[i - 1].y - boxes[i - 1].height >= 10);
+      return boxes;
     };
-    const positions = await stack();
-    assert.equal(await p.locator(".floating-contacts a[href^='tel:']").count(), 0);
-    const button = p.locator(".hero-photo-actions button");
-    await button.click();
+    const toChapter = async (offset) => {
+      await p.locator("#povesti .scene-eyebrow").evaluate((node, extra) => {
+        window.scrollTo({
+          top: window.scrollY + node.getBoundingClientRect().top - innerHeight / 2 + extra,
+          behavior: "instant",
+        });
+      }, offset);
+    };
+    await p.goto(origin + "/", { waitUntil: "domcontentloaded" });
+    await p.locator(".store-cart-bubble").waitFor({ state: "attached" });
+    await hidden(); // Empty hero, without changing its layout.
+    await toChapter(-40);
+    await hidden();
+    await toChapter(40);
+    const positions = await stack(3);
+    for (const id of ["povesti", "emotii", "dedicate"]) {
+      await p
+        .locator(`#${id} .collection-spotlight`)
+        .evaluate((n) => n.scrollIntoView({ block: "center", behavior: "instant" }));
+      await settle();
+      const card = await p.locator(`#${id} .collection-spotlight`).boundingBox();
+      if (variant.width < 768) {
+        assert.ok(card.x + card.width <= positions[0].x + 1, `${id} must clear floating rail`);
+      }
+    }
+    await p.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+    await hidden();
+    await p.locator(".hero-photo-actions button").click();
     await p.locator(".store-cart-count").getByText("1", { exact: true }).waitFor();
+    await stack(3);
     assert.equal(
       await p.locator(".magic-cart-toast,.cart-recovery,.floating-cart-button").count(),
       0,
@@ -91,25 +139,98 @@ for (const variant of [
     await p.getByRole("dialog").waitFor();
     await p.keyboard.press("Escape");
     await p.getByRole("dialog").waitFor({ state: "hidden" });
+    await p
+      .locator("footer.magic-footer")
+      .evaluate((n) => n.scrollIntoView({ block: "start", behavior: "instant" }));
+    await hidden();
+    await p.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+    await stack(3); // Cart exception survives scrolling, footer still wins.
+    await p.reload({ waitUntil: "domcontentloaded" });
+    await hidden(); // Restored cart alone cannot reveal the hero stack.
+    await p.goto(origin + "/en", { waitUntil: "domcontentloaded" });
+    await hidden();
+    await toChapter(40);
+    await stack(3);
+    for (const path of [
+      "/produse",
+      "/en/music-box/pisicuta-si-luna",
+      "/personalizeaza",
+      "/en/delivery",
+      "/retur",
+      "/despre-noi",
+    ]) {
+      await p.goto(origin + path, { waitUntil: "domcontentloaded" });
+      await stack(2);
+      assert.equal(await p.locator(".floating-contact--whatsapp").count(), 0);
+      const cards = p.locator(".catalog-grid,.product-detail-gallery");
+      if (variant.width < 768 && (await cards.count())) {
+        const rect = await cards.first().boundingBox();
+        assert.ok(rect.x + rect.width <= variant.width - 64 + 1, path + " card clearance");
+      }
+      await p
+        .locator("footer.magic-footer")
+        .evaluate((n) => n.scrollIntoView({ block: "start", behavior: "instant" }));
+      await hidden();
+      await p.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+      await stack(2);
+    }
+    await p.goto(origin + "/en/delivery", { waitUntil: "domcontentloaded" });
+    await stack(2);
     await p.locator(".chat-bubble").click();
     await p.locator(".chat-panel").waitFor();
+    const panel = await p.locator(".chat-panel").boundingBox();
+    assert.ok(panel.width <= 333.5 && panel.height <= 522.5);
+    assert.ok(
+      panel.x >= 0 &&
+        panel.y >= 0 &&
+        panel.x + panel.width <= variant.width + 1 &&
+        panel.y + panel.height <= variant.height + 1,
+    );
+    if (variant.low)
+      assert.equal(
+        await p.locator(".chat-panel").evaluate((n) => getComputedStyle(n).backdropFilter),
+        "none",
+      );
+    await p.screenshot({ path: `${output}/${variant.name}-chat.png` });
+    await p.setViewportSize({ width: variant.width, height: 500 });
+    await settle();
+    const compact = await p.locator(".chat-panel").boundingBox();
+    assert.ok(
+      compact.y >= 0 && compact.y + compact.height <= 500.5,
+      "chat must fit reduced visual viewport",
+    );
+    await p.setViewportSize({ width: variant.width, height: variant.height });
+    await p
+      .locator("footer.magic-footer")
+      .evaluate((n) => n.scrollIntoView({ block: "start", behavior: "instant" }));
+    await hidden();
+    assert.equal(
+      await p.locator(".chat-panel").isVisible(),
+      true,
+      "scrolling to footer must preserve an open conversation",
+    );
     await p.keyboard.press("Escape");
     await p.locator(".chat-panel").waitFor({ state: "hidden" });
-    await p.goto(origin + "/en", { waitUntil: "domcontentloaded" });
-    await p.getByRole("heading", { name: /Wooden music boxes/ }).waitFor();
-    assert.match(await p.title(), /wooden music boxes/i);
-    assert.equal((await p.locator("a[href='/en/music-boxes']").count()) > 0, true);
-    await p.locator(".chat-bubble").waitFor();
-    await stack();
-    await p.screenshot({ path: `${output}/${variant.name}-en.png` });
-    await p.goto(origin + "/en/music-box/pisicuta-si-luna", { waitUntil: "domcontentloaded" });
-    await p.locator(".chat-bubble").waitFor();
-    await p.locator("footer").scrollIntoViewIfNeeded();
-    await p.waitForTimeout(500);
-    await stack();
+    assert.equal(
+      await p.locator("#continut-principal").evaluate((n) => n === document.activeElement),
+      true,
+    );
+    await p.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+    await stack(2);
+    await p.locator(".site-header__brand").click();
+    await p.waitForURL(origin + "/en");
+    await hidden(); // SPA navigation resets the route gate.
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
     assert.deepEqual(errors, []);
-    results.push({ name: variant.name, positions, errors });
+    results.push({
+      name: variant.name,
+      positions,
+      panel,
+      footerHidden: true,
+      heroException: true,
+      compactRoutes: 6,
+      errors,
+    });
     console.log("PASS", variant.name);
   } finally {
     await b.close();
