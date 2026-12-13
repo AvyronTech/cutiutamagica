@@ -99,6 +99,18 @@ for (const [name, width, engine, en] of [
         const rowBox = await row.boundingBox();
         assert.ok(Math.abs(group.x + group.width / 2 - rowBox.x - rowBox.width / 2) < 2);
         const current = await row.locator(".product-price__current").boundingBox();
+        const reference = row.locator("del");
+        if (await reference.count()) {
+          const previous = await reference.boundingBox();
+          assert.ok(
+            previous.x + previous.width <= current.x + 1,
+            "Original price stays on the left",
+          );
+          assert.ok(
+            previous.y < current.y + current.height && previous.y + previous.height > current.y,
+            "Prices share one line",
+          );
+        }
         assert.ok(Math.abs(count.y + count.height / 2 - current.y - current.height / 2) <= 7);
         assert.ok(minus.width >= 44 && minus.height >= 44 && plus.width >= 44 && plus.height >= 44);
         const add = card.getByRole("button", { name: /Adaugă în coș|Add to cart/ });
@@ -149,6 +161,31 @@ for (const [name, width, engine, en] of [
         path: `${output}/${name}-${search ? "filtered" : "all"}.png`,
         fullPage: false,
       });
+      const arrows = p.locator(".catalog-upcoming .product-card-rail__controls");
+      if (!search && width < 768 && (await arrows.count())) {
+        await arrows.scrollIntoViewIfNeeded();
+        const buttons = arrows.locator("button");
+        const left = await buttons.nth(0).boundingBox(),
+          right = await buttons.nth(1).boundingBox();
+        assert.ok(
+          Math.abs((left.x + right.x + right.width) / 2 - width / 2) < 2,
+          "Upcoming arrows centered",
+        );
+        const indicator = arrows.locator("span");
+        assert.ok(
+          (await indicator.boundingBox()).x + (await indicator.boundingBox()).width <= left.x - 2,
+        );
+        const before = await indicator.innerText();
+        await buttons.nth(1).click();
+        await p.waitForFunction(
+          ({ before }) =>
+            document
+              .querySelector(".catalog-upcoming .product-card-rail__controls > span")
+              ?.textContent.trim() !== before,
+          { before: before.trim() },
+        );
+        await p.screenshot({ path: `${output}/${name}-upcoming.png`, fullPage: false });
+      }
       assert.equal(
         await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1),
         false,

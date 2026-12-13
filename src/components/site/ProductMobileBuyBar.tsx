@@ -65,6 +65,7 @@ export function ProductMobileBuyBar({
           size="compact"
           tone="light"
           showSavings={false}
+          showQuantityLabel={false}
         />
       </div>
       <div
@@ -74,22 +75,22 @@ export function ProductMobileBuyBar({
       >
         <button
           type="button"
-          disabled={quantity >= MAX_QTY}
-          onClick={() => onQuantityChange(Math.min(MAX_QTY, quantity + 1))}
-          aria-label={storeText("Crește cantitatea")}
+          disabled={quantity <= 1}
+          onClick={() => onQuantityChange(Math.max(1, quantity - 1))}
+          aria-label={storeText("Scade cantitatea")}
         >
-          <Plus aria-hidden />
+          <Minus aria-hidden />
         </button>
         <output aria-live="polite">
           {quantity} {storeText("buc.")}
         </output>
         <button
           type="button"
-          disabled={quantity <= 1}
-          onClick={() => onQuantityChange(Math.max(1, quantity - 1))}
-          aria-label={storeText("Scade cantitatea")}
+          disabled={quantity >= MAX_QTY}
+          onClick={() => onQuantityChange(Math.min(MAX_QTY, quantity + 1))}
+          aria-label={storeText("Crește cantitatea")}
         >
-          <Minus aria-hidden />
+          <Plus aria-hidden />
         </button>
       </div>
       <button type="button" className="product-mobile-buy-bar__add" onClick={onAdd}>

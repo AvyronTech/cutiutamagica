@@ -4,7 +4,7 @@ import { DEFAULT_CHAT_SIDE, publishChatPlacement } from "@/lib/floating-widgets"
 import { currentVisualEffectsTier, type VisualEffectsTier } from "@/lib/visual-performance";
 import { useLocation } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { LoaderCircle, MessageCircle, Send, Sparkles, X } from "lucide-react";
+import { LoaderCircle, MessageCircle, MessageCircleMore, Send, X } from "lucide-react";
 
 type PublicChatConfig = {
   enabled: boolean;
@@ -348,25 +348,13 @@ export function ChatWidget() {
             <header className="relative overflow-hidden bg-[#35251d] px-4 py-3.5 text-white">
               <div className="absolute inset-0 opacity-20 [background-image:radial-gradient(circle_at_80%_15%,#eabf70,transparent_38%)]" />
               <div className="relative flex items-center gap-3">
-                <div className="grid h-10 w-10 place-items-center rounded-md border border-amber-200/35 bg-amber-100/10">
-                  <Sparkles size={18} className="text-amber-200" />
+                <div className="chat-panel__avatar grid h-10 w-10 shrink-0 place-items-center rounded-md border border-amber-200/35 bg-amber-100/10">
+                  <MessageCircleMore size={18} className="text-amber-200" aria-hidden />
                 </div>
                 <div className="min-w-0 flex-1">
                   <h2 className="truncate font-display text-lg font-semibold">
                     {storeText(activeConfig.welcomeTitle)}
                   </h2>
-                  <p className="flex items-center gap-1.5 text-[11px] text-amber-50/75">
-                    <span
-                      className={`h-1.5 w-1.5 rounded-full ${operatorOnline ? "bg-emerald-400" : "bg-amber-400"}`}
-                    />
-                    {storeText(
-                      activeConfig.aiEnabled
-                        ? "Asistent virtual · răspuns în câteva clipe"
-                        : operatorOnline
-                          ? activeConfig.responseTimeLabel
-                          : "Mesajele rămân salvate",
-                    )}
-                  </p>
                 </div>
                 <button
                   className="rounded-md p-2 text-white/70 hover:bg-white/10 hover:text-white"
@@ -377,6 +365,22 @@ export function ChatWidget() {
                   <X size={18} />
                 </button>
               </div>
+              <p
+                className="chat-panel__subtitle relative mt-2 flex items-center justify-center gap-1.5 text-amber-50/75"
+                data-ai={activeConfig.aiEnabled || undefined}
+              >
+                <span
+                  aria-hidden
+                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${operatorOnline ? "bg-emerald-400" : "bg-amber-400"}`}
+                />
+                {storeText(
+                  activeConfig.aiEnabled
+                    ? "Asistent virtual · răspuns în câteva clipe"
+                    : operatorOnline
+                      ? activeConfig.responseTimeLabel
+                      : "Mesajele rămân salvate",
+                )}
+              </p>
             </header>
 
             <div
