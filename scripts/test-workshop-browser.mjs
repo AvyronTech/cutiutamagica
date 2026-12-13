@@ -18,7 +18,10 @@ const variants = [
   ["firefox", firefox, { viewport: { width: 1280, height: 800 } }],
 ];
 const failures = [];
-for (const [name, engine, options] of variants) {
+const selected = process.env.WORKSHOP_CASES?.split(",");
+for (const [name, engine, options] of variants.filter(
+  ([name]) => !selected || selected.includes(name),
+)) {
   let browser;
   try {
     browser = await engine.launch(
@@ -130,7 +133,7 @@ for (const [name, engine, options] of variants) {
       if (await melody.locator('option[value="halloween"]:not(:disabled)').count()) {
         assert.equal(await melody.inputValue(), "halloween");
       }
-      const fallback = await browser.newPage();
+      const fallback = await browser.newPage({ locale: "ro-RO" });
       await fallback.addInitScript(() => {
         const original = HTMLCanvasElement.prototype.getContext;
         HTMLCanvasElement.prototype.getContext = function (type, ...args) {

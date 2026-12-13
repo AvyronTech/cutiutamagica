@@ -33,12 +33,12 @@ export function FloatingCartButton({
         onClick={(event) => onOpen(event.currentTarget, "right")}
       >
         <ShoppingBag size={21} aria-hidden />
+        <span className="floating-contact-tooltip">{storeText("Coșul meu")}</span>
         {totalQty > 0 && (
           <span className="store-cart-count" key={totalQty} aria-hidden>
             {totalQty > 99 ? "99+" : totalQty}
           </span>
         )}
-        <span className="floating-contact-tooltip">{storeText("Coșul meu")}</span>
       </button>
       <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">
         {totalQty === 1

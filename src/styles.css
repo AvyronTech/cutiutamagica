@@ -21016,3 +21016,27 @@ body:has([aria-modal="true"]) {
   min-width: 32px;
   min-height: 32px;
 }
+
+/* Keep the decorative box responsive without changing the existing composition. */
+.personalization-compact-mark {
+  display: block;
+  width: min(330px, 100%);
+  aspect-ratio: 1;
+}
+.hero-world-stage .personalization-compact-mark {
+  width: 180px;
+}
+
+/* Keep the brand clear of the 44px controls on narrow phones, in both languages. */
+@media (max-width: 359px) {
+  .site-header__tagline {
+    display: none;
+  }
+  .site-header__brand {
+    gap: 5px;
+  }
+  .site-header__emblem {
+    width: 36px !important;
+    height: 36px !important;
+  }
+}

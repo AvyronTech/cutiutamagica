@@ -10,6 +10,7 @@ vi.mock("@tanstack/react-start/server", () => ({
   },
 }));
 import { loadStoreMessages, storeText, storeHref } from "./storefront";
+import { storeSchema } from "./store-schema";
 describe("cold SSR storefront translations", () => {
   it("prepares the dictionary before request context exists and keeps each request's language independent", async () => {
     await loadStoreMessages();
@@ -23,6 +24,29 @@ describe("cold SSR storefront translations", () => {
     expect(storeText("Livrare")).toBe("Delivery");
     expect(storeText("Conexiunea s-a întrerupt. Verifică accesul la internet și reîncearcă.")).toBe(
       "The connection was interrupted. Check your internet connection and try again.",
+    );
+  });
+});
+
+describe("shared merchant policy identity", () => {
+  it("keeps the global policy reference stable while translating public links", () => {
+    context.path = "/en/music-box/pisicuta-si-luna";
+    const result = JSON.parse(
+      storeSchema({
+        "@type": "Offer",
+        url: "https://cutiutamagica.eu/produs-cutiuta-muzicala-pisicuta-si-luna",
+        hasMerchantReturnPolicy: { "@id": "https://cutiutamagica.eu/retur" },
+        merchantReturnLink: "https://cutiutamagica.eu/retur",
+        shippingDetails: {
+          hasShippingService: { "@id": "https://cutiutamagica.eu/livrare#ro-curier" },
+        },
+      }),
+    );
+    expect(result.url).toBe("https://cutiutamagica.eu/en/music-box/pisicuta-si-luna");
+    expect(result.hasMerchantReturnPolicy["@id"]).toBe("https://cutiutamagica.eu/retur");
+    expect(result.merchantReturnLink).toBe("https://cutiutamagica.eu/en/returns");
+    expect(result.shippingDetails.hasShippingService["@id"]).toBe(
+      "https://cutiutamagica.eu/en/delivery#ro-curier",
     );
   });
 });

@@ -97,7 +97,7 @@ for (const variant of [
     await p.locator(".chat-panel").waitFor({ state: "hidden" });
     await p.goto(origin + "/en", { waitUntil: "domcontentloaded" });
     await p.getByRole("heading", { name: /Wooden music boxes/ }).waitFor();
-    assert.match(await p.title(), /Wooden music boxes/);
+    assert.match(await p.title(), /wooden music boxes/i);
     assert.equal((await p.locator("a[href='/en/music-boxes']").count()) > 0, true);
     await p.locator(".chat-bubble").waitFor();
     await stack();

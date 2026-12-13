@@ -109,6 +109,7 @@ export const Route = createFileRoute("/produs-cutiuta-muzicala-{$slug}")({
             image: images,
             description: [loaderData.product.description, loaderData.product.discovery?.intro]
               .filter(Boolean)
+              .map((part) => storeText(part))
               .join(" "),
             keywords: loaderData.product.searchTerms.join(", "),
             category: loaderData.product.category,

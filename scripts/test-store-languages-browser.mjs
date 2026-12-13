@@ -168,8 +168,21 @@ for (const v of [
     await p.locator("#atelier-popover button").click();
     await p.waitForURL(base + "/produse");
     assert.equal(await p.evaluate(() => localStorage.getItem("cutiuta:menu-language")), "ro");
+    await p.evaluate(() => document.fonts.ready);
+    const romanianBounds = await p
+      .locator(".site-header__brand,.site-header__actions")
+      .evaluateAll((nodes) =>
+        nodes.map((node) => {
+          const rect = node.getBoundingClientRect();
+          return { left: rect.left, right: rect.right };
+        }),
+      );
+    assert.ok(
+      romanianBounds[0].right <= romanianBounds[1].left + 1,
+      JSON.stringify(romanianBounds),
+    );
     assert.deepEqual(errors, []);
-    results.push({ name: v.name, bounds, errors });
+    results.push({ name: v.name, bounds, romanianBounds, errors });
     console.log("PASS header", v.name);
   } finally {
     await b.close();
