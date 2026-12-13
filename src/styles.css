@@ -21085,6 +21085,9 @@ body:has([aria-modal="true"]) {
 }
 
 /* Shared observer-driven visibility: hero gate and footer always outrank cart reveal. */
+.chat-widget .chat-bubble {
+  animation: none;
+}
 .store-widget-trigger,
 .chat-widget .chat-bubble,
 .magic-scroll-rail,
@@ -21108,6 +21111,10 @@ body[data-store-footer-visible="true"]
     opacity 180ms ease,
     translate 180ms ease,
     visibility 0s linear 180ms;
+}
+body[data-store-footer-visible="true"]
+  :is(.magic-scroll-rail, .page-back-dock, .product-mobile-buy-bar) {
+  opacity: 0 !important;
 }
 
 /* A smaller glass panel, with static highlights and an opaque low-resource fallback. */
