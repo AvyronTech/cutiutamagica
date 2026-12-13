@@ -53,7 +53,12 @@ export function FloatingWidgetsVisibility({ pathname }: { pathname: string }) {
               chapterReached = entry.boundingClientRect.top <= innerHeight / 2;
               publish();
             },
-            { rootMargin: `0px 0px -${Math.round(innerHeight / 2)}px 0px` },
+            // Keep the marker intersecting after it passes above the viewport.
+            // Otherwise a direct jump from chapter 03 back to hero can leave
+            // both old/new positions non-intersecting, with no callback.
+            {
+              rootMargin: `${document.documentElement.scrollHeight}px 0px -${Math.round(innerHeight / 2)}px 0px`,
+            },
           );
           chapterObserver.observe(marker);
         }
