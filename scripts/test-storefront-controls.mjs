@@ -221,7 +221,7 @@ for (const variant of variants.filter((v) => !selected || selected.includes(v.na
           const cards = await p.locator(".catalog-product").all();
           for (const card of cards) {
             const box = await card.boundingBox();
-            assert.ok(box.width <= 281, path + " compact mobile cards");
+            assert.ok(box.width >= 285 && box.width <= 337, path + " proportional mobile cards");
           }
         }
       }

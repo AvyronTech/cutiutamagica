@@ -328,7 +328,7 @@ function ProductsPage() {
                       catalogCollections.find((c) => c.id === collectionFor(product))?.title,
                     )}
                   </span>
-                  <ProductCard product={product} index={index} variant="solid" />
+                  <ProductCard product={product} index={index} variant="solid" layout="catalog" />
                 </div>
               ))}
             </div>
