@@ -52,9 +52,12 @@ export function ReviewCarousel({ data }: { data: ReviewList }) {
       autoScroll.stop();
       return;
     }
+    let active = true;
     let visible = false;
     const sync = () => {
-      if (visible && !document.hidden) autoScroll.play();
+      if (!active) return;
+      // The plugin does not initialize its scroll body when every card fits.
+      if (visible && !document.hidden && api.scrollSnapList().length > 1) autoScroll.play();
       else autoScroll.stop();
     };
     const observer = new IntersectionObserver(
@@ -65,9 +68,12 @@ export function ReviewCarousel({ data }: { data: ReviewList }) {
       { rootMargin: "120px", threshold: 0.12 },
     );
     observer.observe(node);
+    api.on("reInit", sync);
     document.addEventListener("visibilitychange", sync);
     return () => {
+      active = false;
       observer.disconnect();
+      api.off("reInit", sync);
       document.removeEventListener("visibilitychange", sync);
       autoScroll.stop();
     };

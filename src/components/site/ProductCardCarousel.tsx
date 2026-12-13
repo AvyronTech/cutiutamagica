@@ -90,12 +90,15 @@ export function ProductCardCarousel({
       autoScroll.stop();
       return;
     }
+    let active = true;
     let visible = false;
     let dragging = false;
     const canHover = window.matchMedia("(hover: hover)").matches;
     const sync = () => {
+      if (!active) return;
       if (
         visible &&
+        api.scrollSnapList().length > 1 &&
         !document.hidden &&
         !dragging &&
         !(canHover && node.matches(":hover")) &&
@@ -128,6 +131,7 @@ export function ProductCardCarousel({
     node.addEventListener("focusout", afterFocus);
     api.on("pointerDown", pointerDown).on("pointerUp", pointerUp).on("reInit", sync);
     return () => {
+      active = false;
       observer.disconnect();
       document.removeEventListener("visibilitychange", sync);
       node.removeEventListener("pointerenter", sync);

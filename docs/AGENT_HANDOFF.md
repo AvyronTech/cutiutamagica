@@ -1,5 +1,9 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Carusele: pornire numai când există derulare · 13 decembrie 2026
+
+Lot `codex/carousel-scrollability-guard`, bază `581fa31`: remediază eroarea live `scrollBody.seek` când cele trei recenzii încap simultan pe desktop. Gardă pe numărul real de poziții, reevaluare la reInit și invalidare callbackuri după cleanup, inclusiv în caruselul de produse. Derularea mobilă și designul rămân păstrate. [Cauză și regresie](handoff/2026-12-13-carousel-scrollability.md); receipt-ul PR-ului confirmă verificarea și publicarea. Fără migrări.
+
 ## CTA-uri corectate și glass în meniu · 13 decembrie 2026
 
 Lot `codex/landing-benefits-header-glass`, bază `0a540ff`: Calendar → „Creează-ți contul” / `/cont`; Magic Rewards → „Către Magic Star” / `/magic-rewards`. Această asociere are prioritate față de lotul CTA istoric de mai jos. Upbar cu motiv SVG repetat, vizibil și pe mobil; meniu cu reflexii statice și transparență adaptivă, inclusiv fallback fără blur. [Scop și probe](handoff/2026-12-13-benefits-header-glass.md); receipt-ul PR-ului confirmă publicarea. Fără migrări.

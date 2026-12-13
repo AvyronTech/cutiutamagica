@@ -99,6 +99,27 @@ for (const [name, width, engine, english, low] of [
     await p.mouse.click(1, 300);
     await menu.waitFor({ state: "hidden" });
     const calendar = p.locator(".gift-calendar-cta");
+    // Let the review carousel enter/leave view before navigating. Three reviews
+    // fit on desktop, so autoplay must not start an uninitialized plugin there.
+    const reviews = p.locator(".review-viewport");
+    await reviews.scrollIntoViewIfNeeded();
+    const transform = () =>
+      p.locator(".review-track").evaluate((n) => getComputedStyle(n).transform);
+    const before = await transform();
+    await p.waitForTimeout(1600);
+    if (width < 768 && !low)
+      assert.notEqual(await transform(), before, "scrollable reviews must still autoplay");
+    if (name === "desktop") {
+      await p.setViewportSize({ width: 390, height: 900 });
+      await reviews.scrollIntoViewIfNeeded();
+      await p.waitForTimeout(300);
+      const narrow = await transform();
+      await p.waitForTimeout(1600);
+      assert.notEqual(await transform(), narrow, "autoplay must resume after a scrollable resize");
+      await p.setViewportSize({ width, height: 900 });
+      await reviews.scrollIntoViewIfNeeded();
+      await p.waitForTimeout(1600);
+    }
     assert.equal(
       (await calendar.textContent()).trim(),
       english ? "Create your account" : "Creează-ți contul",
