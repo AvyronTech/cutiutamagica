@@ -1,5 +1,9 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Subsol cu decor cinematic adaptiv · 13 decembrie 2026
+
+Lot `codex/cinematic-footer-scene`, bază `46d625b`: două compoziții originale de atelier, panoramă și portret, integrate în subsolul comun prin componenta FooterScene existentă. AVIF/WebP responsive, lazy loading, umbrire statică pentru lizibilitate, fără canvas sau animație continuă. Navigarea, bannerele și dimensiunile subsolului sunt păstrate. [Surse, prompturi, variante și verificări](design/2026-12-13-footer-story.md); receipt-ul PR-ului confirmă rezultatele și publicarea. Fără migrări sau schimbări comerciale.
+
 ## Dimensiunea cardurilor din catalog pe mobil · 13 decembrie 2026
 
 Lot `codex/catalog-mobile-card-size`, bază `61567fa`: cardurile catalogului RO/EN, inclusiv filtrat, au maximum 280 px și rămân centrate pe mobil; selectorul și CTA sunt alăturate. Aceeași limită pentru caruselul modelelor viitoare. Desktopul, landingul și fișele produselor sunt păstrate. [Cauză, scop și verificări](handoff/2026-12-13-catalog-card-density.md); receipt-ul PR-ului confirmă rezultatele și publicarea. Fără migrări sau schimbări comerciale.
