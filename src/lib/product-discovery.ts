@@ -5,6 +5,7 @@ export const productDiscoverySchema = z.object({
   audience: z.string().trim().max(500),
   occasions: z.array(z.string().trim().min(1).max(350)).max(6),
   moments: z.array(z.string().trim().min(1).max(350)).max(6),
+  fitReasons: z.array(z.string().trim().min(1).max(350)).max(6).optional(),
   guides: z.array(z.enum(["halloween", "secret-santa", "mos-nicolae", "craciun"])).max(4),
 });
 export type ProductDiscovery = z.infer<typeof productDiscoverySchema>;

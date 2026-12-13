@@ -1,5 +1,9 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Ghiduri de cadouri specifice produselor · 13 decembrie 2026
+
+Lot `codex/product-gift-copy-20261213`, bază `70c0ea5`. Funcționare și FAQ explică manivela inclusiv cu capacul închis. Profilurile existente au șase ocazii, trei locuri (inclusiv biroul) și șase motive „I se potrivește?”, afișate complet în RO/EN. Câmpul opțional `fitReasons` este editabil în SEO produs, cu validarea existentă. Migrare append-only **0116** numai pentru editorial, cu protejarea rescrierilor administrative, fără preț/stoc/comenzi. [Arhitectură, administrare, teste și rollback](handoff/2026-12-13-product-gift-guidance.md). Starea efectivă a publicării se verifică în receipt-ul PR-ului.
+
 ## Audit GSC, canonicalizare și QA · 13 decembrie 2026
 
 Ramură `codex/gsc-quality-20261213`, bază `e018eec`. Proprietățile GSC de domeniu/prefix sunt rapoarte suprapuse, nu două magazine. ReturnPolicy din Product EN trebuie să păstreze `@id` global `/retur`; linkurile de navigare rămân traduse. Regula edge `aaaa5e3ce8d14e65b69436fb68dce2cd` canonizează pagini/assets HTTP/www prin 308, cu excepția deliberată a robots.txt gestionat de Cloudflare. AVIF responsive pentru logo-uri, fără schimbarea masterelor/loaderelor/3D. [Raport, probe, starea GSC/Merchant și rollback](qa/2026-12-13-gsc-quality.md). Merchant are examinare în curs din 12 decembrie; trimiterea sitemapului nu certifică procesarea în Google. Nu transformați URL-urile șablon invalide în redirecturi către homepage și nu inventați recenzii pentru avertismente opționale.

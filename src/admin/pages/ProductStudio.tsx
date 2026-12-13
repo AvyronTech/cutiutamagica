@@ -656,6 +656,10 @@ function SeoForm({ data, onChanged }: { data: StudioData; onChanged: () => Promi
               .split("\n")
               .map((s) => s.trim())
               .filter(Boolean),
+            fitReasons: String(form.get("discoveryFitReasons") ?? "")
+              .split("\n")
+              .map((s) => s.trim())
+              .filter(Boolean),
             guides: form.getAll("discoveryGuides"),
           },
           seoTitle: form.get("seoTitle"),
@@ -769,6 +773,14 @@ function SeoForm({ data, onChanged }: { data: StudioData; onChanged: () => Promi
             name="discoveryMoments"
             defaultValue={discovery?.moments.join("\n") ?? ""}
             rows={4}
+            className={inputClass}
+          />
+        </Field>
+        <Field label="I se potrivește? — un motiv pe rând, maximum 6">
+          <textarea
+            name="discoveryFitReasons"
+            defaultValue={discovery?.fitReasons?.join("\n") ?? ""}
+            rows={6}
             className={inputClass}
           />
         </Field>

@@ -3,16 +3,6 @@ import { Link } from "@tanstack/react-router";
 import type { Product } from "@/data/products";
 import { giftGuidesForProduct } from "@/data/gift-guides";
 
-function firstSentence(text: string) {
-  const end = text.search(/[.!?](?:\s|$)/);
-  return end < 0 ? text : text.slice(0, end + 1);
-}
-
-function occasionLabel(text: string) {
-  const colon = text.indexOf(":");
-  return colon < 0 ? text : text.slice(0, colon);
-}
-
 export function ProductMakingNote() {
   return (
     <aside className="product-making-note" aria-label={storeText("Procesul de fabricare")}>
@@ -40,13 +30,13 @@ export function ProductDiscovery({ product }: { product: Product }) {
         <div className="product-discovery__grid">
           <article>
             <h3>{storeText("Pentru cine")}</h3>
-            <p>{firstSentence(storeText(content.audience))}</p>
+            <p>{storeText(content.audience)}</p>
           </article>
           <article>
             <h3>{storeText("Ocazii")}</h3>
             <ul className="discovery-occasions">
               {content.occasions.map((text) => (
-                <li key={text}>{occasionLabel(storeText(text))}</li>
+                <li key={text}>{storeText(text)}</li>
               ))}
             </ul>
           </article>
@@ -54,11 +44,22 @@ export function ProductDiscovery({ product }: { product: Product }) {
             <h3>{storeText("Unde își găsește locul")}</h3>
             <ul className="discovery-moments">
               {content.moments.map((text) => (
-                <li key={text}>{firstSentence(storeText(text))}</li>
+                <li key={text}>{storeText(text)}</li>
               ))}
             </ul>
           </article>
         </div>
+        {!!content.fitReasons?.length && (
+          <section className="discovery-fit" aria-labelledby="discovery-fit-title">
+            <h3 id="discovery-fit-title">{storeText("I se potrivește?")}</h3>
+            <p>{storeText("Câteva semne că ai găsit un dar pe gustul său.")}</p>
+            <ul>
+              {content.fitReasons.map((text) => (
+                <li key={text}>{storeText(text)}</li>
+              ))}
+            </ul>
+          </section>
+        )}
         <details className="discovery-guides">
           <summary>{storeText("Explorează ghidurile de cadouri")}</summary>
           <nav
@@ -91,7 +92,7 @@ export function ProductDiscovery({ product }: { product: Product }) {
             <summary>{storeText("Cum funcționează manivela?")}</summary>
             <p>
               {storeText(
-                "Rotești ușor manivela pentru a acționa mecanismul muzical. Sunetul continuă cât timp rotești; nu sunt necesare baterii sau o aplicație. Păstrează lemnul ferit de umezeală.",
+                "Melodia se aude cât timp rotești ușor manivela, atât cu capacul deschis, cât și cu el închis. Când te oprești, se oprește și muzica. Nu ai nevoie de baterii sau de o aplicație; rotește fără să forțezi mecanismul.",
               )}
             </p>
           </details>
