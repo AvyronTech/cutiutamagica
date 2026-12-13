@@ -2,12 +2,14 @@ import { isEnglishStore, storeText } from "@/i18n/storefront";
 import { useLocation } from "@tanstack/react-router";
 import { MessageCircle, Phone, Sparkles } from "lucide-react";
 import { PHONE_TEL, waLink, messageForPath } from "@/lib/whatsapp";
+import { floatingWidgetMode } from "@/lib/floating-widgets";
 
 export function FloatingContacts() {
   const { pathname } = useLocation();
+  if (floatingWidgetMode(pathname) !== "full") return null;
   return (
     <div
-      className="floating-contacts fixed z-50 flex flex-col gap-3"
+      className="floating-contacts store-widget-trigger fixed z-50 flex flex-col gap-3"
       aria-label={storeText("Contact rapid")}
     >
       <a

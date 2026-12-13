@@ -62,6 +62,29 @@ export const useChatPlacement = () =>
     () => initial,
   );
 export const oppositeSide = (side: WidgetSide): WidgetSide => (side === "left" ? "right" : "left");
+export function isStoreHome(pathname: string) {
+  return /^(\/|\/en\/?$)$/.test(pathname);
+}
+export function floatingWidgetMode(pathname: string): "full" | "compact" | "off" {
+  const path = pathname.replace(/\/+$/, "") || "/";
+  if (path === "/cont" || /^\/(admin|auth|autentificare)(\/|$)/.test(path)) return "off";
+  return isStoreHome(path) || path === "/contact" ? "full" : "compact";
+}
+export function floatingWidgetsVisible({
+  mode,
+  home,
+  chapterReached,
+  heroCartAdded,
+  footerVisible,
+}: {
+  mode: ReturnType<typeof floatingWidgetMode>;
+  home: boolean;
+  chapterReached: boolean;
+  heroCartAdded: boolean;
+  footerVisible: boolean;
+}) {
+  return mode !== "off" && !footerVisible && (!home || chapterReached || heroCartAdded);
+}
 export function showFloatingCart(pathname: string, _quantity: number) {
   const path = pathname.replace(/\/+$/, "") || "/";
   return (

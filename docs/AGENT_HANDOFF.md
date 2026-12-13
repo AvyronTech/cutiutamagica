@@ -1,5 +1,9 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Butoane contextuale și chat compact · 13 decembrie 2026
+
+Lot `codex/floating-controls-20261213`, bază `5e9a5d4`. Trei butoane pe landing/contactul existent, două pe celelalte pagini publice relevante; hero se dezvăluie la mijlocul secțiunii 01 sau după o adăugare efectivă din hero. Observatori comuni ascund grupul și navigarea flotantă la footer, fără închiderea conversației. Carduri deplasate numai pe mobil, hero și desktop păstrate; chat cu 10% mai mic și glass discret cu fallback opac. Fără migrații/backend nou. [Reguli, arhitectură, probe și rollback](handoff/2026-12-13-floating-controls.md). Verificați receipt-ul PR-ului pentru rezultate/publicare; nu presupuneți că ruta `/contact` există.
+
 ## Ghiduri de cadouri specifice produselor · 13 decembrie 2026
 
 Lot `codex/product-gift-copy-20261213`, bază `70c0ea5`. Funcționare și FAQ explică manivela inclusiv cu capacul închis. Profilurile existente au șase ocazii, trei locuri (inclusiv biroul) și șase motive „I se potrivește?”, afișate complet în RO/EN. Câmpul opțional `fitReasons` este editabil în SEO produs, cu validarea existentă. Migrare append-only **0116** numai pentru editorial, cu protejarea rescrierilor administrative, fără preț/stoc/comenzi. [Arhitectură, administrare, teste și rollback](handoff/2026-12-13-product-gift-guidance.md). Starea efectivă a publicării se verifică în receipt-ul PR-ului.

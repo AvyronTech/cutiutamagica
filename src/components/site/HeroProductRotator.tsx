@@ -160,6 +160,7 @@ export function HeroProductRotator({ products }: { products: Product[] }) {
             type="button"
             onClick={(event) => {
               const added = addToCart(active.id, 1);
+              if (added > 0) window.dispatchEvent(new Event("cutiuta:hero-cart-added"));
               animateIntoCart(event.currentTarget, active.image, added);
               notifyAddedToCart(active.name, added);
             }}

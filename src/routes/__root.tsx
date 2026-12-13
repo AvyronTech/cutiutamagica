@@ -25,6 +25,7 @@ import { Footer } from "@/components/site/Footer";
 import { SideScrollMagic } from "@/components/site/SideScrollMagic";
 import { PageStoryLoader } from "@/components/site/PageStoryLoader";
 import { FloatingContacts } from "@/components/site/FloatingContacts";
+import { FloatingWidgetsVisibility } from "@/components/site/FloatingWidgetsVisibility";
 import { CookieConsent } from "@/components/site/CookieConsent";
 import { listenGoogleConsent } from "@/lib/google-analytics";
 import { MetricoolTracker } from "@/components/site/MetricoolTracker";
@@ -293,6 +294,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <MotionConfig reducedMotion="user">
         <ShopProvider pricing={pricing}>
+          {isChrome && !isAccountPage && <FloatingWidgetsVisibility pathname={pathname} />}
           {isChrome && !isAccountPage && <GrowthPageView pathname={pathname} />}
           {isChrome && !isAccountPage && <PageStoryLoader initialPath={pathname} />}
           {isChrome && (
@@ -342,7 +344,7 @@ function RootComponent() {
               fallback={
                 <a
                   href="mailto:contact@cutiutamagica.eu"
-                  className="fixed bottom-5 right-5 z-40 rounded-xl border bg-background px-4 py-3 text-sm"
+                  className="store-widget-trigger fixed bottom-5 right-5 z-40 rounded-xl border bg-background px-4 py-3 text-sm"
                 >
                   {storeText("Scrie-ne")}
                 </a>
