@@ -92,6 +92,10 @@ for (const [name, width, engine, en] of [
     }
     const lines = panel.locator(".cart-item");
     assert.equal(await lines.count(), 5);
+    if (en) {
+      assert.doesNotMatch(await panel.locator(".cart-summary").textContent(), /Lions/);
+      assert.match(await panel.locator(".cart-summary").textContent(), /RON/);
+    }
     const layout = await panel.evaluate((node) => {
       const label = node.querySelector(".cart-checkout-action__label").getBoundingClientRect(),
         button = node.querySelector(".cart-checkout-action").getBoundingClientRect();
