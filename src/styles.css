@@ -21285,3 +21285,12 @@ body[data-store-footer-visible="true"]
   flex-shrink: 0;
   white-space: nowrap;
 }
+@media (max-width: 360px) {
+  .spotlight-quantity,
+  .spotlight-quantity > div {
+    gap: 2px;
+  }
+  .spotlight-quantity .product-price__current {
+    font-size: 13px;
+  }
+}
