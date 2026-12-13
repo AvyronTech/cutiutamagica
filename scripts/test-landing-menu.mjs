@@ -110,7 +110,7 @@ for (const [name, width, engine, english, low] of [
     if (width < 768 && !low)
       assert.notEqual(await transform(), before, "scrollable reviews must still autoplay");
     if (name === "desktop") {
-      await p.setViewportSize({ width: 640, height: 900 });
+      await p.setViewportSize({ width: 390, height: 900 });
       await reviews.scrollIntoViewIfNeeded();
       await p.waitForTimeout(300);
       const narrow = await transform();
