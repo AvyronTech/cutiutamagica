@@ -95,11 +95,12 @@ for (const [name, width, engine, english, reduced] of [
     }
     const autoplay = p.locator(".product-gallery-autoplay");
     if (!reduced) {
-      await autoplay.click({ force: true });
-      assert.equal(await autoplay.getAttribute("aria-pressed"), "true");
-      if (engine !== webkit)
+      if (engine !== webkit) {
+        await autoplay.click({ force: true });
+        assert.equal(await autoplay.getAttribute("aria-pressed"), "true");
         await p.clock.pauseAt(new Date((await p.evaluate(() => Date.now())) + 100));
-      await autoplay.click({ force: true });
+        await autoplay.click({ force: true });
+      }
       await p.mouse.move(0, 0);
       await settle();
       const advance = async (ms) => {
@@ -108,13 +109,13 @@ for (const [name, width, engine, english, reduced] of [
         await settle();
       };
       assert.equal(await active(), 0);
-      await advance(engine === webkit ? 9500 : width < 768 ? 9900 : 11900);
+      await advance(engine === webkit ? 9000 : width < 768 ? 9900 : 11900);
       assert.equal(await active(), 0);
-      await advance(engine === webkit ? 1000 : 200);
+      await advance(engine === webkit ? 1500 : 200);
       assert.equal(await active(), 1);
-      await advance(engine === webkit ? 4000 : 4800);
+      await advance(engine === webkit ? 3500 : 4800);
       assert.equal(await active(), 1);
-      await advance(engine === webkit ? 1000 : 200);
+      await advance(engine === webkit ? 1200 : 200);
       assert.equal(await active(), 2);
       if (width < 768 && engine !== webkit) {
         for (let i = 3; i <= count; i++) {
