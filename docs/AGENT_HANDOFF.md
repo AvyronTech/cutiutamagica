@@ -1,5 +1,9 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## CTA-uri și reconcilierea publicării · 13 decembrie 2026
+
+Lot `codex/navigation-cta-release-20261213`, bază `3a2e947`. Calendar → „Către Magic Star” / `/magic-rewards`; invitația de subsol spre ghid → „Vezi toate cutiuțele” / catalog; „Ghid cadou” în meniul utilizatorului, imediat după Retur. Etichete RO/EN și destinații existente, fără migrații. Auditul include 296 refs/22 worktree-uri; drafturile istorice sunt păstrate separat, nu reintegrate automat. [Modificări, inventar, verificări și rollback](handoff/2026-12-13-navigation-cta-release.md). Receipt-ul PR-ului identifică testele și publicarea efectivă.
+
 ## Butoane contextuale și chat compact · 13 decembrie 2026
 
 Lot `codex/floating-controls-20261213`, bază `5e9a5d4`. Trei butoane pe landing/contactul existent, două pe celelalte pagini publice relevante; hero se dezvăluie la mijlocul secțiunii 01 sau după o adăugare efectivă din hero. Observatori comuni ascund grupul și navigarea flotantă la footer, fără închiderea conversației. Carduri deplasate numai pe mobil, hero și desktop păstrate; chat cu 10% mai mic și glass discret cu fallback opac. Fără migrații/backend nou. [Reguli, arhitectură, probe și rollback](handoff/2026-12-13-floating-controls.md). Verificați receipt-ul PR-ului pentru rezultate/publicare; nu presupuneți că ruta `/contact` există.

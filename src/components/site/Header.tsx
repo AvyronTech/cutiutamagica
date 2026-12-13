@@ -11,6 +11,7 @@ import {
   Palette,
   Truck,
   PackageOpen,
+  Gift,
   ChevronDown,
 } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
@@ -438,6 +439,10 @@ export function Header() {
                           <PackageOpen />
                           {storeText(ro ? "Retur" : "Returns")}
                         </a>
+                        <Link to="/ghid-cadouri-personalizate">
+                          <Gift />
+                          {storeText(ro ? "Ghid cadou" : "Gift guide")}
+                        </Link>
                         <Link
                           className="atelier-menu-account"
                           to={account.data ? "/cont" : "/auth"}
