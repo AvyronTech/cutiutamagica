@@ -25,7 +25,13 @@ import { productLink } from "@/lib/product-url";
 
 import { MelodySample } from "./MelodySample";
 
-function SpotlightCard({ product }: { product: Product }) {
+function SpotlightCard({
+  product,
+  onQuantityEdit,
+}: {
+  product: Product;
+  onQuantityEdit: () => void;
+}) {
   const { addToCart, products, promotion } = useShop();
   const [quantity, setQuantity] = useState(1);
   product = products.find((candidate) => candidate.id === product.id) ?? product;
@@ -58,7 +64,10 @@ function SpotlightCard({ product }: { product: Product }) {
                 type="button"
                 aria-label={storeText("Scade cantitatea")}
                 disabled={quantity <= 1}
-                onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                onClick={() => {
+                  onQuantityEdit();
+                  setQuantity((q) => Math.max(1, q - 1));
+                }}
               >
                 <Minus size={16} />
               </button>
@@ -70,6 +79,7 @@ function SpotlightCard({ product }: { product: Product }) {
                   size="compact"
                   tone="light"
                   showSavings={false}
+                  showQuantityLabel={false}
                 />
                 <output className="spotlight-quantity__count">
                   {quantity} {storeText("buc.")}
@@ -79,7 +89,10 @@ function SpotlightCard({ product }: { product: Product }) {
                 type="button"
                 aria-label={storeText("Crește cantitatea")}
                 disabled={quantity >= MAX_QTY}
-                onClick={() => setQuantity((q) => Math.min(MAX_QTY, q + 1))}
+                onClick={() => {
+                  onQuantityEdit();
+                  setQuantity((q) => Math.min(MAX_QTY, q + 1));
+                }}
               >
                 <Plus size={16} />
               </button>
@@ -135,6 +148,8 @@ export function RotatingSpotlight({
   const [visible, setVisible] = useState(false);
   const [interacting, setInteracting] = useState(false);
   const [cooldown, setCooldown] = useState(false);
+  const [quantityEdited, setQuantityEdited] = useState(false);
+  const pauseForQuantity = useCallback(() => setQuantityEdited(true), []);
   const cooldownTimer = useRef<number | undefined>(undefined);
   const update = useCallback(() => setSelected(api?.selectedScrollSnap() ?? 0), [api]);
   useEffect(() => {
@@ -165,10 +180,19 @@ export function RotatingSpotlight({
     };
   }, [api]);
   useEffect(() => {
-    if (!api || reduced || !visible || interacting || cooldown || products.length < 2) return;
+    if (
+      !api ||
+      reduced ||
+      !visible ||
+      interacting ||
+      cooldown ||
+      quantityEdited ||
+      products.length < 2
+    )
+      return;
     const timer = window.setTimeout(() => api.scrollNext(), 4800);
     return () => window.clearTimeout(timer);
-  }, [api, cooldown, interacting, products.length, reduced, selected, visible]);
+  }, [api, cooldown, interacting, products.length, quantityEdited, reduced, selected, visible]);
   useEffect(
     () => () => {
       if (cooldownTimer.current) window.clearTimeout(cooldownTimer.current);
@@ -214,7 +238,7 @@ export function RotatingSpotlight({
               key={product.id}
               data-selected={selected === i || undefined}
             >
-              <SpotlightCard product={product} />
+              <SpotlightCard product={product} onQuantityEdit={pauseForQuantity} />
             </div>
           ))}
         </div>
