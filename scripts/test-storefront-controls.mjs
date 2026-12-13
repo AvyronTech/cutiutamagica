@@ -47,12 +47,37 @@ for (const variant of variants.filter((v) => !selected || selected.includes(v.na
         Object.defineProperty(navigator, "deviceMemory", { get: () => 2 });
       }
     }, variant.low);
-    const ready = (state) =>
-      p.waitForFunction((s) => document.body.dataset.storeWidgets === s, state);
+    const ready = async (state) => {
+      await p.evaluate(() => document.fonts.ready);
+      await p.locator(".page-story-loader").waitFor({ state: "hidden" });
+      await p.waitForFunction((s) => document.body.dataset.storeWidgets === s, state);
+    };
+    const toFooter = async () => {
+      await p.evaluate(() => document.fonts.ready);
+      for (let attempt = 0; attempt < 5; attempt++) {
+        await p
+          .locator("footer.magic-footer")
+          .evaluate((n) => n.scrollIntoView({ block: "start", behavior: "instant" }));
+        await p.waitForTimeout(300);
+        if (await p.evaluate(() => document.body.dataset.storeFooterVisible === "true")) return;
+      }
+      throw new Error("Footer observer did not report the displayed footer");
+    };
     const settle = () => p.waitForTimeout(240);
     const hidden = async () => {
       await ready("hidden");
-      await settle();
+      await p.waitForFunction(() => {
+        const nodes = [...document.querySelectorAll(".store-widget-trigger")];
+        return (
+          nodes.length >= 2 &&
+          nodes.every(
+            (n) =>
+              getComputedStyle(n).opacity === "0" &&
+              getComputedStyle(n).visibility === "hidden" &&
+              getComputedStyle(n).pointerEvents === "none",
+          )
+        );
+      });
       const styles = await p.locator(".store-widget-trigger").evaluateAll((nodes) =>
         nodes.map((n) => ({
           opacity: getComputedStyle(n).opacity,
@@ -70,7 +95,21 @@ for (const variant of variants.filter((v) => !selected || selected.includes(v.na
     const stack = async (expected) => {
       await ready("visible");
       await p.locator(".chat-bubble").waitFor();
-      await settle();
+      await p.waitForFunction((expected) => {
+        const nodes = [
+          ...document.querySelectorAll(
+            ".store-cart-bubble,.chat-bubble,.floating-contact-surface--whatsapp",
+          ),
+        ];
+        return (
+          document.body.dataset.storeWidgets === "visible" &&
+          nodes.length === expected &&
+          nodes.every(
+            (n) =>
+              getComputedStyle(n).opacity === "1" && getComputedStyle(n).visibility === "visible",
+          )
+        );
+      }, expected);
       const boxes = await p
         .locator(".store-cart-bubble,.chat-bubble,.floating-contact-surface--whatsapp")
         .evaluateAll((nodes) =>
@@ -139,9 +178,7 @@ for (const variant of variants.filter((v) => !selected || selected.includes(v.na
     await p.getByRole("dialog").waitFor();
     await p.keyboard.press("Escape");
     await p.getByRole("dialog").waitFor({ state: "hidden" });
-    await p
-      .locator("footer.magic-footer")
-      .evaluate((n) => n.scrollIntoView({ block: "start", behavior: "instant" }));
+    await toFooter();
     await hidden();
     await p.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
     await stack(3); // Cart exception survives scrolling, footer still wins.
@@ -167,9 +204,7 @@ for (const variant of variants.filter((v) => !selected || selected.includes(v.na
         const rect = await cards.first().boundingBox();
         assert.ok(rect.x + rect.width <= variant.width - 64 + 1, path + " card clearance");
       }
-      await p
-        .locator("footer.magic-footer")
-        .evaluate((n) => n.scrollIntoView({ block: "start", behavior: "instant" }));
+      await toFooter();
       await hidden();
       await p.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
       await stack(2);
@@ -178,6 +213,9 @@ for (const variant of variants.filter((v) => !selected || selected.includes(v.na
     await stack(2);
     await p.locator(".chat-bubble").click();
     await p.locator(".chat-panel").waitFor();
+    await p.waitForFunction(
+      () => getComputedStyle(document.querySelector(".chat-panel")).opacity === "1",
+    );
     const panel = await p.locator(".chat-panel").boundingBox();
     assert.ok(panel.width <= 333.5 && panel.height <= 522.5);
     assert.ok(
@@ -200,9 +238,7 @@ for (const variant of variants.filter((v) => !selected || selected.includes(v.na
       "chat must fit reduced visual viewport",
     );
     await p.setViewportSize({ width: variant.width, height: variant.height });
-    await p
-      .locator("footer.magic-footer")
-      .evaluate((n) => n.scrollIntoView({ block: "start", behavior: "instant" }));
+    await toFooter();
     await hidden();
     assert.equal(
       await p.locator(".chat-panel").isVisible(),
