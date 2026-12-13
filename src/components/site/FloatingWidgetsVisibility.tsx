@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { floatingWidgetMode, floatingWidgetsVisible, isStoreHome } from "@/lib/floating-widgets";
 
-/** One pair of observers for the entire stack; no scroll work in modern browsers. */
+/** Shared visibility: footer observer and a cached, layout-free landing threshold. */
 export function FloatingWidgetsVisibility({ pathname }: { pathname: string }) {
   useEffect(() => {
     const body = document.body;
@@ -12,7 +12,9 @@ export function FloatingWidgetsVisibility({ pathname }: { pathname: string }) {
     let footerVisible = false;
     let marker: Element | null = null;
     let footer: Element | null = null;
-    let chapterObserver: IntersectionObserver | undefined;
+    let chapterY = Infinity;
+    let scrollFrame = 0;
+    let active = true;
     let footerObserver: IntersectionObserver | undefined;
     let pending: MutationObserver | undefined;
     let frame = 0;
@@ -33,7 +35,10 @@ export function FloatingWidgetsVisibility({ pathname }: { pathname: string }) {
       }
     };
     const measure = () => {
-      if (marker) chapterReached = marker.getBoundingClientRect().top <= innerHeight / 2;
+      if (marker) {
+        chapterY = marker.getBoundingClientRect().top + scrollY;
+        chapterReached = scrollY + innerHeight / 2 >= chapterY;
+      }
       if (footer) {
         const bounds = footer.getBoundingClientRect();
         footerVisible = bounds.top <= innerHeight + 24 && bounds.bottom > 0;
@@ -41,27 +46,11 @@ export function FloatingWidgetsVisibility({ pathname }: { pathname: string }) {
       publish();
     };
     const connect = () => {
-      chapterObserver?.disconnect();
       footerObserver?.disconnect();
       marker = home ? document.querySelector("#povesti .scene-eyebrow") : null;
       footer = document.querySelector(".magic-footer");
       measure();
       if (typeof IntersectionObserver !== "undefined") {
-        if (marker) {
-          chapterObserver = new IntersectionObserver(
-            ([entry]) => {
-              chapterReached = entry.boundingClientRect.top <= innerHeight / 2;
-              publish();
-            },
-            // Keep the marker intersecting after it passes above the viewport.
-            // Otherwise a direct jump from chapter 03 back to hero can leave
-            // both old/new positions non-intersecting, with no callback.
-            {
-              rootMargin: `${document.documentElement.scrollHeight}px 0px -${Math.round(innerHeight / 2)}px 0px`,
-            },
-          );
-          chapterObserver.observe(marker);
-        }
         if (footer) {
           footerObserver = new IntersectionObserver(
             ([entry]) => {
@@ -99,24 +88,42 @@ export function FloatingWidgetsVisibility({ pathname }: { pathname: string }) {
     window.addEventListener("resize", schedule);
     window.addEventListener("pageshow", schedule);
     window.addEventListener("cutiuta:hero-cart-added", revealFromHero);
-    // A bounded fallback for older browsers: one measurement per animation frame.
-    const fallbackScroll = () => {
-      if (!frame)
-        frame = requestAnimationFrame(() => {
-          frame = 0;
-          measure();
+    // IntersectionObserver can miss distant jumps in WebKit. Compare only a
+    // cached coordinate on landing scrolls; no DOM reads or React updates.
+    const onScroll = () => {
+      if (!scrollFrame)
+        scrollFrame = requestAnimationFrame(() => {
+          scrollFrame = 0;
+          if (typeof IntersectionObserver === "undefined") {
+            measure();
+            return;
+          }
+          const reached = scrollY + innerHeight / 2 >= chapterY;
+          if (reached !== chapterReached) {
+            chapterReached = reached;
+            publish();
+          }
         });
     };
-    if (typeof IntersectionObserver === "undefined")
-      window.addEventListener("scroll", fallbackScroll, { passive: true });
+    if (home || typeof IntersectionObserver === "undefined")
+      window.addEventListener("scroll", onScroll, { passive: true });
+    const resizeObserver =
+      typeof ResizeObserver !== "undefined" ? new ResizeObserver(schedule) : undefined;
+    const main = document.getElementById("continut-principal");
+    if (main) resizeObserver?.observe(main);
+    void document.fonts.ready.then(() => {
+      if (active) schedule();
+    });
     return () => {
-      chapterObserver?.disconnect();
+      active = false;
       footerObserver?.disconnect();
+      resizeObserver?.disconnect();
       pending?.disconnect();
       if (frame) cancelAnimationFrame(frame);
+      if (scrollFrame) cancelAnimationFrame(scrollFrame);
       window.removeEventListener("resize", schedule);
       window.removeEventListener("pageshow", schedule);
-      window.removeEventListener("scroll", fallbackScroll);
+      window.removeEventListener("scroll", onScroll);
       window.removeEventListener("cutiuta:hero-cart-added", revealFromHero);
       delete body.dataset.storeWidgets;
       delete body.dataset.storeWidgetMode;
