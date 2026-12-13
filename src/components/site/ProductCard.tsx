@@ -1,4 +1,4 @@
-import { storeText } from "@/i18n/storefront";
+import { isEnglishStore, storeText } from "@/i18n/storefront";
 import { animateIntoCart } from "@/lib/cart-flight";
 import { Link } from "@tanstack/react-router";
 import { ShoppingBag, Minus, Plus, Hourglass } from "lucide-react";
@@ -14,6 +14,7 @@ import { notifyAddedToCart } from "@/lib/notify";
 import { productScene } from "@/lib/product-themes";
 import type { CSSProperties } from "react";
 import { productLink } from "@/lib/product-url";
+import { productSelectionPrice } from "@/lib/product-price";
 
 type Variant = "solid" | "glass";
 
@@ -22,11 +23,13 @@ export function ProductCard({
   index = 0,
   variant = "glass",
   compact = false,
+  layout = "default",
 }: {
   product: Product;
   index?: number;
   variant?: Variant;
   compact?: boolean;
+  layout?: "default" | "catalog";
 }) {
   const reduced = useReducedMotion();
   const { addToCart, products, promotion } = useShop();
@@ -35,6 +38,11 @@ export function ProductCard({
   const available = isAvailable(product);
   const isGlass = variant === "glass";
   const theme = productScene(product.id, product.scene);
+  const catalog = layout === "catalog";
+  const selection = productSelectionPrice(product, qty, promotion);
+  const savings = (selection.savingsBani / 100).toLocaleString(
+    isEnglishStore() ? "en-GB" : "ro-RO",
+  );
 
   return (
     <motion.div
@@ -132,7 +140,7 @@ export function ProductCard({
             <p className="product-card-memory">{storeText(product.editorial.closing)}</p>
           )}
           <div
-            className="mt-2 flex items-center justify-center"
+            className={catalog && available ? "hidden" : "mt-2 flex items-center justify-center"}
             aria-live="polite"
             aria-atomic="true"
           >
@@ -147,7 +155,7 @@ export function ProductCard({
                 )}
               </span>
             )}
-            {available && (
+            {available && !catalog && (
               <ProductPrice
                 product={product}
                 quantity={qty}
@@ -162,32 +170,80 @@ export function ProductCard({
       <div className="product-card-themed__actions px-4 pb-4 mt-auto flex flex-col gap-2">
         {available ? (
           <>
-            {!compact && (
-              <div
-                className={`flex items-center justify-center gap-3 rounded-md py-1.5 ${
-                  isGlass ? "bg-black/25 backdrop-blur text-[color:var(--cream)]" : "bg-muted/50"
-                }`}
-              >
-                <button
-                  type="button"
-                  disabled={qty <= 1}
-                  onClick={() => setQty((q) => Math.max(1, q - 1))}
-                  className={`p-1 rounded ${isGlass ? "hover:bg-white/15" : "hover:bg-background"}`}
-                  aria-label={storeText("Scade")}
-                >
-                  <Minus className="w-3.5 h-3.5" />
-                </button>
-                <span className="font-medium text-sm w-6 text-center">{storeText(qty)}</span>
-                <button
-                  type="button"
-                  disabled={qty >= MAX_QTY}
-                  onClick={() => setQty((q) => Math.min(MAX_QTY, q + 1))}
-                  className={`p-1 rounded ${isGlass ? "hover:bg-white/15" : "hover:bg-background"}`}
-                  aria-label={storeText("Crește")}
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                </button>
+            {catalog ? (
+              <div className="catalog-purchase" aria-live="polite" aria-atomic="true">
+                <div className="catalog-purchase__row">
+                  <button
+                    type="button"
+                    disabled={qty <= 1}
+                    onClick={() => setQty((q) => Math.max(1, q - 1))}
+                    aria-label={storeText("Scade")}
+                  >
+                    <Minus size={16} aria-hidden />
+                  </button>
+                  <div className="catalog-purchase__selection">
+                    <ProductPrice
+                      product={product}
+                      quantity={qty}
+                      promotion={promotion}
+                      tone="dark"
+                      size="card"
+                      showSavings={false}
+                      showQuantityLabel={false}
+                    />
+                    <output className="catalog-purchase__count" aria-label={storeText("Cantitate")}>
+                      {qty} {storeText("buc.")}
+                    </output>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={qty >= MAX_QTY}
+                    onClick={() => setQty((q) => Math.min(MAX_QTY, q + 1))}
+                    aria-label={storeText("Crește")}
+                  >
+                    <Plus size={16} aria-hidden />
+                  </button>
+                </div>
+                {selection.savingsBani > 0 && (
+                  <span className="product-price__saving">
+                    {storeText("Economisești ")}
+                    {isEnglishStore() ? `RON ${savings}` : `${savings} lei`}
+                  </span>
+                )}
+                {selection.volumeSavingsBani > 0 && (
+                  <small className="product-price__volume">
+                    {storeText("Oferta de cantitate inclusă")}
+                  </small>
+                )}
               </div>
+            ) : (
+              !compact && (
+                <div
+                  className={`flex items-center justify-center gap-3 rounded-md py-1.5 ${
+                    isGlass ? "bg-black/25 backdrop-blur text-[color:var(--cream)]" : "bg-muted/50"
+                  }`}
+                >
+                  <button
+                    type="button"
+                    disabled={qty <= 1}
+                    onClick={() => setQty((q) => Math.max(1, q - 1))}
+                    className={`p-1 rounded ${isGlass ? "hover:bg-white/15" : "hover:bg-background"}`}
+                    aria-label={storeText("Scade")}
+                  >
+                    <Minus className="w-3.5 h-3.5" />
+                  </button>
+                  <span className="font-medium text-sm w-6 text-center">{storeText(qty)}</span>
+                  <button
+                    type="button"
+                    disabled={qty >= MAX_QTY}
+                    onClick={() => setQty((q) => Math.min(MAX_QTY, q + 1))}
+                    className={`p-1 rounded ${isGlass ? "hover:bg-white/15" : "hover:bg-background"}`}
+                    aria-label={storeText("Crește")}
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )
             )}
             <button
               onClick={(e) => {
