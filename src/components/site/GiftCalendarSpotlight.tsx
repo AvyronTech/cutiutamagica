@@ -33,8 +33,8 @@ export function GiftCalendarSpotlight() {
               {storeText(" Pe e-mail, dacă alegi")}
             </span>
           </div>
-          <Link className="magic-button gift-calendar-cta" to="/magic-rewards">
-            {storeText("Către Magic Star")}
+          <Link className="magic-button gift-calendar-cta" to="/cont">
+            {storeText("Creează-ți contul")}
             <ArrowRight size={16} aria-hidden="true" />
           </Link>
         </div>

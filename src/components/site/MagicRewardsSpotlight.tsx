@@ -72,8 +72,8 @@ export function MagicRewardsSpotlight({ program, activities }: MagicRewardsSpotl
         })}
       </div>
       <div className="landing-rewards__actions">
-        <Link className="magic-button" to="/cont">
-          {storeText("Creează-ți contul ")}
+        <Link className="magic-button" to="/magic-rewards">
+          {storeText("Către Magic Star")}
           <ArrowUpRight aria-hidden />
         </Link>
         <Link to="/magic-rewards">{storeText("Vezi toate activitățile")}</Link>

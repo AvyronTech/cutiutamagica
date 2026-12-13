@@ -14,7 +14,7 @@ import {
   Gift,
   ChevronDown,
 } from "lucide-react";
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useShop } from "@/store/shop";
@@ -25,10 +25,12 @@ import { SoundToggle } from "./SoundToggle";
 import { FloatingCartButton } from "./FloatingCartButton";
 import type { WidgetSide } from "@/lib/floating-widgets";
 import { isProductPath } from "@/lib/product-url";
+import { currentVisualEffectsTier } from "@/lib/visual-performance";
 
 const MiniCart = lazy(() => import("./MiniCart").then(({ MiniCart }) => ({ default: MiniCart })));
 
 export function Header() {
+  const storyPatternId = useId();
   const { totalQty } = useShop();
   const [cartRequested, setCartRequested] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
@@ -243,6 +245,19 @@ export function Header() {
           aria-hidden="true"
           focusable="false"
         >
+          <defs>
+            <pattern id={storyPatternId} width="196" height="96" patternUnits="userSpaceOnUse">
+              <g fill="none" stroke="currentColor" strokeWidth=".8" strokeLinecap="round">
+                <path d="M0 81c33-14 60 7 95-5s63-14 101 1" opacity=".55" />
+                <path d="m18 27 2-6 2 6 6 2-6 2-2 6-2-6-6-2Zm96-15 1.5-4 1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5Z" />
+                <path d="M63 47a9 9 0 1 0 9 12 8 8 0 0 1-9-12Zm92-8v22a3 3 0 1 1-3-3m3-19 10-3v20a3 3 0 1 1-3-3m-7-8 10-3" />
+                <path d="m32 69 14-4 13 4-13 5Zm0 0v9l14 5 13-5v-9m-13 5v9m13-9h5v5h4" />
+                <circle cx="93" cy="43" r="1" />
+                <circle cx="182" cy="20" r="1" />
+              </g>
+            </pattern>
+          </defs>
+          <rect width="1280" height="96" fill={`url(#${storyPatternId})`} opacity=".6" />
           <g
             fill="none"
             stroke="currentColor"
@@ -371,6 +386,7 @@ export function Header() {
                         : "User menu",
                   )}
                   className={panel === "language" ? "atelier-language-panel" : "atelier-menu-panel"}
+                  data-effects={panel === "menu" ? currentVisualEffectsTier() : undefined}
                   onBlur={(e) => {
                     if (
                       e.relatedTarget &&
