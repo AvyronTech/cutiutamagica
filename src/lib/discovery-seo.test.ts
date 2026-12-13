@@ -33,6 +33,15 @@ describe("product discovery and search metadata", () => {
       ),
     );
     expect(new Set([...coreUrls, ...urls]).size).toBe(coreUrls.length + urls.length);
+    const dynamicEntries = new Map(
+      [...renderSitemap([]).matchAll(/<url><loc>([^<]+)<\/loc><lastmod>([^<]+)<\/lastmod>/g)].map(
+        (m) => [m[1], m[2]],
+      ),
+    );
+    for (const [, url, lastmod] of core.matchAll(
+      /<url><loc>([^<]+)<\/loc><lastmod>([^<]+)<\/lastmod>/g,
+    ))
+      expect(lastmod).toBe(dynamicEntries.get(url));
     const robots = readFileSync(resolve("public/robots.txt"), "utf8");
     for (const path of [
       "sitemap-core.xml",

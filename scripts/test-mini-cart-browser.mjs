@@ -149,13 +149,17 @@ for (const [name, width, engine, en] of [
     const priceLayout = await first.evaluate((n) => {
       const qty = n.querySelector(".cart-item__quantity").getBoundingClientRect(),
         price = n.querySelector(".product-price__current").getBoundingClientRect(),
-        saving = n.querySelector(".product-price__saving").getBoundingClientRect();
+        saving = n.querySelector(".product-price__saving")?.getBoundingClientRect();
       return {
         beside: qty.right <= price.left && Math.abs(qty.top - price.top) < 12,
-        savingBelow: saving.top >= price.bottom,
+        savingBelow: !saving || saving.top >= price.bottom,
       };
     });
     assert.ok(priceLayout.beside && priceLayout.savingBelow, JSON.stringify(priceLayout));
+    const reference = Math.max(basePrice(ids[0]), catalog.find((p) => p.slug === ids[0]).originalPrice ?? 0);
+    const saving = (reference - expectedUnits[0]) * 2;
+    assert.equal(await first.locator(".product-price__saving").count(), saving > 0 ? 1 : 0);
+    if (saving > 0) assert.equal(amount(await first.locator(".product-price__saving").textContent()), saving);
     for (let i = 0; i < 3; i++) await first.locator(".cart-item__increase").click();
     assert.equal((await first.locator("output").textContent()).trim(), "5");
     assert.equal(await first.locator(".cart-item__increase").isDisabled(), true);

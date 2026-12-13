@@ -40,8 +40,8 @@ const moderationInput = z.object({
   note: z.string().trim().max(500).default(""),
 });
 const visible = "p.status='active' AND p.published_at IS NOT NULL AND p.product_type='music_box'";
-const publicSelect =
-  "r.id,p.slug AS productSlug,p.name AS productName,r.display_name AS displayName,r.rating,r.body,r.language,r.country_code AS countryCode,r.source,r.source_url AS sourceUrl,CASE WHEN r.photo_r2_key IS NOT NULL THEN '/api/v1/review-media/'||r.id ELSE NULL END AS photoUrl";
+const nativeReview = "r.source='store' AND r.origin IN ('guest','account')";
+const publicSelect = `r.id,p.slug AS productSlug,p.name AS productName,r.display_name AS displayName,r.rating,r.body,r.language,r.country_code AS countryCode,r.source,r.source_url AS sourceUrl,CASE WHEN r.photo_r2_key IS NOT NULL THEN '/api/v1/review-media/'||r.id ELSE NULL END AS photoUrl,CASE WHEN ${nativeReview} THEN substr(r.created_at,1,10) END AS publishedAt,CASE WHEN ${nativeReview} THEN 1 ELSE 0 END AS schemaEligible`;
 
 function imageExtension(bytes: Uint8Array, type: string): "jpg" | "png" | "webp" | null {
   if (type === "image/jpeg" && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff)
@@ -81,16 +81,26 @@ export async function listReviews(env: Env, slug: string | null, offset = 0, lim
       .bind(slug, offset, limit)
       .all<PublicReview>(),
     env.DB.prepare(
-      `SELECT COUNT(*) AS total,AVG(r.rating) AS average FROM product_reviews r JOIN products p ON p.id=r.product_id WHERE ${where}`,
+      `SELECT COUNT(*) AS total,AVG(r.rating) AS average,COUNT(CASE WHEN ${nativeReview} THEN 1 END) AS nativeTotal,AVG(CASE WHEN ${nativeReview} THEN r.rating END) AS nativeAverage FROM product_reviews r JOIN products p ON p.id=r.product_id WHERE ${where}`,
     )
       .bind(slug)
-      .first<{ total: number; average: number | null }>(),
+      .first<{
+        total: number;
+        average: number | null;
+        nativeTotal: number;
+        nativeAverage: number | null;
+      }>(),
   ]);
   return {
-    reviews: rows.results,
+    reviews: rows.results.map((review) => ({
+      ...review,
+      schemaEligible: Boolean(review.schemaEligible),
+    })),
     total: summary?.total || 0,
     average: summary?.average || null,
     hasMore: (summary?.total || 0) > offset + limit,
+    nativeTotal: summary?.nativeTotal || 0,
+    nativeAverage: summary?.nativeAverage || null,
   };
 }
 export async function handleReviews(request: Request, env: Env): Promise<Response | null> {

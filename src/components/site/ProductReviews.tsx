@@ -176,6 +176,12 @@ export function ProductReviews({
               {storeText(" recenzii aprobate")}
             </p>
           )}
+          {!!data?.nativeTotal && data.nativeTotal !== data.total && (
+            <p className="text-xs">
+              {storeText("Evaluări primite în magazin")}: {data.nativeAverage?.toFixed(1)} / 5 ·{" "}
+              {data.nativeTotal}
+            </p>
+          )}
         </div>
         <button
           className="review-button"

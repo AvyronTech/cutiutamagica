@@ -4,6 +4,7 @@ import { useReducedMotion } from "framer-motion";
 import { Pause, Play } from "lucide-react";
 import { ProductReviews } from "@/components/site/ProductReviews";
 import { getPublicReviews } from "@/lib/reviews.functions";
+import { productReviewSchema } from "@/lib/review-schema";
 import { ProductDiscovery, ProductMakingNote } from "@/components/site/ProductDiscovery";
 
 import { ProductWorld } from "@/components/site/ProductWorld";
@@ -100,6 +101,7 @@ export const Route = createFileRoute("/produs-cutiuta-muzicala-{$slug}")({
           children: storeSchema({
             "@context": "https://schema.org",
             "@type": "Product",
+            inLanguage: "ro-RO",
             "@id": `${url}#product`,
             mainEntityOfPage: { "@type": "WebPage", "@id": url },
             name: loaderData.product.name,
@@ -131,28 +133,7 @@ export const Route = createFileRoute("/produs-cutiuta-muzicala-{$slug}")({
                 : []),
             ],
             url,
-            aggregateRating:
-              loaderData.reviews.total > 0 && loaderData.reviews.average
-                ? {
-                    "@type": "AggregateRating",
-                    ratingValue: loaderData.reviews.average,
-                    reviewCount: loaderData.reviews.total,
-                    bestRating: 5,
-                    worstRating: 1,
-                  }
-                : undefined,
-            review: loaderData.reviews.reviews.slice(0, 10).map((review) => ({
-              "@type": "Review",
-              author: { "@type": "Person", name: review.displayName },
-              reviewBody: review.body,
-              inLanguage: review.language,
-              reviewRating: {
-                "@type": "Rating",
-                ratingValue: review.rating,
-                bestRating: 5,
-                worstRating: 1,
-              },
-            })),
+            ...productReviewSchema(loaderData.reviews),
             offers: price
               ? {
                   "@type": "Offer",

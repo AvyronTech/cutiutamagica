@@ -251,6 +251,10 @@ async function main() {
         problems.push(`${url}: descrierea Product EN conține fragmente netraduse.`);
       if (!productData.description?.trim() || !productData.sku)
         problems.push(`${url}: descriere sau SKU Product absent.`);
+      if (Array.isArray(productData.review) && productData.review.length === 0)
+        problems.push(`${url}: review este un tablou gol; câmpul opțional trebuie omis.`);
+      if (productData.inLanguage !== (english ? "en-GB" : "ro-RO"))
+        problems.push(`${url}: limba Product nu corespunde paginii.`);
       if (!productData.aggregateRating)
         optionalReviewNotices.push({
           url,
