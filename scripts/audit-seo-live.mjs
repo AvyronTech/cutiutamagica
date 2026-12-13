@@ -244,6 +244,11 @@ async function main() {
       )?.hasMerchantReturnPolicy;
       if (!policy || productData.offers.hasMerchantReturnPolicy?.["@id"] !== policy["@id"])
         problems.push(`${url}: referința politicii de retur nu corespunde entității globale.`);
+      if (
+        english &&
+        /cutiuț[ăe]|lemnul|melodia|pentru|păstrat/i.test(productData.description || "")
+      )
+        problems.push(`${url}: descrierea Product EN conține fragmente netraduse.`);
       if (!productData.description?.trim() || !productData.sku)
         problems.push(`${url}: descriere sau SKU Product absent.`);
       if (!productData.aggregateRating)

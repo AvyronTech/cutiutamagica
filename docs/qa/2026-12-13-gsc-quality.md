@@ -34,6 +34,8 @@ Exemplele de neindexare sunt explicabile și nu justifică redirecționări glob
 
 Localizarea `storeSchema` rescria referința Offer la politica de retur în `/en/returns`, în timp ce entitatea globală `OnlineStore` o definea cu `@id` `/retur`. Identitatea globală este păstrată acum; linkurile destinate vizitatorului și URL-urile produsului sunt în continuare traduse. Legăturile serviciilor de livrare continuă spre serviciile efectiv definite în pagina RO/EN de livrare.
 
+Descrierea Product era construită din două fragmente RO înainte de traducere, deși interfața le traducea separat. Fragmentele sunt traduse individual înainte de compunerea JSON-LD; auditul detectează acum și vocabularul RO rămas în aceste descrieri EN.
+
 Auditul SEO existent verifică acum rezolvarea politicii globale pe toate produsele, descrierea/SKU și plauzibilitatea evaluărilor. Absența unei evaluări este raportată distinct drept informare opțională, fără generare de recenzii.
 
 ### Canonicalizare în Cloudflare
