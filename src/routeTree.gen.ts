@@ -35,6 +35,7 @@ import { Route as TermeniDeUtilizareRouteImport } from './routes/termeni-de-util
 import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authenticated/admin/route'
 import { Route as CadouriIndexRouteImport } from './routes/cadouri.index'
 import { Route as CadouriOcazieRouteImport } from './routes/cadouri.$ocazie'
+import { Route as DarTokenRouteImport } from './routes/dar.$token'
 import { Route as MagicIdTokenRouteImport } from './routes/magic-id.$token'
 import { Route as ProdusIdRouteImport } from './routes/produs.$id'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
@@ -206,6 +207,11 @@ const CadouriIndexRoute = CadouriIndexRouteImport.update({
 const CadouriOcazieRoute = CadouriOcazieRouteImport.update({
   id: '/cadouri/$ocazie',
   path: '/cadouri/$ocazie',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DarTokenRoute = DarTokenRouteImport.update({
+  id: '/dar/$token',
+  path: '/dar/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MagicIdTokenRoute = MagicIdTokenRouteImport.update({
@@ -466,6 +472,7 @@ export interface FileRoutesByFullPath {
   '/termeni-de-utilizare': typeof TermeniDeUtilizareRoute
   '/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/cadouri/$ocazie': typeof CadouriOcazieRoute
+  '/dar/$token': typeof DarTokenRoute
   '/magic-id/$token': typeof MagicIdTokenRoute
   '/produs/$id': typeof ProdusIdRoute
   '/cadouri/': typeof CadouriIndexRoute
@@ -532,6 +539,7 @@ export interface FileRoutesByTo {
   '/sitemap.txt': typeof SitemapDottxtRoute
   '/termeni-de-utilizare': typeof TermeniDeUtilizareRoute
   '/cadouri/$ocazie': typeof CadouriOcazieRoute
+  '/dar/$token': typeof DarTokenRoute
   '/magic-id/$token': typeof MagicIdTokenRoute
   '/produs/$id': typeof ProdusIdRoute
   '/cadouri': typeof CadouriIndexRoute
@@ -600,6 +608,7 @@ export interface FileRoutesById {
   '/termeni-de-utilizare': typeof TermeniDeUtilizareRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/cadouri/$ocazie': typeof CadouriOcazieRoute
+  '/dar/$token': typeof DarTokenRoute
   '/magic-id/$token': typeof MagicIdTokenRoute
   '/produs/$id': typeof ProdusIdRoute
   '/cadouri/': typeof CadouriIndexRoute
@@ -669,6 +678,7 @@ export interface FileRouteTypes {
     | '/termeni-de-utilizare'
     | '/admin'
     | '/cadouri/$ocazie'
+    | '/dar/$token'
     | '/magic-id/$token'
     | '/produs/$id'
     | '/cadouri/'
@@ -735,6 +745,7 @@ export interface FileRouteTypes {
     | '/sitemap.txt'
     | '/termeni-de-utilizare'
     | '/cadouri/$ocazie'
+    | '/dar/$token'
     | '/magic-id/$token'
     | '/produs/$id'
     | '/cadouri'
@@ -802,6 +813,7 @@ export interface FileRouteTypes {
     | '/termeni-de-utilizare'
     | '/_authenticated/admin'
     | '/cadouri/$ocazie'
+    | '/dar/$token'
     | '/magic-id/$token'
     | '/produs/$id'
     | '/cadouri/'
@@ -870,6 +882,7 @@ export interface RootRouteChildren {
   SitemapDottxtRoute: typeof SitemapDottxtRoute
   TermeniDeUtilizareRoute: typeof TermeniDeUtilizareRoute
   CadouriOcazieRoute: typeof CadouriOcazieRoute
+  DarTokenRoute: typeof DarTokenRoute
   MagicIdTokenRoute: typeof MagicIdTokenRoute
   ProdusIdRoute: typeof ProdusIdRoute
   CadouriIndexRoute: typeof CadouriIndexRoute
@@ -1057,6 +1070,13 @@ declare module '@tanstack/react-router' {
       path: '/cadouri/$ocazie'
       fullPath: '/cadouri/$ocazie'
       preLoaderRoute: typeof CadouriOcazieRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dar/$token': {
+      id: '/dar/$token'
+      path: '/dar/$token'
+      fullPath: '/dar/$token'
+      preLoaderRoute: typeof DarTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/magic-id/$token': {
@@ -1482,6 +1502,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDottxtRoute: SitemapDottxtRoute,
   TermeniDeUtilizareRoute: TermeniDeUtilizareRoute,
   CadouriOcazieRoute: CadouriOcazieRoute,
+  DarTokenRoute: DarTokenRoute,
   MagicIdTokenRoute: MagicIdTokenRoute,
   ProdusIdRoute: ProdusIdRoute,
   CadouriIndexRoute: CadouriIndexRoute,

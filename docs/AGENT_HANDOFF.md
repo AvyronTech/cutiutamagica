@@ -1,5 +1,9 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Magic Gift Mode și Magic Vote — lot în verificare locală
+
+Bază canonică `08df887`, ramură `codex/magic-gift-vote`. Cadou opțional în coș/checkout, cumpărător și destinatar separați până la AWB/Oblio, dedicație criptată/QR temporar privat, document fiscal către cumpărător după emitere și instrucțiuni de ambalare. Landing: 04 → 05 Decide Magia → Personalizare; trei propuneri universale draft, administrare în Produse, vot fără cont cu cookie semnat, limitare atomică/anti-duplicare și numere reale. **Migrare nouă 119, neaplicată remote**. Nu activa votarea pe imagini universale; textele de confidențialitate rămân ciornă pentru validare. [Arhitectură, operare, API, QA și rollback](commerce/magic-gift-vote.md). Verifică receipt-ul pentru starea exactă de livrare; existența acestei note nu dovedește push/deploy.
+
 ## Publicare finală consolidată — Extra Magie, Recovery și SEO
 
 Release autorizat explicit, bază `a73dbe1`: consolidează `36e8261` și PR #162 (`61b2cdb`), păstrează Bing/Magic Share și corectează propagarea opțiunilor în reluarea coșului, mesaje și validarea beneficiului. Metadate Product pentru opțiuni active separate de Offer; ghiduri după destinatar și llms actualizate, cache sitemap v8. **Migrare append-only 118**, backup D1 privat creat. Recovery OFF până la validarea acordurilor și a webhookului Resend; componentele 45/59 lei cu stoc zero; personalizarea În curând. 758 teste, typecheck/lint/build/dry, 5 scenarii Extra Magie și 7 Recovery trecute. [Audit, reconciliere, operare, limite și rollback](qa/final-extra-magic-recovery-release.md). Receipt-ul PR-ului final confirmă separat publicarea și verificările live; intrările istorice de mai jos descriu loturile inițiale.

@@ -1,3 +1,4 @@
+import { deliverGiftInvoice } from "./gift-invoice";
 import { safeErrorMetadata } from "@/server/security/logging";
 import { emitOblioInvoice } from "@/server/integrations/oblio";
 import { checkoutSettingsSchema } from "@/lib/checkout-settings";
@@ -40,6 +41,9 @@ export async function issueInvoiceForOrder(
     .bind(orderId)
     .first<{ id: string; invoice_number: string | null }>();
   if (existing) {
+    await deliverGiftInvoice(env, orderId).catch((error) =>
+      console.error("gift.invoice_delivery_failed", safeErrorMetadata(error)),
+    );
     return { invoiceId: existing.id, invoiceNumber: existing.invoice_number ?? "", pdfUrl: null };
   }
 
@@ -376,6 +380,9 @@ export async function issueInvoiceForOrder(
         console.error("marketplace.invoice_queue_failed", safeErrorMetadata(error));
       }
     }
+    await deliverGiftInvoice(env, orderId).catch((error) =>
+      console.error("gift.invoice_delivery_failed", safeErrorMetadata(error)),
+    );
     return { invoiceId, invoiceNumber, pdfUrl: result.pdfUrl };
   } catch (error) {
     if (

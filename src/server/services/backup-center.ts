@@ -18,6 +18,7 @@ const EXCLUDED_TABLES = new Set([
   "media_upload_sessions",
 ]);
 const CUSTOMER_TABLES = new Set([
+  "magic_vote_ballots",
   "admin_users",
   "admin_login_events",
   "email_messages",

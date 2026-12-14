@@ -1,3 +1,4 @@
+import { giftDraftSchema, giftShippingCustomer } from "./gift-mode";
 import { EXTRA_MAGIC_IDS } from "./magic-cart";
 import { paymentProviders } from "./checkout-settings";
 import { z } from "zod";
@@ -20,6 +21,7 @@ export const websiteOrderInputSchema = z
       sector: z.number().int().min(0).max(6).optional().default(0),
       notes: z.string().trim().max(1_000),
     }),
+    gift: giftDraftSchema.optional(),
     paymentMethod: z.enum(PAYMENT_METHODS),
     shippingOption: z.enum(SHIPPING_OPTIONS),
     paymentProvider: z.enum(paymentProviders).optional(),
@@ -67,28 +69,38 @@ export const websiteOrderInputSchema = z
       .max(40),
   })
   .superRefine((value, context) => {
+    if (value.gift?.enabled && value.gift.directDelivery) {
+      const r = value.gift.recipient;
+      if (
+        r.name.length < 2 ||
+        !/^(?:0\d{9}|\+40\d{9}|40\d{9})$/.test(r.phone.replace(/[\s().-]/g, "")) ||
+        (value.shippingOption !== "easybox" &&
+          (r.address.length < 5 || r.city.length < 2 || r.county.length < 2))
+      )
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["gift", "recipient"],
+          message: "Completează numele, telefonul și adresa destinatarului.",
+        });
+    }
+    const delivery = giftShippingCustomer(value.customer, value.gift);
     if (
       value.shippingOption === "home_delivery" &&
-      isBucharest(value.customer.city, value.customer.county) &&
-      !deliverySector(
-        value.customer.city,
-        value.customer.county,
-        value.customer.sector,
-        value.customer.postalCode,
-      )
+      isBucharest(delivery.city, delivery.county) &&
+      !deliverySector(delivery.city, delivery.county, delivery.sector, delivery.postalCode)
     )
       context.addIssue({
         code: z.ZodIssueCode.custom,
         message: "Alege sectorul pentru livrarea în București.",
         path: ["customer", "sector"],
       });
-    const postalSector = sectorFromPostalCode(value.customer.postalCode);
+    const postalSector = sectorFromPostalCode(delivery.postalCode);
     if (
       value.shippingOption === "home_delivery" &&
-      isBucharest(value.customer.city, value.customer.county) &&
-      value.customer.sector > 0 &&
+      isBucharest(delivery.city, delivery.county) &&
+      delivery.sector > 0 &&
       postalSector > 0 &&
-      value.customer.sector !== postalSector
+      delivery.sector !== postalSector
     )
       context.addIssue({
         code: z.ZodIssueCode.custom,

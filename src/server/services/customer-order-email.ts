@@ -92,6 +92,7 @@ export function customerOrderContent(
   items: Items,
   intro: string,
   site: string,
+  gift?: { url: string | null } | null,
 ) {
   const sections: Section[] = [{ lines: intro.split(/\n\s*\n/) }];
   const money = (bani: number) =>
@@ -179,6 +180,14 @@ export function customerOrderContent(
           },
     );
   }
+  if (kind === "order_confirmation" && gift)
+    sections.push({
+      heading: "O comandă de dăruit",
+      lines: [
+        "Pregătim cutiuțele fără etichete comerciale cu preț. Factura îți va fi trimisă separat, după emitere.",
+      ],
+      ...(gift.url ? { links: [{ label: "Deschide dedicația și codul QR", href: gift.url }] } : {}),
+    });
   const footer = "Cu drag,\nEchipa Cutiuța Magică";
   const help = "Ne poți răspunde direct la acest e-mail.";
   const text = [

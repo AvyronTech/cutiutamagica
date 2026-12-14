@@ -1,3 +1,4 @@
+import { giftDraftSchema } from "./gift-mode";
 import { EXTRA_MAGIC_IDS } from "./magic-cart";
 import { z } from "zod";
 export const cartDraftCustomerSchema = z
@@ -28,6 +29,7 @@ const lockerSchema = z.object({
 export const checkoutDraftSchema = z
   .object({
     customer: cartDraftCustomerSchema.optional(),
+    gift: giftDraftSchema.optional(),
     recoveryConsent: z.boolean().optional(),
     language: z.enum(["ro", "en"]).optional(),
     paymentMethod: z.enum(["card", "cash_on_delivery", "bank_transfer"]).optional(),

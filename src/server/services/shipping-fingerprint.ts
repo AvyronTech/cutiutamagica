@@ -1,17 +1,24 @@
+import { giftShippingCustomer } from "@/lib/gift-mode";
 import { normalizeMagicItems } from "@/lib/magic-cart";
 import type { WebsiteOrderInput } from "@/lib/order-contracts";
 import { digestHex } from "../integrations/provider-runtime";
 export async function shippingFingerprint(
   input: Pick<
     WebsiteOrderInput,
-    "customer" | "items" | "paymentMethod" | "shippingOption" | "promotionCode" | "easyboxLockerId"
+    | "gift"
+    | "customer"
+    | "items"
+    | "paymentMethod"
+    | "shippingOption"
+    | "promotionCode"
+    | "easyboxLockerId"
   >,
   totalBani: number,
 ) {
   const items = new Map<string, number>();
   for (const item of input.items)
     items.set(item.productId, (items.get(item.productId) ?? 0) + item.quantity);
-  const c = input.customer;
+  const c = giftShippingCustomer(input.customer, input.gift);
   return digestHex(
     "SHA-256",
     JSON.stringify({

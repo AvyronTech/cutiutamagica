@@ -181,7 +181,9 @@ export function googleShopEvent(
     | "copy_link"
     | "navigation_click"
     | "contact_click"
-    | "extra_magic_select",
+    | "extra_magic_select"
+    | "gift_mode_select"
+    | "magic_vote",
   fields: Record<string, unknown>,
 ) {
   if (!enabled()) return;

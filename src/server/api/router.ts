@@ -1,3 +1,5 @@
+import { handleGiftMode } from "./gift-mode";
+import { handleMagicVote } from "./magic-vote";
 import { handleRecoveryWebhook } from "../services/cart-recovery-webhook";
 import { handleCartRecovery } from "./cart-recovery";
 import { handleCartSession, convertCartSession } from "./cart-session";
@@ -150,7 +152,7 @@ async function createOrder(request: Request, env: Env, ctx: ExecutionContext): P
             );
         }
       },
-      { customerAccountId: customerAccount?.id },
+      { customerAccountId: customerAccount?.id, giftEnv: env as CommerceEnv },
     );
     await convertCartSession(request, env as CommerceEnv, result.orderId).catch(() =>
       console.warn("cart.convert_failed"),
@@ -278,6 +280,10 @@ export async function handleApiRequest(
   if (designResponse) return designResponse;
   const inventoryResponse = await handleAdminInventory(request, env);
   if (inventoryResponse) return inventoryResponse;
+  const giftResponse = await handleGiftMode(request, env as CommerceEnv);
+  if (giftResponse) return giftResponse;
+  const voteResponse = await handleMagicVote(request, env as CommerceEnv);
+  if (voteResponse) return voteResponse;
   const interestResponse = await handleProductInterest(request, env);
   if (interestResponse) return interestResponse;
 

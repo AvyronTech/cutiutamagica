@@ -1,3 +1,4 @@
+import { CartGiftMode } from "@/components/site/GiftMode";
 import { CartExtraMagic } from "@/components/site/ProductExtraMagic";
 import { CartRecoveryResume } from "@/components/site/CartRecoveryResume";
 import type { CommercePublicConfig } from "@/lib/commerce-operations-contracts";
@@ -470,6 +471,7 @@ function MagicCart() {
                 </section>
               );
             })}
+            <CartGiftMode accountId={account.data?.id} />
             <section className="magic-cart-rewards">
               <Star size={21} aria-hidden />
               <div>

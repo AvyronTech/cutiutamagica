@@ -4,4 +4,5 @@ export const LANDING_CHAPTER = {
   emotion: "02",
   dedicated: "03",
   upcoming: "04",
+  vote: "05",
 } as const;

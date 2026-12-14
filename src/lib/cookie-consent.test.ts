@@ -109,7 +109,7 @@ describe("optional analytics consent", () => {
     expect(changed).toHaveBeenCalledTimes(1);
   });
   it("keeps private pages, local staging, query tokens and referrer paths out of Metricool", () => {
-    for (const path of ["/cont", "/auth", "/admin/orders", "/comanda"])
+    for (const path of ["/cont", "/auth", "/admin/orders", "/comanda", "/dar/" + "a".repeat(64)])
       expect(metricoolPageviewUrl(`https://cutiutamagica.eu${path}`, "", 320, 900)).toBeNull();
     expect(metricoolPageviewUrl("http://localhost:8088/produse", "", 320, 900)).toBeNull();
     const url = new URL(

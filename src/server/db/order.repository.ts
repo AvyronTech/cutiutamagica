@@ -1,3 +1,6 @@
+import { giftStatement } from "../services/gift-mode";
+import type { CommerceEnv } from "../integrations/provider-runtime";
+import { giftShippingCustomer } from "@/lib/gift-mode";
 import { quoteExtraMagic } from "../services/cart-extra-magic";
 import {
   allocateMerchandiseDiscount,
@@ -362,7 +365,7 @@ export async function createWebsiteOrder(
   db: D1Database,
   input: WebsiteOrderInput,
   authorize?: () => Promise<void>,
-  context: { customerAccountId?: string } = {},
+  context: { customerAccountId?: string; giftEnv?: CommerceEnv } = {},
 ): Promise<WebsiteOrderResult> {
   const normalizedItems = normalizeMagicItems(input.items);
   if (normalizedItems.some((item) => item.quantity < 1 || item.quantity > MAX_ITEM_QUANTITY))
@@ -373,6 +376,8 @@ export async function createWebsiteOrder(
   }
 
   const phoneE164 = normalizePhone(input.customer.phone);
+  const destination = giftShippingCustomer(input.customer, input.gift);
+  const deliveryPhone = normalizePhone(destination.phone);
   const normalizedRequest = {
     customer: {
       name: input.customer.name.trim(),
@@ -385,6 +390,7 @@ export async function createWebsiteOrder(
       sector: input.customer.sector,
       notes: input.customer.notes.trim(),
     },
+    ...(input.gift?.enabled ? { gift: input.gift } : {}),
     paymentMethod: input.paymentMethod,
     paymentProvider: input.paymentProvider ?? null,
     shippingQuoteId: input.shippingQuoteId ?? null,
@@ -728,24 +734,54 @@ export async function createWebsiteOrder(
       .bind(
         addressId,
         orderId,
-        normalizedRequest.customer.name,
-        phoneE164,
-        selectedQuote?.locker_address ?? normalizedRequest.customer.address,
-        selectedQuote?.locker_city ?? normalizedRequest.customer.city,
-        selectedQuote?.locker_county ?? (normalizedRequest.customer.county || null),
-        selectedQuote?.locker_postal_code ?? (normalizedRequest.customer.postalCode || null),
+        destination.name,
+        deliveryPhone,
+        selectedQuote?.locker_address ?? destination.address,
+        selectedQuote?.locker_city ?? destination.city,
+        selectedQuote?.locker_county ?? (destination.county || null),
+        selectedQuote?.locker_postal_code ?? (destination.postalCode || null),
         input.shippingOption === "easybox" ? "sameday" : null,
         input.shippingOption === "easybox" ? String(input.easyboxLockerId) : null,
         selectedQuote?.recipient_sector ??
           deliverySector(
-            input.customer.city,
-            input.customer.county,
-            input.customer.sector,
-            input.customer.postalCode,
+            destination.city,
+            destination.county,
+            destination.sector,
+            destination.postalCode,
           ),
         nowIso,
       ),
   );
+
+  if (input.gift?.enabled) {
+    if (!context.giftEnv?.INTEGRATION_ENCRYPTION_KEY)
+      throw new CheckoutError("Modul cadou nu poate fi salvat acum. Încearcă din nou.", 409);
+    statements.push(await giftStatement(db, context.giftEnv, orderId, input.gift));
+    statements.push(
+      db
+        .prepare("INSERT INTO order_tags(order_id,tag) VALUES(?1,'gift_no_price_labels')")
+        .bind(orderId),
+    );
+    statements.push(
+      db
+        .prepare(
+          `INSERT INTO order_addresses(id,order_id,address_type,full_name,phone_e164,line1,city,county,postal_code,country_code,sector,created_at)
+      VALUES(?1,?2,'billing',?3,?4,?5,?6,?7,?8,'RO',?9,?10)`,
+        )
+        .bind(
+          crypto.randomUUID(),
+          orderId,
+          normalizedRequest.customer.name,
+          phoneE164,
+          normalizedRequest.customer.address,
+          normalizedRequest.customer.city,
+          normalizedRequest.customer.county,
+          normalizedRequest.customer.postalCode,
+          normalizedRequest.customer.sector,
+          nowIso,
+        ),
+    );
+  }
 
   if (firstOrderShipping) {
     statements.push(

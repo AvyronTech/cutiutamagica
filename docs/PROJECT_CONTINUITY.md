@@ -132,3 +132,7 @@ PR #80 adaugă bugetul Brave comun și este publicat ca Worker `78d62115-6260-47
 Documentația din repo merge cu codul prin Git/PR și este vizibilă pentru agenții care citesc repository-ul. Nota din memoria Codex disponibilă în acest mediu este un rezumat și un indicator către repo, nu o copie autoritară a codului sau un canal automat către ChatGPT, Lovable ori Claude. La fiecare schimbare semnificativă, actualizează handofful și glosarul/fișa de brand dacă termenii sau regulile se schimbă; după merge, verifică revizia publicată separat. Nu promite sincronizare între conturi sau agenți fără o integrare verificată.
 
 - 11 decembrie 2026: lot local `codex/product-dossiers-360-20261211` peste `367ddc0`. Cele cinci produse au dosare specifice și modele GLB de aprobat. 25 de fișiere sunt înregistrate LIVE exclusiv privat; drepturile nu sunt validate și nimic nu a fost transmis brandurilor. Viewerul/aprobarea și completările 0113 sunt locale pentru release comun; schema live rămâne 112. Raport autoritativ: `docs/qa/2026-12-11-five-product-dossiers-360.md`.
+
+## Magic Gift Mode / Vote
+
+Lot dedicat `codex/magic-gift-vote`, bază `08df887`. Migrare aditivă 119 locală; coșul și checkoutul existente, facturare cumpărător, destinatar distinct și dedicație privată cu QR, 05 Decide Magia după 04, trei sloturi universale în pregătire și administrare în Produse. [Handoff tehnic și administrativ](commerce/magic-gift-vote.md). Nu presupuneți că schema este aplicată în producție.

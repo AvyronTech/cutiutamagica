@@ -1,3 +1,4 @@
+import { orderGift } from "../services/gift-mode";
 import {
   STORE_CONTACT,
   customerOrderSnapshot,
@@ -331,12 +332,21 @@ async function sendCustomerOrderEmail(
     order_shipped: "order-shipped",
     order_review: "order-review",
   }[kind];
+  const gift = kind === "order_confirmation" ? await orderGift(env, orderId) : null;
+  const content = customerOrderContent(
+    kind,
+    order,
+    items,
+    rendered.text,
+    env.PUBLIC_SITE_URL,
+    gift,
+  );
   await sendEmail(env, {
     to: order.customer_email,
     channel: "orders",
     customerCorrespondence: true,
     subject: rendered.subject,
-    ...customerOrderContent(kind, order, items, rendered.text, env.PUBLIC_SITE_URL),
+    ...content,
     idempotencyKey: `${key}/${orderId}`,
     entityType: kind === "order_confirmation" ? "order" : kind,
     entityId: orderId,
