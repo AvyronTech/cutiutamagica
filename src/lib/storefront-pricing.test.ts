@@ -27,6 +27,8 @@ describe("request-owned catalog reads", () => {
       "/",
       "/produse",
       "/comanda",
+      "/cos",
+      "/en/cart",
       "/produs-cutiuta-muzicala-pisicuta-si-luna",
       "/cadouri/pentru-sora",
       "/ghid-cadouri-personalizate",
@@ -37,7 +39,7 @@ describe("request-owned catalog reads", () => {
   it("shares parent/child reads, refreshes invalidated prices, and isolates requests", async () => {
     const first = new QueryClient(),
       second = new QueryClient();
-    const pricing = { catalog: [], promotion: null };
+    const pricing = { catalog: [], promotion: null, fragrance: { available: false, price: 1500 } };
     vi.mocked(getStorePricing).mockResolvedValue(pricing);
     await Promise.all([loadStorefrontPricing(first), loadStorefrontPricing(first)]);
     expect(getStorePricing).toHaveBeenCalledTimes(1);

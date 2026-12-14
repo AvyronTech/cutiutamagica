@@ -1,7 +1,13 @@
+import {
+  allocateMerchandiseDiscount,
+  magicBundlePrice,
+  normalizeMagicItems,
+} from "@/lib/magic-cart";
+import { readCartFragrance } from "../services/cart-fragrance";
 import { isWorkshopOrderingEnabled, workshopComingSoon } from "@/lib/workshop-availability";
 import { firstOrderShippingEligible } from "../services/first-order-shipping";
 import { shippingFingerprint } from "../services/shipping-fingerprint";
-import { MAX_CART_QUANTITY, STORE_CURRENCY } from "@/lib/pricing";
+import { MAX_CART_QUANTITY, MAX_ITEM_QUANTITY, STORE_CURRENCY } from "@/lib/pricing";
 import type { WebsiteOrderInput, WebsiteOrderPublicResult } from "@/lib/order-contracts";
 import { evaluateCheckoutCode, PromotionCodeError } from "../services/referrals";
 import { deliverySector } from "@/lib/bucharest-sector";
@@ -357,14 +363,9 @@ export async function createWebsiteOrder(
   authorize?: () => Promise<void>,
   context: { customerAccountId?: string } = {},
 ): Promise<WebsiteOrderResult> {
-  const itemsBySlug = new Map<string, number>();
-  for (const item of input.items) {
-    itemsBySlug.set(item.productId, (itemsBySlug.get(item.productId) ?? 0) + item.quantity);
-  }
-  const normalizedItems = Array.from(itemsBySlug, ([productId, quantity]) => ({
-    productId,
-    quantity,
-  })).sort((left, right) => left.productId.localeCompare(right.productId));
+  const normalizedItems = normalizeMagicItems(input.items);
+  if (normalizedItems.some((item) => item.quantity < 1 || item.quantity > MAX_ITEM_QUANTITY))
+    throw new CheckoutError("Cantitatea unui model nu este validă.");
   const totalQuantity = normalizedItems.reduce((sum, item) => sum + item.quantity, 0);
   if (totalQuantity < 1 || totalQuantity > MAX_CART_QUANTITY) {
     throw new CheckoutError("Cantitatea totală din coș nu este validă.");
@@ -392,7 +393,11 @@ export async function createWebsiteOrder(
     shippingOption: input.shippingOption,
     ...(input.declineReviewEmail ? { declineReviewEmail: true } : {}),
     checkoutConsentVersion: input.checkoutConsentVersion,
-    items: normalizedItems,
+    items: normalizedItems.map(({ productId, quantity, fragranceUnits }) => ({
+      productId,
+      quantity,
+      ...(fragranceUnits.length ? { fragranceUnits } : {}),
+    })),
   };
   const requestHash = await sha256(JSON.stringify(normalizedRequest));
   const existing = await findExistingOrder(db, input.idempotencyKey, requestHash);
@@ -418,18 +423,37 @@ export async function createWebsiteOrder(
       .filter((i) => !i.productId.startsWith("studio-"))
       .reduce((n, i) => n + i.quantity, 0),
   );
+  const fragranceCount = normalizedItems.reduce((sum, item) => sum + item.fragranceUnits.length, 0);
+  const fragrance = fragranceCount ? await readCartFragrance(db) : null;
+  if (
+    fragranceCount &&
+    (!fragrance?.available ||
+      normalizedItems.some(
+        (item) => item.productId.startsWith("studio-") && item.fragranceUnits.length,
+      ))
+  )
+    throw new CheckoutError(
+      "Parfumarea nu este disponibilă pentru această selecție. Verifică opțiunile din coș.",
+      409,
+    );
+  const fragranceTotalBani = fragranceCount * (fragrance?.price ?? 0);
   const pricedItems = normalizedItems.map((requested) => {
     const catalog = catalogBySlug.get(requested.productId);
     if (!catalog)
       throw new CheckoutError("Unul dintre produsele din coș nu mai este disponibil.", 409);
-    const effectiveUnitBani =
-      basketPromotion == null || catalog.workshop
-        ? catalog.unitPriceBani
-        : Math.min(catalog.unitPriceBani, basketPromotion.unitPriceBani);
+    const bundlePricing = magicBundlePrice(
+      catalog.unitPriceBani,
+      requested.quantity,
+      basketPromotion?.unitPriceBani,
+      !catalog.workshop,
+    );
+    const effectiveUnitBani = bundlePricing.unitBani;
     const unitDiscountBani = catalog.unitPriceBani - effectiveUnitBani;
     return {
       ...catalog,
       quantity: requested.quantity,
+      fragranceUnits: requested.fragranceUnits,
+      bundlePricing,
       effectiveUnitBani,
       unitDiscountBani,
       lineSubtotalBani: catalog.unitPriceBani * requested.quantity,
@@ -438,9 +462,10 @@ export async function createWebsiteOrder(
     };
   });
 
-  const subtotalBani = pricedItems.reduce((sum, item) => sum + item.lineSubtotalBani, 0);
+  const merchandiseSubtotalBani = pricedItems.reduce((sum, item) => sum + item.lineSubtotalBani, 0);
+  const subtotalBani = merchandiseSubtotalBani + fragranceTotalBani;
   const volumeDiscountBani = pricedItems.reduce((sum, item) => sum + item.lineDiscountBani, 0);
-  const productsBeforeCodeBani = subtotalBani - volumeDiscountBani;
+  const productsBeforeCodeBani = merchandiseSubtotalBani - volumeDiscountBani;
   let codeEvaluation: Awaited<ReturnType<typeof evaluateCheckoutCode>> = null;
   try {
     codeEvaluation = await evaluateCheckoutCode(db, input.promotionCode, productsBeforeCodeBani, {
@@ -453,7 +478,15 @@ export async function createWebsiteOrder(
   }
   const codeDiscountBani = codeEvaluation?.discountBani ?? 0;
   const discountBani = volumeDiscountBani + codeDiscountBani;
-  const productsTotalBani = subtotalBani - discountBani;
+  const productsTotalBani = merchandiseSubtotalBani - discountBani;
+  const codeAllocations = allocateMerchandiseDiscount(
+    pricedItems.map((i) => i.lineTotalBani),
+    codeDiscountBani,
+  );
+  pricedItems.forEach((item, index) => {
+    item.lineDiscountBani += codeAllocations[index];
+    item.lineTotalBani -= codeAllocations[index];
+  });
   let shipping = await loadShippingPrice(db, productsTotalBani, input.shippingOption);
   let selectedQuote: {
     amount_bani: number;
@@ -530,7 +563,7 @@ export async function createWebsiteOrder(
   if (firstOrderShipping) shipping = { amountBani: 0, pending: false };
   if (input.paymentMethod === "card" && shipping.pending)
     throw new CheckoutError("Costul livrării trebuie confirmat înainte de plata online.", 409);
-  const totalBani = productsTotalBani + shipping.amountBani;
+  const totalBani = productsTotalBani + fragranceTotalBani + shipping.amountBani;
   if (input.expectedTotalBani != null && input.expectedTotalBani !== totalBani)
     throw new CheckoutError(
       "Prețul sau livrarea s-au actualizat. Reîncarcă pagina și verifică noul total înainte de a comanda.",
@@ -731,8 +764,8 @@ export async function createWebsiteOrder(
       INSERT INTO order_items (
         id, order_id, product_id, variant_id, sku, product_name, variant_name,
         melody_name, quantity, unit_price_bani, unit_discount_bani, tax_rate_bps,
-        line_subtotal_bani, line_discount_bani, line_total_bani, created_at${item.workshop ? ",personalization_json,studio_configuration_id" : ""}
-      ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16${item.workshop ? ",?17,?18" : ""})
+        line_subtotal_bani, line_discount_bani, line_total_bani, created_at${item.workshop ? ",personalization_json,studio_configuration_id" : ",personalization_json"}
+      ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16${item.workshop ? ",?17,?18" : ",?17"})
     `,
         )
         .bind(
@@ -752,9 +785,50 @@ export async function createWebsiteOrder(
           item.lineDiscountBani,
           item.lineTotalBani - extrasBani,
           nowIso,
-          ...(item.workshop ? [item.workshop.snapshot, item.workshop.id] : []),
+          ...(item.workshop
+            ? [item.workshop.snapshot, item.workshop.id]
+            : [
+                JSON.stringify({
+                  magicCart: {
+                    bundle: item.bundlePricing.bundle,
+                    percent: item.bundlePricing.percent,
+                    fragranceUnits: item.fragranceUnits,
+                    ...(item.fragranceUnits.length && fragrance
+                      ? {
+                          fragrance: {
+                            id: fragrance.id,
+                            name: fragrance.name,
+                            code: fragrance.code,
+                            price: fragrance.price,
+                            instruction: fragrance.instruction ?? "",
+                          },
+                        }
+                      : {}),
+                  },
+                }),
+              ]),
         ),
     );
+    if (item.fragranceUnits.length && fragrance)
+      statements.push(
+        db
+          .prepare(
+            `INSERT INTO order_items(id,order_id,item_type,service_offering_id,billing_price_id,sku,product_name,quantity,unit_price_bani,tax_rate_bps,line_subtotal_bani,line_total_bani,personalization_json) VALUES(?1,?2,'service',?3,?4,?5,?6,?7,?8,?9,?10,?10,?11)`,
+          )
+          .bind(
+            crypto.randomUUID(),
+            orderId,
+            fragrance.id,
+            fragrance.id + "-ron",
+            fragrance.code,
+            fragrance.name + " · " + item.productName,
+            item.fragranceUnits.length,
+            fragrance.price,
+            fragrance.tax ?? 0,
+            fragrance.price * item.fragranceUnits.length,
+            JSON.stringify({ parentLine: lineId, fragranceUnits: item.fragranceUnits }),
+          ),
+      );
     for (const service of item.workshop?.extras ?? []) {
       statements.push(
         db
@@ -778,12 +852,16 @@ export async function createWebsiteOrder(
       );
     }
   }
-  if (pricedItems.some((item) => item.workshop?.extras.length))
+  if (fragranceCount || pricedItems.some((item) => item.workshop?.extras.length))
     statements.push(
       db.prepare("UPDATE orders SET commerce_type='mixed' WHERE id=?1").bind(orderId),
     );
 
-  if (basketPromotion && volumeDiscountBani > 0) {
+  const legacyDiscountBani = pricedItems.reduce(
+    (sum, item) => sum + item.bundlePricing.legacyDiscountBani,
+    0,
+  );
+  if (basketPromotion && legacyDiscountBani > 0) {
     statements.push(
       db
         .prepare(
@@ -798,7 +876,7 @@ export async function createWebsiteOrder(
           basketPromotion.id,
           resolvedCustomerId,
           orderId,
-          volumeDiscountBani,
+          legacyDiscountBani,
           nowIso,
         ),
     );
@@ -1041,6 +1119,11 @@ export async function checkoutSubtotal(
   promotionCode?: string,
   customer?: Pick<WebsiteOrderInput["customer"], "email" | "phone">,
 ) {
+  if (
+    items.reduce((sum, item) => sum + item.quantity, 0) > MAX_CART_QUANTITY ||
+    normalizeMagicItems(items).some((item) => item.quantity > MAX_ITEM_QUANTITY)
+  )
+    throw new CheckoutError("Cantitatea selectată depășește limita coșului.");
   const merged = new Map<string, number>();
   for (const item of items)
     merged.set(item.productId, (merged.get(item.productId) ?? 0) + item.quantity);
@@ -1054,9 +1137,8 @@ export async function checkoutSubtotal(
   const subtotal = catalog.reduce(
     (sum, p) =>
       sum +
-      (promotion && !p.workshop
-        ? Math.min(p.unitPriceBani, promotion.unitPriceBani)
-        : p.unitPriceBani) *
+      magicBundlePrice(p.unitPriceBani, merged.get(p.slug)!, promotion?.unitPriceBani, !p.workshop)
+        .unitBani *
         merged.get(p.slug)!,
     0,
   );
@@ -1068,4 +1150,19 @@ export async function checkoutSubtotal(
     throw error;
   }
   return subtotal - (codeEvaluation?.discountBani ?? 0);
+}
+
+export async function checkoutFragranceTotal(db: D1Database, items: WebsiteOrderInput["items"]) {
+  const units = normalizeMagicItems(items).reduce(
+    (sum, item) => sum + item.fragranceUnits.length,
+    0,
+  );
+  if (!units) return 0;
+  const service = await readCartFragrance(db);
+  if (
+    !service?.available ||
+    items.some((item) => item.productId.startsWith("studio-") && item.fragranceUnits?.length)
+  )
+    throw new CheckoutError("Parfumarea nu mai este disponibilă. Verifică opțiunile din coș.", 409);
+  return service.price * units;
 }

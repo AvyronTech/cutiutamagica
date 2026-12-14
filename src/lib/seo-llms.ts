@@ -64,19 +64,21 @@ export function renderLlmsTxt(products: LlmsProduct[]): string {
     ),
     "",
     "## English pages",
-    ...Object.entries(englishPaths).map(([ro, en]) =>
-      link(
-        {
-          "/": "Wooden music boxes and gifts",
-          "/produse": "Music box collection",
-          "/despre-cutiuta": "How a music box works",
-          "/personalizeaza": "Personalisation studio",
-          "/livrare": "Delivery in Romania",
-          "/retur": "Returns and warranty",
-        }[ro] ?? "English store page",
-        en,
+    ...Object.entries(englishPaths)
+      .filter(([ro]) => ro !== "/cos")
+      .map(([ro, en]) =>
+        link(
+          {
+            "/": "Wooden music boxes and gifts",
+            "/produse": "Music box collection",
+            "/despre-cutiuta": "How a music box works",
+            "/personalizeaza": "Personalisation studio",
+            "/livrare": "Delivery in Romania",
+            "/retur": "Returns and warranty",
+          }[ro] ?? "English store page",
+          en,
+        ),
       ),
-    ),
     ...products.map((product) =>
       link(product.name + " — English", languagePair(productPath(product.slug))!.en),
     ),

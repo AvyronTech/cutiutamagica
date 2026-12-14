@@ -22,6 +22,8 @@ function isPrivateCustomerQuery(key: QueryKey) {
 }
 
 export async function clearCustomerSession(client: QueryClient) {
+  if (typeof window !== "undefined")
+    window.dispatchEvent(new Event("cutiuta:customer-session-cleared"));
   const filters = {
     predicate: (query: { queryKey: QueryKey }) => isPrivateCustomerQuery(query.queryKey),
   };

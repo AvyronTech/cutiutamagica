@@ -1,3 +1,5 @@
+import { withCartFragrance } from "../services/cart-fragrance";
+import type { WorkshopUnit } from "@/lib/workshop-dossier";
 import { sanitizeWorkshopPng } from "../services/workshop-png";
 import { boundedBytes } from "./bounded-json";
 import { z } from "zod";
@@ -317,7 +319,7 @@ export async function handleWorkshopProduction(request: Request, env: Env) {
     if (request.method === "GET" && ops) {
       const search = (u.searchParams.get("q") || "").trim().slice(0, 128);
       const items = await env.DB.prepare(
-        `SELECT s.id,s.serial_code,s.public_token,s.studio_unit unit,s.created_at issued,(SELECT count(*) FROM studio_production_images WHERE serial_id=s.id) docRevision,o.order_number,coalesce(oi.workshop_standard_json,oi.personalization_json) snapshot,(SELECT detail FROM studio_print_tasks WHERE serial_id=s.id) printNote,(SELECT state FROM studio_print_tasks WHERE serial_id=s.id) printState,
+        `SELECT s.id,s.serial_code,s.public_token,s.studio_unit unit,s.created_at issued,(SELECT count(*) FROM studio_production_images WHERE serial_id=s.id) docRevision,o.order_number,oi.personalization_json cartSelections,coalesce(oi.workshop_standard_json,oi.personalization_json) snapshot,(SELECT detail FROM studio_print_tasks WHERE serial_id=s.id) printNote,(SELECT state FROM studio_print_tasks WHERE serial_id=s.id) printState,
    (SELECT json_group_array(json_object('revision',revision,'material',material)) FROM studio_document_exports WHERE serial_id=s.id AND erased_at IS NULL) archive,
    (SELECT image_id FROM studio_production_images WHERE serial_id=s.id AND side='inside' ORDER BY version DESC LIMIT 1) processedInside,
    (SELECT image_id FROM studio_production_images WHERE serial_id=s.id AND side='outside' ORDER BY version DESC LIMIT 1) processedOutside,
@@ -328,8 +330,8 @@ export async function handleWorkshopProduction(request: Request, env: Env) {
    WHERE s.public_token IS NOT NULL AND (?1='' OR s.serial_code=?1 OR o.order_number=?1 OR s.public_token=?1) ORDER BY s.created_at DESC,s.rowid DESC LIMIT 100`,
       )
         .bind(search)
-        .all();
-      return reviewJson({ data: items.results });
+        .all<WorkshopUnit & { cartSelections: string }>();
+      return reviewJson({ data: items.results.map(withCartFragrance) });
     }
     if (request.method === "GET" && settings) {
       const [

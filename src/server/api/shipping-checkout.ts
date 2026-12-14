@@ -1,6 +1,6 @@
 import { websiteOrderInputSchema } from "@/lib/order-contracts";
 import { boundedJson } from "./bounded-json";
-import { CheckoutError, checkoutSubtotal } from "../db/order.repository";
+import { CheckoutError, checkoutSubtotal, checkoutFragranceTotal } from "../db/order.repository";
 import { credential } from "../services/growth-settings";
 import { shippingFingerprint } from "../services/shipping-fingerprint";
 import { digestHex, ProviderError, type CommerceEnv } from "../integrations/provider-runtime";
@@ -167,6 +167,7 @@ export async function handleShippingCheckout(
       input.data.promotionCode,
       input.data.customer,
     );
+    const fragranceTotal = await checkoutFragranceTotal(env.DB, input.data.items);
     const customer = input.data.customer;
     const selectedLocker =
       input.data.shippingOption === "easybox"
@@ -251,7 +252,8 @@ export async function handleShippingCheckout(
             lengthCm: Number(policy.default_length_cm),
             widthCm: Number(policy.default_width_cm),
             heightCm: Number(policy.default_height_cm) * qty,
-            cashOnDeliveryRon: input.data.paymentMethod === "cash_on_delivery" ? total / 100 : 0,
+            cashOnDeliveryRon:
+              input.data.paymentMethod === "cash_on_delivery" ? (total + fragranceTotal) / 100 : 0,
             lockerId: selectedLocker?.id,
           },
         });

@@ -1,3 +1,4 @@
+import { magicBundlePrice } from "./magic-cart";
 import type { Product } from "@/data/products";
 
 export function currentPriceBani(product: Pick<Product, "price">): number {
@@ -25,6 +26,7 @@ export function productSelectionPrice(
   product: Pick<Product, "price" | "originalPrice">,
   quantity = 1,
   promotion?: QuantityPromotion | null,
+  bundleEligible = true,
 ) {
   const qty = Number.isFinite(quantity) ? Math.max(1, Math.floor(quantity)) : 1;
   const baseUnit = currentPriceBani(product);
@@ -36,10 +38,12 @@ export function productSelectionPrice(
     qty >= promotion.minQuantity
       ? Math.round(promotion.unitPrice * 100)
       : baseUnit;
-  const unitBani = Math.min(baseUnit, promoUnit);
+  const bundle = magicBundlePrice(baseUnit, qty, promoUnit, bundleEligible);
+  const unitBani = bundle.unitBani;
   const currentBani = unitBani * qty;
   const referenceBani = referencePriceBani(product) * qty;
   return {
+    ...bundle,
     quantity: qty,
     unitBani,
     currentBani,

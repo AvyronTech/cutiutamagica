@@ -9,6 +9,8 @@ const payment = z
   })
   .default({ enabled: false, environment: "sandbox", acceptanceTestReference: "" });
 export const checkoutSettingsSchema = z.object({
+  cartRetentionHours: z.number().int().min(1).max(168).default(72),
+  cartAbandonAfterHours: z.number().int().min(1).max(48).default(2),
   stripe: payment,
   revolut_pay: payment,
   netopia: payment,

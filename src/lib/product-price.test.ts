@@ -57,31 +57,31 @@ describe("product discounts", () => {
       volumeSavingsBani: 0,
     });
     expect(productSelectionPrice(product, 2, promotion)).toMatchObject({
-      currentBani: 21800,
+      currentBani: 21420,
       referenceBani: 29800,
-      savingsBani: 8000,
-      volumeSavingsBani: 2000,
+      savingsBani: 8380,
+      volumeSavingsBani: 2380,
     });
     expect(productSelectionPrice(product, 1, promotion).currentBani).toBe(11900);
     expect(productSelectionPrice(product, 5, null)).toMatchObject({
-      currentBani: 59500,
-      savingsBani: 15000,
+      currentBani: 50575,
+      savingsBani: 23925,
     });
   });
 
   it("never increases a cheaper catalog price or invents a reference reduction", () => {
     expect(
       productSelectionPrice({ price: 89 }, 2, { minQuantity: 2, unitPrice: 109 }),
-    ).toMatchObject({ currentBani: 17800, savingsBani: 0, volumeSavingsBani: 0 });
+    ).toMatchObject({ currentBani: 16020, savingsBani: 1780, volumeSavingsBani: 1780 });
     expect(
       productSelectionPrice({ price: 119 }, 2, { minQuantity: 2, unitPrice: 109 }),
-    ).toMatchObject({ currentBani: 21800, savingsBani: 2000 });
+    ).toMatchObject({ currentBani: 21420, savingsBani: 2380 });
     expect(productSelectionPrice({ price: 119 }, NaN)).toMatchObject({
       quantity: 1,
       currentBani: 11900,
     });
     expect(
       productSelectionPrice({ price: 119 }, 2, { minQuantity: 2, unitPrice: -1 }).currentBani,
-    ).toBe(23800);
+    ).toBe(21420);
   });
 });

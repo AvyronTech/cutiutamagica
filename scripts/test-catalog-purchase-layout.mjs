@@ -136,17 +136,20 @@ for (const [name, width, engine, en] of [
       assert.ok(await decrease.isDisabled());
       for (let qty = 1; qty <= 5; qty++) {
         if (qty > 1) await increase.click();
-        const unit =
-          promotion && qty >= promotion.minQuantity
-            ? Math.min(product.price, promotion.unitPrice)
-            : product.price;
-        assert.equal(number(await row.locator(".product-price__current").innerText()), unit * qty);
+        const unit = Math.min(
+          Math.round(product.price * 100 * (qty >= 3 ? 0.85 : qty === 2 ? 0.9 : 1)) / 100,
+          promotion && qty >= promotion.minQuantity ? promotion.unitPrice : product.price,
+        );
+        assert.equal(
+          number(await row.locator(".product-price__current").innerText()),
+          Math.round(unit * qty * 100) / 100,
+        );
         assert.match(await row.locator("output").innerText(), new RegExp(`^${qty} `));
         if (product.originalPrice > unit) {
           assert.equal(number(await row.locator("del").innerText()), product.originalPrice * qty);
           assert.equal(
             number(await first.locator(".product-price__saving").innerText()),
-            (product.originalPrice - unit) * qty,
+            Math.round((product.originalPrice - unit) * qty * 100) / 100,
           );
         }
       }

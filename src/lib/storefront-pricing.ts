@@ -10,6 +10,8 @@ export function needsStorefrontPricing(pathname: string): boolean {
     pathname === "/" ||
     pathname === "/produse" ||
     pathname === "/comanda" ||
+    pathname === "/cos" ||
+    pathname === "/en/cart" ||
     pathname === "/ghid-cadouri-personalizate" ||
     pathname === "/en/gift-guides" ||
     pathname.startsWith(PRODUCT_PATH_PREFIX) ||

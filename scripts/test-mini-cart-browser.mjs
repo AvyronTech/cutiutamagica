@@ -145,7 +145,8 @@ for (const [name, width, engine, en] of [
       JSON.parse(localStorage.getItem("cm_cart") || "[]").some((i) => i.qty === 2),
     );
     const twice = await first.locator(".product-price__current").textContent();
-    assert.equal(amount(twice), expectedUnits[0] * 2);
+    const duoUnit = Math.min(Math.round(basePrice(ids[0]) * 100 * 0.9) / 100, expectedUnits[0]);
+    assert.equal(amount(twice), duoUnit * 2);
     const priceLayout = await first.evaluate((n) => {
       const qty = n.querySelector(".cart-item__quantity").getBoundingClientRect(),
         price = n.querySelector(".product-price__current").getBoundingClientRect(),
@@ -160,7 +161,7 @@ for (const [name, width, engine, en] of [
       basePrice(ids[0]),
       catalog.find((p) => p.slug === ids[0]).originalPrice ?? 0,
     );
-    const saving = (reference - expectedUnits[0]) * 2;
+    const saving = Math.round((reference - duoUnit) * 200) / 100;
     assert.equal(await first.locator(".product-price__saving").count(), saving > 0 ? 1 : 0);
     if (saving > 0)
       assert.equal(amount(await first.locator(".product-price__saving").textContent()), saving);

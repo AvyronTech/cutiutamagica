@@ -195,7 +195,7 @@ export async function issueInvoiceForOrder(
             itemType: (value(line, "item_type") === "service" ? "service" : "product") as
               "service" | "product",
           };
-          const remainder = marketplace ? total % quantity : 0;
+          const remainder = total % quantity;
           return remainder
             ? [
                 {

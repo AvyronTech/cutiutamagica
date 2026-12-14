@@ -56,6 +56,7 @@ function withOperationalHeaders(
     response.status >= 400 ||
     env.APP_ENV !== "production" ||
     pagePath === "/comanda" ||
+    pagePath === "/cos" ||
     pagePath === "/cont" ||
     (pagePath === "/personalizeaza" && url.searchParams.has("model")) ||
     url.hostname === API_HOSTNAME ||
@@ -72,7 +73,8 @@ function withOperationalHeaders(
     pagePath.startsWith("/admin") ||
     pagePath === "/auth" ||
     pagePath === "/cont" ||
-    pagePath === "/comanda"
+    pagePath === "/comanda" ||
+    pagePath === "/cos"
   ) {
     headers.set("cache-control", "private, no-store");
   }
@@ -310,6 +312,12 @@ export default {
     ctx.waitUntil(
       enqueueWorkshopPrints(env).catch((error) =>
         console.error("workshop.print_queue", safeErrorMetadata(error)),
+      ),
+    );
+    const { expireCartSessions } = await import("./server/api/cart-session");
+    ctx.waitUntil(
+      expireCartSessions(env).catch((error) =>
+        console.error("cart.retention", safeErrorMetadata(error)),
       ),
     );
     const { expireWorkshopImages } = await import("./server/services/workshop-retention");

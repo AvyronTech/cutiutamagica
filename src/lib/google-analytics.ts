@@ -129,7 +129,8 @@ export function googleShopEvent(
     | "add_to_cart"
     | "begin_checkout"
     | "purchase"
-    | "view_item",
+    | "view_item"
+    | "view_cart",
   fields: Record<string, unknown>,
 ) {
   if (!enabled()) return;

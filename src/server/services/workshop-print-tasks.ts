@@ -1,3 +1,4 @@
+import { withCartFragrance } from "./cart-fragrance";
 import type { UnitSnapshot, WorkshopUnit } from "@/lib/workshop-dossier";
 import { printSheets, type PrintTile } from "@/lib/workshop-print";
 import { narrativeTiles } from "@/lib/workshop-copy";
@@ -54,7 +55,7 @@ export async function runWorkshopPrint(env: Env, id: string) {
   if (!task) return;
   try {
     const unit = await env.DB.prepare(
-      `SELECT s.id,s.serial_code,s.public_token,s.studio_unit unit,s.created_at issued,o.order_number,coalesce(oi.workshop_standard_json,oi.personalization_json) snapshot,
+      `SELECT s.id,s.serial_code,s.public_token,s.studio_unit unit,s.created_at issued,o.order_number,oi.personalization_json cartSelections,coalesce(oi.workshop_standard_json,oi.personalization_json) snapshot,
  (SELECT image_id FROM studio_production_images WHERE serial_id=s.id AND side='inside' ORDER BY version DESC LIMIT 1) processedInside,
  (SELECT image_id FROM studio_production_images WHERE serial_id=s.id AND side='outside' ORDER BY version DESC LIMIT 1) processedOutside,
  (SELECT json_object('name',name,'number',number,'total',total,'story',story) FROM studio_edition_units WHERE order_item_id=oi.id AND unit=s.studio_unit) certificate
@@ -62,7 +63,7 @@ export async function runWorkshopPrint(env: Env, id: string) {
  AND NOT ((o.order_status='completed' OR o.fulfillment_status IN ('delivered','returned')) AND julianday('now')-julianday(o.updated_at)>(SELECT photo_days FROM studio_settings WHERE id=1))`,
     )
       .bind(id)
-      .first<WorkshopUnit>();
+      .first<WorkshopUnit & { cartSelections: string }>();
     if (!unit) {
       await env.DB.prepare(
         "UPDATE studio_print_tasks SET state='done',detail='Comandă închisă',claim=NULL WHERE serial_id=?1 AND claim=?2",
@@ -71,7 +72,7 @@ export async function runWorkshopPrint(env: Env, id: string) {
         .run();
       return;
     }
-    const s = JSON.parse(unit.snapshot) as UnitSnapshot;
+    const s = JSON.parse(withCartFragrance(unit).snapshot) as UnitSnapshot;
     if (s.measured === 0 || (s.standard && !s.measured)) {
       await env.DB.prepare(
         "UPDATE studio_print_tasks SET state='blocked',claim=NULL,detail='Profilul fizic al exemplarului nu era verificat la înregistrare.' WHERE serial_id=?1 AND claim=?2",

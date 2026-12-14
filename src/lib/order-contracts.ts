@@ -39,6 +39,16 @@ export const websiteOrderInputSchema = z
         z.object({
           productId: z.string().trim().min(1).max(120),
           quantity: z.number().int().min(1).max(MAX_ITEM_QUANTITY),
+          fragranceUnits: z
+            .array(
+              z
+                .number()
+                .int()
+                .min(0)
+                .max(MAX_ITEM_QUANTITY - 1),
+            )
+            .max(MAX_ITEM_QUANTITY)
+            .optional(),
         }),
       )
       .min(1)
@@ -94,6 +104,25 @@ export const websiteOrderInputSchema = z
         code: z.ZodIssueCode.custom,
         message: "Completează codul poștal pentru plata prin Revolut.",
         path: ["customer", "postalCode"],
+      });
+    const counts = new Map<string, number>();
+    value.items.forEach((item, index) => {
+      counts.set(item.productId, (counts.get(item.productId) ?? 0) + item.quantity);
+      if (
+        (item.fragranceUnits ?? []).some((unit) => unit >= item.quantity) ||
+        new Set(item.fragranceUnits).size !== (item.fragranceUnits?.length ?? 0)
+      )
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Selecția parfumării nu corespunde exemplarelor.",
+          path: ["items", index, "fragranceUnits"],
+        });
+    });
+    if ([...counts.values()].some((quantity) => quantity > MAX_ITEM_QUANTITY))
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Cantitatea unui model depășește limita permisă.",
+        path: ["items"],
       });
     const totalQuantity = value.items.reduce((sum, item) => sum + item.quantity, 0);
     if (totalQuantity > MAX_CART_QUANTITY) {

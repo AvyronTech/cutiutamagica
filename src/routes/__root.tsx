@@ -353,23 +353,25 @@ function RootComponent() {
             {isChrome && <Footer pathname={pathname} />}
             {isChrome && !isAccountPage && <ContextualMessages />}
             {isChrome && !isAccountPage && <SideScrollMagic />}
-            {isChrome && !isAccountPage && floatingWidgetMode(pathname) !== "cart" && (
-              <FeatureBoundary
-                name="Asistența online"
-                fallback={
-                  <a
-                    href="mailto:contact@cutiutamagica.eu"
-                    className="store-widget-trigger fixed bottom-5 right-5 z-40 rounded-xl border bg-background px-4 py-3 text-sm"
-                  >
-                    {storeText("Scrie-ne")}
-                  </a>
-                }
-              >
-                <Suspense fallback={null}>
-                  <ChatWidget />
-                </Suspense>
-              </FeatureBoundary>
-            )}
+            {isChrome &&
+              !isAccountPage &&
+              ["full", "compact"].includes(floatingWidgetMode(pathname)) && (
+                <FeatureBoundary
+                  name="Asistența online"
+                  fallback={
+                    <a
+                      href="mailto:contact@cutiutamagica.eu"
+                      className="store-widget-trigger fixed bottom-5 right-5 z-40 rounded-xl border bg-background px-4 py-3 text-sm"
+                    >
+                      {storeText("Scrie-ne")}
+                    </a>
+                  }
+                >
+                  <Suspense fallback={null}>
+                    <ChatWidget />
+                  </Suspense>
+                </FeatureBoundary>
+              )}
             {isChrome && !isAccountPage && <MetricoolTracker pathname={pathname} />}
             {isChrome && <CookieConsent english={english} />}
             {isChrome ? (

@@ -22,7 +22,7 @@ const navGroups = [
   {
     title: "Comanda ta",
     items: [
-      { to: "/comanda", label: "Coșul meu" },
+      { to: "/cos", label: "Coșul meu" },
       { to: "/livrare", label: "Livrare" },
       { to: "/retur", label: "Retur și garanție" },
       { to: "/cont", label: "Contul meu" },
@@ -140,12 +140,17 @@ export function Footer({ pathname }: { pathname: string }) {
           {navGroups.map((group) => (
             <div key={group.title}>
               <strong>{storeText(group.title)}</strong>
-              {group.items.map((item) => (
-                <Link key={item.label} to={item.to}>
-                  {storeText(item.label)}
-                  {isEnglishStore() && !languagePair(item.to) ? " (RO)" : ""}
-                </Link>
-              ))}
+              {group.items
+                .filter(
+                  (item) =>
+                    !(languagePair(pathname)?.ro === "/cos" && item.to === "/personalizeaza"),
+                )
+                .map((item) => (
+                  <Link key={item.label} to={item.to}>
+                    {storeText(item.label)}
+                    {isEnglishStore() && !languagePair(item.to) ? " (RO)" : ""}
+                  </Link>
+                ))}
               {group.title === "Informații" && (
                 <button
                   type="button"

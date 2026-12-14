@@ -216,6 +216,7 @@ export function MiniCart({
                           </div>
                           <ProductPrice
                             product={item.product}
+                            bundleEligible={!item.workshop}
                             quantity={item.qty}
                             size="compact"
                             promotion={item.workshop ? null : appliedPromotion}
@@ -245,8 +246,18 @@ export function MiniCart({
                 )}
                 {totals.discount > 0 && (
                   <div className="mb-2 flex items-center justify-between text-sm text-emerald-800">
-                    <span>{storeText("Ofertă de cantitate")}</span>
+                    <span>
+                      {totals.bundleDiscount > 0
+                        ? "Magic Duo / Magic Trio"
+                        : storeText("Ofertă de cantitate")}
+                    </span>
                     <span>−{money(Math.round(totals.discount * 100))}</span>
+                  </div>
+                )}
+                {totals.fragrance > 0 && (
+                  <div className="mb-2 flex justify-between text-sm">
+                    <span>{isEnglishStore() ? "Atelier fragrance" : "Parfum de atelier"}</span>
+                    <span>{money(Math.round(totals.fragrance * 100))}</span>
                   </div>
                 )}
                 <div className="flex items-baseline justify-between">
@@ -290,6 +301,9 @@ export function MiniCart({
                     {isEnglishStore() ? " (RO)" : ""}
                   </span>
                   <ArrowRight size={17} aria-hidden />
+                </Link>
+                <Link to="/cos" onClick={onClose} className="cart-continue-action mt-2">
+                  {isEnglishStore() ? "View full cart" : "Vezi coșul complet"}
                 </Link>
                 <button type="button" onClick={onClose} className="cart-continue-action mt-2">
                   {storeText("Continuă cumpărăturile")}

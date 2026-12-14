@@ -1,3 +1,5 @@
+import { useCheckoutProgress } from "@/lib/use-checkout-progress";
+import { completeCartProgress, flushCartSession } from "@/lib/cart-session-client";
 import { useStorePreferences } from "@/store/store-preferences-context";
 import { isWorkshopOrderingEnabled, workshopComingSoon } from "@/lib/workshop-availability";
 import { googleShopEvent } from "@/lib/google-analytics";
@@ -11,7 +13,7 @@ import { PaymentRecovery } from "@/components/site/PaymentRecovery";
 import { pendingPaymentKey, openSecureCheckout, type PendingPayment } from "@/lib/checkout-client";
 import { notifyAddedToCart } from "@/lib/notify";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AutoScroll from "embla-carousel-auto-scroll";
 import {
@@ -126,6 +128,7 @@ function usePrefersReducedMotion() {
 
 function OrderPage() {
   const displayPreferences = useStorePreferences();
+  const queryClient = useQueryClient();
   const account = useQuery({
     queryKey: ["reviewer"],
     queryFn: () => reviewApi<Reviewer | null>("/api/v1/reviewer"),
@@ -175,6 +178,15 @@ function OrderPage() {
   const [submitError, setSubmitError] = useState("");
   const [website, setWebsite] = useState("");
   const [form, setForm] = useState(emptyForm);
+  const previousOwner = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (previousOwner.current && previousOwner.current !== account.data?.id) {
+      setForm(emptyForm);
+      setPromotionCode("");
+      setAppliedPromotion(null);
+    }
+    previousOwner.current = account.data?.id;
+  }, [account.data?.id]);
   useEffect(() => {
     const email = account.data?.email;
     if (email) setForm((current) => (current.email ? current : { ...current, email }));
@@ -200,14 +212,65 @@ function OrderPage() {
   const cartSignature = JSON.stringify(itemsDetailed.map((item) => [item.id, item.qty]));
   const activePromotion =
     appliedPromotion?.cartSignature === cartSignature ? appliedPromotion : null;
-  const productsAfterCode = Math.max(0, totals.total - (activePromotion?.discount ?? 0));
+  const productsAfterCode = Math.max(0, totals.productsTotal - (activePromotion?.discount ?? 0));
+  const restoreTouched = useRef(false);
+  const restoredPromotion = useRef(false);
+  const progress = useCheckoutProgress(
+    {
+      customer: form,
+      paymentMethod,
+      paymentProvider,
+      shippingOption,
+      easyboxLocker,
+      promotionCode,
+    },
+    (draft) => {
+      if (restoreTouched.current) return;
+      if (draft.customer)
+        setForm((current) => ({
+          ...current,
+          ...Object.fromEntries(
+            Object.entries(draft.customer!).filter(
+              ([key]) => !current[key as keyof typeof current],
+            ),
+          ),
+        }));
+      if (draft.paymentMethod && draft.paymentMethod !== "bank_transfer") {
+        paymentChoiceTouched.current = true;
+        setPaymentMethod(draft.paymentMethod);
+      }
+      if (draft.paymentProvider) setPaymentProvider(draft.paymentProvider);
+      if (draft.shippingOption) setShippingOption(draft.shippingOption);
+      if (draft.easyboxLocker !== undefined)
+        setEasyboxLocker(
+          draft.easyboxLocker
+            ? { ...draft.easyboxLocker, postalCode: draft.easyboxLocker.postalCode ?? null }
+            : null,
+        );
+      if (draft.promotionCode) {
+        setPromotionCode(draft.promotionCode);
+        restoredPromotion.current = true;
+      }
+    },
+    account.data?.id,
+    !account.isPending &&
+      hasItems &&
+      !confirmation &&
+      !pendingPayment &&
+      !submitting &&
+      !submissionLocked,
+  );
   const recommendsAdvancePayment = itemsDetailed.some(
     (item) => item.product.prepaymentRecommended || /personalizat/i.test(item.product.category),
   );
   const onlineOptions = config?.payments.options ?? [];
   const deliveryRequest = {
     customer: form,
-    items: itemsDetailed.map((i) => ({ productId: i.id, quantity: i.qty })),
+    items: itemsDetailed.map((i) => ({
+      productId: i.id,
+      quantity: i.qty,
+      fragranceUnits: i.fragranceUnits,
+    })),
     paymentMethod,
     shippingOption,
     easyboxLockerId: shippingOption === "easybox" ? easyboxLocker?.id : undefined,
@@ -315,12 +378,13 @@ function OrderPage() {
 
   const loadConfig = useCallback(() => {
     setConfigFailed(false);
-    storefrontRequest("/api/v1/commerce/config", { credentials: "same-origin" })
-      .then(async (response) => {
-        if (!response.ok) throw new Error("Config indisponibil");
-        return (await response.json()) as { data: CommercePublicConfig };
+    queryClient
+      .fetchQuery({
+        queryKey: ["commerce-public-config"],
+        staleTime: 30_000,
+        queryFn: () => reviewApi<CommercePublicConfig>("/api/v1/commerce/config"),
       })
-      .then(({ data }) => {
+      .then((data) => {
         setConfig(data);
         const preferredProvider = preferredOnlineProvider(data.payments.options);
         if (preferredProvider && !paymentChoiceTouched.current) {
@@ -333,7 +397,7 @@ function OrderPage() {
         // id fix: o singură notificare, chiar dacă efectul se reia.
         toast.error("Opțiunile comerciale nu au putut fi încărcate.", { id: "commerce-config" });
       });
-  }, []);
+  }, [queryClient]);
 
   useEffect(() => {
     if (hasItems) loadConfig();
@@ -388,7 +452,8 @@ function OrderPage() {
   }, [hasItems, recovering]);
 
   useEffect(() => {
-    const preferredProvider = preferredOnlineProvider(config?.payments.options ?? []);
+    if (!config) return;
+    const preferredProvider = preferredOnlineProvider(config.payments.options);
     if (shippingOption === "easybox" && !config?.shipping.easyboxEnabled) {
       setShippingOption("home_delivery");
       setEasyboxLocker(null);
@@ -448,7 +513,11 @@ function OrderPage() {
           code: promotionCode,
           email: form.email,
           phone: form.phone,
-          items: itemsDetailed.map((item) => ({ productId: item.id, quantity: item.qty })),
+          items: itemsDetailed.map((item) => ({
+            productId: item.id,
+            quantity: item.qty,
+            fragranceUnits: item.fragranceUnits,
+          })),
         }),
       });
       const payload = (await response.json()) as {
@@ -468,6 +537,20 @@ function OrderPage() {
       setPromotionBusy(false);
     }
   }
+
+  useEffect(() => {
+    if (
+      !progress.ready ||
+      !restoredPromotion.current ||
+      !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email) ||
+      !itemsDetailed.length
+    )
+      return;
+    restoredPromotion.current = false;
+    void applyPromotion();
+    // Revalidate the restored code once identity is available; manual application remains unchanged.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [progress.ready, form.email, cartSignature]);
 
   if (recovering)
     return (
@@ -621,6 +704,7 @@ function OrderPage() {
     setSubmitting(true);
     setSubmissionLocked(true);
     try {
+      await flushCartSession().catch(() => undefined);
       if (!submissionBody.current)
         submissionBody.current = JSON.stringify({
           idempotencyKey: idempotencyKey.current,
@@ -632,11 +716,17 @@ function OrderPage() {
           shippingQuoteId: activeQuote?.id,
           easyboxLockerId: shippingOption === "easybox" ? easyboxLocker?.id : undefined,
           promotionCode: activePromotion?.code,
-          expectedTotalBani: Math.round((productsAfterCode + (shippingCost ?? 0)) * 100),
+          expectedTotalBani: Math.round(
+            (productsAfterCode + totals.fragrance + (shippingCost ?? 0)) * 100,
+          ),
           declineReviewEmail,
           checkoutConsentAccepted: true,
           checkoutConsentVersion: config.policies.checkoutConsentVersion,
-          items: itemsDetailed.map((item) => ({ productId: item.id, quantity: item.qty })),
+          items: itemsDetailed.map((item) => ({
+            productId: item.id,
+            quantity: item.qty,
+            fragranceUnits: item.fragranceUnits,
+          })),
         });
       const response = await storefrontRequest("/api/v1/orders", {
         method: "POST",
@@ -657,6 +747,7 @@ function OrderPage() {
         throw new Error(payload.error?.message || "Comanda nu a putut fi înregistrată.");
       }
       const result = payload.data;
+      completeCartProgress();
       if (paymentMethod === "card") {
         const pending = {
           order: result,
@@ -688,7 +779,12 @@ function OrderPage() {
   }
 
   return (
-    <div className="checkout-page">
+    <div
+      className="checkout-page"
+      onInputCapture={() => {
+        restoreTouched.current = true;
+      }}
+    >
       <CheckoutAtmosphere />
       <CheckoutMobileHeader
         totalQty={totalQty}
@@ -699,6 +795,13 @@ function OrderPage() {
       >
         <div className="checkout-layout grid gap-6 lg:grid-cols-[minmax(0,640px)_320px] lg:items-start lg:justify-center">
           <div className="min-w-0">
+            <Link
+              to="/cos"
+              className="mb-3 inline-flex min-h-9 items-center gap-2 text-sm text-muted-foreground"
+            >
+              <ArrowLeft size={14} aria-hidden />
+              Înapoi la coș
+            </Link>
             <p className="checkout-kicker">Coșul tău · un ultim gest</p>
             <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem]">
               {totalQty > 0 ? "Finalizează comanda" : "Coșul tău"}
@@ -740,6 +843,12 @@ function OrderPage() {
                 <span>✦ verificare înainte de expediere</span>
                 <span>♩ mecanism manual, fără baterii</span>
               </div>
+            )}
+            {progress.unavailable && (
+              <p role="status" className="mt-2 text-xs text-muted-foreground">
+                Salvarea temporară nu este disponibilă acum. Poți continua comanda; păstrează
+                această pagină deschisă.
+              </p>
             )}
             {displayPreferences?.preferences.currency === "EUR" && (
               <p className="mt-2 text-xs text-muted-foreground" role="note">
@@ -1545,8 +1654,16 @@ function OrderPage() {
                 </div>
                 {totals.discount > 0 && (
                   <div className="flex justify-between text-emerald-700 dark:text-emerald-300">
-                    <span>Reducere aplicată</span>
+                    <span>
+                      {totals.bundleDiscount > 0 ? "Magic Duo / Magic Trio" : "Ofertă de cantitate"}
+                    </span>
                     <span>−{money(totals.discount)}</span>
+                  </div>
+                )}
+                {totals.fragrance > 0 && (
+                  <div className="flex justify-between">
+                    <span>Parfum de atelier</span>
+                    <span>{money(totals.fragrance)}</span>
                   </div>
                 )}
                 {activePromotion && (
@@ -1567,7 +1684,7 @@ function OrderPage() {
                 </div>
                 <div className="font-display flex justify-between border-t border-border pt-3 text-xl">
                   <span>{shippingCost == null ? "Produse, fără livrare" : "Total de plată"}</span>
-                  <span>{money(productsAfterCode + (shippingCost ?? 0))}</span>
+                  <span>{money(productsAfterCode + totals.fragrance + (shippingCost ?? 0))}</span>
                 </div>
                 <p className="text-right text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
                   Preț final
@@ -1612,7 +1729,7 @@ function OrderPage() {
                   {shippingCost == null ? "Produse, fără livrare" : "Total de plată"}
                 </div>
                 <div className="font-display text-xl leading-tight tabular-nums">
-                  {money(productsAfterCode + (shippingCost ?? 0))}
+                  {money(productsAfterCode + totals.fragrance + (shippingCost ?? 0))}
                 </div>
               </div>
               <button
