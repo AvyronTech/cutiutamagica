@@ -1,4 +1,6 @@
-# Magic Referral, urmărire și SEO — lot în lucru
+# Magic Referral, urmărire și SEO — arhitectură publicată
+
+Publicat prin PR #166/#165, runtime `92d9f8f`, Worker `ef0cd5f2-46b5-4093-8b9b-b34a6a7707b3`, schema 121. [Receipt](../qa/gsc-referral-production-release.md).
 
 ## Surse de adevăr
 
