@@ -36,3 +36,20 @@ describe("product share links", () => {
     expect(productShareMessage(input.name, input.tagline)).toContain(input.tagline);
   });
 });
+
+it("shares the matching English canonical and English copy without changing product identifiers", () => {
+  expect(productCanonicalUrl("kitten", true)).toBe(
+    "https://cutiutamagica.eu/en/music-box/pisicuta-si-luna",
+  );
+  expect(productShareMessage("Music box", "A little story", true)).toBe(
+    "I found Music box from Cutiuța Magică — A little story",
+  );
+  expect(
+    productShareTargets({
+      id: "kitten",
+      name: "Music box",
+      tagline: "A little story",
+      english: true,
+    }).find((t) => t.id === "email")?.href,
+  ).toContain("A%20gift%20idea");
+});

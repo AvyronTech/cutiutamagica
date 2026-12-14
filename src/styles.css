@@ -21834,3 +21834,25 @@ html[data-store-contrast="true"]
     padding-inline: 0;
   }
 }
+
+.product-share__hint {
+  margin: 8px 0 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: #d3c4ad;
+}
+.product-share__native {
+  grid-column: 1 / -1;
+  min-height: 44px;
+}
+.product-share__native:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+.product-world .product-share__native {
+  min-height: 44px;
+  color: #241b13;
+  background: linear-gradient(115deg, #f3ddb6, #d5ab73);
+  border-color: #e8c691;
+  font-size: 12px;
+}

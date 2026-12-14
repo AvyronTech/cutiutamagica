@@ -9,23 +9,27 @@ type ProductShareInput = {
   id: string;
   name: string;
   tagline: string;
+  english?: boolean;
 };
 
-export function productCanonicalUrl(productId: string) {
-  return `https://cutiutamagica.eu${productPath(productId)}`;
+export function productCanonicalUrl(productId: string, english = false) {
+  return `https://cutiutamagica.eu${english ? languagePair(productPath(productId))!.en : productPath(productId)}`;
 }
 
-export function productShareMessage(name: string, tagline: string) {
-  return `Am găsit ${name} de la Cutiuța Magică — ${tagline}`;
+export function productShareMessage(name: string, tagline: string, english = false) {
+  return english
+    ? `I found ${name} from Cutiuța Magică — ${tagline}`
+    : `Am găsit ${name} de la Cutiuța Magică — ${tagline}`;
 }
 
 export function productShareTargets({
   id,
   name,
   tagline,
+  english = false,
 }: ProductShareInput): ProductShareTarget[] {
-  const url = productCanonicalUrl(id);
-  const message = productShareMessage(name, tagline);
+  const url = productCanonicalUrl(id, english);
+  const message = productShareMessage(name, tagline, english);
   const encodedUrl = encodeURIComponent(url);
   const encodedMessage = encodeURIComponent(message);
   const messageWithUrl = encodeURIComponent(`${message}\n${url}`);
@@ -47,7 +51,7 @@ export function productShareTargets({
       id: "email",
       label: "Email",
       group: "mesaje",
-      href: `mailto:?subject=${encodeURIComponent(`O idee de cadou: ${name}`)}&body=${messageWithUrl}`,
+      href: `mailto:?subject=${encodeURIComponent(`${english ? "A gift idea" : "O idee de cadou"}: ${name}`)}&body=${messageWithUrl}`,
     },
     {
       id: "sms",
@@ -64,3 +68,5 @@ export function productShareTargets({
   ];
 }
 import { productPath } from "@/lib/product-url";
+
+import { languagePair } from "./store-languages";

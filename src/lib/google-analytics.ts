@@ -119,7 +119,49 @@ export function googlePageView() {
 
 export function listenGoogleConsent() {
   googlePageView();
-  return subscribeConsent(googlePageView);
+  const stop = subscribeConsent(googlePageView);
+  const click = (event: MouseEvent) => {
+    if (!enabled() || !(event.target instanceof Element)) return;
+    const anchor = event.target.closest("a[href]");
+    if (!anchor || anchor.closest(".product-share")) return;
+    const href = anchor.getAttribute("href") ?? "";
+    let target: URL;
+    try {
+      target = new URL(href, site);
+    } catch {
+      return;
+    }
+    const placement = anchor.closest("footer")
+      ? "footer"
+      : anchor.closest("header,nav")
+        ? "navigation"
+        : "content";
+    if (
+      target.origin === site &&
+      (publicPath.test(target.pathname) || languagePair(target.pathname)) &&
+      target.pathname !== "/comanda"
+    )
+      googleShopEvent("navigation_click", { destination: target.pathname, placement });
+    else if (
+      href.startsWith("tel:+40734605742") ||
+      href.startsWith("mailto:contact@cutiutamagica.eu") ||
+      ["wa.me", "api.whatsapp.com"].includes(target.hostname)
+    )
+      googleShopEvent("contact_click", {
+        method:
+          target.protocol === "tel:"
+            ? "phone"
+            : target.protocol === "mailto:"
+              ? "email"
+              : "whatsapp",
+        placement,
+      });
+  };
+  document.addEventListener("click", click, { capture: true });
+  return () => {
+    stop();
+    document.removeEventListener("click", click, { capture: true });
+  };
 }
 
 export function googleShopEvent(
@@ -130,7 +172,15 @@ export function googleShopEvent(
     | "begin_checkout"
     | "purchase"
     | "view_item"
-    | "view_cart",
+    | "view_cart"
+    | "share_panel_open"
+    | "share_intent"
+    | "share"
+    | "share_cancel"
+    | "share_error"
+    | "copy_link"
+    | "navigation_click"
+    | "contact_click",
   fields: Record<string, unknown>,
 ) {
   if (!enabled()) return;

@@ -46,7 +46,7 @@ function withOperationalHeaders(
   const headers = new Headers(response.headers);
   headers.set("x-content-type-options", "nosniff");
   headers.set("referrer-policy", "strict-origin-when-cross-origin");
-  headers.set("permissions-policy", "camera=(), microphone=(), geolocation=()");
+  headers.set("permissions-policy", "camera=(), microphone=(), geolocation=(), web-share=(self)");
   headers.set("x-frame-options", "SAMEORIGIN");
   headers.set("x-request-id", requestId);
 

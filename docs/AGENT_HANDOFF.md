@@ -1,5 +1,9 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Bing Webmaster și Magic Share
+
+Lot `codex/bing-magic-share`, bază `d44c5b1`: XML Bing furnizat de administrator, reutilizarea IndexNow existent, meniu nativ Web Share în ProductShare, RO/EN și tracking GA4 cu acord, fără parametri privați și fără dublarea evenimentelor comerciale. Fără migrații sau integrarea PR #162 încă în ciornă. [Implementare, operare, teste și limite](handoff/bing-magic-share.md). Receipt-ul PR-ului confirmă separat publicarea și verificarea în Bing.
+
 ## Magic Cart: coș dedicat și progres securizat · 14 decembrie 2026
 
 Lot `codex/magic-cart`, bază `ed6ecd8`: `/cos` și `/en/cart` în ShopProvider existent, Duo 10% la 2 identice / Trio 15% la 3–5, transport gratuit de la 300 lei după reduceri, parfumare 15 lei selectată pe exemplar, Rewards existente, mini-coș și checkout păstrate. Migrare append-only **117** extinde carts existente; progres checkout AES-GCM, cookie HttpOnly, debounce, retenție 72 ore (max. 7 zile), fără marketing automat. Administratorul a confirmat fișa de siguranță a parfumului, fără suport separat și fără denumire publică, și a aprobat clauza de confidențialitate. Codurile comerciale existente sunt păstrate, producția primește selecția exactă pe exemplar; serviciul nu mărește numărul de cutiuțe pentru colet. [Reguli, arhitectură, operare, teste și rollback](commerce/2026-12-14-magic-cart.md). Personalizarea rămâne În curând; receipt-ul PR-ului confirmă gateurile și publicarea efectivă.
