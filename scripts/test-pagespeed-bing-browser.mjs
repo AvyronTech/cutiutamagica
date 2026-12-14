@@ -52,6 +52,7 @@ for (const [name, width, engine, exe] of [
     let errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     for (const path of paths) {
+      console.log(`Checking ${name} ${path}`);
       errors = [];
       const response = await page.goto(base + path);
       assert.equal(response.status(), 200, path);

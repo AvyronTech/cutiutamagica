@@ -17,8 +17,11 @@ export function useCarouselResize() {
   }, []);
   return useCallback((api: EmblaCarouselType, entries: ResizeObserverEntry[]) => {
     let changed = false;
-    for (const { target } of entries) {
-      const width = target.getBoundingClientRect().width;
+    for (const entry of entries) {
+      const { target } = entry;
+      // Reading live geometry here activates content-visibility subtrees while
+      // WebKit is delivering observations, causing another delivery in that cycle.
+      const width = entry.borderBoxSize?.[0]?.inlineSize ?? entry.contentRect.width;
       const before = sizes.current.get(target);
       if (before == null || Math.abs(width - before) >= 0.5) {
         sizes.current.set(target, width);
