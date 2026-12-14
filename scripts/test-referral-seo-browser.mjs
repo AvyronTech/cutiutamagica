@@ -75,6 +75,12 @@ try {
         false,
       );
       await page.screenshot({ path: `${out}/${name}-catalog.png`, fullPage: true });
+      const legal = await context.request.get(base + "/politica-de-confidentialitate");
+      assert.equal(legal.status(), 200);
+      const legalText = await legal.text();
+      assert.ok(legalText.includes("Când trimiți un cadou"));
+      assert.ok(legalText.includes("Când votezi următoarele modele"));
+      assert.ok(legalText.includes("90 de zile"));
       assert.equal((await context.request.get(base + "/manifest.webmanifest")).status(), 401);
       const api = await context.request.get(base + "/api/v1/order-tracking/" + token);
       assert.equal(api.status(), 200);

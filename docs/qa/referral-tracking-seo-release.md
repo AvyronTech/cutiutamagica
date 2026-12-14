@@ -2,16 +2,16 @@
 
 ## Stare
 
-Lot local `codex/rewards-seo-release`, din baza canonică `08df887`. Include prin merge commitul Gift/Vote `0d002b0` (PR #165), fără a elimina modificări anterioare. Producția nu este modificată de probele de mai jos. Migrările 119 și 120 sunt numai locale în acest raport. Informarea juridică Gift/Vote și opțiunea privind voucherul de recomandare au fost trimise administratorului pentru decizie; publicarea consolidată rămâne condiționată de răspuns.
+Lot local `codex/rewards-seo-release`, din baza canonică `08df887`. Include prin merge commitul Gift/Vote `0d002b0` (PR #165), fără a elimina modificări anterioare. Producția nu este modificată de probele de mai jos. Migrările 119–121 sunt pregătite. Administratorul a aprobat informarea Gift/Vote și înlocuirea voucherului recomandantului cu 30 de stele; textele și snapshoturile sunt implementate. Publicarea efectivă este confirmată separat prin receipt.
 
 ## Verificări executate
 
 - `npm run typecheck`, `npm run lint`, `git diff --check`: trecute.
-- `npm test -- --maxWorkers=2`: **782 teste / 111 fișiere**, trecute. După ultimele ajustări ale testelor OG/limbă și protecției Metricool: încă **8 verificări țintite**, trecute. CI pe commitul final confirmă separat inventarul exact.
+- `npm test -- --maxWorkers=2`: **786 teste / 111 fișiere**, trecute. Include modul nou stars, voucherul legacy fără dublare, snapshotul imuabil la modificarea activității și contul creat ulterior. CI pe commitul final confirmă separat inventarul exact.
 - `npm run build`, `npm run cf:deploy:dry`: trecute; build production cu bindingurile Cutiuța, fără manifest administrativ în assets publice. Avertismentele upstream Rollup despre comentariile Zod/sourcemap nu sunt erori de build.
-- `npm run security:check`: **1597 fișiere, 111 funcții server, zero constatări** la rularea de referință. Nu s-au schimbat dependențele sau serviciile cu plată.
-- Schema locală 120: migrări append-only aplicate în fixture izolat, **zero erori foreign key**. Nu există ștergeri sau modificări de comenzi istorice în migrare.
-- Referral: recompensa de **30 de stele** apare o singură dată în registrul activităților și la crearea contului ulterior; autorecomandările sunt respinse. Nu se modifică retroactiv stelele acordate anterior. Calificarea verifică anularea, rambursarea și retururile deschise; voucherul existent este păstrat în cod până la alegerea administratorului.
+- `npm run security:check`: **1598 fișiere, 111 funcții server, zero constatări** la rularea de referință. Nu s-au schimbat dependențele sau serviciile cu plată.
+- Schema locală 121: migrări append-only aplicate în fixture izolat, **zero erori foreign key**. Nu există ștergeri sau modificări de comenzi istorice în migrare.
+- Referral: recompensa de **30 de stele** apare o singură dată în registrul activităților și la crearea contului ulterior; autorecomandările sunt respinse. Nu se modifică retroactiv stelele acordate anterior. Calificarea verifică anularea, rambursarea și retururile deschise; nu se mai generează voucher pentru snapshoturile noi stars; modul legacy păstrează promisiunile istorice fără recompensă dublă.
 - Token tracking: determinist la retry, HMAC distinct de plată/recuperare, expiră la 180 de zile, respinge modificarea semnăturii/cheii/tokenului comenzii. Proiecția API nu conține e-mail, telefon, adresă, nume client sau token de plată.
 - **3 scenarii browser**: Chromium 1440/390 px și WebKit 390 px, persistență/restabilire/resetare filtre, căutări nesalvate, fără overflow, fără manifest public ori meta de instalare, manifest administrativ autentic privat, tracking securizat, preț OG real și fără VideoObject inventat.
 - **4 scenarii Gift/Vote**: RO 390/1440, EN 320 și WebKit EN 390; ordinea 04 → 05 → personalizare, vot real numai în fixture, anti-dublare, cadou cu destinatar separat până la checkout și persistență privată.
@@ -40,8 +40,8 @@ Nu s-a rulat o nouă măsurătoare Lighthouse în această rundă; nu se atribui
 
 ## Înainte de publicare
 
-1. Înregistrarea deciziilor administratorului și armonizarea voucherului/emailurilor dacă este schimbat beneficiul existent; publicarea informării Gift/Vote numai după validare.
+1. Deciziile administratorului sunt aprobate și integrate: informare Gift/Vote și 30 de stele în locul voucherului; reducerea prietenului rămâne neschimbată.
 2. CI pe commitul final, reconciliere Git/canonică/PR #165, backup privat D1 proaspăt.
-3. Migrări remote 119/120 și verificare integritate, deploy exact în infrastructura Cutiuța, fără DNS/planuri/AVYRON.
+3. Migrări remote 119–121 și verificare integritate, deploy exact în infrastructura Cutiuța, fără DNS/planuri/AVYRON.
 4. Audit live cu manifest privat, date reale și documente actualizate; retrimitere sitemap în GSC și notificarea URL-urilor publice modificate prin IndexNow existent. Nu se notifică linkuri private.
 5. Receipt cu commit/Worker/schema și starea Google real observată. Rollback de cod la versiunea Worker anterioară; schema și istoricul se păstrează.

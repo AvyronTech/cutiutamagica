@@ -1,0 +1,274 @@
+{
+  "observed_date": "2026-12-14",
+  "source": "Google Search Console domain property: all 39 visible indexed rows, compared with live canonical sitemap.txt. Reporting may lag.",
+  "canonical_urls": 53,
+  "confirmed_in_indexed_report": 39,
+  "not_confirmed": 14,
+  "pages": [
+    {
+      "url": "https://cutiutamagica.eu/",
+      "gsc_report_status": "indexed",
+      "language": "ro"
+    },
+    {
+      "url": "https://cutiutamagica.eu/produse",
+      "gsc_report_status": "indexed",
+      "language": "ro"
+    },
+    {
+      "url": "https://cutiutamagica.eu/despre-cutiuta",
+      "gsc_report_status": "indexed",
+      "language": "ro"
+    },
+    {
+      "url": "https://cutiutamagica.eu/despre-noi",
+      "gsc_report_status": "indexed",
+      "language": "ro"
+    },
+    {
+      "url": "https://cutiutamagica.eu/magic-rewards",
+      "gsc_report_status": "indexed",
+      "language": "ro"
+    },
+    {
+      "url": "https://cutiutamagica.eu/personalizeaza",
+      "gsc_report_status": "indexed",
+      "language": "ro"
+    },
+    {
+      "url": "https://cutiutamagica.eu/retur",
+      "gsc_report_status": "indexed",
+      "language": "ro"
+    },
+    {
+      "url": "https://cutiutamagica.eu/livrare",
+      "gsc_report_status": "indexed",
+      "language": "ro"
+    },
+    {
+      "url": "https://cutiutamagica.eu/cadouri",
+      "gsc_report_status": "indexed",
+      "language": "ro"
+    },
+    {
+      "url": "https://cutiutamagica.eu/cadouri/halloween",
+      "gsc_report_status": "indexed",
+      "language": "ro"
+    },
+    {
+      "url": "https://cutiutamagica.eu/cadouri/secret-santa",
+      "gsc_report_status": "indexed",
+      "language": "ro"
+    },
+    {
+      "url": "https://cutiutamagica.eu/cadouri/mos-nicolae",
+      "gsc_report_status": "indexed",
+      "language": "ro"
+    },
+    {
+      "url": "https://cutiutamagica.eu/cadouri/craciun",
+      "gsc_report_status": "indexed",
+      "language": "ro"
+    },
+    {
+      "url": "https://cutiutamagica.eu/cadouri/zi-de-nastere",
+      "gsc_report_status": "indexed",
+      "language": "ro"
+    },
+    {
+      "url": "https://cutiutamagica.eu/cadouri/aniversare-cuplu",
+      "gsc_report_status": "indexed",
+      "language": "ro"
+    },
+    {
+      "url": "https://cutiutamagica.eu/cadouri/valentines-day",
+      "gsc_report_status": "indexed",
+      "language": "ro"
+    },
+    {
+      "url": "https://cutiutamagica.eu/cadouri/multumire",
+      "gsc_report_status": "indexed",
+      "language": "ro"
+    },
+    {
+      "url": "https://cutiutamagica.eu/cadouri/pentru-ea",
+      "gsc_report_status": "indexed",
+      "language": "ro"
+    },
+    {
+      "url": "https://cutiutamagica.eu/cadouri/pentru-iubita",
+      "gsc_report_status": "indexed",
+      "language": "ro"
+    },
+    {
+      "url": "https://cutiutamagica.eu/cadouri/pentru-sora",
+      "gsc_report_status": "indexed",
+      "language": "ro"
+    },
+    {
+      "url": "https://cutiutamagica.eu/cadouri/pentru-el",
+      "gsc_report_status": "indexed",
+      "language": "ro"
+    },
+    {
+      "url": "https://cutiutamagica.eu/cadouri/pentru-iubit",
+      "gsc_report_status": "indexed",
+      "language": "ro"
+    },
+    {
+      "url": "https://cutiutamagica.eu/cadouri/pentru-mama",
+      "gsc_report_status": "indexed",
+      "language": "ro"
+    },
+    {
+      "url": "https://cutiutamagica.eu/cadouri/pentru-tata",
+      "gsc_report_status": "indexed",
+      "language": "ro"
+    },
+    {
+      "url": "https://cutiutamagica.eu/cadouri/pentru-colegi",
+      "gsc_report_status": "indexed",
+      "language": "ro"
+    },
+    {
+      "url": "https://cutiutamagica.eu/cadouri/pentru-colega",
+      "gsc_report_status": "indexed",
+      "language": "ro"
+    },
+    {
+      "url": "https://cutiutamagica.eu/cadouri/iubitori-de-pisici",
+      "gsc_report_status": "indexed",
+      "language": "ro"
+    },
+    {
+      "url": "https://cutiutamagica.eu/cadouri/fani-harry-potter",
+      "gsc_report_status": "indexed",
+      "language": "ro"
+    },
+    {
+      "url": "https://cutiutamagica.eu/cadouri/fani-game-of-thrones",
+      "gsc_report_status": "indexed",
+      "language": "ro"
+    },
+    {
+      "url": "https://cutiutamagica.eu/cadouri/fani-fantasy",
+      "gsc_report_status": "indexed",
+      "language": "ro"
+    },
+    {
+      "url": "https://cutiutamagica.eu/cadouri/cadouri-mici",
+      "gsc_report_status": "indexed",
+      "language": "ro"
+    },
+    {
+      "url": "https://cutiutamagica.eu/ghid-cadouri-personalizate",
+      "gsc_report_status": "indexed",
+      "language": "ro"
+    },
+    {
+      "url": "https://cutiutamagica.eu/en",
+      "gsc_report_status": "not_confirmed",
+      "language": "en"
+    },
+    {
+      "url": "https://cutiutamagica.eu/en/music-boxes",
+      "gsc_report_status": "not_confirmed",
+      "language": "en"
+    },
+    {
+      "url": "https://cutiutamagica.eu/en/how-a-music-box-works",
+      "gsc_report_status": "not_confirmed",
+      "language": "en"
+    },
+    {
+      "url": "https://cutiutamagica.eu/en/personalised-music-box",
+      "gsc_report_status": "not_confirmed",
+      "language": "en"
+    },
+    {
+      "url": "https://cutiutamagica.eu/en/delivery",
+      "gsc_report_status": "not_confirmed",
+      "language": "en"
+    },
+    {
+      "url": "https://cutiutamagica.eu/en/returns",
+      "gsc_report_status": "not_confirmed",
+      "language": "en"
+    },
+    {
+      "url": "https://cutiutamagica.eu/en/gift-guides",
+      "gsc_report_status": "not_confirmed",
+      "language": "en"
+    },
+    {
+      "url": "https://cutiutamagica.eu/produs-cutiuta-muzicala-harry-potter-hedwig",
+      "gsc_report_status": "indexed",
+      "language": "ro"
+    },
+    {
+      "url": "https://cutiutamagica.eu/en/music-box/harry-potter-hedwig",
+      "gsc_report_status": "not_confirmed",
+      "language": "en"
+    },
+    {
+      "url": "https://cutiutamagica.eu/produs-cutiuta-muzicala-winter-is-coming",
+      "gsc_report_status": "indexed",
+      "language": "ro"
+    },
+    {
+      "url": "https://cutiutamagica.eu/en/music-box/winter-is-coming",
+      "gsc_report_status": "not_confirmed",
+      "language": "en"
+    },
+    {
+      "url": "https://cutiutamagica.eu/produs-cutiuta-muzicala-pisicuta-si-luna",
+      "gsc_report_status": "indexed",
+      "language": "ro"
+    },
+    {
+      "url": "https://cutiutamagica.eu/en/music-box/pisicuta-si-luna",
+      "gsc_report_status": "not_confirmed",
+      "language": "en"
+    },
+    {
+      "url": "https://cutiutamagica.eu/produs-cutiuta-muzicala-halloween",
+      "gsc_report_status": "indexed",
+      "language": "ro"
+    },
+    {
+      "url": "https://cutiutamagica.eu/en/music-box/halloween",
+      "gsc_report_status": "not_confirmed",
+      "language": "en"
+    },
+    {
+      "url": "https://cutiutamagica.eu/produs-cutiuta-muzicala-you-are-sunshine",
+      "gsc_report_status": "indexed",
+      "language": "ro"
+    },
+    {
+      "url": "https://cutiutamagica.eu/en/music-box/you-are-sunshine",
+      "gsc_report_status": "not_confirmed",
+      "language": "en"
+    },
+    {
+      "url": "https://cutiutamagica.eu/produs-cutiuta-muzicala-one-ring",
+      "gsc_report_status": "indexed",
+      "language": "ro"
+    },
+    {
+      "url": "https://cutiutamagica.eu/en/music-box/one-ring",
+      "gsc_report_status": "not_confirmed",
+      "language": "en"
+    },
+    {
+      "url": "https://cutiutamagica.eu/produs-cutiuta-muzicala-piratii-din-caraibe",
+      "gsc_report_status": "indexed",
+      "language": "ro"
+    },
+    {
+      "url": "https://cutiutamagica.eu/en/music-box/piratii-din-caraibe",
+      "gsc_report_status": "not_confirmed",
+      "language": "en"
+    }
+  ]
+}

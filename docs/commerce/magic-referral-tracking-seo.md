@@ -2,7 +2,7 @@
 
 ## Surse de adevăr
 
-Activitatea `referral_completed` din registrul existent Magic Rewards acordă **30 de stele** după prima livrare eligibilă. Migrarea append-only 120 actualizează activitatea; câmpul legacy `magic_rewards_program.stars_for_referral` (limitat la 20 și neutilizat de motorul actual) nu este rescris și nu justifică reconstruirea tabelei. Evenimentele și registrul istoric rămân intacte. Configurarea voucherului existent necesită decizia administratorului; nu presupuneți că această documentație dovedește activarea.
+Activitatea `referral_completed` din registrul existent Magic Rewards acordă **30 de stele** după prima livrare eligibilă. Migrarea append-only 120 actualizează activitatea; câmpul legacy `magic_rewards_program.stars_for_referral` (limitat la 20 și neutilizat de motorul actual) nu este rescris și nu justifică reconstruirea tabelei. Evenimentele și registrul istoric rămân intacte. Administratorul a decis explicit: 30 de stele înlocuiesc voucherul recomandantului de 15 lei; reducerea prietenului rămâne 15 lei. Migrarea 121 adaugă snapshotul tipului și numărului stelelor în referral_redemptions existente. Comenzile noi folosesc `stars`; cele istorice rămân `voucher`. Coloana bani legacy rămâne pentru compatibilitate și nu generează un voucher când tipul este stars. Evenimentele și codurile vechi nu sunt rescrise. Numărul promis de stele se păstrează chiar dacă administratorul schimbă ulterior activitatea.
 
 Calificarea verifică livrarea, anularea, rambursarea și retururile deschise; evenimentul existent este unic pe cont/activitate/sursă. Sincronizarea SmartShip acordă și recompensele după confirmarea livrării, pe lângă acțiunea administrativă. Autorecomandarea și regulile primei comenzi rămân în validatorul existent. Un cont creat ulterior recuperează evenimentul la reconciliere. Recompensele istorice nu sunt recalculate retroactiv. Regulile generale de cheltuire a stelelor nu se schimbă.
 
@@ -28,10 +28,10 @@ OnlineStore și MerchantReturnPolicy existente rămân sursele unice. ShippingSe
 
 VideoObject apare numai când există un videoclip activ, public, aprobat, cu drepturi confirmate și poster aprobat, data reală a încărcării și configurația ready. Nu se fabrică videoclipuri sau date. La auditul de pornire, cele cinci produse nu au animații publicate; nu se așteaptă VideoObject pe aceste pagini. Marcajul nu garantează indexare video, mai ales când pagina are produsul ca subiect principal.
 
-Sitemapurile publice păstrează structura și canonical/hreflang existente; cache v9. Paginile private sunt excluse. `llms.txt` descrie numai funcțiile reale, fără promisiuni de indexare sau trafic. Modificările juridice Gift/Vote sunt documentate separat și necesită validarea cerută anterior.
+Sitemapurile publice păstrează structura și canonical/hreflang existente; cache v9. Paginile private sunt excluse. `llms.txt` descrie numai funcțiile reale, fără promisiuni de indexare sau trafic. Informarea Gift/Vote, aprobată explicit de administrator, este integrată în politica de confidențialitate, cu data actualizării.
 
 ## Publicare și revenire
 
-Înainte de deploy: gateurile repository-ului, QA local izolat desktop/mobil/WebKit, CI pe commitul exact, reconciliere cu ramura canonică, backup D1 privat, apoi migrările 119 și 120. Nu resetați date și nu modificați migrări aplicate. Rollback de cod la versiunea Worker anterioară; schema extinsă se păstrează. Pentru recompensă, o nouă modificare de configurare restabilește valoarea viitoare, fără ștergerea registrului istoric.
+Înainte de deploy: gateurile repository-ului, QA local izolat desktop/mobil/WebKit, CI pe commitul exact, reconciliere cu ramura canonică, backup D1 privat, apoi migrările 119–121. Nu resetați date și nu modificați migrări aplicate. Rollback de cod la versiunea Worker anterioară; schema extinsă se păstrează. Înainte de rollback la un Worker care ignoră tipul recompensei, se pune campania Referral pe pauză: codul vechi nu trebuie să genereze voucher pentru o comandă cu snapshot stars. Pentru recompensă, o nouă modificare de configurare restabilește valoarea viitoare, fără ștergerea registrului istoric.
 
 Receipt-ul final va consemna separat testele, commitul, versiunile publicate și rezultatul observat în GSC. Faptul că acest document există nu dovedește publicarea.

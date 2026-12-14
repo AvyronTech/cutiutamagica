@@ -1021,8 +1021,9 @@ export async function createWebsiteOrder(
           .prepare(
             `INSERT INTO referral_redemptions (
                id,referral_code_id,referred_customer_id,referred_order_id,
-               friend_discount_bani,advocate_reward_bani,status,reserved_at
-             ) VALUES (?1,?2,?3,?4,?5,?6,'reserved',?7)`,
+               friend_discount_bani,advocate_reward_bani,status,reserved_at,advocate_reward_kind,advocate_reward_stars
+             ) VALUES (?1,?2,?3,?4,?5,?6,'reserved',?7,'stars',
+               COALESCE((SELECT stars FROM magic_reward_activities WHERE code='referral_completed'),30))`,
           )
           .bind(
             crypto.randomUUID(),

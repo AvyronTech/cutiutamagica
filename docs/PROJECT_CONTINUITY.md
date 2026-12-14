@@ -1,6 +1,6 @@
 # Continuitatea proiectului Cutiuța Magică
 
-Lot curent local, `codex/rewards-seo-release`: [Referral/urmărire/PWA/SEO](commerce/magic-referral-tracking-seo.md), migrare 120, include Gift/Vote 119. Acordurile Gift/Vote și alegerea privind voucherul de recomandare sunt încă în așteptare. GSC arată sitemapurile componente Succes, indexul principal „nu a putut fi citit”; XML live HTTP 200 nu dovedește procesare Google. Receipt-ul final stabilește separat starea publicării.
+Lot curent local, `codex/rewards-seo-release`: [Referral/urmărire/PWA/SEO](commerce/magic-referral-tracking-seo.md), migrări 119–121. Informarea Gift/Vote este aprobată; 30 de stele înlocuiesc voucherul recomandantului de 15 lei pentru comenzile noi. Reducerea prietenului rămâne neschimbată. Merge/deploy autorizate explicit. GSC arată sitemapurile componente Succes, indexul principal „nu a putut fi citit”; XML live HTTP 200 nu dovedește procesare Google. Receipt-ul final stabilește separat starea publicării.
 
 
 14 decembrie 2026, local: [Magic Cart Recovery / Intelligence](commerce/2026-12-14-magic-cart-recovery.md), bază `d44c5b1`, schema 118 pregătită, acord și confidențialitate reformulate pentru validare, master oprit. Nicio înscriere istorică sau trimitere reală; publicarea și activarea se verifică separat.

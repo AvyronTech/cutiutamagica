@@ -363,75 +363,104 @@ describe("secure checkout", () => {
     expect(forged.status).toBe(404);
   });
 
-  it("issues referral codes only after delivery and rewards the advocate after referred delivery", async () => {
-    const source = await order();
-    expect(await issuePostDeliveryReferral(env.DB, source.orderId)).toEqual({
-      invitation: null,
-      advocateReward: null,
-    });
+  it.each(["stars", "voucher"] as const)(
+    "issues referrals after delivery with a %s snapshot and no duplicate reward",
+    async (rewardKind) => {
+      const source = await order();
+      expect(await issuePostDeliveryReferral(env.DB, source.orderId)).toEqual({
+        invitation: null,
+        advocateReward: null,
+      });
 
-    sqlite
-      .prepare(
-        "UPDATE orders SET order_status='completed',fulfillment_status='delivered' WHERE id=?",
-      )
-      .run(source.orderId);
-    const issued = await issuePostDeliveryReferral(env.DB, source.orderId);
-    expect(issued.invitation?.code).toMatch(/^MAGIC-[A-F0-9]{8}$/);
-    expect(issued.advocateReward).toBeNull();
-
-    const subtotal = await checkoutSubtotal(env.DB, input().items);
-    await expect(
-      evaluateCheckoutCode(env.DB, issued.invitation!.code, subtotal, {
-        email: "test@example.test",
-        phone: "0712345678",
-      }),
-    ).rejects.toThrow("nu poate fi folosit");
-
-    const friendInput = websiteOrderInputSchema.parse({
-      ...input(),
-      idempotencyKey: crypto.randomUUID(),
-      promotionCode: issued.invitation!.code,
-      customer: {
-        ...input().customer,
-        name: "Prieten Test",
-        email: "friend@example.test",
-        phone: "0722222222",
-      },
-    });
-    const referred = await createWebsiteOrder(env.DB, friendInput);
-    expect(referred.discount).toBeGreaterThanOrEqual(15);
-    expect(
       sqlite
-        .prepare("SELECT status FROM referral_redemptions WHERE referred_order_id=?")
-        .get(referred.orderId)!.status,
-    ).toBe("reserved");
+        .prepare(
+          "UPDATE orders SET order_status='completed',fulfillment_status='delivered' WHERE id=?",
+        )
+        .run(source.orderId);
+      const issued = await issuePostDeliveryReferral(env.DB, source.orderId);
+      expect(issued.invitation?.code).toMatch(/^MAGIC-[A-F0-9]{8}$/);
+      expect(issued.advocateReward).toBeNull();
 
-    sqlite
-      .prepare(
-        "UPDATE orders SET order_status='completed',fulfillment_status='delivered' WHERE id=?",
-      )
-      .run(referred.orderId);
-    const rewarded = await issuePostDeliveryReferral(env.DB, referred.orderId);
-    expect(rewarded.advocateReward?.code).toMatch(/^POVESTE-[A-F0-9]{8}$/);
-    expect(rewarded.advocateReward?.valueBani).toBe(1500);
-    sqlite
-      .prepare(
-        "INSERT INTO review_accounts(id,email,display_name,password_hash,password_salt) VALUES('referral-advocate','test@example.test','Advocate local','unused','unused')",
-      )
-      .run();
-    // Account creation after the qualifying order must still receive its reward once.
-    await issuePostDeliveryReferral(env.DB, referred.orderId);
-    await issuePostDeliveryReferral(env.DB, referred.orderId);
-    const events = sqlite
-      .prepare(
-        "SELECT stars FROM magic_reward_activity_events WHERE review_account_id='referral-advocate' AND activity_code='referral_completed'",
-      )
-      .all();
-    expect(events).toHaveLength(1);
-    expect(events[0].stars).toBe(30);
+      const subtotal = await checkoutSubtotal(env.DB, input().items);
+      await expect(
+        evaluateCheckoutCode(env.DB, issued.invitation!.code, subtotal, {
+          email: "test@example.test",
+          phone: "0712345678",
+        }),
+      ).rejects.toThrow("nu poate fi folosit");
 
-    expect((await issuePostDeliveryReferral(env.DB, referred.orderId)).advocateReward).toBeNull();
-  });
+      const friendInput = websiteOrderInputSchema.parse({
+        ...input(),
+        idempotencyKey: crypto.randomUUID(),
+        promotionCode: issued.invitation!.code,
+        customer: {
+          ...input().customer,
+          name: "Prieten Test",
+          email: "friend@example.test",
+          phone: "0722222222",
+        },
+      });
+      const referred = await createWebsiteOrder(env.DB, friendInput);
+      expect(referred.discount).toBeGreaterThanOrEqual(15);
+      expect(
+        sqlite
+          .prepare("SELECT status FROM referral_redemptions WHERE referred_order_id=?")
+          .get(referred.orderId)!.status,
+      ).toBe("reserved");
+
+      sqlite
+        .prepare(
+          "UPDATE orders SET order_status='completed',fulfillment_status='delivered' WHERE id=?",
+        )
+        .run(referred.orderId);
+      const stored = sqlite
+        .prepare(
+          "SELECT advocate_reward_kind,advocate_reward_stars FROM referral_redemptions WHERE referred_order_id=?",
+        )
+        .get(referred.orderId)!;
+      expect(stored.advocate_reward_kind).toBe("stars");
+      expect(stored.advocate_reward_stars).toBe(30);
+      if (rewardKind === "voucher")
+        sqlite
+          .prepare(
+            "UPDATE referral_redemptions SET advocate_reward_kind='voucher',advocate_reward_stars=0 WHERE referred_order_id=?",
+          )
+          .run(referred.orderId);
+      const rewarded = await issuePostDeliveryReferral(env.DB, referred.orderId);
+      if (rewardKind === "stars") {
+        expect(rewarded.advocateReward).toMatchObject({ code: null, valueBani: 0, stars: 30 });
+        expect(
+          sqlite
+            .prepare(
+              "SELECT count(*) n FROM promotion_codes WHERE promotion_id='promotion_referral_advocate_15'",
+            )
+            .get()!.n,
+        ).toBe(0);
+        // A later administrative change must not alter this confirmed reward snapshot.
+        sqlite.exec("UPDATE magic_reward_activities SET stars=40 WHERE code='referral_completed'");
+      } else {
+        expect(rewarded.advocateReward?.code).toMatch(/^POVESTE-[A-F0-9]{8}$/);
+        expect(rewarded.advocateReward?.valueBani).toBe(1500);
+      }
+      sqlite
+        .prepare(
+          "INSERT INTO review_accounts(id,email,display_name,password_hash,password_salt) VALUES('referral-advocate','test@example.test','Advocate local','unused','unused')",
+        )
+        .run();
+      // Account creation after the qualifying order must still receive its reward once.
+      await issuePostDeliveryReferral(env.DB, referred.orderId);
+      await issuePostDeliveryReferral(env.DB, referred.orderId);
+      const events = sqlite
+        .prepare(
+          "SELECT stars FROM magic_reward_activity_events WHERE review_account_id='referral-advocate' AND activity_code='referral_completed'",
+        )
+        .all();
+      expect(events).toHaveLength(rewardKind === "stars" ? 1 : 0);
+      if (rewardKind === "stars") expect(events[0].stars).toBe(30);
+
+      expect((await issuePostDeliveryReferral(env.DB, referred.orderId)).advocateReward).toBeNull();
+    },
+  );
 
   it("registers and acknowledges a reason-free withdrawal just once on retry", async () => {
     const created = await order();

@@ -1,6 +1,6 @@
-# Ciornă pentru validare: cadouri, dedicații și voturi
+# Informare aprobată: cadouri, dedicații și voturi
 
-Nu este text publicat. Completează informarea existentă; nu reprezintă un acord pentru marketing și nu condiționează cumpărarea.
+Aprobată explicit de administrator pentru publicare la 14 decembrie 2026. Text integrat în politica de confidențialitate în această revizie; starea live este confirmată separat prin receipt. Completează informarea existentă; nu reprezintă un acord pentru marketing și nu condiționează cumpărarea.
 
 ## Când trimiți un cadou
 

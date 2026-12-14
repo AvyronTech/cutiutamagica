@@ -101,6 +101,7 @@ export async function awardMagicRewardActivity(
     sourceType: string;
     sourceId: string;
     metadata?: Record<string, unknown>;
+    stars?: number;
     now?: Date;
   },
 ) {
@@ -114,6 +115,9 @@ export async function awardMagicRewardActivity(
   if (!activity || !activity.enabled || Number(activity.stars) <= 0)
     return { awarded: false, stars: 0, limitReached: false };
 
+  const stars = input.stars ?? Number(activity.stars);
+  if (!Number.isInteger(stars) || stars < 1 || stars > 100)
+    return { awarded: false, stars: 0, limitReached: false };
   const today = bucharestDate(input.now);
   const periodKey =
     activity.cadence === "once"
@@ -150,12 +154,12 @@ export async function awardMagicRewardActivity(
       input.sourceId,
       periodKey,
       Number(period?.max_slot ?? 0) + 1,
-      Number(activity.stars),
+      stars,
       JSON.stringify(input.metadata ?? {}),
     )
     .run();
   const awarded = Number(result.meta.changes) === 1;
-  return { awarded, stars: awarded ? Number(activity.stars) : 0, limitReached: false };
+  return { awarded, stars: awarded ? stars : 0, limitReached: false };
 }
 
 async function program(db: D1Database): Promise<Program> {
@@ -234,23 +238,25 @@ export async function reconcileMagicStarsAccount(
   }
   const referrals = await db
     .prepare(
-      `SELECT rr.id
+      `SELECT rr.id,rr.advocate_reward_stars
        FROM referral_redemptions rr
        JOIN referral_codes rc ON rc.id=rr.referral_code_id
        JOIN customers c ON c.id=rc.advocate_customer_id
        JOIN orders o ON o.id=rr.referred_order_id
-       WHERE lower(c.email)=lower(?1) AND rr.status='qualified'
+       WHERE lower(c.email)=lower(?1) AND rr.status='qualified' AND rr.advocate_reward_kind='stars'
          AND o.fulfillment_status='delivered' AND o.order_status!='cancelled' AND o.payment_status!='refunded'
-         AND NOT EXISTS(SELECT 1 FROM return_requests r WHERE r.order_id=o.id AND r.status NOT IN ('cancelled','rejected'))`,
+         AND NOT EXISTS(SELECT 1 FROM return_requests r WHERE r.order_id=o.id AND r.status NOT IN ('cancelled','rejected'))
+         AND NOT EXISTS(SELECT 1 FROM order_tags t WHERE t.order_id=o.id AND t.tag='delivery_refused')`,
     )
     .bind(account.email)
-    .all<{ id: string }>();
+    .all<{ id: string; advocate_reward_stars: number }>();
   for (const referral of referrals.results) {
     await awardMagicRewardActivity(db, {
       accountId: account.id,
       activityCode: "referral_completed",
       sourceType: "referral_redemption",
       sourceId: referral.id,
+      stars: Number(referral.advocate_reward_stars),
     });
   }
   const reviews = await db
