@@ -86,9 +86,9 @@ for (const [name, width, engine, english, low] of [
     assert.equal(await p.evaluate(() => scrollY), glass.scrollY);
     assert.equal(
       await menu
-        .getByRole("link", { name: english ? "Gift guide" : "Ghid cadou", exact: true })
+        .getByRole("link", { name: english ? "Guides" : "Ghiduri", exact: true })
         .getAttribute("href"),
-      "/ghid-cadouri-personalizate",
+      english ? "/en/gift-guides" : "/ghid-cadouri-personalizate",
     );
     await p.screenshot({ path: `${output}/${name}-menu.png` });
     await p.keyboard.press("Escape");

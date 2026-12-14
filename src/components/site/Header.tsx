@@ -470,7 +470,7 @@ export function Header() {
                       </a>
                       <Link to="/ghid-cadouri-personalizate">
                         <Gift />
-                        {storeText(ro ? "Ghid cadou" : "Gift guide")}
+                        {storeText(ro ? "Ghiduri" : "Guides")}
                       </Link>
                       <Link
                         className="atelier-menu-account"

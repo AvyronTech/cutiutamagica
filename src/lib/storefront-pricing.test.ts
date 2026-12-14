@@ -29,6 +29,8 @@ describe("request-owned catalog reads", () => {
       "/comanda",
       "/produs-cutiuta-muzicala-pisicuta-si-luna",
       "/cadouri/pentru-sora",
+      "/ghid-cadouri-personalizate",
+      "/en/gift-guides",
     ])
       expect(needsStorefrontPricing(path)).toBe(true);
   });

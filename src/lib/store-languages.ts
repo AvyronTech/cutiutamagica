@@ -5,6 +5,7 @@ export const englishPaths: Record<string, string> = {
   "/personalizeaza": "/en/personalised-music-box",
   "/livrare": "/en/delivery",
   "/retur": "/en/returns",
+  "/ghid-cadouri-personalizate": "/en/gift-guides",
 };
 const pairs = Object.entries(englishPaths);
 const productRoutes = { ro: "/produs-cutiuta-muzicala-", en: "/en/music-box/" };

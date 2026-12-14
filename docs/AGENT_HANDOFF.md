@@ -1,5 +1,9 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Ghiduri extinse și Enciclopedia cutiuței · 14 decembrie 2026
+
+Lot `codex/guides-product-encyclopedia`, bază `9e1dbcd`: pagina existentă devine Ghiduri, cu bugete reale sub 150/200 lei, emoții, fotografii/melodii și ghiduri tehnice; EN folosește aceeași componentă la `/en/gift-guides`. Enciclopedia fiecărui produs apare după încheierea descrierii, cu trei capitole și decor specific, X/Escape/exterior, focus și ascunderea controalelor flotante. Canonical/hreflang, OG, sitemap/cache v7 și llms actualizate. [Arhitectură editorială, întreținere și QA](handoff/2026-12-14-guides-encyclopedia.md). Fără migrări sau schimbări comerciale; personalizarea rămâne În curând. Receipt-ul PR-ului confirmă rezultatele și publicarea.
+
 ## Meniu utilizator: deconectare și preferințe · 14 decembrie 2026
 
 Lot `codex/user-menu-preferences`, bază `ce7e867`: deconectare sub Bun venit pentru client/admin, accesibilitate + RON/EUR + RO/EN în rând compact la baza meniului; upbarul păstrează sunet și meniu. EUR este doar conversie orientativă după cursul public BCE, cu data vizibilă; **checkoutul, încasările, facturarea și analytics rămân în RON**. Text/contrast/linkuri și reset, preferințe locale validate, fallback RON. [Arhitectură, testare și limite](handoff/2026-12-14-user-menu-preferences.md). Fără migrări, prețuri schimbate, activări plătite sau DNS; receipt-ul PR-ului confirmă publicarea și conectivitatea reală a feedului.
