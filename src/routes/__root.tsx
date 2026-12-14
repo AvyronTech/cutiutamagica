@@ -1,4 +1,5 @@
 import { storeText } from "@/i18n/storefront";
+import { languageBootstrap } from "@/lib/language-bootstrap";
 import { ContextualMessages } from "@/components/site/ContextualMessages";
 import { MotionConfig } from "framer-motion";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -14,6 +15,7 @@ import { lazy, Suspense, useEffect } from "react";
 
 import { isEnglishStore } from "@/i18n/storefront";
 import homeCss from "../styles-home.css?url";
+import homeDeferredCss from "../styles-home-deferred.css?url";
 import heroDisplayFont from "@fontsource/cormorant-garamond/files/cormorant-garamond-latin-400-normal.woff2?url";
 import heroItalicFont from "@fontsource/cormorant-garamond/files/cormorant-garamond-latin-400-italic.woff2?url";
 import heroRomanianFont from "@/assets/mobile/cormorant-garamond-ro-400-normal.woff2?no-inline";
@@ -234,6 +236,10 @@ function RootShell({ children }: { children: React.ReactNode }) {
   return (
     <html lang={english ? "en" : "ro"} suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: languageBootstrap }} />
+        <noscript>
+          <style>{".page-story-loader{display:none!important}"}</style>
+        </noscript>
         <script
           dangerouslySetInnerHTML={{
             __html:
@@ -284,6 +290,29 @@ function RootShell({ children }: { children: React.ReactNode }) {
           </>
         )}
         <link rel="stylesheet" href={home ? homeCss : appCss} />
+        {home && (
+          <>
+            <link
+              id="home-chapter-styles"
+              rel="stylesheet"
+              media="print"
+              href={homeDeferredCss}
+              suppressHydrationWarning
+              onLoad={(event) => {
+                event.currentTarget.media = "all";
+              }}
+            />
+            <script
+              dangerouslySetInnerHTML={{
+                __html:
+                  "(()=>{const l=document.getElementById('home-chapter-styles');if(l){const apply=()=>{l.media='all'};l.addEventListener('load',apply,{once:true});if(l.sheet)apply()}})()",
+              }}
+            />
+            <noscript>
+              <link rel="stylesheet" href={homeDeferredCss} />
+            </noscript>
+          </>
+        )}
         <HeadContent />
       </head>
       <body>

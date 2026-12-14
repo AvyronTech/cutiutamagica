@@ -1,3 +1,4 @@
+import { useCarouselResize } from "./useCarouselResize";
 import { storeText } from "@/i18n/storefront";
 import { useCallback, useEffect, useRef, useState } from "react";
 import useEmblaCarousel from "embla-carousel-react";
@@ -139,6 +140,7 @@ export function RotatingSpotlight({
 }) {
   const reduced = useReducedMotion();
   const [viewport, api] = useEmblaCarousel({
+    watchResize: useCarouselResize(),
     loop: products.length > 1,
     align: "center",
     duration: reduced ? 0 : 30,

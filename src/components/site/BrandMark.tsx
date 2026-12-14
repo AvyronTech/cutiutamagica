@@ -31,7 +31,7 @@ function BrandMarkImpl({
           src="/brand/music-box-universal.webp"
           srcSet={`${brand80} 80w, /brand/music-box-universal-128.webp 128w, ${brand160} 160w, /brand/music-box-universal-320.webp 320w, ${brand512} 512w, /brand/music-box-universal.webp 800w`}
           sizes={sizes}
-          alt=""
+          alt="Cutiuța Magică"
           width={800}
           height={800}
           decoding="async"

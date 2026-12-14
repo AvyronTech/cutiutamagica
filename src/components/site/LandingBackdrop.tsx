@@ -4,6 +4,7 @@ import bgEmotie from "@/assets/bg-emotie.webp";
 import { worldBlend } from "@/lib/landing-motion";
 import { currentVisualEffectsTier } from "@/lib/visual-performance";
 import { LANDING_HERO_ARTWORK, LANDING_HERO_MOBILE_MEDIA } from "@/lib/landing-artwork";
+import { chapterMobileAvif } from "@/lib/chapter-artwork";
 const scenes: Array<{
   key: string;
   source: string;
@@ -105,8 +106,11 @@ export function LandingBackdrop() {
       img.addEventListener("load", done);
       listeners.push(() => img.removeEventListener("load", done));
       const scene = scenes[index];
-      const responsive = layers[index]?.querySelector<HTMLSourceElement>("source[data-srcset]");
-      if (responsive && !responsive.srcset) responsive.srcset = responsive.dataset.srcset!;
+      layers[index]
+        ?.querySelectorAll<HTMLSourceElement>("source[data-srcset]")
+        .forEach((source) => {
+          if (!source.srcset) source.srcset = source.dataset.srcset!;
+        });
       if (!img.hasAttribute("src")) img.src = scene.source!;
       if (img.complete) done();
     };
@@ -180,6 +184,13 @@ export function LandingBackdrop() {
               </picture>
             ) : scene.source ? (
               <picture>
+                {scene.mobile && chapterMobileAvif[scene.mobile] && (
+                  <source
+                    type="image/avif"
+                    media="(max-width:640px)"
+                    data-srcset={chapterMobileAvif[scene.mobile]}
+                  />
+                )}
                 {scene.mobile && <source media="(max-width: 640px)" data-srcset={scene.mobile} />}
                 <img alt="" width={1672} height={941} decoding="async" className="hero-world" />
               </picture>

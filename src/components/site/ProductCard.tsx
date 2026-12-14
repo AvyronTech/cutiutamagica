@@ -63,7 +63,7 @@ export function ProductCard({
       <div className="product-card-scene" aria-hidden>
         <ProductImage
           src={product.image}
-          alt=""
+          alt={product.name}
           width={640}
           height={640}
           sizes="(max-width: 640px) 90vw, (max-width: 1024px) 45vw, 320px"

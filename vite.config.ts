@@ -7,7 +7,11 @@ import tsConfigPaths from "vite-tsconfig-paths";
 
 // Both homepages mount the same scenes. Omit only selectors owned by other layouts.
 const outsideHome =
-  /^\.(?:checkout-|customer-|admin-|privacy-policy|assembly-|product-world|product-discovery|product-detail|product-model|product-share|catalog-intro|about-us-|gift-guide-page)/;
+  /^\.(?:checkout-|customer-|admin-|privacy-policy|assembly-|product-world|product-discovery|product-detail|product-model|product-share|product-delivery|product-mobile|product-review|catalog-|about-us-|gift-guide-|delivery-|return-|personalization-product|personalization-space|box-model-|melody-progress)/;
+// Only chapter-owned selectors move out of the initial stylesheet. Shared layout,
+// hero, cinematic loader, navigation, controls and utility classes remain critical.
+const laterChapter =
+  /^\.(?:collection-scene|scene-|spotlight-|upcoming-|personalization-compact|personalization-scene|personalization-coming|gift-calendar|landing-rewards|landing-faq|landing-about-entry|review-carousel|review-empty|story-invitation|ecosystem-)/;
 export default defineConfig({
   css: {
     postcss: {
@@ -15,10 +19,25 @@ export default defineConfig({
         {
           postcssPlugin: "home-styles",
           OnceExit(root, { result }) {
-            if (!result.opts.from?.split("?")[0].endsWith("/styles-home.css")) return;
+            const file = result.opts.from?.split("?")[0] ?? "";
+            const deferred = file.endsWith("/styles-home-deferred.css");
+            if (!deferred && !file.endsWith("/styles-home.css")) return;
             root.walkRules((rule) => {
-              if (rule.selectors.every((selector) => outsideHome.test(selector))) rule.remove();
+              if (rule.selectors.every((selector) => outsideHome.test(selector))) {
+                rule.remove();
+                return;
+              }
+              if (
+                deferred
+                  ? !rule.selectors.some((selector) => laterChapter.test(selector))
+                  : rule.selectors.every((selector) => laterChapter.test(selector))
+              )
+                rule.remove();
             });
+            if (deferred)
+              root.walkAtRules((rule) => {
+                if (["font-face", "property", "keyframes"].includes(rule.name)) rule.remove();
+              });
           },
         },
       ],

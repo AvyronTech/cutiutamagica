@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { isEnglishStore } from "@/i18n/storefront";
 
 /** Pre-rendered atelier depth, responsive and decorative: no canvas or animation loop. */
 export function FooterScene() {
@@ -49,7 +50,11 @@ export function FooterScene() {
           loading="lazy"
           decoding="async"
           fetchPriority="low"
-          alt=""
+          alt={
+            isEnglishStore()
+              ? "Music boxes in the Cutiuța Magică storybook workshop"
+              : "Cutiuțe muzicale în atelierul de poveste Cutiuța Magică"
+          }
         />
       </picture>
       <div className="footer-scene__shade" />

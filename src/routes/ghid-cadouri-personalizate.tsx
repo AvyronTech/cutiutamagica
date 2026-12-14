@@ -18,6 +18,8 @@ const title = () =>
     "Ghiduri de cadouri: pentru cine, bugete și emoții",
     "Gift guides: recipients, budgets and feelings",
   );
+const searchTitle = () =>
+  copy("Ghiduri de cadouri: bugete și emoții", "Gift guides: budgets and feelings");
 const description = () =>
   copy(
     "Alege o cutiuță muzicală după destinatar, emoție și buget: sub 150 sau 200 lei. Idei pentru familie, prieteni și pasionați de povești, plus ghiduri de întreținere.",
@@ -27,7 +29,7 @@ export const Route = createFileRoute("/ghid-cadouri-personalizate")({
   component: GuidePage,
   head: () => ({
     ...seoHead({
-      title: `${title()} | Cutiuța Magică`,
+      title: `${searchTitle()} | Cutiuța Magică`,
       description: description(),
       path: "/ghid-cadouri-personalizate",
       image: "/partajare/ghid-cadouri-personalizate.jpg",

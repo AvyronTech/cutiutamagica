@@ -1,3 +1,4 @@
+import { useCarouselResize } from "./useCarouselResize";
 import { storeText } from "@/i18n/storefront";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import useEmblaCarousel from "embla-carousel-react";
@@ -42,6 +43,7 @@ export function ProductCardCarousel({
   );
   const [viewportRef, api] = useEmblaCarousel(
     {
+      watchResize: useCarouselResize(),
       align: "start",
       loop: products.length > 1,
       skipSnaps: false,

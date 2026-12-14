@@ -1,3 +1,4 @@
+import { useCarouselResize } from "./useCarouselResize";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import useEmblaCarousel from "embla-carousel-react";
@@ -19,7 +20,12 @@ export function MagicVote() {
     [voted, setVoted] = useState<string[]>([]),
     [message, setMessage] = useState(""),
     [rich, setRich] = useState(false);
-  const [ref, api] = useEmblaCarousel({ align: "start", loop: false, duration: 28 });
+  const [ref, api] = useEmblaCarousel({
+    watchResize: useCarouselResize(),
+    align: "start",
+    loop: false,
+    duration: 28,
+  });
   const query = useQuery({
     queryKey: ["magic-vote"],
     enabled: visible,
