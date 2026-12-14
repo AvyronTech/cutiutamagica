@@ -84,9 +84,14 @@ export function renderLlmsTxt(products: LlmsProduct[]): string {
     "## Ghiduri pentru alegerea cadoului",
     link("Toate ghidurile", "/cadouri", "Alegere după ocazie, destinatar și pasiune."),
     link(
-      "Ghid de alegere",
+      "Ghiduri de cadouri și detalii tehnice",
       "/ghid-cadouri-personalizate",
-      "Cum alegi o cutiuță după persoană și ocazie.",
+      "Cadouri sub 150 și 200 lei, după dor, recunoștință, iubire sau nostalgie. Cadouri cu fotografii și melodii, ghiduri despre funcționare, întreținere și mecanisme. Comenzile personalizate sunt în curând disponibile.",
+    ),
+    link(
+      "Gift and technical guides — English",
+      "/en/gift-guides",
+      "Gifts by budget and feeling; music box mechanisms and care. Personalised orders are coming soon.",
     ),
     ...giftGuides.map((guide) => link(guide.title, `/cadouri/${guide.slug}`, guide.description)),
     "",

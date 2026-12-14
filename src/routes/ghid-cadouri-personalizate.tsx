@@ -1,189 +1,387 @@
+import guideStyles from "@/components/site/guide-hub.css?url";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Gift, Heart, Music, Search, Settings2 } from "lucide-react";
+import { useState } from "react";
+import { Gift, Heart, BookOpen, Settings2, Music2, Camera } from "lucide-react";
 import { seoHead } from "@/lib/seo-head";
+import { isEnglishStore, storeHref, storeText } from "@/i18n/storefront";
+import { useShop } from "@/store/shop";
+import { productsUnderBudget } from "@/lib/guide-budget";
+import { productLink } from "@/lib/product-url";
+import { ProductImage } from "@/components/site/ProductImage";
+import { ProductPrice } from "@/components/site/ProductPrice";
+import { isAvailable } from "@/data/products";
+import { isWorkshopOrderingEnabled } from "@/lib/workshop-availability";
 
-const URL = "https://cutiutamagica.eu/ghid-cadouri-personalizate";
-const TITLE = "Ghid cadou: cum alegi o cutiuță muzicală cu manivelă";
-const DESC =
-  "Alege o cutiuță muzicală din lemn după melodia care vă leagă. Descoperă modele cu manivelă și cum poți pune o fotografie pe capac.";
-
-const faq = [
-  {
-    question: "Cum funcționează o cutiuță muzicală cu manivelă?",
-    answer:
-      "Când rotești manivela, pinii cilindrului ating lamelele metalice și se aude melodia. Dacă încetinești mișcarea, încetinește și cântecul.",
-  },
-  {
-    question: "Cum aleg melodia potrivită pentru cadou?",
-    answer:
-      "Pornește de la filmul, povestea sau amintirea preferată a persoanei. Pe fiecare pagină de produs sunt afișate tema și melodia modelului.",
-  },
-  {
-    question: "Există cutiuțe muzicale Harry Potter sau LOTR?",
-    answer:
-      "Catalogul include modele tematice asociate universurilor Harry Potter și Stăpânul Inelelor. Fotografia și melodia fiecărui model pot fi verificate înainte de comandă.",
-  },
-  {
-    question: "Cât costă o cutiuță muzicală?",
-    answer:
-      "Prețul curent este afișat pe pagina fiecărui produs și în coș. Verifică sumarul comenzii înainte de trimitere, inclusiv eventualele reduceri de cantitate.",
-  },
-];
-
+const copy = (ro: string, en: string) => (isEnglishStore() ? en : ro);
+const title = () =>
+  copy(
+    "Ghiduri de cadouri: bugete, emoții și cutiuțe muzicale",
+    "Gift guides: budgets, feelings and music boxes",
+  );
+const description = () =>
+  copy(
+    "Ghiduri pentru cadouri sub 150 și 200 lei, după emoție și melodie. Explorează cadouri personalizate cu fotografii și află cum îngrijești cutiuța muzicală.",
+    "Find gifts under RON 150 or 200, by feeling and melody. Explore personalised photo gifts and practical guides to hand-cranked music boxes and care.",
+  );
 export const Route = createFileRoute("/ghid-cadouri-personalizate")({
   component: GuidePage,
-  head: () => {
-    const seo = seoHead({
-      title: `${TITLE} | Cutiuța Magică`,
-      description: DESC,
+  head: () => ({
+    ...seoHead({
+      title: `${title()} | Cutiuța Magică`,
+      description: description(),
       path: "/ghid-cadouri-personalizate",
       image: "/partajare/ghid-cadouri-personalizate.jpg",
-      imageAlt: "Ghid pentru alegerea unei cutiuțe muzicale cadou",
-      type: "article",
-    });
-    return {
-      ...seo,
-      scripts: [
-        {
-          type: "application/ld+json",
-          children: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "Article",
-            headline: TITLE,
-            description: DESC,
-            author: { "@type": "Organization", name: "Cutiuța Magică" },
-            publisher: {
-              "@type": "Organization",
-              name: "Cutiuța Magică",
-              url: "https://cutiutamagica.eu",
-            },
-            mainEntityOfPage: URL,
-            inLanguage: "ro-RO",
-            dateModified: "2026-12-05",
-          }),
-        },
-      ],
-    };
-  },
+      imageAlt: copy(
+        "Ghiduri de cadouri muzicale, de la emoție la detaliile cutiuței",
+        "Music box gift guides, from feelings to practical details",
+      ),
+    }),
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "CollectionPage",
+          name: title(),
+          description: description(),
+          url: "https://cutiutamagica.eu" + storeHref("/ghid-cadouri-personalizate"),
+          inLanguage: isEnglishStore() ? "en-GB" : "ro-RO",
+          dateModified: "2026-12-14",
+          about: [
+            copy("Cadouri după buget", "Gifts by budget"),
+            copy("Cadouri după emoție", "Gifts by feeling"),
+            copy(
+              "Cadouri personalizate cu fotografii și melodii",
+              "Personalised gifts with photographs and melodies",
+            ),
+            copy("Ghiduri tehnice pentru cutiuțe muzicale", "Technical guides to music boxes"),
+          ].map((name) => ({ "@type": "Thing", name })),
+        }),
+      },
+    ],
+  }),
 });
-
 function GuidePage() {
+  const { products, promotion } = useShop();
+  const [budget, setBudget] = useState(150);
+  const selected = productsUnderBudget(products, budget);
+  const emotions = [
+    {
+      label: copy("Dor", "Missing someone"),
+      text: copy(
+        "Când vă despart orașe sau zile pline, alege un semn care poate rămâne aproape. O melodie cunoscută spune «m-am gândit la tine» fără să ceară multe cuvinte.",
+        "When distance or busy days keep you apart, choose a small reminder that stays close. A familiar melody can say ‘I thought of you’ without a long message.",
+      ),
+      ids: ["sunshine", "kitten"],
+    },
+    {
+      label: copy("Recunoștință", "Gratitude"),
+      text: copy(
+        "Pentru omul care te-a ascultat, te-a ajutat sau ți-a făcut loc în ziua lui. Leagă darul de un gest concret și adaugă, în cuvintele tale, motivul pentru care îi mulțumești.",
+        "For the person who listened, helped or made time for you. Connect the gift to a real gesture and tell them, in your own words, what you are grateful for.",
+      ),
+      ids: ["sunshine", "hp-keeper"],
+    },
+    {
+      label: copy("Iubire", "Love"),
+      text: copy(
+        "O aniversare în doi sau o zi fără dată specială: contează legătura dintre voi. Alege imaginea și melodia care vă seamănă, nu un mesaj care ar putea fi pentru oricine.",
+        "An anniversary together or an ordinary day: your connection matters most. Choose the image and melody that feel like you, rather than a message that could be for anyone.",
+      ),
+      ids: ["kitten", "sunshine"],
+    },
+    {
+      label: copy("Nostalgie", "Nostalgia"),
+      text: copy(
+        "O carte recitită, un serial urmărit împreună, o toamnă cu prietenii. Un cadou nostalgic pornește de la o amintire reală și o aduce în prezent prin câteva note.",
+        "A book reread, a series watched together, an autumn with friends. A nostalgic gift starts with a real memory and brings it into the present through a few notes.",
+      ),
+      ids: ["hp-keeper", "got-winter", "halloween"],
+    },
+  ];
+  const technical = [
+    {
+      title: copy("Cum funcționează cutiuțele muzicale", "How music boxes work"),
+      body: copy(
+        "Rotești manivela, cilindrul se mișcă, iar pinii săi ating lamelele metalice ale pieptenelui. Vibrația lor produce notele. La modelele noastre cu manivelă, melodia continuă cât timp rotești; nu sunt necesare baterii. Poți asculta și cu capacul închis, deoarece capacul nu este un întrerupător.",
+        "Turn the crank and the cylinder moves, its pins plucking the metal comb’s tines. Their vibration makes the notes. Our hand-cranked models play while you turn, without batteries. They also play with the lid closed: the lid is not an on/off switch.",
+      ),
+    },
+    {
+      title: copy(
+        "Întreținere: gesturi mici, pentru mult timp",
+        "Care: small habits for lasting enjoyment",
+      ),
+      body: copy(
+        "Șterge exteriorul cu o lavetă moale și uscată. Păstrează cutiuța într-un loc uscat, ferit de soare direct, lichide și surse de căldură. Rotește manivela ușor, fără forțare; nu introduce obiecte între lamele și nu aplica ulei sau spray în mecanism. Dacă observi o problemă, oprește folosirea și contactează-ne înainte de a încerca o intervenție.",
+        "Wipe the exterior with a soft, dry cloth. Keep the box dry and away from direct sun, liquids and heat. Turn the crank gently; do not force it, insert objects between the tines or apply oil or sprays to the mechanism. If something seems wrong, stop using it and contact us before attempting a repair.",
+      ),
+    },
+    {
+      title: copy(
+        "Mecanisme: cilindru, pieptene și manivelă",
+        "Mechanisms: cylinder, comb and crank",
+      ),
+      body: copy(
+        "Cilindrul stabilește succesiunea notelor, pieptenele metalic produce sunetul, iar manivela transmite mișcarea. Schimbarea vitezei mâinii schimbă ritmul. Un model cu manivelă nu trebuie confundat cu unul cu cheiță și arc, care poate cânta după armare. Verifică mecanismul și audiția fiecărui produs; o melodie diferită nu înseamnă neapărat un mecanism vizibil diferit.",
+        "The cylinder sets the sequence, the metal comb produces the sound and the crank supplies movement. Your turning speed changes the tempo. A hand-cranked model differs from a spring-wound box that can play after winding. Check each product’s mechanism and actual recording; a different tune does not necessarily mean a visibly different mechanism.",
+      ),
+    },
+  ];
   return (
-    <div className="min-h-screen bg-background pb-24">
-      <article className="mx-auto max-w-3xl px-4 pt-20 md:pt-24">
-        <p className="text-xs uppercase tracking-[0.3em] text-primary/80">Ghid Cutiuța Magică</p>
-        <h1 className="mt-3 font-display text-4xl leading-tight text-foreground md:text-5xl">
-          Cum alegi o cutiuță muzicală cadou
-        </h1>
-        <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
-          O cutiuță muzicală poate lega un obiect mic de o melodie, un film sau o amintire comună.
-          Alegerea bună pornește de la persoana care primește cadoul, nu doar de la modelul care
-          arată cel mai spectaculos.
-        </p>
-
-        <section className="mt-10 space-y-4">
-          <h2 className="flex items-center gap-2 font-display text-2xl text-foreground">
-            <Music className="h-5 w-5 text-primary" /> 1. Pornește de la melodie
-          </h2>
-          <p className="leading-relaxed text-muted-foreground">
-            Melodia este partea pe care destinatarul o va recunoaște de fiecare dată când rotește
-            manivela. Pentru un fan al poveștilor fantasy poți alege o cutiuță muzicală Harry Potter
-            sau un model cu piesă asociată universului LOTR. Pentru un cadou romantic ori delicat,
-            caută o melodie cu o semnificație personală.
-          </p>
-        </section>
-
-        <section className="mt-10 space-y-4">
-          <h2 className="flex items-center gap-2 font-display text-2xl text-foreground">
-            <Gift className="h-5 w-5 text-primary" /> 2. Potrivește tema cu ocazia
-          </h2>
-          <ul className="list-disc space-y-2 pl-5 leading-relaxed text-muted-foreground">
-            <li>
-              <strong className="text-foreground">Aniversare:</strong> tema filmului, serialului sau
-              personajului preferat.
-            </li>
-            <li>
-              <strong className="text-foreground">Cadou pentru partener:</strong> o melodie asociată
-              unei amintiri comune.
-            </li>
-            <li>
-              <strong className="text-foreground">Crăciun:</strong> un obiect mic, ușor de așezat
-              într-un pachet cadou.
-            </li>
-            <li>
-              <strong className="text-foreground">Cadou pentru tata:</strong> un mesaj dedicat și o
-              temă pe care o recunoaște.
-            </li>
-            <li>
-              <strong className="text-foreground">Halloween:</strong> un model sezonier, cu
-              ilustrație și melodie tematică.
-            </li>
-          </ul>
-        </section>
-
-        <aside className="mt-8 rounded-xl border border-border p-5">
-          <h2 className="font-display text-xl">Un cadou cu fotografia voastră</h2>
-          <p className="mt-2">
-            O fotografie din prima voastră călătorie sau un portret de familie își poate găsi locul
-            pe capac. Alege finisajul și ascultă melodia înainte să te hotărăști.
-          </p>
-          <Link className="mt-3 inline-block underline" to="/personalizeaza">
-            Personalizează Cutiuța
-          </Link>
-        </aside>
-
-        <section className="mt-10 space-y-4">
-          <h2 className="flex items-center gap-2 font-display text-2xl text-foreground">
-            <Settings2 className="h-5 w-5 text-primary" /> 3. Înțelege mecanismul clasic
-          </h2>
-          <p className="leading-relaxed text-muted-foreground">
-            Modelele din catalog sunt cutiuțe muzicale cu manivelă. Mecanismul este acționat manual,
-            fără baterii: rotești manivela și controlezi ritmul. Acest gest simplu este partea
-            interactivă a cadoului și îl diferențiază de o boxă sau de un obiect decorativ obișnuit.
-          </p>
-        </section>
-
-        <section className="mt-10 space-y-4">
-          <h2 className="flex items-center gap-2 font-display text-2xl text-foreground">
-            <Search className="h-5 w-5 text-primary" /> 4. Verifică produsul înainte de comandă
-          </h2>
-          <p className="leading-relaxed text-muted-foreground">
-            Compară fotografia, denumirea melodiei, materialul și detaliile mecanismului. O pagină
-            de produs trebuie să te ajute să înțelegi ce primești, nu să înlocuiască produsul real
-            cu o reprezentare generică. Dacă un detaliu comercial nu este clar, confirmă-l înainte
-            de trimiterea comenzii.
-          </p>
-        </section>
-
-        <section className="mt-12 rounded-lg border border-border bg-card p-6">
-          <h2 className="font-display text-2xl text-foreground">Întrebări frecvente</h2>
-          <div className="mt-5 space-y-5">
-            {faq.map((item) => (
-              <div key={item.question}>
-                <h3 className="font-medium text-foreground">{item.question}</h3>
-                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{item.answer}</p>
-              </div>
-            ))}
+    <>
+      <link rel="stylesheet" href={guideStyles} precedence="guide-hub" />
+      <article className="guide-hub">
+        <header className="guide-hub__hero">
+          <picture aria-hidden>
+            <source
+              media="(max-width: 640px)"
+              srcSet="/scenes/catalog-atelier-mobile.avif"
+              type="image/avif"
+            />
+            <source srcSet="/scenes/catalog-atelier.avif" type="image/avif" />
+            <img
+              src="/scenes/catalog-atelier.webp"
+              alt=""
+              width={1536}
+              height={1024}
+              fetchPriority="high"
+            />
+          </picture>
+          <div>
+            <p className="catalog-eyebrow">
+              {copy("Ghiduri · idei · detalii de atelier", "Guides · ideas · workshop details")}
+            </p>
+            <h1>{copy("Un dar ales cu sens.", "A gift chosen with meaning.")}</h1>
+            <p>
+              {copy(
+                "Pentru o emoție pe care vrei să o spui, un buget în care vrei să te încadrezi sau curiozitatea de a înțelege ce cântă sub capac. Începe de aici și găsește cutiuța care se potrivește poveștii voastre.",
+                "For a feeling you want to share, a budget you want to keep or the curiosity to understand what plays beneath the lid. Start here and find the music box that fits your story.",
+              )}
+            </p>
           </div>
-        </section>
-
-        <div className="mt-14 rounded-lg border border-primary/20 bg-primary/5 p-8 text-center">
-          <Heart className="mx-auto h-8 w-8 text-primary" />
-          <h2 className="mt-3 font-display text-2xl text-foreground">
-            Alege după persoană și melodie
-          </h2>
-          <p className="mt-2 text-muted-foreground">
-            Catalogul poate fi filtrat și căutat după temă, melodie sau tipul de cadou.
-          </p>
-          <Link
-            to="/produse"
-            search={{ q: "cadou" }}
-            className="mt-6 inline-flex rounded-full bg-primary px-6 py-3 font-medium text-primary-foreground"
-          >
-            Vezi cutiuțele cadou
-          </Link>
+        </header>
+        <nav className="guide-hub__nav" aria-label={copy("Cuprins ghiduri", "Guide contents")}>
+          <a href="#buget">
+            <Gift size={16} aria-hidden />
+            {copy("După buget", "By budget")}
+          </a>
+          <a href="#emotie">
+            <Heart size={16} aria-hidden />
+            {copy("După emoție", "By feeling")}
+          </a>
+          <a href="#personalizate">
+            <Camera size={16} aria-hidden />
+            {copy("Personalizate", "Personalised")}
+          </a>
+          <a href="#tehnice">
+            <Settings2 size={16} aria-hidden />
+            {copy("Ghiduri tehnice", "Technical guides")}
+          </a>
+        </nav>
+        <div className="guide-hub__content">
+          <section id="buget" aria-labelledby="budget-title">
+            <p className="catalog-eyebrow">01</p>
+            <h2 id="budget-title">{copy("Cadouri după buget", "Gifts by budget")}</h2>
+            <p>
+              {copy(
+                "Un cadou atent ales nu are nevoie de un buget fără limită. Pornește de la suma pentru o cutiuță; costul livrării se verifică separat în checkout.",
+                "A thoughtful gift does not need an unlimited budget. Start with the price of one box; delivery is calculated separately at checkout.",
+              )}
+            </p>
+            <div
+              className="guide-budget-options"
+              role="group"
+              aria-label={copy("Alege bugetul în lei", "Choose a budget in RON")}
+            >
+              {[150, 200].map((limit) => (
+                <button
+                  key={limit}
+                  type="button"
+                  aria-pressed={budget === limit}
+                  onClick={() => setBudget(limit)}
+                >
+                  <strong>{copy(`Cadouri sub ${limit} lei`, `Gifts under RON ${limit}`)}</strong>
+                  <span>
+                    {limit === 150
+                      ? copy(
+                          "Un gest mic, ales pentru cineva anume.",
+                          "A small gesture, chosen for someone special.",
+                        )
+                      : copy(
+                          "Mai mult loc pentru a alege după poveste.",
+                          "More room to choose by story.",
+                        )}
+                  </span>
+                </button>
+              ))}
+            </div>
+            <p className="guide-hub__hint" aria-live="polite">
+              {selected.length}{" "}
+              {copy(
+                selected.length === 1
+                  ? "model disponibil în bugetul ales. Limitele sunt în RON, indiferent de moneda de afișare."
+                  : "modele disponibile în bugetul ales. Limitele sunt în RON, indiferent de moneda de afișare.",
+                selected.length === 1
+                  ? "model available within this budget. Limits are in RON, regardless of display currency."
+                  : "models available within this budget. Limits are in RON, regardless of display currency.",
+              )}
+            </p>
+            <div className="guide-budget-products">
+              {selected.map((product) => (
+                <Link key={product.id} {...productLink(product.id)}>
+                  <ProductImage
+                    src={product.image}
+                    alt={storeText(product.shortName || product.name)}
+                    sizes="(max-width: 640px) 42vw, 180px"
+                    width={320}
+                    height={320}
+                    loading="lazy"
+                  />
+                  <h3>{storeText(product.shortName || product.name)}</h3>
+                  <ProductPrice
+                    product={product}
+                    promotion={promotion}
+                    showSavings={false}
+                    showQuantityLabel={false}
+                    size="compact"
+                  />
+                </Link>
+              ))}
+            </div>
+            {!selected.length && (
+              <p>
+                {copy(
+                  "Momentan nu avem modele disponibile în acest buget. Poți verifica toate cutiuțele sau alege un alt prag.",
+                  "No models are currently available within this budget. Browse all music boxes or choose another limit.",
+                )}
+              </p>
+            )}
+          </section>
+          <section id="emotie" aria-labelledby="emotion-title">
+            <p className="catalog-eyebrow">02</p>
+            <h2 id="emotion-title">{copy("Cadouri după emoție", "Gifts by feeling")}</h2>
+            <p>
+              {copy(
+                "Înainte de «ce să cumpăr?», încearcă «ce vreau să simtă?». Nu există o melodie potrivită tuturor; există detaliul care are sens pentru persoana ta.",
+                "Before asking ‘what should I buy?’, ask ‘what would I like them to feel?’. No melody suits everyone; the right detail means something to your person.",
+              )}
+            </p>
+            <div className="guide-emotions">
+              {emotions.map((emotion) => (
+                <article key={emotion.label}>
+                  <Heart size={18} aria-hidden />
+                  <h3>{emotion.label}</h3>
+                  <p>{emotion.text}</p>
+                  <div>
+                    {emotion.ids
+                      .map((id) => products.find((product) => product.id === id))
+                      .filter((product) => !!product && isAvailable(product))
+                      .map((product) => (
+                        <Link key={product!.id} {...productLink(product!.id)}>
+                          {storeText(product!.shortName || product!.name)}
+                          <span aria-hidden> ↗</span>
+                        </Link>
+                      ))}
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+          <section id="personalizate" aria-labelledby="personal-title">
+            <p className="catalog-eyebrow">03</p>
+            <h2 id="personal-title">
+              {copy(
+                "Cadouri personalizate: fotografii și melodii",
+                "Personalised gifts: photographs and melodies",
+              )}
+            </h2>
+            <div className="guide-personal">
+              <div>
+                <Camera size={20} aria-hidden />
+                <h3>{copy("Cadouri cu fotografii", "Gifts with photographs")}</h3>
+                <p>
+                  {copy(
+                    "O fotografie dintr-o călătorie, un portret sau o amintire de familie poate deveni punctul de plecare al unui cadou personalizat. În atelier poți explora imaginea de pe capac, încadrarea ei și finisajul cutiuței.",
+                    "A travel photograph, a portrait or a family memory can be the starting point for a personalised gift. In the studio, explore the lid image, its framing and the music box finish.",
+                  )}
+                </p>
+              </div>
+              <div>
+                <Music2 size={20} aria-hidden />
+                <h3>{copy("Cadouri cu melodii", "Gifts with melodies")}</h3>
+                <p>
+                  {copy(
+                    "Alege după cântecul care vă apropie sau după o poveste preferată. Ascultă fragmentul real înainte să decizi: modelele standard păstrează melodia lor, iar atelierul prezintă separat opțiunile de personalizare.",
+                    "Choose a tune that brings you closer or recalls a favourite story. Listen to the actual passage before deciding: standard models keep their melody, while the studio presents personalisation options separately.",
+                  )}
+                </p>
+              </div>
+            </div>
+            {!isWorkshopOrderingEnabled() && (
+              <p className="guide-hub__notice">
+                {copy(
+                  "Comenzile personalizate se deschid în curând. Pagina și configuratorul rămân disponibile pentru explorare.",
+                  "Personalised orders are coming soon. The page and configurator remain available to explore.",
+                )}
+              </p>
+            )}
+            <Link to="/personalizeaza" className="guide-hub__action">
+              {copy("Explorează Personalizează Cutiuța", "Explore the personalisation studio")} ↗
+            </Link>
+          </section>
+          <section id="tehnice" aria-labelledby="technical-title">
+            <p className="catalog-eyebrow">04</p>
+            <h2 id="technical-title">{copy("Ghiduri tehnice", "Technical guides")}</h2>
+            <p>
+              {copy(
+                "Câteva repere pentru a înțelege mecanismul și a păstra plăcerea acelui sunet simplu, făcut fără baterii.",
+                "A few practical details to understand the mechanism and enjoy its simple, battery-free sound.",
+              )}
+            </p>
+            <div className="guide-technical">
+              {technical.map((guide, i) => (
+                <details key={guide.title} open={i === 0}>
+                  <summary>
+                    <BookOpen size={18} aria-hidden />
+                    {guide.title}
+                  </summary>
+                  <p>{guide.body}</p>
+                </details>
+              ))}
+            </div>
+            <Link to="/despre-cutiuta" className="guide-hub__action">
+              {copy(
+                "Dincolo de capac: vezi cum prinde viață cutiuța",
+                "Beneath the lid: see how the music box comes to life",
+              )}{" "}
+              ↗
+            </Link>
+          </section>
+          <aside className="guide-hub__more">
+            <Gift size={22} aria-hidden />
+            <h2>
+              {copy("Mai întâi persoana. Apoi ocazia.", "The person first. Then the occasion.")}
+            </h2>
+            <p>
+              {copy(
+                "Pentru aniversare, Secret Santa, Crăciun sau o mulțumire fără dată în calendar, începe cu pasiunile destinatarului. Privește imaginile, ascultă melodia și citește enciclopedia fiecărui model înainte să alegi.",
+                "For an anniversary, Secret Santa, Christmas or a thank-you with no date in the calendar, start with the recipient’s interests. Look at the images, listen to the tune and read each model’s encyclopedia before choosing.",
+              )}
+            </p>
+            <div>
+              <Link to="/produse">{copy("Vezi toate cutiuțele", "See all music boxes")} ↗</Link>
+              <Link to="/cadouri">
+                {copy(
+                  "Idei după persoană, ocazie și pasiune",
+                  "Ideas by recipient, occasion and interest",
+                )}
+                {isEnglishStore() ? " (RO)" : ""} ↗
+              </Link>
+            </div>
+          </aside>
         </div>
       </article>
-    </div>
+    </>
   );
 }

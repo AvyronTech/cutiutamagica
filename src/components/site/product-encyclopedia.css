@@ -1,0 +1,204 @@
+/* Modal encyclopedia: existing Radix focus, scroll lock, outside click and widget suppression. */
+.product-world .product-about-card .product-encyclopedia-note .product-making-note__link {
+  width: 100%;
+  border: 0;
+  padding: 8px 0;
+  text-align: left;
+  cursor: pointer;
+}
+.product-encyclopedia-note + .product-about-card__documents {
+  margin-top: 8px;
+}
+.encyclopedia-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 115;
+  background: #0b0b0ad4;
+  animation: encyclopedia-overlay-in 180ms ease-out;
+}
+.product-encyclopedia {
+  position: fixed;
+  z-index: 116;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  isolation: isolate;
+  overflow: auto;
+  overscroll-behavior: contain;
+  width: min(1080px, 78vw);
+  height: 78dvh;
+  max-height: 780px;
+  padding: clamp(24px, 4vw, 48px);
+  border: 1px solid color-mix(in srgb, var(--encyclopedia-accent) 50%, #ffffff20);
+  border-radius: 22px;
+  box-shadow: 0 24px 90px #0009;
+  color: #fff1d7;
+  background: #1b1b16;
+  animation: encyclopedia-in 220ms ease-out;
+}
+.product-encyclopedia[data-scene="winter"] {
+  background: #151d23;
+}
+.product-encyclopedia[data-scene="autumn"] {
+  background: #241610;
+}
+.product-encyclopedia[data-scene="garden"] {
+  background: #1b211a;
+}
+.product-encyclopedia[data-scene="sunshine"] {
+  background: #282014;
+}
+.product-encyclopedia__art {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.product-encyclopedia__art img {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 75%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.16;
+  mask-image: linear-gradient(90deg, transparent, #000);
+}
+.product-encyclopedia__header {
+  padding-right: 36px;
+}
+.product-encyclopedia__header > span {
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--encyclopedia-accent);
+}
+.product-encyclopedia__header h2 {
+  font:
+    500 clamp(28px, 3vw, 40px)/1.14 var(--font-display),
+    Georgia,
+    serif;
+  margin: 11px 0 15px;
+  max-width: 26ch;
+}
+.product-encyclopedia__header p {
+  font-size: 14px;
+  line-height: 1.7;
+  color: #e9dcc6;
+  max-width: 60ch;
+}
+.product-encyclopedia__close {
+  position: sticky;
+  top: 0;
+  margin: -10px -10px -32px auto;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid #ffffff3d;
+  border-radius: 50%;
+  background: #1a1713;
+  color: #fff4df;
+  cursor: pointer;
+  z-index: 2;
+}
+.product-encyclopedia__chapters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: 30px;
+  clear: both;
+}
+.product-encyclopedia__chapters section {
+  border-top: 1px solid color-mix(in srgb, var(--encyclopedia-accent) 40%, transparent);
+  padding-top: 16px;
+}
+.product-encyclopedia__chapter {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 11px;
+  letter-spacing: 0.15em;
+  color: var(--encyclopedia-accent);
+}
+.product-encyclopedia__chapters h3 {
+  font:
+    500 26px/1.2 var(--font-display),
+    Georgia,
+    serif;
+  margin: 12px 0;
+}
+.product-encyclopedia__chapters p {
+  font-size: 14px;
+  line-height: 1.9;
+  color: #fff1da;
+}
+.product-encyclopedia__signature {
+  font:
+    italic 19px/1.5 var(--font-display),
+    Georgia,
+    serif;
+  color: var(--encyclopedia-accent);
+  border-top: 1px solid #ffffff21;
+  padding-top: 18px;
+  margin-top: 24px;
+}
+.product-encyclopedia :is(button, a):focus-visible {
+  outline: 2px solid var(--encyclopedia-accent);
+  outline-offset: 3px;
+}
+@keyframes encyclopedia-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 10px));
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+}
+@keyframes encyclopedia-overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (max-width: 900px) {
+  .product-encyclopedia__chapters {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .product-encyclopedia {
+    width: 90vw;
+  }
+}
+@media (max-width: 639px) {
+  .product-encyclopedia {
+    width: calc(100vw - 24px);
+    max-height: 78dvh;
+    padding: 25px;
+    border-radius: 18px;
+  }
+  .product-encyclopedia__art img {
+    width: 100%;
+    height: 420px;
+    opacity: 0.12;
+    mask-image: linear-gradient(transparent, #000 30%, transparent);
+  }
+  .product-encyclopedia__close {
+    margin-right: -10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .encyclopedia-overlay,
+  .product-encyclopedia {
+    animation: none;
+  }
+}
+body:has(.product-encyclopedia[data-state="open"]) .product-mobile-buy-bar {
+  visibility: hidden;
+}

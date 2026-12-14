@@ -1,3 +1,4 @@
+import { ProductEncyclopedia } from "@/components/site/ProductEncyclopedia";
 import { storeSchema } from "@/i18n/store-schema";
 import { storeText, storeFormat } from "@/i18n/storefront";
 import { useReducedMotion } from "framer-motion";
@@ -700,6 +701,7 @@ function ProductPage() {
             </div>
           </div>
         )}
+        <ProductEncyclopedia key={product.id} product={product} />
         <p className="product-about-card__documents">
           <Link to="/livrare">{storeText("Livrare și costuri")}</Link>
           {" · "}
