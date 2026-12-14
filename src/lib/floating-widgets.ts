@@ -67,7 +67,13 @@ export function isStoreHome(pathname: string) {
 }
 export function floatingWidgetMode(pathname: string): "full" | "compact" | "cart" | "off" {
   const path = pathname.replace(/\/+$/, "") || "/";
-  if (path === "/cont" || /^\/(admin|auth|autentificare)(\/|$)/.test(path)) return "off";
+  if (
+    path === "/cos" ||
+    path === "/en/cart" ||
+    path === "/cont" ||
+    /^\/(admin|auth|autentificare)(\/|$)/.test(path)
+  )
+    return "off";
   if (path === "/produse" || path === "/en/music-boxes") return "cart";
   return isStoreHome(path) || path === "/contact" ? "full" : "compact";
 }
@@ -90,6 +96,8 @@ export function showFloatingCart(pathname: string, _quantity: number) {
   const path = pathname.replace(/\/+$/, "") || "/";
   return (
     path !== "/comanda" &&
+    path !== "/cos" &&
+    path !== "/en/cart" &&
     path !== "/cont" &&
     path !== "/auth" &&
     !/^\/(admin|autentificare)(\/|$)/.test(path)

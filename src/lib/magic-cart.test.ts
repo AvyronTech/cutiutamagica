@@ -1,0 +1,78 @@
+import { describe, it, expect } from "vitest";
+import {
+  magicBundlePrice,
+  fragranceUnits,
+  normalizeMagicItems,
+  allocateMerchandiseDiscount,
+} from "./magic-cart";
+import { cartSessionPatchSchema } from "./cart-session-contracts";
+describe("Magic Cart authoritative commercial math", () => {
+  it.each([1, 2, 3, 4, 5])(
+    "prices %i identical boxes without stacking Duo and Trio",
+    (quantity) => {
+      const result = magicBundlePrice(11900, quantity);
+      expect(result.unitBani).toBe(quantity === 1 ? 11900 : quantity === 2 ? 10710 : 10115);
+      expect(result.discountBani).toBe((11900 - result.unitBani) * quantity);
+      expect(result.percent).toBe(quantity === 1 ? 0 : quantity === 2 ? 10 : 15);
+      expect(result.bundleDiscountBani + result.legacyDiscountBani).toBe(result.discountBani);
+    },
+  );
+  it("keeps a better existing promotion and excludes ineligible configurations", () => {
+    expect(magicBundlePrice(11900, 3, 7500)).toMatchObject({
+      unitBani: 7500,
+      bundle: null,
+      legacyDiscountBani: 13200,
+      bundleDiscountBani: 0,
+    });
+    expect(magicBundlePrice(11900, 2, 12000).unitBani).toBe(10710);
+    expect(magicBundlePrice(11900, 5, 7500, false)).toMatchObject({
+      unitBani: 11900,
+      discountBani: 0,
+    });
+  });
+  it("normalizes duplicate lines and keeps per-unit scent association", () => {
+    expect(
+      normalizeMagicItems([
+        { productId: "kitten", quantity: 1, fragranceUnits: [0] },
+        { productId: "kitten", quantity: 2, fragranceUnits: [1] },
+      ]),
+    ).toEqual([{ productId: "kitten", quantity: 3, fragranceUnits: [0, 2] }]);
+    expect(fragranceUnits([0, 2, 2, 3, -1, "1"], 3)).toEqual([0, 2]);
+    expect(fragranceUnits([0, 2], 2)).toEqual([0]);
+  });
+  it("allocates coupon bani exactly without negative lines", () => {
+    for (const lines of [
+      [11900],
+      [10710, 10710],
+      [10115, 10115, 10115],
+      [1, 1, 1, 1, 1],
+      [0, 1500, 100],
+    ])
+      for (const amount of [0, 1, 3, 1500, 5000, 100000]) {
+        const applied = allocateMerchandiseDiscount(lines, amount);
+        expect(applied.reduce((a, b) => a + b, 0)).toBe(
+          Math.min(
+            lines.reduce((a, b) => a + b, 0),
+            amount,
+          ),
+        );
+        expect(applied.every((n, i) => Number.isInteger(n) && n >= 0 && n <= lines[i])).toBe(true);
+      }
+  });
+  it("allows only bounded checkout fields, no financial or card payload", () => {
+    const base = { clientId: crypto.randomUUID(), sequence: 1 };
+    expect(
+      cartSessionPatchSchema.safeParse({ ...base, checkout: { customer: { email: "partial" } } })
+        .success,
+    ).toBe(true);
+    for (const extra of [
+      { price: 1 },
+      { checkout: { cardNumber: "1234" } },
+      { checkout: { customer: { email: "a".repeat(255) } } },
+      { cart: [{ productId: "kitten", quantity: 1, fragranceUnits: [1] }] },
+      { cart: [{ productId: "kitten", quantity: 1, fragranceUnits: [0, 0] }] },
+      { cart: [{ productId: "kitten", quantity: 6 }] },
+    ])
+      expect(cartSessionPatchSchema.safeParse({ ...base, ...extra }).success).toBe(false);
+  });
+});

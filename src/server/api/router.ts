@@ -1,3 +1,4 @@
+import { handleCartSession, convertCartSession } from "./cart-session";
 import { safeErrorMetadata } from "@/server/security/logging";
 import { handleReviews } from "./reviews";
 import { handleSecurityCenter } from "./security-center";
@@ -149,6 +150,9 @@ async function createOrder(request: Request, env: Env, ctx: ExecutionContext): P
       },
       { customerAccountId: customerAccount?.id },
     );
+    await convertCartSession(request, env as CommerceEnv, result.orderId).catch(() =>
+      console.warn("cart.convert_failed"),
+    );
     // Card checkout creates a provisional record. Only a signed, captured
     // payment event may turn it into an accepted order.
     if (parsed.data.paymentMethod !== "card" && result.outboxId) {
@@ -298,6 +302,9 @@ export async function handleApiRequest(
 
   const adminAiStudioResponse = await handleAdminAiStudioApi(request, env);
   if (adminAiStudioResponse) return adminAiStudioResponse;
+
+  const cartSessionResponse = await handleCartSession(request, env as CommerceEnv);
+  if (cartSessionResponse) return cartSessionResponse;
 
   const shippingResponse = await handleShippingCheckout(request, env as CommerceEnv);
   if (shippingResponse) return shippingResponse;

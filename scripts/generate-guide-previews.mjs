@@ -10,6 +10,18 @@ try {
   const page = await b.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 });
   for (const [file, heading, eyebrow, detail] of [
     [
+      "cos.jpg",
+      "Darurile tale,<br>împreună.",
+      "MAGIC CART · CUTIUȚA MAGICĂ",
+      "O melodie pentru tine. Una pentru cineva drag.",
+    ],
+    [
+      "en-cart.jpg",
+      "Your gifts,<br>all together.",
+      "MAGIC CART · CUTIUȚA MAGICĂ",
+      "One melody for you. One for someone dear.",
+    ],
+    [
       "ghid-cadouri-personalizate.jpg",
       "Un dar ales<br>cu sens.",
       "GHIDURI · CUTIUȚA MAGICĂ",

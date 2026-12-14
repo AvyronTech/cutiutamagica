@@ -50,6 +50,7 @@ export function catalogProducts(catalog: CatalogProduct[]): Product[] {
     sortOrder: row.sortOrder,
     featured: row.featured,
     preorderEnabled: row.preorderEnabled,
+    purchaseLimit: row.purchaseLimit,
     releaseNote: row.releaseNote,
     limitedEdition: productLimitedEdition(row.slug),
     seoTitle: row.seoTitle,

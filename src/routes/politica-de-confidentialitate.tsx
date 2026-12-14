@@ -182,6 +182,13 @@ function Privacy() {
           înlocuiești. Le poți gestiona din magazin și din setările browserului.
         </p>
         <p>
+          Pentru a putea relua comanda, păstrăm temporar coșul și datele completate în checkout,
+          criptate pe server și asociate unui cookie securizat HttpOnly. Progresul expiră în prezent
+          după 72 de ore de inactivitate; perioada configurabilă este de maximum 7 zile de
+          inactivitate. Datele temporare sunt eliminate automat. Adresa introdusă pentru comandă nu
+          reprezintă acord pentru mesaje comerciale.
+        </p>
+        <p>
           Cookie-ul securizat al sesiunii de client este HttpOnly și are o durată de o zi sau până
           la 30 de zile dacă alegi păstrarea conectării. Deconectarea revocă sesiunea folosită;
           cookie-urile temporare ale conectării externe expiră în aproximativ 10 minute. Blocarea

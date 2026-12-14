@@ -21826,3 +21826,11 @@ html[data-store-contrast="true"]
   color: #fff4db;
   opacity: 1;
 }
+
+/* Longer EN/RON totals after quantity discounts stay inside the existing buy bar. */
+@media (max-width: 360px) {
+  .product-mobile-buy-bar .product-price__current {
+    font-size: 14px;
+    padding-inline: 0;
+  }
+}

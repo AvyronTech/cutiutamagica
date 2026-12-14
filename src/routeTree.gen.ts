@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ComandaRouteImport } from './routes/comanda'
 import { Route as ContRouteImport } from './routes/cont'
+import { Route as CosRouteImport } from './routes/cos'
 import { Route as DespreCutiutaRouteImport } from './routes/despre-cutiuta'
 import { Route as DespreNoiRouteImport } from './routes/despre-noi'
 import { Route as GhidCadouriPersonalizateRouteImport } from './routes/ghid-cadouri-personalizate'
@@ -97,6 +98,11 @@ const ComandaRoute = ComandaRouteImport.update({
 const ContRoute = ContRouteImport.update({
   id: '/cont',
   path: '/cont',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CosRoute = CosRouteImport.update({
+  id: '/cos',
+  path: '/cos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DespreCutiutaRoute = DespreCutiutaRouteImport.update({
@@ -440,6 +446,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/comanda': typeof ComandaRoute
   '/cont': typeof ContRoute
+  '/cos': typeof CosRoute
   '/despre-cutiuta': typeof DespreCutiutaRoute
   '/despre-noi': typeof DespreNoiRoute
   '/ghid-cadouri-personalizate': typeof GhidCadouriPersonalizateRoute
@@ -506,6 +513,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/comanda': typeof ComandaRoute
   '/cont': typeof ContRoute
+  '/cos': typeof CosRoute
   '/despre-cutiuta': typeof DespreCutiutaRoute
   '/despre-noi': typeof DespreNoiRoute
   '/ghid-cadouri-personalizate': typeof GhidCadouriPersonalizateRoute
@@ -572,6 +580,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/comanda': typeof ComandaRoute
   '/cont': typeof ContRoute
+  '/cos': typeof CosRoute
   '/despre-cutiuta': typeof DespreCutiutaRoute
   '/despre-noi': typeof DespreNoiRoute
   '/ghid-cadouri-personalizate': typeof GhidCadouriPersonalizateRoute
@@ -640,6 +649,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/comanda'
     | '/cont'
+    | '/cos'
     | '/despre-cutiuta'
     | '/despre-noi'
     | '/ghid-cadouri-personalizate'
@@ -706,6 +716,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/comanda'
     | '/cont'
+    | '/cos'
     | '/despre-cutiuta'
     | '/despre-noi'
     | '/ghid-cadouri-personalizate'
@@ -771,6 +782,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/comanda'
     | '/cont'
+    | '/cos'
     | '/despre-cutiuta'
     | '/despre-noi'
     | '/ghid-cadouri-personalizate'
@@ -839,6 +851,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   ComandaRoute: typeof ComandaRoute
   ContRoute: typeof ContRoute
+  CosRoute: typeof CosRoute
   DespreCutiutaRoute: typeof DespreCutiutaRoute
   DespreNoiRoute: typeof DespreNoiRoute
   GhidCadouriPersonalizateRoute: typeof GhidCadouriPersonalizateRoute
@@ -897,6 +910,13 @@ declare module '@tanstack/react-router' {
       path: '/cont'
       fullPath: '/cont'
       preLoaderRoute: typeof ContRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cos': {
+      id: '/cos'
+      path: '/cos'
+      fullPath: '/cos'
+      preLoaderRoute: typeof CosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/despre-cutiuta': {
@@ -1442,6 +1462,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   ComandaRoute: ComandaRoute,
   ContRoute: ContRoute,
+  CosRoute: CosRoute,
   DespreCutiutaRoute: DespreCutiutaRoute,
   DespreNoiRoute: DespreNoiRoute,
   GhidCadouriPersonalizateRoute: GhidCadouriPersonalizateRoute,

@@ -47,6 +47,8 @@ export function CheckoutConnections() {
     if (!query.data) return;
     const f = new FormData(event.currentTarget),
       settings = { ...query.data.settings };
+    settings.cartRetentionHours = Number(f.get("cartRetentionHours"));
+    settings.cartAbandonAfterHours = Number(f.get("cartAbandonAfterHours"));
     settings.netopiaPosSignature = String(f.get("netopiaPosSignature") ?? "").trim();
     for (const p of visiblePaymentProviders)
       settings[p] = {
@@ -203,6 +205,37 @@ export function CheckoutConnections() {
             Activarea cere cheile mediului curent și o plată completă de test. Facturile se
             configurează separat în Facturare, iar livrarea în Curierat.
           </p>
+          <fieldset className="grid gap-3 rounded-xl border border-white/10 p-4 sm:grid-cols-2">
+            <legend className="px-2 text-sm">Salvarea temporară a coșului</legend>
+            <label className="text-sm">
+              Retenție după ultima activitate (ore)
+              <input
+                className={input}
+                name="cartRetentionHours"
+                type="number"
+                min="1"
+                max="168"
+                required
+                defaultValue={query.data.settings.cartRetentionHours}
+              />
+            </label>
+            <label className="text-sm">
+              Marcat abandonat după (ore)
+              <input
+                className={input}
+                name="cartAbandonAfterHours"
+                type="number"
+                min="1"
+                max="48"
+                required
+                defaultValue={query.data.settings.cartAbandonAfterHours}
+              />
+            </label>
+            <p className="text-xs text-slate-400 sm:col-span-2">
+              Datele checkoutului sunt criptate și eliminate automat la expirare. Nu se trimit
+              mesaje de recuperare. Implicit: 72 ore; maximum 7 zile.
+            </p>
+          </fieldset>
           <button
             disabled={busy}
             className="rounded-lg bg-amber-200 px-4 py-2 text-sm text-slate-950"

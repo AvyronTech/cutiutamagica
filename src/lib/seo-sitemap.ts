@@ -49,10 +49,12 @@ function sitemapEntries(products: SitemapProduct[]) {
         .filter((image): image is string => Boolean(image)),
     })),
     { path: "/ghid-cadouri-personalizate", lastmod: "2026-12-14" },
-    ...Object.values(englishPaths).map((path) => ({
-      path,
-      lastmod: path === "/en/gift-guides" ? "2026-12-14" : "2026-12-13",
-    })),
+    ...Object.values(englishPaths)
+      .filter((path) => path !== "/en/cart")
+      .map((path) => ({
+        path,
+        lastmod: path === "/en/gift-guides" ? "2026-12-14" : "2026-12-13",
+      })),
     ...products.map((p) => {
       const productDate = date(p.updatedAt);
       return {

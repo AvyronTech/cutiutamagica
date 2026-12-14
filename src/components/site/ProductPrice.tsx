@@ -10,6 +10,7 @@ import {
 export function ProductPrice({
   product,
   quantity = 1,
+  bundleEligible = true,
   promotion,
   size = "card",
   tone = "dark",
@@ -19,6 +20,7 @@ export function ProductPrice({
 }: {
   product: Pick<Product, "price" | "originalPrice">;
   quantity?: number;
+  bundleEligible?: boolean;
   promotion?: QuantityPromotion | null;
   size?: "compact" | "card" | "detail";
   tone?: "dark" | "light";
@@ -27,7 +29,7 @@ export function ProductPrice({
   showQuantityLabel?: boolean;
 }) {
   const money = useDisplayMoney();
-  const price = productSelectionPrice(product, quantity, promotion);
+  const price = productSelectionPrice(product, quantity, promotion, bundleEligible);
   const { currentBani: current, referenceBani: reference, savingsBani: savings } = price;
   const discounted = savings > 0;
 

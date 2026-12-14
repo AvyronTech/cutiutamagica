@@ -41,6 +41,7 @@ export type Product = {
   sortOrder?: number;
   featured?: boolean;
   preorderEnabled?: boolean;
+  purchaseLimit?: number;
   /** Suggest online prepayment for a made-to-order product; this does not change payment eligibility. */
   prepaymentRecommended?: boolean;
   releaseNote?: string;

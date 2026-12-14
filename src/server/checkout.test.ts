@@ -1,3 +1,5 @@
+import { handleCartSession, convertCartSession, expireCartSessions } from "./api/cart-session";
+import { readCartFragrance, withCartFragrance } from "./services/cart-fragrance";
 import * as workshopAvailability from "@/lib/workshop-availability";
 import { guardSecurityEdge } from "./security/edge";
 import { beforeEach, afterEach, describe, it, expect, vi } from "vitest";
@@ -956,6 +958,13 @@ describe("delivery quote integrity", () => {
         paymentMethod: "cash_on_delivery",
       }),
     ).rejects.toThrow("Oferta de livrare");
+    await expect(
+      createWebsiteOrder(env.DB, {
+        ...body,
+        shippingQuoteId: id,
+        items: body.items.map((item) => ({ ...item, fragranceUnits: [0] })),
+      }),
+    ).rejects.toThrow("Oferta de livrare");
     sqlite.prepare("UPDATE shipping_quotes SET expires_at='2000-01-01' WHERE id=?").run(id);
     await expect(createWebsiteOrder(env.DB, { ...body, shippingQuoteId: id })).rejects.toThrow(
       "Oferta de livrare",
@@ -1071,7 +1080,7 @@ describe("delivery quote integrity", () => {
         const payload = JSON.parse(String(options?.body)) as {
           content: { cash_on_delivery: number; iban: string };
         };
-        expect(payload.content.cash_on_delivery).toBeGreaterThan(0);
+        expect(payload.content.cash_on_delivery).toBe(expectedCash);
         expect(payload.content.iban).toBe("RO49AAAA1B31007593840000");
         return Response.json({ costs: [{ courier_id: 1, courier_name: "Cargus", cost: 20 }] });
       }
@@ -1079,6 +1088,8 @@ describe("delivery quote integrity", () => {
     });
     vi.stubGlobal("fetch", fetcher);
     const body = { ...input(), paymentMethod: "cash_on_delivery", paymentProvider: undefined };
+    body.items = body.items.map((item) => ({ ...item, fragranceUnits: [0] }));
+    const expectedCash = (await checkoutSubtotal(env.DB, body.items)) / 100 + 15;
     const missing = await handleShippingCheckout(request("/api/v1/shipping/quotes", body), env);
     expect(missing?.status).toBe(409);
     expect(fetcher.mock.calls.filter(([url]) => url.includes("/cost"))).toHaveLength(0);
@@ -2286,7 +2297,10 @@ describe("atelierul comercial", () => {
       const { data } = (await response!.json()) as { data: { extras: { id: string }[] } };
       return data.extras.map((e) => e.id);
     };
-    expect(await catalog()).toEqual([]);
+    expect(await catalog()).toEqual(["studio-fragrance"]);
+    sqlite.exec(
+      "UPDATE service_offerings SET metadata_json=json_set(metadata_json,'$.safetyVerified',0) WHERE id='studio-fragrance'",
+    );
     sqlite.exec(
       "UPDATE service_offerings SET status='active' WHERE id LIKE 'studio-%'; UPDATE billing_prices SET status='active' WHERE service_offering_id IN ('studio-wrap','studio-fragrance'); UPDATE billing_prices SET status='draft' WHERE service_offering_id IN ('studio-restore','studio-exterior');",
     );
@@ -2462,4 +2476,349 @@ describe("atelierul comercial", () => {
       expect(() => sqlite.exec("DELETE FROM studio_edition_units")).toThrow("EDITION_IMMUTABLE");
     },
   );
+});
+
+describe("Magic Cart orders and private progress", () => {
+  function commercialFixture() {
+    sqlite.exec(
+      "UPDATE promotions SET status='ended' WHERE id='promotion_website_volume_2'; UPDATE price_list_items SET price_bani=11900 WHERE variant_id IN (SELECT id FROM product_variants WHERE product_id IN ('product_hp_keeper','product_sunshine')); UPDATE product_variants SET inventory_policy='deny'; UPDATE inventory_levels SET on_hand_quantity=50,reserved_quantity=0,safety_stock_quantity=0; UPDATE shipping_policy_configs SET free_over_bani=30000 WHERE code='RO_STANDARD'",
+    );
+  }
+  it.each([1, 2, 3, 4, 5])(
+    "keeps order, quote, service rows and idempotency exact at quantity %i",
+    async (quantity) => {
+      commercialFixture();
+      const form = input();
+      form.items = [
+        {
+          productId: "hp-keeper",
+          quantity,
+          fragranceUnits: Array.from({ length: quantity }, (_, i) => i).filter((i) => i % 2 === 0),
+        },
+      ];
+      const merchandise = (quantity === 1 ? 11900 : quantity === 2 ? 10710 : 10115) * quantity;
+      const scent = Math.ceil(quantity / 2) * 1500;
+      const created = await createWebsiteOrder(env.DB, form);
+      expect(created.subtotal).toBe((11900 * quantity + scent) / 100);
+      expect(await checkoutSubtotal(env.DB, form.items)).toBe(merchandise);
+      expect(created.total).toBe((merchandise + scent + (merchandise >= 30000 ? 0 : 1900)) / 100);
+      const rows = sqlite
+        .prepare(
+          "SELECT item_type,quantity,line_total_bani,sku,personalization_json FROM order_items WHERE order_id=?",
+        )
+        .all(created.orderId);
+      expect(rows.reduce((n, r) => n + Number(r.line_total_bani), 0) + created.shipping * 100).toBe(
+        Math.round(created.total * 100),
+      );
+      expect(rows.find((r) => r.item_type === "service")).toMatchObject({
+        quantity: Math.ceil(quantity / 2),
+        line_total_bani: scent,
+      });
+      expect(rows.find((r) => r.item_type === "product")?.quantity).toBe(quantity);
+      expect(() =>
+        sqlite
+          .prepare("UPDATE order_items SET personalization_json='{}' WHERE order_id=?")
+          .run(created.orderId),
+      ).toThrow("IMMUTABLE_MAGIC_CART_SELECTION");
+      expect(await createWebsiteOrder(env.DB, form)).toEqual({ ...created, replayed: true });
+      expect(sqlite.prepare("SELECT count(*) n FROM orders").get()?.n).toBe(1);
+      expect(
+        sqlite
+          .prepare("SELECT sum(quantity) n FROM inventory_reservations WHERE order_id=?")
+          .get(created.orderId)?.n,
+      ).toBe(quantity);
+    },
+  );
+  it("checks every scent selection for quantities one through five against persisted totals", async () => {
+    commercialFixture();
+    sqlite.exec("UPDATE inventory_levels SET on_hand_quantity=10000");
+    let checked = 0;
+    for (let quantity = 1; quantity <= 5; quantity++)
+      for (let mask = 0; mask < 2 ** quantity; mask++) {
+        const units = Array.from({ length: quantity }, (_, i) => i).filter(
+          (i) => (mask & (1 << i)) !== 0,
+        );
+        const form = {
+          ...input(),
+          items: [{ productId: "hp-keeper", quantity, fragranceUnits: units }],
+        };
+        const merchandise = (quantity === 1 ? 11900 : quantity === 2 ? 10710 : 10115) * quantity;
+        const created = await createWebsiteOrder(env.DB, form);
+        const expected = merchandise + units.length * 1500 + (merchandise >= 30000 ? 0 : 1900);
+        expect(Math.round(created.total * 100)).toBe(expected);
+        const lines = sqlite
+          .prepare("SELECT item_type,quantity,line_total_bani FROM order_items WHERE order_id=?")
+          .all(created.orderId);
+        expect(
+          lines
+            .filter((r) => r.item_type === "service")
+            .reduce((n, r) => n + Number(r.quantity), 0),
+        ).toBe(units.length);
+        expect(
+          lines.reduce((n, r) => n + Number(r.line_total_bani), 0) + created.shipping * 100,
+        ).toBe(expected);
+        checked++;
+      }
+    expect(checked).toBe(62);
+  });
+  it("does not grant free delivery for perfume or mix different model quantities into Duo", async () => {
+    commercialFixture();
+    const form = input();
+    form.items = [
+      { productId: "hp-keeper", quantity: 1, fragranceUnits: [0] },
+      { productId: "sunshine", quantity: 1, fragranceUnits: [0] },
+    ];
+    const created = await createWebsiteOrder(env.DB, form);
+    expect(created.discount).toBe(0);
+    expect(created.shipping).toBe(19);
+    expect(created.total).toBe(287);
+    form.items = [{ productId: "hp-keeper", quantity: 2, fragranceUnits: [0, 1] }];
+    const two = await createWebsiteOrder(env.DB, { ...form, idempotencyKey: crypto.randomUUID() });
+    expect(two.shipping).toBe(19);
+    expect(two.total).toBe(263.2);
+  });
+  it("rejects unsafe/disabled scent, stale manipulated totals and aggregate quantities", async () => {
+    commercialFixture();
+    const form = input();
+    form.items = [{ productId: "hp-keeper", quantity: 2, fragranceUnits: [1] }];
+    expect((await readCartFragrance(env.DB))?.available).toBe(true);
+    await expect(createWebsiteOrder(env.DB, { ...form, expectedTotalBani: 1 })).rejects.toThrow();
+    sqlite.exec(
+      "UPDATE service_offerings SET metadata_json=json_set(metadata_json,'$.safetyVerified',json('false')) WHERE id='studio-fragrance'",
+    );
+    await expect(createWebsiteOrder(env.DB, form)).rejects.toThrow(/Parfumarea/);
+    expect(
+      websiteOrderInputSchema.safeParse({
+        ...form,
+        items: [
+          { productId: "hp-keeper", quantity: 3 },
+          { productId: "hp-keeper", quantity: 3 },
+        ],
+      }).success,
+    ).toBe(false);
+    expect(sqlite.prepare("SELECT count(*) n FROM orders").get()?.n).toBe(0);
+  });
+  function sessionRequest(
+    method: string,
+    body?: unknown,
+    cookieValue?: string,
+    origin = "https://shop.test",
+  ) {
+    return new Request("https://shop.test/api/v1/cart/session", {
+      method,
+      headers: {
+        origin,
+        "content-type": "application/json",
+        ...(cookieValue ? { cookie: cookieValue } : {}),
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+  }
+  it("saves encrypted private data in one cart, rejects CSRF and replay, expires and converts safely", async () => {
+    env.INTEGRATION_ENCRYPTION_KEY = btoa("1".repeat(32));
+    const clientId = crypto.randomUUID();
+    const first = await handleCartSession(
+      sessionRequest("PUT", {
+        clientId,
+        sequence: 1,
+        cart: [{ productId: "hp-keeper", quantity: 2, fragranceUnits: [1] }],
+        checkout: {
+          customer: {
+            name: "PRIVATE-NAME",
+            email: "private@example.test",
+            address: "PRIVATE-ADDRESS",
+          },
+        },
+      }),
+      env,
+    );
+    expect(first?.status).toBe(200);
+    const cookieValue = first!.headers.get("set-cookie")!.split(";")[0];
+    expect(first!.headers.get("set-cookie")).toContain("HttpOnly");
+    expect(first!.headers.get("set-cookie")).toContain("Secure");
+    expect(first!.headers.get("cache-control")).toContain("no-store");
+    const stored = sqlite.prepare("SELECT * FROM carts").get()!;
+    expect(JSON.stringify(stored)).not.toContain("PRIVATE");
+    expect(JSON.stringify(stored)).not.toContain("private@example.test");
+    expect(JSON.stringify(stored)).not.toContain(cookieValue.split("=")[1]);
+    const next = await handleCartSession(
+      sessionRequest(
+        "PUT",
+        { clientId, sequence: 2, checkout: { customer: { city: "Cluj" } } },
+        cookieValue,
+      ),
+      env,
+    );
+    expect(next?.status).toBe(200);
+    expect(sqlite.prepare("SELECT count(*) n FROM carts").get()?.n).toBe(1);
+    const replay = await handleCartSession(
+      sessionRequest(
+        "PUT",
+        { clientId, sequence: 1, checkout: { customer: { name: "STALE" } } },
+        cookieValue,
+      ),
+      env,
+    );
+    expect(
+      (
+        (await replay!.json()) as {
+          data: { checkout: { customer: { name: string; city: string } } };
+        }
+      ).data.checkout.customer,
+    ).toMatchObject({ name: "PRIVATE-NAME", city: "Cluj" });
+    const csrf = await handleCartSession(
+      sessionRequest("PUT", { clientId, sequence: 3 }, cookieValue, "https://evil.test"),
+      env,
+    );
+    expect(csrf?.status).toBe(403);
+    sqlite.prepare("UPDATE carts SET updated_at='2020-01-01T00:00:00.000Z'").run();
+    await expireCartSessions(env);
+    expect(sqlite.prepare("SELECT status FROM carts").get()?.status).toBe("abandoned");
+    const created = await order();
+    await convertCartSession(sessionRequest("GET", undefined, cookieValue), env, created.orderId);
+    expect(
+      sqlite.prepare("SELECT status,checkout_ciphertext,has_email FROM carts").get(),
+    ).toMatchObject({ status: "converted", checkout_ciphertext: null, has_email: 0 });
+    const late = await handleCartSession(
+      sessionRequest(
+        "PUT",
+        { clientId, sequence: 4, checkout: { customer: { name: "LATE" } } },
+        cookieValue,
+      ),
+      env,
+    );
+    expect(late?.status).toBe(200);
+    expect(sqlite.prepare("SELECT count(*) n FROM carts").get()?.n).toBe(1);
+    expect(
+      sqlite.prepare("SELECT checkout_ciphertext FROM carts").get()?.checkout_ciphertext,
+    ).toBeNull();
+    sqlite.prepare("UPDATE carts SET expires_at='2020-01-01'").run();
+    await expireCartSessions(env);
+    expect(sqlite.prepare("SELECT count(*) n FROM carts").get()?.n).toBe(0);
+    expect(sqlite.prepare("SELECT count(*) n FROM cart_items").get()?.n).toBe(0);
+  });
+  it("rejects financial/card data in progress and creates no anonymous GET sessions", async () => {
+    env.INTEGRATION_ENCRYPTION_KEY = btoa("1".repeat(32));
+    const fresh = await handleCartSession(sessionRequest("GET"), env);
+    expect(fresh?.status).toBe(200);
+    expect(sqlite.prepare("SELECT count(*) n FROM carts").get()?.n).toBe(0);
+    const bad = await handleCartSession(
+      sessionRequest("PUT", {
+        clientId: crypto.randomUUID(),
+        sequence: 1,
+        checkout: { cardNumber: "4111111111111111" },
+      }),
+      env,
+    );
+    expect(bad?.status).toBe(400);
+    expect(sqlite.prepare("SELECT count(*) n FROM carts").get()?.n).toBe(0);
+  });
+});
+
+it("Magic Cart preserves Rewards rules and allocates its discount only to merchandise", async () => {
+  sqlite.exec(
+    "UPDATE promotions SET status='ended' WHERE id='promotion_website_volume_2'; UPDATE price_list_items SET price_bani=11900; UPDATE shipping_policy_configs SET free_over_bani=30000 WHERE code='RO_STANDARD'; INSERT INTO review_accounts(id,email,display_name,password_hash,password_salt,status,auth_mode) VALUES('cart-rewards','test@example.test','Client Magic','unused','unused','active','oauth')",
+  );
+  await saveGiftProfile(env.DB, "cart-rewards", {
+    recipients: ["mama"],
+    occasions: ["aniversare"],
+    themes: ["muzică"],
+  });
+  const reward = await redeemMagicStars(env.DB, "cart-rewards");
+  const form = {
+    ...input(),
+    promotionCode: reward.code,
+    items: [{ productId: "hp-keeper", quantity: 3, fragranceUnits: [0, 1, 2] }],
+  };
+  expect(await checkoutSubtotal(env.DB, form.items, form.promotionCode, form.customer)).toBe(
+    30345 - reward.valueBani,
+  );
+  const created = await createWebsiteOrder(env.DB, form);
+  expect(created.shipping).toBe(19);
+  expect(created.total).toBe((30345 - reward.valueBani + 4500 + 1900) / 100);
+  const lines = sqlite
+    .prepare("SELECT item_type,line_total_bani FROM order_items WHERE order_id=?")
+    .all(created.orderId);
+  expect(lines.find((r) => r.item_type === "service")?.line_total_bani).toBe(4500);
+  expect(lines.reduce((sum, r) => sum + Number(r.line_total_bani), 0)).toBe(
+    Math.round((created.total - created.shipping) * 100),
+  );
+});
+it("Magic Cart refuses concurrent overselling and production scent applies only to selected units", async () => {
+  sqlite.exec(
+    "UPDATE product_variants SET inventory_policy='deny' WHERE id='variant_kitten_standard'; UPDATE inventory_levels SET on_hand_quantity=1,reserved_quantity=0,safety_stock_quantity=0 WHERE variant_id='variant_kitten_standard'",
+  );
+  const form = { ...input(), items: [{ productId: "kitten", quantity: 1, fragranceUnits: [0] }] };
+  const results = await Promise.allSettled([
+    createWebsiteOrder(env.DB, form),
+    createWebsiteOrder(env.DB, { ...form, idempotencyKey: crypto.randomUUID() }),
+  ]);
+  expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+  expect(
+    sqlite.prepare("SELECT sum(quantity) n FROM inventory_reservations WHERE status='active'").get()
+      ?.n,
+  ).toBe(1);
+  const selections = JSON.stringify({
+    magicCart: {
+      fragranceUnits: [1],
+      fragrance: { id: "studio-fragrance", name: "Parfum de atelier", price: 1500 },
+    },
+  });
+  const standard = JSON.stringify({ extras: [] });
+  expect(
+    JSON.parse(
+      withCartFragrance({ unit: 1, snapshot: standard, cartSelections: selections }).snapshot,
+    ).extras,
+  ).toEqual([]);
+  expect(
+    JSON.parse(
+      withCartFragrance({ unit: 2, snapshot: standard, cartSelections: selections }).snapshot,
+    ).extras[0].id,
+  ).toBe("studio-fragrance");
+});
+it("Magic Cart prevents access to another account's private draft after logout or account switch", async () => {
+  env.INTEGRATION_ENCRYPTION_KEY = btoa("1".repeat(32));
+  const token = "c".repeat(64),
+    otherToken = "d".repeat(64),
+    clientId = crypto.randomUUID();
+  for (const [id, email, value] of [
+    ["cart-owner", "owner@example.test", token],
+    ["cart-other", "other@example.test", otherToken],
+  ]) {
+    sqlite
+      .prepare(
+        "INSERT INTO review_accounts(id,email,display_name,password_hash,password_salt) VALUES(?,?,'Client','unused','unused')",
+      )
+      .run(id, email);
+    sqlite
+      .prepare("INSERT INTO review_sessions VALUES(?,?,?)")
+      .run(await digest(value), id, Math.floor(Date.now() / 1000) + 3600);
+  }
+  const first = new Request("https://shop.test/api/v1/cart/session", {
+    method: "PUT",
+    headers: {
+      origin: "https://shop.test",
+      "content-type": "application/json",
+      cookie: "cm_reviewer=" + token,
+    },
+    body: JSON.stringify({
+      clientId,
+      sequence: 1,
+      checkout: { customer: { email: "owner@example.test", address: "PRIVATE-OWNER" } },
+    }),
+  });
+  const saved = await handleCartSession(first, env);
+  expect(saved?.status).toBe(200);
+  const cookie = saved!.headers.get("set-cookie")!.split(";")[0];
+  for (const identity of ["", "; cm_reviewer=" + otherToken]) {
+    const response = await handleCartSession(
+      new Request("https://shop.test/api/v1/cart/session", {
+        headers: { cookie: cookie + identity },
+      }),
+      env,
+    );
+    const text = await response!.text();
+    expect(text).not.toContain("PRIVATE-OWNER");
+    expect(text).not.toContain("owner@example.test");
+  }
 });

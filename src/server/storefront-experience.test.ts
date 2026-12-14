@@ -613,7 +613,10 @@ describe("storefront and dashboard share one catalog", () => {
     const { renderSitemap } = await import("@/lib/seo-sitemap");
     const sitemap = renderSitemap(products);
     expect(sitemap.match(/<url>/g)).toHaveLength(
-      10 + Object.keys(englishPaths).length + giftGuides.length + products.length * 2,
+      10 +
+        Object.keys(englishPaths).filter((path) => path !== "/cos").length +
+        giftGuides.length +
+        products.length * 2,
     );
     expect(sitemap).toContain("<loc>https://cutiutamagica.eu/despre-noi</loc>");
     expect(sitemap).toContain("<loc>https://cutiutamagica.eu/magic-rewards</loc>");
@@ -630,7 +633,7 @@ describe("storefront and dashboard share one catalog", () => {
     const { productPath } = await import("@/lib/product-url");
     for (const p of products) expect(sitemap).toContain(`${productPath(p.slug)}</loc>`);
     expect(sitemap).toContain("<image:loc>");
-    expect(sitemap).not.toMatch(/\/(admin|comanda|cont|auth|api)\b/);
+    expect(sitemap).not.toMatch(/\/(admin|comanda|cos|cart|cont|auth|api)\b/);
   });
   it("preserves administrator rewrites when extending gift guidance and can safely replay the migration", async () => {
     const update = readFileSync(resolve(migrations, "0116_product_gift_discovery.sql"), "utf8");

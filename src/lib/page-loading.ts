@@ -139,6 +139,8 @@ export function isPublicStoryPath(pathname: string) {
     pathname.startsWith("/admin") ||
     pathname === "/auth" ||
     pathname === "/comanda" ||
+    pathname === "/cos" ||
+    pathname === "/en/cart" ||
     pathname === "/cont" ||
     pathname.startsWith("/api/") ||
     pathname === "/sitemap.xml" ||

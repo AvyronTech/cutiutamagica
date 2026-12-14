@@ -1,3 +1,9 @@
+import {
+  loadCartSession,
+  scheduleCartSession,
+  resumeCartProgress,
+} from "@/lib/cart-session-client";
+import { ATELIER_FRAGRANCE_BANI, fragranceUnits, magicBundlePrice } from "@/lib/magic-cart";
 import { useQuery } from "@tanstack/react-query";
 import { useRouterState } from "@tanstack/react-router";
 import {
@@ -25,7 +31,8 @@ import {
   type CartRecoveryState,
 } from "@/lib/cart-recovery";
 
-type CartItem = {
+export type CartItem = {
+  fragranceUnits?: number[];
   id: string;
   qty: number;
   addedAt?: number;
@@ -40,6 +47,9 @@ type ShopCtx = {
   addToCart: (id: string, qty?: number) => number;
   setQty: (id: string, qty: number) => void;
   removeFromCart: (id: string) => void;
+  setFragrance: (id: string, unit: number, selected: boolean) => void;
+  restoreCart: (items: CartItem[]) => void;
+  fragranceAvailable: boolean;
   clearCart: () => void;
   giftList: string[];
   giftListDetailed: Product[];
@@ -50,6 +60,10 @@ type ShopCtx = {
   dismissCartRecovery: (stage: Exclude<CartRecoveryStage, null>) => void;
   totalQty: number;
   totals: {
+    fragrance: number;
+    productsTotal: number;
+    bundleDiscount: number;
+    legacyDiscount: number;
     referenceSubtotal: number;
     baseSubtotal: number;
     subtotal: number;
@@ -95,6 +109,7 @@ export function ShopProvider({
   const [recovery, setRecovery] = useState<CartRecoveryState | null>(null);
 
   const recordCartInteraction = useCallback(() => {
+    resumeCartProgress();
     setRecovery({ lastInteractionAt: Date.now() });
   }, []);
 
@@ -115,6 +130,7 @@ export function ShopProvider({
           .map((item) => ({
             id: item.id,
             qty: item.qty,
+            fragranceUnits: fragranceUnits(item.fragranceUnits, item.qty),
             workshop:
               item.id.startsWith("studio-") &&
               typeof item.workshop?.slug === "string" &&
@@ -171,6 +187,83 @@ export function ShopProvider({
     }
   }, [giftList, hydrated, recovery]);
 
+  useEffect(() => {
+    const sync = (event: StorageEvent) => {
+      if (event.key !== "cm_cart" || !event.newValue) return;
+      try {
+        const source = JSON.parse(event.newValue) as CartItem[];
+        if (!Array.isArray(source)) return;
+        const safe = source
+          .filter(
+            (i) =>
+              i && typeof i.id === "string" && Number.isInteger(i.qty) && i.qty > 0 && i.qty <= 5,
+          )
+          .slice(0, 40)
+          .filter((i, n, all) => all.findIndex((v) => v.id === i.id) === n)
+          .map((i) => ({ ...i, fragranceUnits: fragranceUnits(i.fragranceUnits, i.qty) }));
+        if (JSON.stringify(safe) !== JSON.stringify(cartRef.current)) updateCart(safe);
+      } catch {
+        /* ignore corrupt storage */
+      }
+    };
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, [updateCart]);
+
+  const persistedCart = JSON.stringify(
+    cart
+      .filter((item) => !item.workshop)
+      .map((item) => ({
+        productId: item.id,
+        quantity: item.qty,
+        fragranceUnits: fragranceUnits(item.fragranceUnits, item.qty),
+      })),
+  );
+  const sessionStarted = useRef(false);
+  const lastSavedCart = useRef<string | null>(null);
+  useEffect(() => {
+    if (!hydrated) return;
+    if (!sessionStarted.current) {
+      sessionStarted.current = true;
+      lastSavedCart.current = persistedCart;
+      let hadSession = false;
+      try {
+        hadSession = localStorage.getItem("cm_cart_session_present") === "1";
+      } catch {
+        /* cookie recovery is attempted from checkout/cart */
+      }
+      if (cartRef.current.length) scheduleCartSession({ cart: JSON.parse(persistedCart) });
+      if (hadSession)
+        void loadCartSession()
+          .then((state) => {
+            let localMutation = false;
+            try {
+              localMutation = Boolean(localStorage.getItem("cm_cart_updated_at"));
+            } catch {
+              /* optional */
+            }
+            if (!cartRef.current.length && !localMutation && state.cart.length)
+              updateCart(
+                state.cart.map((item) => ({
+                  id: item.productId,
+                  qty: item.quantity,
+                  fragranceUnits: item.fragranceUnits,
+                })),
+              );
+          })
+          .catch(() => {});
+      return;
+    }
+    if (persistedCart === lastSavedCart.current) return;
+    lastSavedCart.current = persistedCart;
+    try {
+      localStorage.setItem("cm_cart_updated_at", String(Date.now()));
+    } catch {
+      /* optional non-private coordination */
+    }
+    scheduleCartSession({ cart: JSON.parse(persistedCart) });
+  }, [hydrated, persistedCart, updateCart]);
+
   const value = useMemo<ShopCtx>(() => {
     const itemsDetailed = cart
       .map((i) => {
@@ -196,25 +289,37 @@ export function ShopProvider({
     const baseBani = catalogTotals.currentSubtotalBani;
     const referenceBani = catalogTotals.referenceSubtotalBani;
     const promotion = pricing?.promotion ?? null;
-    const subtotalBani = itemsDetailed.reduce(
+    const linePrices = itemsDetailed.map((item) =>
+      magicBundlePrice(
+        Math.round((item.product.price ?? 0) * 100),
+        item.qty,
+        !item.workshop && promotion && eligibleQty >= promotion.minQuantity
+          ? Math.round(promotion.unitPrice * 100)
+          : null,
+        !item.workshop,
+      ),
+    );
+    const subtotalBani = linePrices.reduce(
+      (sum, line, index) => sum + line.unitBani * itemsDetailed[index].qty,
+      0,
+    );
+    const fragranceBani = itemsDetailed.reduce(
       (sum, item) =>
         sum +
-        Math.round(
-          Math.min(
-            item.product.price ?? 0,
-            !item.workshop && promotion && eligibleQty >= promotion.minQuantity
-              ? promotion.unitPrice
-              : Infinity,
-          ) * 100,
-        ) *
-          item.qty,
+        (item.workshop
+          ? 0
+          : fragranceUnits(item.fragranceUnits, item.qty).length * ATELIER_FRAGRANCE_BANI),
       0,
     );
     const totals = {
+      fragrance: fragranceBani / 100,
+      productsTotal: subtotalBani / 100,
+      bundleDiscount: linePrices.reduce((sum, line) => sum + line.bundleDiscountBani, 0) / 100,
+      legacyDiscount: linePrices.reduce((sum, line) => sum + line.legacyDiscountBani, 0) / 100,
       referenceSubtotal: referenceBani / 100,
       baseSubtotal: baseBani / 100,
       subtotal: subtotalBani / 100,
-      total: subtotalBani / 100,
+      total: (subtotalBani + fragranceBani) / 100,
       productDiscount: (referenceBani - baseBani) / 100,
       volumeDiscount: (baseBani - subtotalBani) / 100,
       discount: (baseBani - subtotalBani) / 100,
@@ -226,6 +331,26 @@ export function ShopProvider({
     return {
       products,
       promotion,
+      fragranceAvailable: pricing?.fragrance?.available === true,
+      restoreCart: (items) => updateCart(items),
+      setFragrance: (id, unit, selected) => {
+        updateCart((items) =>
+          items.map((item) =>
+            item.id === id
+              ? {
+                  ...item,
+                  fragranceUnits: fragranceUnits(
+                    selected
+                      ? [...(item.fragranceUnits ?? []), unit]
+                      : (item.fragranceUnits ?? []).filter((i) => i !== unit),
+                    item.qty,
+                  ),
+                }
+              : item,
+          ),
+        );
+        recordCartInteraction();
+      },
       cart,
       hydrated,
       addWorkshop: (id, slug, total) => {
@@ -240,7 +365,10 @@ export function ShopProvider({
         const product = products.find((p) => p.id === id);
         if (!Number.isFinite(qty) || qty < 1 || !product || !isAvailable(product)) return 0;
         const existing = cartRef.current.find((i) => i.id === id);
-        const added = Math.min(5 - (existing?.qty ?? 0), Math.floor(qty));
+        const added = Math.min(
+          (product.purchaseLimit ?? 5) - (existing?.qty ?? 0),
+          Math.floor(qty),
+        );
         if (added <= 0) return 0;
         updateCart((c) =>
           existing
@@ -251,13 +379,23 @@ export function ShopProvider({
         recordCartInteraction();
         trackGrowthEvent("add_to_cart", {
           productSlug: product.id,
-          value: (product.price ?? 0) * added,
+          value:
+            (magicBundlePrice(
+              Math.round((product.price ?? 0) * 100),
+              (existing?.qty ?? 0) + added,
+              promotion && eligibleQty + added >= promotion.minQuantity
+                ? Math.round(promotion.unitPrice * 100)
+                : null,
+            ).unitBani *
+              added) /
+            100,
           quantity: added,
           properties: { source: path },
         });
         return added;
       },
       setQty: (id, qty) => {
+        const limit = products.find((p) => p.id === id)?.purchaseLimit ?? 5;
         updateCart((c) =>
           !Number.isFinite(qty)
             ? c
@@ -267,7 +405,11 @@ export function ShopProvider({
                   i.id === id
                     ? {
                         ...i,
-                        qty: Math.min(5, Math.max(1, Math.floor(qty))),
+                        qty: Math.min(limit, Math.max(1, Math.floor(qty))),
+                        fragranceUnits: fragranceUnits(
+                          i.fragranceUnits,
+                          Math.min(limit, Math.max(1, Math.floor(qty))),
+                        ),
                         addedAt: Date.now(),
                       }
                     : i,
@@ -281,7 +423,7 @@ export function ShopProvider({
       },
       clearCart: () => {
         updateCart([]);
-        recordCartInteraction();
+        setRecovery(null);
       },
       giftList,
       giftListDetailed,
@@ -333,6 +475,7 @@ export function ShopProvider({
     hydrated,
     products,
     pricing?.promotion,
+    pricing?.fragrance?.available,
     path,
     recordCartInteraction,
     recovery,

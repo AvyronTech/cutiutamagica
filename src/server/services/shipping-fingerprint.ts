@@ -1,3 +1,4 @@
+import { normalizeMagicItems } from "@/lib/magic-cart";
 import type { WebsiteOrderInput } from "@/lib/order-contracts";
 import { digestHex } from "../integrations/provider-runtime";
 export async function shippingFingerprint(
@@ -23,6 +24,14 @@ export async function shippingFingerprint(
       shipping: input.shippingOption,
       easyboxLockerId: input.easyboxLockerId ?? null,
       promotionCode: input.promotionCode ?? null,
+      ...(input.items.some((item) => item.fragranceUnits?.length)
+        ? {
+            fragranceUnits: normalizeMagicItems(input.items).map((item) => [
+              item.productId,
+              item.fragranceUnits,
+            ]),
+          }
+        : {}),
     }),
   );
 }

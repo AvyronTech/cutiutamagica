@@ -34,6 +34,7 @@ export interface CatalogProduct {
   sortOrder: number;
   featured: boolean;
   preorderEnabled: boolean;
+  purchaseLimit?: number;
   releaseNote: string;
   details: string[];
   searchTerms: string[];
@@ -137,6 +138,11 @@ export async function listPublicCatalog(
       sortOrder: Number(r.landing_order),
       featured: Boolean(r.is_featured),
       preorderEnabled: Boolean(r.preorder_enabled),
+      purchaseLimit: sellable
+        ? r.inventory_policy === "deny"
+          ? Math.max(0, Math.min(5, Number(r.stock)))
+          : 5
+        : 0,
       releaseNote: str(r.release_note),
       details: array<string>(r.details_json),
       searchTerms: str(r.search_terms)

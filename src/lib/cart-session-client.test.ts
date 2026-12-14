@@ -1,0 +1,107 @@
+import { beforeEach, afterEach, it, expect, vi } from "vitest";
+const blank = () => ({ checkout: null, cart: [], revision: 0, accountId: null, expiresAt: null });
+beforeEach(() => vi.resetModules());
+afterEach(() => vi.unstubAllGlobals());
+it("debounces merged customer progress into one record update, without card or URL fields", async () => {
+  let state = blank();
+  const fetcher = vi.fn(async (_url: string, options?: RequestInit) => {
+    if (options?.method === "PUT") {
+      const body = JSON.parse(String(options.body));
+      state = {
+        ...state,
+        checkout: body.checkout,
+        cart: body.cart ?? [],
+        revision: state.revision + 1,
+      };
+    }
+    return Response.json({ data: state });
+  });
+  vi.stubGlobal("fetch", fetcher);
+  const client = await import("./cart-session-client");
+  client.scheduleCartSession({ checkout: { customer: { email: "a@example.test" } } });
+  client.scheduleCartSession({ checkout: { customer: { address: "Private local address" } } });
+  client.scheduleCartSession({ cart: [{ productId: "kitten", quantity: 2, fragranceUnits: [1] }] });
+  await client.flushCartSession();
+  const puts = fetcher.mock.calls.filter(([, o]) => o?.method === "PUT");
+  expect(puts).toHaveLength(1);
+  expect(JSON.parse(String(puts[0][1]?.body))).toMatchObject({
+    checkout: { customer: { email: "a@example.test", address: "Private local address" } },
+    cart: [{ quantity: 2, fragranceUnits: [1] }],
+  });
+  client.clearPrivateCommerceMemory();
+  expect(client.cartSessionSnapshot().checkout).toBeNull();
+});
+it("serializes a save already in flight and never creates two simultaneous guest carts", async () => {
+  let release: () => void = () => {},
+    count = 0,
+    active = 0,
+    maxActive = 0;
+  const gate = new Promise<void>((r) => {
+    release = r;
+  });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (_url: string, options?: RequestInit) => {
+      if (options?.method !== "PUT") return Response.json({ data: blank() });
+      active++;
+      maxActive = Math.max(maxActive, active);
+      count++;
+      if (count === 1) await gate;
+      active--;
+      return Response.json({ data: { ...blank(), revision: count } });
+    }),
+  );
+  const client = await import("./cart-session-client");
+  await client.loadCartSession();
+  client.scheduleCartSession({ checkout: { customer: { name: "First" } } });
+  const first = client.flushCartSession();
+  client.scheduleCartSession({ checkout: { customer: { name: "Latest" } } });
+  const second = client.flushCartSession(true);
+  release();
+  await Promise.all([first, second]);
+  expect(maxActive).toBe(1);
+  expect(count).toBe(2);
+  client.clearPrivateCommerceMemory();
+});
+it("does not resurrect private fields from an outstanding response after logout or order conversion", async () => {
+  let release: (response: Response) => void = () => {};
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(
+      () =>
+        new Promise<Response>((r) => {
+          release = r;
+        }),
+    ),
+  );
+  const client = await import("./cart-session-client");
+  const request = client.loadCartSession();
+  client.completeCartProgress();
+  release(
+    Response.json({ data: { ...blank(), checkout: { customer: { email: "old@example.test" } } } }),
+  );
+  await request;
+  expect(client.cartSessionSnapshot().checkout).toBeNull();
+  client.scheduleCartSession({ checkout: { customer: { email: "late@example.test" } } });
+  await client.flushCartSession();
+  expect(fetch).toHaveBeenCalledTimes(1);
+});
+it("reports failed saves without blocking checkout and preserves the pending fields for retry", async () => {
+  let fail = true;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (_url: string, options?: RequestInit) =>
+      options?.method === "PUT" && fail
+        ? new Response("", { status: 503 })
+        : Response.json({ data: { ...blank(), revision: 1 } }),
+    ),
+  );
+  const client = await import("./cart-session-client");
+  client.scheduleCartSession({ checkout: { customer: { email: "retry@example.test" } } });
+  await expect(client.flushCartSession()).rejects.toThrow();
+  expect(client.cartSessionSnapshot().saveUnavailable).toBe(true);
+  fail = false;
+  await client.flushCartSession();
+  expect(client.cartSessionSnapshot().saveUnavailable).not.toBe(true);
+  client.clearPrivateCommerceMemory();
+});
