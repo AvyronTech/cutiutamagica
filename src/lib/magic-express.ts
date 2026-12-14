@@ -54,9 +54,9 @@ function workingDay(date: Date): boolean {
 }
 
 /** Count two subsequent working days; never include the reference day itself. */
-export function magicExpressDeliveryDay(referenceDay: string): string {
+export function magicExpressDeliveryDay(referenceDay: string, workingDays: 1 | 2 = 2): string {
   const date = civilDate(referenceDay);
-  let remaining = 2;
+  let remaining = workingDays;
   while (remaining > 0) {
     date.setUTCDate(date.getUTCDate() + 1);
     if (workingDay(date)) remaining--;

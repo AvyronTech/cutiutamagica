@@ -42,7 +42,11 @@ const change = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("recipe"),
     material: z.string().min(1).max(100),
-    subject: z.string().regex(/^(body:[a-z0-9-]+|studio-(wrap|fragrance|exterior|restore))$/),
+    subject: z
+      .string()
+      .regex(
+        /^(body:[a-z0-9-]+|studio-(wrap|fragrance|exterior|restore)|extra:extra-(body|mechanism):[a-z0-9-]+)$/,
+      ),
     units: z.number().int().min(0).max(10000),
   }),
   z.object({
@@ -94,7 +98,15 @@ const change = z.discriminatedUnion("action", [
   }),
   z.object({
     action: z.literal("service"),
-    id: z.enum(["studio-wrap", "studio-fragrance", "studio-exterior", "studio-restore"]),
+    id: z.enum([
+      "studio-wrap",
+      "studio-fragrance",
+      "studio-exterior",
+      "studio-restore",
+      "extra-priority",
+      "extra-body",
+      "extra-mechanism",
+    ]),
     name: z.string().trim().min(2).max(120),
     description: z.string().trim().min(2).max(500),
     price: z.number().int().min(0).max(100000),
@@ -319,7 +331,7 @@ export async function handleWorkshopProduction(request: Request, env: Env) {
     if (request.method === "GET" && ops) {
       const search = (u.searchParams.get("q") || "").trim().slice(0, 128);
       const items = await env.DB.prepare(
-        `SELECT s.id,s.serial_code,s.public_token,s.studio_unit unit,s.created_at issued,(SELECT count(*) FROM studio_production_images WHERE serial_id=s.id) docRevision,o.order_number,oi.personalization_json cartSelections,coalesce(oi.workshop_standard_json,oi.personalization_json) snapshot,(SELECT detail FROM studio_print_tasks WHERE serial_id=s.id) printNote,(SELECT state FROM studio_print_tasks WHERE serial_id=s.id) printState,
+        `SELECT s.id,s.serial_code,s.public_token,s.studio_unit unit,s.created_at issued,(SELECT count(*) FROM studio_production_images WHERE serial_id=s.id) docRevision,o.order_number,EXISTS(SELECT 1 FROM order_items px WHERE px.order_id=o.id AND px.service_offering_id='extra-priority') priority,oi.personalization_json cartSelections,coalesce(oi.workshop_standard_json,oi.personalization_json) snapshot,(SELECT detail FROM studio_print_tasks WHERE serial_id=s.id) printNote,(SELECT state FROM studio_print_tasks WHERE serial_id=s.id) printState,
    (SELECT json_group_array(json_object('revision',revision,'material',material)) FROM studio_document_exports WHERE serial_id=s.id AND erased_at IS NULL) archive,
    (SELECT image_id FROM studio_production_images WHERE serial_id=s.id AND side='inside' ORDER BY version DESC LIMIT 1) processedInside,
    (SELECT image_id FROM studio_production_images WHERE serial_id=s.id AND side='outside' ORDER BY version DESC LIMIT 1) processedOutside,
@@ -327,7 +339,7 @@ export async function handleWorkshopProduction(request: Request, env: Env) {
    coalesce((SELECT stage FROM studio_operations WHERE serial_id=s.id ORDER BY id DESC LIMIT 1),'validation') stage,
    coalesce((SELECT max(id) FROM studio_operations WHERE serial_id=s.id),0) previous
    FROM product_serials s JOIN order_items oi ON oi.id=s.order_item_id JOIN orders o ON o.id=oi.order_id
-   WHERE s.public_token IS NOT NULL AND (?1='' OR s.serial_code=?1 OR o.order_number=?1 OR s.public_token=?1) ORDER BY s.created_at DESC,s.rowid DESC LIMIT 100`,
+   WHERE s.public_token IS NOT NULL AND (?1='' OR s.serial_code=?1 OR o.order_number=?1 OR s.public_token=?1) ORDER BY CASE WHEN o.order_status NOT IN('cancelled','completed') AND o.fulfillment_status NOT IN('shipped','delivered','returned') THEN priority ELSE 0 END DESC,s.created_at DESC,s.rowid DESC LIMIT 100`,
       )
         .bind(search)
         .all<WorkshopUnit & { cartSelections: string }>();
@@ -347,7 +359,7 @@ export async function handleWorkshopProduction(request: Request, env: Env) {
         recent,
       ] = await env.DB.batch([
         env.DB.prepare(
-          `SELECT s.id,s.name,s.short_description description,b.unit_amount_bani price,s.status,s.metadata_json FROM service_offerings s JOIN billing_prices b ON b.id=s.id||'-ron' WHERE s.id IN('studio-restore','studio-fragrance','studio-exterior','studio-wrap')`,
+          `SELECT s.id,s.name,s.short_description description,b.unit_amount_bani price,s.status,s.metadata_json FROM service_offerings s JOIN billing_prices b ON b.id=s.id||'-ron' WHERE s.id IN('studio-restore','studio-fragrance','studio-exterior','studio-wrap','extra-priority','extra-body','extra-mechanism')`,
         ),
         env.DB.prepare("SELECT * FROM studio_settings"),
         env.DB.prepare(
@@ -523,7 +535,7 @@ export async function handleWorkshopProduction(request: Request, env: Env) {
         throw reviewFailure("Verifică fișa de siguranță a materialului parfumat.", 422);
       writes.push(
         env.DB.prepare(
-          "UPDATE service_offerings SET name=?2,short_description=?3,status=?4,metadata_json=?5 WHERE id=?1",
+          "UPDATE service_offerings SET name=?2,short_description=?3,status=?4,metadata_json=json_patch(metadata_json,?5) WHERE id=?1",
         ).bind(
           d.id,
           d.name,

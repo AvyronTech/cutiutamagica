@@ -3,7 +3,16 @@ import {
   scheduleCartSession,
   resumeCartProgress,
 } from "@/lib/cart-session-client";
-import { ATELIER_FRAGRANCE_BANI, fragranceUnits, magicBundlePrice } from "@/lib/magic-cart";
+import {
+  ATELIER_FRAGRANCE_BANI,
+  fragranceUnits,
+  magicBundlePrice,
+  extraMagicSelections,
+  extraMagicTotal,
+  type ExtraMagicId,
+  type ExtraMagicSelection,
+  type ExtraMagicOption,
+} from "@/lib/magic-cart";
 import { useQuery } from "@tanstack/react-query";
 import { useRouterState } from "@tanstack/react-router";
 import {
@@ -33,6 +42,7 @@ import {
 
 export type CartItem = {
   fragranceUnits?: number[];
+  extras?: ExtraMagicSelection[];
   id: string;
   qty: number;
   addedAt?: number;
@@ -44,7 +54,13 @@ type ShopCtx = {
   cart: CartItem[];
   hydrated: boolean;
   addWorkshop: (id: string, slug: string, total: number) => void;
-  addToCart: (id: string, qty?: number) => number;
+  addToCart: (
+    id: string,
+    qty?: number,
+    options?: { fragrance?: boolean; extras?: ExtraMagicId[] },
+  ) => number;
+  extraMagicOptions: ExtraMagicOption[];
+  setExtraMagic: (id: string, extra: ExtraMagicId, unit: number, selected: boolean) => void;
   setQty: (id: string, qty: number) => void;
   removeFromCart: (id: string) => void;
   setFragrance: (id: string, unit: number, selected: boolean) => void;
@@ -61,6 +77,7 @@ type ShopCtx = {
   totalQty: number;
   totals: {
     fragrance: number;
+    extraMagic: number;
     productsTotal: number;
     bundleDiscount: number;
     legacyDiscount: number;
@@ -131,6 +148,7 @@ export function ShopProvider({
             id: item.id,
             qty: item.qty,
             fragranceUnits: fragranceUnits(item.fragranceUnits, item.qty),
+            extras: extraMagicSelections(item.extras, item.qty),
             workshop:
               item.id.startsWith("studio-") &&
               typeof item.workshop?.slug === "string" &&
@@ -200,7 +218,11 @@ export function ShopProvider({
           )
           .slice(0, 40)
           .filter((i, n, all) => all.findIndex((v) => v.id === i.id) === n)
-          .map((i) => ({ ...i, fragranceUnits: fragranceUnits(i.fragranceUnits, i.qty) }));
+          .map((i) => ({
+            ...i,
+            fragranceUnits: fragranceUnits(i.fragranceUnits, i.qty),
+            extras: extraMagicSelections(i.extras, i.qty),
+          }));
         if (JSON.stringify(safe) !== JSON.stringify(cartRef.current)) updateCart(safe);
       } catch {
         /* ignore corrupt storage */
@@ -217,6 +239,7 @@ export function ShopProvider({
         productId: item.id,
         quantity: item.qty,
         fragranceUnits: fragranceUnits(item.fragranceUnits, item.qty),
+        extras: extraMagicSelections(item.extras, item.qty),
       })),
   );
   const sessionStarted = useRef(false);
@@ -248,6 +271,7 @@ export function ShopProvider({
                   id: item.productId,
                   qty: item.quantity,
                   fragranceUnits: item.fragranceUnits,
+                  extras: item.extras,
                 })),
               );
           })
@@ -311,7 +335,9 @@ export function ShopProvider({
           : fragranceUnits(item.fragranceUnits, item.qty).length * ATELIER_FRAGRANCE_BANI),
       0,
     );
+    const extrasBani = extraMagicTotal(itemsDetailed, pricing?.extras ?? []);
     const totals = {
+      extraMagic: extrasBani / 100,
       fragrance: fragranceBani / 100,
       productsTotal: subtotalBani / 100,
       bundleDiscount: linePrices.reduce((sum, line) => sum + line.bundleDiscountBani, 0) / 100,
@@ -319,7 +345,7 @@ export function ShopProvider({
       referenceSubtotal: referenceBani / 100,
       baseSubtotal: baseBani / 100,
       subtotal: subtotalBani / 100,
-      total: (subtotalBani + fragranceBani) / 100,
+      total: (subtotalBani + fragranceBani + extrasBani) / 100,
       productDiscount: (referenceBani - baseBani) / 100,
       volumeDiscount: (baseBani - subtotalBani) / 100,
       discount: (baseBani - subtotalBani) / 100,
@@ -331,6 +357,33 @@ export function ShopProvider({
     return {
       products,
       promotion,
+      extraMagicOptions: pricing?.extras ?? [],
+      setExtraMagic: (id, extra, unit, selected) => {
+        updateCart((items) =>
+          items.map((item) =>
+            item.id !== id
+              ? item
+              : {
+                  ...item,
+                  extras: extraMagicSelections(
+                    [
+                      ...(item.extras ?? []).filter((e) => e.id !== extra),
+                      {
+                        id: extra,
+                        units: selected
+                          ? [...(item.extras?.find((e) => e.id === extra)?.units ?? []), unit]
+                          : (item.extras?.find((e) => e.id === extra)?.units ?? []).filter(
+                              (u) => u !== unit,
+                            ),
+                      },
+                    ],
+                    item.qty,
+                  ),
+                },
+          ),
+        );
+        recordCartInteraction();
+      },
       fragranceAvailable: pricing?.fragrance?.available === true,
       restoreCart: (items) => updateCart(items),
       setFragrance: (id, unit, selected) => {
@@ -361,7 +414,7 @@ export function ShopProvider({
         ]);
         recordCartInteraction();
       },
-      addToCart: (id, qty = 1) => {
+      addToCart: (id, qty = 1, options) => {
         const product = products.find((p) => p.id === id);
         if (!Number.isFinite(qty) || qty < 1 || !product || !isAvailable(product)) return 0;
         const existing = cartRef.current.find((i) => i.id === id);
@@ -370,11 +423,23 @@ export function ShopProvider({
           Math.floor(qty),
         );
         if (added <= 0) return 0;
-        updateCart((c) =>
-          existing
-            ? c.map((i) => (i.id === id ? { ...i, qty: i.qty + added, addedAt: Date.now() } : i))
-            : [...c, { id, qty: added, addedAt: Date.now() }],
-        );
+        const offset = existing?.qty ?? 0;
+        const units = Array.from({ length: added }, (_, u) => offset + u);
+        const next: CartItem = {
+          ...existing,
+          id,
+          qty: offset + added,
+          addedAt: Date.now(),
+          fragranceUnits: fragranceUnits(
+            [...(existing?.fragranceUnits ?? []), ...(options?.fragrance ? units : [])],
+            offset + added,
+          ),
+          extras: extraMagicSelections(
+            [...(existing?.extras ?? []), ...(options?.extras ?? []).map((id) => ({ id, units }))],
+            offset + added,
+          ),
+        };
+        updateCart((c) => (existing ? c.map((i) => (i.id === id ? next : i)) : [...c, next]));
         setGiftList((current) => current.filter((giftId) => giftId !== id));
         recordCartInteraction();
         trackGrowthEvent("add_to_cart", {
@@ -387,7 +452,17 @@ export function ShopProvider({
                 ? Math.round(promotion.unitPrice * 100)
                 : null,
             ).unitBani *
-              added) /
+              added +
+              extraMagicTotal(
+                [...cartRef.current.filter((i) => i.id !== id), next],
+                pricing?.extras ?? [],
+              ) -
+              extraMagicTotal(
+                [...cartRef.current.filter((i) => i.id !== id), ...(existing ? [existing] : [])],
+                pricing?.extras ?? [],
+              ) +
+              ((next.fragranceUnits?.length ?? 0) - (existing?.fragranceUnits?.length ?? 0)) *
+                ATELIER_FRAGRANCE_BANI) /
             100,
           quantity: added,
           properties: { source: path },
@@ -408,6 +483,10 @@ export function ShopProvider({
                         qty: Math.min(limit, Math.max(1, Math.floor(qty))),
                         fragranceUnits: fragranceUnits(
                           i.fragranceUnits,
+                          Math.min(limit, Math.max(1, Math.floor(qty))),
+                        ),
+                        extras: extraMagicSelections(
+                          i.extras,
                           Math.min(limit, Math.max(1, Math.floor(qty))),
                         ),
                         addedAt: Date.now(),
@@ -476,6 +555,7 @@ export function ShopProvider({
     products,
     pricing?.promotion,
     pricing?.fragrance?.available,
+    pricing?.extras,
     path,
     recordCartInteraction,
     recovery,

@@ -16,6 +16,13 @@ function value(row: DbRow, key: string): string {
   return row[key] == null ? "" : String(row[key]);
 }
 
+function invoiceItemType(line: DbRow): "product" | "service" {
+  return value(line, "item_type") === "service" &&
+    !JSON.parse(value(line, "personalization_json") || "{}").extraMagic?.physical
+    ? "service"
+    : "product";
+}
+
 function amount(row: DbRow, key: string): number {
   return typeof row[key] === "number" ? row[key] : Number(row[key] ?? 0);
 }
@@ -192,8 +199,7 @@ export async function issueInvoiceForOrder(
             name: value(line, "product_name"),
             sku: value(line, "sku"),
             vatRate: amount(line, "tax_rate_bps") / 100,
-            itemType: (value(line, "item_type") === "service" ? "service" : "product") as
-              "service" | "product",
+            itemType: invoiceItemType(line),
           };
           const remainder = total % quantity;
           return remainder
@@ -305,7 +311,7 @@ export async function issueInvoiceForOrder(
           `INSERT INTO invoice_lines (
             id, invoice_id, order_item_id, name, quantity, unit, unit_price_bani,
             tax_rate_bps, subtotal_bani, tax_bani, total_bani, sort_order
-          ) VALUES (?1, ?2, ?3, ?4, ?5, 'buc', ?6, ?7, ?8, 0, ?8, ?9)`,
+          ) VALUES (?1, ?2, ?3, ?4, ?5, ?10, ?6, ?7, ?8, 0, ?8, ?9)`,
         ).bind(
           crypto.randomUUID(),
           invoiceId,
@@ -316,6 +322,7 @@ export async function issueInvoiceForOrder(
           line.tax_rate_bps,
           line.line_total_bani,
           statements.length,
+          invoiceItemType(line) === "service" ? "serv" : "buc",
         ),
       );
     }

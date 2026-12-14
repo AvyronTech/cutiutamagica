@@ -40,12 +40,61 @@ export function fragranceUnits(value: unknown, quantity: number): number[] {
       ].sort((a, b) => a - b)
     : [];
 }
+export const EXTRA_MAGIC_IDS = [
+  "studio-wrap",
+  "extra-priority",
+  "extra-body",
+  "extra-mechanism",
+] as const;
+export type ExtraMagicId = (typeof EXTRA_MAGIC_IDS)[number];
+export type ExtraMagicSelection = { id: ExtraMagicId; units: number[] };
+export type ExtraMagicOption = {
+  id: ExtraMagicId;
+  name: string;
+  price: number;
+  available: boolean;
+  physical: boolean;
+  stock: Record<string, number>;
+  bodies?: string[];
+};
+export function extraMagicSelections(value: unknown, quantity: number): ExtraMagicSelection[] {
+  if (!Array.isArray(value)) return [];
+  return EXTRA_MAGIC_IDS.flatMap((id) => {
+    const units = fragranceUnits(
+      value.filter((v) => v?.id === id).flatMap((v) => v.units ?? []),
+      quantity,
+    );
+    return units.length ? [{ id, units }] : [];
+  });
+}
+export function extraMagicTotal(
+  items: ReadonlyArray<{ extras?: ExtraMagicSelection[] }>,
+  options: ExtraMagicOption[],
+) {
+  return options.reduce((total, option) => {
+    const count = items.reduce(
+      (sum, item) => sum + (item.extras?.find((e) => e.id === option.id)?.units.length ?? 0),
+      0,
+    );
+    return total + option.price * (option.id === "extra-priority" ? Math.min(1, count) : count);
+  }, 0);
+}
 export function normalizeMagicItems(
-  items: ReadonlyArray<{ productId: string; quantity: number; fragranceUnits?: number[] }>,
+  items: ReadonlyArray<{
+    productId: string;
+    quantity: number;
+    fragranceUnits?: number[];
+    extras?: ExtraMagicSelection[];
+  }>,
 ) {
   const merged = new Map<
     string,
-    { productId: string; quantity: number; fragranceUnits: number[] }
+    {
+      productId: string;
+      quantity: number;
+      fragranceUnits: number[];
+      extras?: ExtraMagicSelection[];
+    }
   >();
   for (const item of items) {
     const line = merged.get(item.productId) ?? {
@@ -56,6 +105,15 @@ export function normalizeMagicItems(
     line.fragranceUnits.push(
       ...fragranceUnits(item.fragranceUnits, item.quantity).map((unit) => line.quantity + unit),
     );
+    const appended = extraMagicSelections(item.extras, item.quantity).map((e) => ({
+      ...e,
+      units: e.units.map((u) => u + line.quantity),
+    }));
+    const combined = extraMagicSelections(
+      [...(line.extras ?? []), ...appended],
+      line.quantity + item.quantity,
+    );
+    if (combined.length) line.extras = combined;
     line.quantity += item.quantity;
     merged.set(item.productId, line);
   }

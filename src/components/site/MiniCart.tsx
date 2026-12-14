@@ -1,3 +1,4 @@
+import { CartExtraMagic } from "@/components/site/ProductExtraMagic";
 import { useDisplayMoney, useStorePreferences } from "@/store/store-preferences-context";
 import { formatDisplayMoney } from "@/lib/display-currency";
 import { isEnglishStore, storeText, storeFormat } from "@/i18n/storefront";
@@ -223,6 +224,7 @@ export function MiniCart({
                             showQuantityLabel={false}
                           />
                         </div>
+                        <CartExtraMagic item={item} compact />
                       </div>
                       <button
                         type="button"
@@ -258,6 +260,12 @@ export function MiniCart({
                   <div className="mb-2 flex justify-between text-sm">
                     <span>{isEnglishStore() ? "Atelier fragrance" : "Parfum de atelier"}</span>
                     <span>{money(Math.round(totals.fragrance * 100))}</span>
+                  </div>
+                )}
+                {totals.extraMagic > 0 && (
+                  <div className="mb-2 flex justify-between text-sm">
+                    <span>{storeText("Extra Magie")}</span>
+                    <span>{money(Math.round(totals.extraMagic * 100))}</span>
                   </div>
                 )}
                 <div className="flex items-baseline justify-between">

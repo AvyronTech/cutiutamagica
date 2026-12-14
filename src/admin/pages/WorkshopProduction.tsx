@@ -142,6 +142,9 @@ export function WorkshopProduction() {
         return (
           <details key={u.id} className="rounded border p-3">
             <summary>
+              {Boolean(u.priority) && (
+                <strong className="mr-2 text-amber-300">Prioritate atelier</strong>
+              )}
               {s.standard ? "Standard" : "Personalizată"} · {u.order_number} · {u.serial_code} ·{" "}
               {stages[u.stage as keyof typeof stages]}
             </summary>

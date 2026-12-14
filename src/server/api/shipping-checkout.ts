@@ -190,7 +190,15 @@ export async function handleShippingCheckout(
         "EASYBOX_COD_UNAVAILABLE",
         409,
       );
-    const qty = input.data.items.reduce((sum, item) => sum + item.quantity, 0);
+    const qty = input.data.items.reduce(
+      (sum, item) =>
+        sum +
+        item.quantity +
+        (item.extras ?? [])
+          .filter((e) => e.id === "extra-body" || e.id === "extra-mechanism")
+          .reduce((n, e) => n + e.units.length, 0),
+      0,
+    );
     const destination = selectedLocker ?? customer;
     const recipientSector = deliverySector(
       destination.city,

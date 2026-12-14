@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import {
   magicBundlePrice,
+  extraMagicSelections,
+  extraMagicTotal,
   fragranceUnits,
   normalizeMagicItems,
   allocateMerchandiseDiscount,
@@ -75,4 +77,39 @@ describe("Magic Cart authoritative commercial math", () => {
     ])
       expect(cartSessionPatchSchema.safeParse({ ...base, ...extra }).success).toBe(false);
   });
+});
+
+it("preserves extra unit offsets when merging and trims removed units", () => {
+  const merged = normalizeMagicItems([
+    { productId: "kitten", quantity: 1, extras: [{ id: "studio-wrap", units: [0] }] },
+    {
+      productId: "kitten",
+      quantity: 2,
+      extras: [
+        { id: "studio-wrap", units: [1] },
+        { id: "extra-body", units: [0] },
+      ],
+    },
+  ]);
+  expect(merged[0].extras).toEqual([
+    { id: "studio-wrap", units: [0, 2] },
+    { id: "extra-body", units: [1] },
+  ]);
+  expect(extraMagicSelections(merged[0].extras, 2)).toEqual([
+    { id: "studio-wrap", units: [0] },
+    { id: "extra-body", units: [1] },
+  ]);
+  expect(
+    extraMagicTotal(merged, [
+      { id: "studio-wrap", name: "Wrap", price: 2000, physical: false, available: true, stock: {} },
+      {
+        id: "extra-body",
+        name: "Body",
+        price: 4500,
+        physical: true,
+        available: true,
+        stock: { kitten: 2 },
+      },
+    ]),
+  ).toBe(8500);
 });

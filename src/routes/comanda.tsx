@@ -1,3 +1,5 @@
+import { storeText } from "@/i18n/storefront";
+import { CartExtraMagic } from "@/components/site/ProductExtraMagic";
 import { useCheckoutProgress } from "@/lib/use-checkout-progress";
 import { completeCartProgress, flushCartSession } from "@/lib/cart-session-client";
 import { useStorePreferences } from "@/store/store-preferences-context";
@@ -209,7 +211,9 @@ function OrderPage() {
   const [promotionExpanded, setPromotionExpanded] = useState(false);
   const [activeCheckoutStep, setActiveCheckoutStep] = useState(1);
   const [inlineSubmitVisible, setInlineSubmitVisible] = useState(false);
-  const cartSignature = JSON.stringify(itemsDetailed.map((item) => [item.id, item.qty]));
+  const cartSignature = JSON.stringify(
+    itemsDetailed.map((item) => [item.id, item.qty, item.fragranceUnits, item.extras]),
+  );
   const activePromotion =
     appliedPromotion?.cartSignature === cartSignature ? appliedPromotion : null;
   const productsAfterCode = Math.max(0, totals.productsTotal - (activePromotion?.discount ?? 0));
@@ -270,6 +274,7 @@ function OrderPage() {
       productId: i.id,
       quantity: i.qty,
       fragranceUnits: i.fragranceUnits,
+      extras: i.extras,
     })),
     paymentMethod,
     shippingOption,
@@ -517,6 +522,7 @@ function OrderPage() {
             productId: item.id,
             quantity: item.qty,
             fragranceUnits: item.fragranceUnits,
+            extras: item.extras,
           })),
         }),
       });
@@ -717,7 +723,7 @@ function OrderPage() {
           easyboxLockerId: shippingOption === "easybox" ? easyboxLocker?.id : undefined,
           promotionCode: activePromotion?.code,
           expectedTotalBani: Math.round(
-            (productsAfterCode + totals.fragrance + (shippingCost ?? 0)) * 100,
+            (productsAfterCode + totals.fragrance + totals.extraMagic + (shippingCost ?? 0)) * 100,
           ),
           declineReviewEmail,
           checkoutConsentAccepted: true,
@@ -726,6 +732,7 @@ function OrderPage() {
             productId: item.id,
             quantity: item.qty,
             fragranceUnits: item.fragranceUnits,
+            extras: item.extras,
           })),
         });
       const response = await storefrontRequest("/api/v1/orders", {
@@ -878,6 +885,7 @@ function OrderPage() {
                       />
                       <div>
                         <strong>{item.product.name}</strong>
+                        <CartExtraMagic item={item} compact />
                         <ProductPrice
                           product={item.product}
                           quantity={item.qty}
@@ -957,6 +965,7 @@ function OrderPage() {
                           {item.product.melody}
                         </div>
                       )}
+                      <CartExtraMagic item={item} compact />
                       <div className="checkout-cart-item__footer">
                         <div className="checkout-cart-item__tools">
                           <div className="inline-flex items-center rounded-full border border-border bg-background/80">
@@ -1666,6 +1675,12 @@ function OrderPage() {
                     <span>{money(totals.fragrance)}</span>
                   </div>
                 )}
+                {totals.extraMagic > 0 && (
+                  <div className="flex justify-between">
+                    <span>{storeText("Extra Magie")}</span>
+                    <span>{money(totals.extraMagic)}</span>
+                  </div>
+                )}
                 {activePromotion && (
                   <div className="flex justify-between text-emerald-700 dark:text-emerald-300">
                     <span>{activePromotion.label}</span>
@@ -1684,7 +1699,14 @@ function OrderPage() {
                 </div>
                 <div className="font-display flex justify-between border-t border-border pt-3 text-xl">
                   <span>{shippingCost == null ? "Produse, fără livrare" : "Total de plată"}</span>
-                  <span>{money(productsAfterCode + totals.fragrance + (shippingCost ?? 0))}</span>
+                  <span>
+                    {money(
+                      productsAfterCode +
+                        totals.fragrance +
+                        totals.extraMagic +
+                        (shippingCost ?? 0),
+                    )}
+                  </span>
                 </div>
                 <p className="text-right text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
                   Preț final
@@ -1729,7 +1751,9 @@ function OrderPage() {
                   {shippingCost == null ? "Produse, fără livrare" : "Total de plată"}
                 </div>
                 <div className="font-display text-xl leading-tight tabular-nums">
-                  {money(productsAfterCode + totals.fragrance + (shippingCost ?? 0))}
+                  {money(
+                    productsAfterCode + totals.fragrance + totals.extraMagic + (shippingCost ?? 0),
+                  )}
                 </div>
               </div>
               <button

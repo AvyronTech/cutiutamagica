@@ -1,3 +1,5 @@
+import { ProductExtraMagic } from "@/components/site/ProductExtraMagic";
+import { extraMagicTotal, type ExtraMagicId } from "@/lib/magic-cart";
 import { ProductEncyclopedia } from "@/components/site/ProductEncyclopedia";
 import { storeSchema } from "@/i18n/store-schema";
 import { storeText, storeFormat } from "@/i18n/storefront";
@@ -202,12 +204,23 @@ function ProductPage() {
     shippingPolicy,
     deliveryReferenceDay,
   } = Route.useLoaderData();
-  const { addToCart, products, itemsDetailed, promotion } = useShop();
+  const { addToCart, products, itemsDetailed, promotion, extraMagicOptions, fragranceAvailable } =
+    useShop();
   const product = products.find((p) => p.id === loadedProduct.id) ?? {
     ...loadedProduct,
     availability: "out_of_stock" as const,
   };
   const [qty, setQty] = useState(1);
+  const [extraError, setExtraError] = useState("");
+  const [extraFragrance, setExtraFragrance] = useState(false);
+  const [extras, setExtras] = useState<ExtraMagicId[]>([]);
+  const extraBani =
+    (extraFragrance ? qty * 1500 : 0) +
+    extraMagicTotal(
+      [{ extras: extras.map((id) => ({ id, units: Array.from({ length: qty }, (_, i) => i) })) }],
+      extraMagicOptions,
+    );
+
   const [active, setActive] = useState(0);
   const [show360, setShow360] = useState(false);
   const gallerySwipe = useRef<{ x: number; y: number; at: number } | null>(null);
@@ -215,7 +228,27 @@ function ProductPage() {
   const experienceQuery = useProductExperience(product.id);
 
   const addProductToCart = (event: React.MouseEvent<HTMLButtonElement>, quantity = qty) => {
-    const added = addToCart(product.id, quantity);
+    const unavailable = extras.some((id) => {
+      const option = extraMagicOptions.find((o) => o.id === id);
+      const existing =
+        itemsDetailed.find((i) => i.id === product.id)?.extras?.find((e) => e.id === id)?.units
+          .length ?? 0;
+      return (
+        !option?.available ||
+        (Boolean(option.bodies?.length) && !option.bodies?.includes(product.id)) ||
+        (option.physical && (option.stock[product.id] ?? 0) < quantity + existing)
+      );
+    });
+    if (unavailable || (extraFragrance && !fragranceAvailable)) {
+      setExtraError(
+        storeText(
+          "Verifică opțiunile Extra Magie: una dintre ele nu este disponibilă pentru cantitatea aleasă.",
+        ),
+      );
+      return;
+    }
+    setExtraError("");
+    const added = addToCart(product.id, quantity, { fragrance: extraFragrance, extras });
     animateIntoCart(event.currentTarget, product.image, added);
     notifyAddedToCart(product.name, added);
   };
@@ -267,6 +300,9 @@ function ProductPage() {
   }, []);
   useEffect(() => {
     setQty(1);
+    setExtras([]);
+    setExtraFragrance(false);
+    setExtraError("");
     setActive(0);
     setShow360(false);
     setGalleryPaused(false);
@@ -547,6 +583,7 @@ function ProductPage() {
               <ProductPrice
                 product={product}
                 quantity={qty}
+                extraBani={extraBani}
                 promotion={promotion}
                 size="detail"
                 tone="light"
@@ -648,7 +685,32 @@ function ProductPage() {
           )}
 
           {available && (
-            <ProductDeliveryEstimate policy={shippingPolicy} referenceDay={deliveryReferenceDay} />
+            <ProductExtraMagic
+              productId={product.id}
+              quantity={qty}
+              fragrance={extraFragrance}
+              selected={extras}
+              onFragrance={setExtraFragrance}
+              onChange={(id, selected) =>
+                setExtras((current) =>
+                  selected
+                    ? [...current.filter((v) => v !== id), id]
+                    : current.filter((v) => v !== id),
+                )
+              }
+            />
+          )}
+          {extraError && (
+            <p role="alert" className="text-sm text-amber-200">
+              {extraError}
+            </p>
+          )}
+          {available && (
+            <ProductDeliveryEstimate
+              priority={extras.includes("extra-priority")}
+              policy={shippingPolicy}
+              referenceDay={deliveryReferenceDay}
+            />
           )}
 
           <ProductShare id={product.id} name={product.name} tagline={product.tagline} />
@@ -781,6 +843,7 @@ function ProductPage() {
         <ProductMobileBuyBar
           product={product}
           quantity={qty}
+          extraBani={extraBani}
           promotion={promotion}
           onQuantityChange={setQty}
           onAdd={(event) => addProductToCart(event)}

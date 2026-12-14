@@ -318,3 +318,30 @@
     padding: 20px;
   }
 }
+
+.guide-recipients {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 20px;
+}
+.guide-recipients > div {
+  padding: 18px;
+  border: 1px solid #baa17d80;
+  border-radius: 12px;
+  background: #fffaf2;
+}
+.guide-recipients h3 {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 22px;
+  line-height: 1.2;
+  margin-bottom: 8px;
+}
+.guide-recipients p {
+  font-size: 14px;
+}
+@media (max-width: 700px) {
+  .guide-recipients {
+    grid-template-columns: 1fr;
+  }
+}

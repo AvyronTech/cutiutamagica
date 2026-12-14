@@ -1,5 +1,9 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Extra Magie și recomandări după destinatar
+
+Lot local `codex/product-extra-magic`, bază `a73dbe1`: cinci opțiuni deasupra Magic Express, prețurile solicitate, selecții pe exemplar, prioritate o dată pe comandă, coș/sesiune/checkout/Oblio/transport și stoc real de componente. Ghiduri RO/EN cu secțiune compactă despre destinatar. Fără migrare de schemă sau includerea PR #162. Configurația comercială `seed/0004_extra_magic.sql` este pregătită, **neaplicată remote**; componentele pornesc la zero, fără inventarea unui stoc din produsele complete. Rămâne necesară confirmarea stocului separat ori a sursei componentelor. [Arhitectură, reguli, operare, teste și revenire](commerce/product-extra-magic.md). Capturi locale desktop/mobil în `.local-artifacts/product-extra-magic`. Nu presupuneți că modificarea este publicată din simpla existență a acestui handoff.
+
 ## Bing Webmaster și Magic Share
 
 Lot `codex/bing-magic-share`, bază `d44c5b1`: XML Bing furnizat de administrator, reutilizarea IndexNow existent, meniu nativ Web Share în ProductShare, RO/EN și tracking GA4 cu acord, fără parametri privați și fără dublarea evenimentelor comerciale. Fără migrații sau integrarea PR #162 încă în ciornă. [Implementare, operare, teste și limite](handoff/bing-magic-share.md). Receipt-ul PR-ului confirmă separat publicarea și verificarea în Bing.

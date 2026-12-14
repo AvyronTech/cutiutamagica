@@ -45,7 +45,11 @@ import {
   saveGiftProfile,
 } from "./services/magic-rewards";
 vi.mock("@/lib/admin-auth", () => ({
-  authenticateAdminRequest: vi.fn(async () => ({ id: "test-admin", email: "test@example.test" })),
+  authenticateAdminRequest: vi.fn(async () => ({
+    id: "test-admin",
+    email: "test@example.test",
+    permissions: ["inventory.write", "catalog.write"],
+  })),
 }));
 let sqlite: DatabaseSync;
 class Statement {
@@ -2821,4 +2825,342 @@ it("Magic Cart prevents access to another account's private draft after logout o
     expect(text).not.toContain("PRIVATE-OWNER");
     expect(text).not.toContain("owner@example.test");
   }
+});
+
+describe("Product Extra Magic", () => {
+  function extrasFixture(stock = 20) {
+    sqlite.exec(readFileSync(resolve("cloudflare/d1/seed/0004_extra_magic.sql"), "utf8"));
+    sqlite.exec(
+      "UPDATE promotions SET status='ended' WHERE id='promotion_website_volume_2'; UPDATE price_list_items SET price_bani=11900 WHERE variant_id IN (SELECT id FROM product_variants WHERE product_id IN ('product_hp_keeper','product_sunshine')); UPDATE product_variants SET inventory_policy='deny'; UPDATE inventory_levels SET on_hand_quantity=100,reserved_quantity=0,safety_stock_quantity=0; UPDATE shipping_policy_configs SET free_over_bani=30000 WHERE code='RO_STANDARD'",
+    );
+    sqlite.prepare("UPDATE studio_materials SET on_hand=? WHERE id LIKE 'extra-%'").run(stock);
+  }
+  const ids = ["studio-wrap", "extra-priority", "extra-body", "extra-mechanism"] as const;
+  it.each([1, 2, 3, 4, 5])(
+    "prices every selected unit at quantity %i, priority once and immutable snapshots",
+    async (quantity) => {
+      extrasFixture();
+      const units = Array.from({ length: quantity }, (_, i) => i);
+      const form = {
+        ...input(),
+        items: [
+          {
+            productId: "hp-keeper",
+            quantity,
+            fragranceUnits: units,
+            extras: ids.map((id) => ({ id, units })),
+          },
+        ],
+      };
+      const created = await createWebsiteOrder(env.DB, form);
+      const merchandise = (quantity === 1 ? 11900 : quantity === 2 ? 10710 : 10115) * quantity;
+      const extras = 13900 * quantity + 2500;
+      expect(Math.round(created.total * 100)).toBe(
+        merchandise + extras + (merchandise >= 30000 ? 0 : 1900),
+      );
+      const rows = sqlite
+        .prepare("SELECT * FROM order_items WHERE order_id=?")
+        .all(created.orderId);
+      expect(rows.reduce((sum, r) => sum + Number(r.line_total_bani), 0)).toBe(
+        merchandise + extras,
+      );
+      expect(rows.find((r) => r.service_offering_id === "extra-priority")?.quantity).toBe(1);
+      expect(
+        rows
+          .filter(
+            (r) =>
+              r.service_offering_id === "extra-body" || r.service_offering_id === "extra-mechanism",
+          )
+          .every((r) => r.quantity === quantity),
+      ).toBe(true);
+      expect(sqlite.prepare("SELECT sum(units) n FROM studio_material_reservations").get()?.n).toBe(
+        quantity * 2,
+      );
+      await expect(
+        createWebsiteOrder(env.DB, {
+          ...form,
+          expectedTotalBani: 1,
+          idempotencyKey: crypto.randomUUID(),
+        }),
+      ).rejects.toThrow();
+      expect(await createWebsiteOrder(env.DB, form)).toEqual({ ...created, replayed: true });
+      expect(sqlite.prepare("SELECT count(*) n FROM studio_material_reservations").get()?.n).toBe(
+        2,
+      );
+      expect(() =>
+        sqlite
+          .prepare(
+            "UPDATE order_items SET personalization_json='{}' WHERE order_id=? AND item_type='product'",
+          )
+          .run(created.orderId),
+      ).toThrow("IMMUTABLE_MAGIC_CART_SELECTION");
+    },
+  );
+  it("charges priority once across different models; quotes all extras even with fragrance", async () => {
+    extrasFixture();
+    const items = ["hp-keeper", "sunshine"].map((productId) => ({
+      productId,
+      quantity: 1,
+      fragranceUnits: [0],
+      extras: [
+        { id: "extra-priority" as const, units: [0] },
+        { id: "studio-wrap" as const, units: [0] },
+      ],
+    }));
+    const created = await createWebsiteOrder(env.DB, { ...input(), items });
+    const { checkoutFragranceTotal } = await import("./db/order.repository");
+    expect(await checkoutFragranceTotal(env.DB, items)).toBe(9500);
+    expect(created.shipping).toBe(19); // Services never unlock free shipping.
+    expect(created.total).toBe(352);
+    expect(
+      sqlite
+        .prepare(
+          "SELECT sum(quantity) n FROM order_items WHERE service_offering_id='extra-priority'",
+        )
+        .get()?.n,
+    ).toBe(1);
+    expect(await shippingFingerprint({ ...input(), items }, 33300)).not.toBe(
+      await shippingFingerprint(
+        { ...input(), items: items.map((i) => ({ ...i, extras: [] })) },
+        33300,
+      ),
+    );
+  });
+  it("preserves extra metadata when editing and enforces model compatibility", async () => {
+    extrasFixture();
+    const { handleWorkshopProduction } = await import("./api/workshop-production");
+    const result = await handleWorkshopProduction(
+      request(
+        "/api/v1/admin/workshop/settings",
+        {
+          action: "service",
+          id: "extra-body",
+          name: "Cutiuță din lemn fără mecanism",
+          description: "Corp separat",
+          price: 4500,
+          active: true,
+          instruction: "Adaugă separat",
+          safetyVerified: false,
+          bodies: ["sunshine"],
+        },
+        "PUT",
+      ),
+      env,
+    );
+    expect(result!.status).toBe(200);
+    expect(
+      JSON.parse(
+        String(
+          sqlite.prepare("SELECT metadata_json FROM service_offerings WHERE id='extra-body'").get()
+            ?.metadata_json,
+        ),
+      ).extraMagic.physical,
+    ).toBe(true);
+    await expect(
+      createWebsiteOrder(env.DB, {
+        ...input(),
+        items: [
+          { productId: "hp-keeper", quantity: 1, extras: [{ id: "extra-body", units: [0] }] },
+        ],
+      }),
+    ).rejects.toThrow(/nu mai este disponibilă/);
+    const recipe = await handleWorkshopProduction(
+      request(
+        "/api/v1/admin/workshop/settings",
+        {
+          action: "recipe",
+          material: "extra-body-sunshine",
+          subject: "extra:extra-body:sunshine",
+          units: 1,
+        },
+        "PUT",
+      ),
+      env,
+    );
+    expect(recipe!.status).toBe(200);
+  });
+  it("sends component goods and services correctly to the invoice adapter with exact totals", async () => {
+    extrasFixture();
+    const provider = await import("./integrations/oblio");
+    const emit = vi
+      .spyOn(provider, "emitOblioInvoice")
+      .mockResolvedValue({ series: "QA", number: "1", pdfUrl: null });
+    sqlite.exec(
+      "UPDATE legal_entities SET status='verified' WHERE id='legal_entity_main'; INSERT INTO invoice_series(id,code,prefix,status) VALUES('qa-series','QA','QA','active'); UPDATE operational_settings SET value_json=json_set(value_json,'$.invoiceProvider','oblio','$.oblioEmail','billing@example.test') WHERE key='commerce.checkout'",
+    );
+    const form = {
+      ...input(),
+      items: [
+        {
+          productId: "hp-keeper",
+          quantity: 2,
+          fragranceUnits: [0, 1],
+          extras: ids.map((id) => ({ id, units: [0, 1] })),
+        },
+      ],
+    };
+    const created = await createWebsiteOrder(env.DB, form);
+    const { issueInvoiceForOrder } = await import("./services/commerce-operations.service");
+    await issueInvoiceForOrder(env, created.orderId, {
+      id: "test-admin",
+      email: "test@example.test",
+    });
+    const lines = emit.mock.calls[0][1].lines;
+    expect(
+      lines
+        .filter((l) => l.sku.startsWith("CM-EX-BODY") || l.sku.startsWith("CM-EX-MECH"))
+        .every((l) => l.itemType === "product"),
+    ).toBe(true);
+    expect(lines.find((l) => l.sku === "CM-EX-PRIORITY")).toMatchObject({
+      quantity: 1,
+      itemType: "service",
+      unitPrice: 25,
+    });
+    expect(Math.round(lines.reduce((sum, l) => sum + l.quantity * l.unitPrice, 0) * 100)).toBe(
+      Math.round(created.total * 100),
+    );
+    const stored = sqlite
+      .prepare(
+        "SELECT l.unit,oi.service_offering_id FROM invoice_lines l JOIN order_items oi ON oi.id=l.order_item_id",
+      )
+      .all();
+    expect(stored.find((l) => l.service_offering_id === "extra-body")?.unit).toBe("buc");
+    expect(stored.find((l) => l.service_offering_id === "studio-wrap")?.unit).toBe("serv");
+    await issueInvoiceForOrder(env, created.orderId, {
+      id: "test-admin",
+      email: "test@example.test",
+    });
+    expect(emit).toHaveBeenCalledTimes(1);
+  });
+  it("rolls back the order if a component recipe disappears after the quote", async () => {
+    extrasFixture();
+    const original = env.DB.batch.bind(env.DB);
+    vi.spyOn(env.DB, "batch").mockImplementationOnce(async (statements) => {
+      sqlite.exec("DELETE FROM studio_recipes WHERE subject='extra:extra-body:hp-keeper'");
+      return original(statements);
+    });
+    await expect(
+      createWebsiteOrder(env.DB, {
+        ...input(),
+        items: [
+          { productId: "hp-keeper", quantity: 1, extras: [{ id: "extra-body", units: [0] }] },
+        ],
+      }),
+    ).rejects.toThrow(/Stocul s-a schimbat/);
+    expect(sqlite.prepare("SELECT count(*) n FROM orders").get()?.n).toBe(0);
+  });
+  it("rejects zero component stock and disabled offerings without creating orders", async () => {
+    extrasFixture(0);
+    const form = {
+      ...input(),
+      items: [
+        {
+          productId: "hp-keeper",
+          quantity: 1,
+          extras: [{ id: "extra-body" as const, units: [0] }],
+        },
+      ],
+    };
+    await expect(createWebsiteOrder(env.DB, form)).rejects.toThrow(/Stoc insuficient/);
+    sqlite.exec("UPDATE service_offerings SET status='draft' WHERE id='extra-priority'");
+    await expect(
+      createWebsiteOrder(env.DB, {
+        ...form,
+        items: [
+          { productId: "hp-keeper", quantity: 1, extras: [{ id: "extra-priority", units: [0] }] },
+        ],
+      }),
+    ).rejects.toThrow(/nu mai este disponibilă/);
+    expect(sqlite.prepare("SELECT count(*) n FROM orders").get()?.n).toBe(0);
+  });
+  it("atomically reserves the last component; cancellation releases and shipping consumes", async () => {
+    extrasFixture(1);
+    const form = {
+      ...input(),
+      items: [
+        {
+          productId: "hp-keeper",
+          quantity: 1,
+          extras: [{ id: "extra-mechanism" as const, units: [0] }],
+        },
+      ],
+    };
+    const outcomes = await Promise.allSettled([
+      createWebsiteOrder(env.DB, form),
+      createWebsiteOrder(env.DB, { ...form, idempotencyKey: crypto.randomUUID() }),
+    ]);
+    expect(outcomes.filter((o) => o.status === "fulfilled")).toHaveLength(1);
+    const created = outcomes.find((o) => o.status === "fulfilled")!;
+    if (created.status !== "fulfilled") throw Error("missing order");
+    expect(
+      sqlite
+        .prepare(
+          "SELECT on_hand,reserved FROM studio_materials WHERE id='extra-mechanism-hp-keeper'",
+        )
+        .get(),
+    ).toMatchObject({ on_hand: 1, reserved: 1 });
+    sqlite
+      .prepare("UPDATE orders SET order_status='cancelled' WHERE id=?")
+      .run(created.value.orderId);
+    expect(
+      sqlite
+        .prepare(
+          "SELECT on_hand,reserved FROM studio_materials WHERE id='extra-mechanism-hp-keeper'",
+        )
+        .get(),
+    ).toMatchObject({ on_hand: 1, reserved: 0 });
+    const next = await createWebsiteOrder(env.DB, { ...form, idempotencyKey: crypto.randomUUID() });
+    sqlite.prepare("UPDATE orders SET fulfillment_status='shipped' WHERE id=?").run(next.orderId);
+    expect(
+      sqlite
+        .prepare(
+          "SELECT on_hand,reserved FROM studio_materials WHERE id='extra-mechanism-hp-keeper'",
+        )
+        .get(),
+    ).toMatchObject({ on_hand: 0, reserved: 0 });
+  });
+  it("restores selections from the existing private cart session", async () => {
+    extrasFixture();
+    env.INTEGRATION_ENCRYPTION_KEY = btoa("1".repeat(32));
+    const cart = [
+      {
+        productId: "hp-keeper",
+        quantity: 2,
+        extras: [
+          { id: "studio-wrap", units: [1] },
+          { id: "extra-priority", units: [0] },
+        ],
+      },
+    ];
+    const saved = await handleCartSession(
+      request("/api/v1/cart/session", { cart, clientId: crypto.randomUUID(), sequence: 1 }, "PUT"),
+      env,
+    );
+    expect(saved?.status).toBe(200);
+    const cookie = saved!.headers.get("set-cookie")!.split(";")[0];
+    const restored = await handleCartSession(
+      new Request("https://shop.test/api/v1/cart/session", { headers: { cookie } }),
+      env,
+    );
+    const payload = (await restored!.json()) as { data: { cart: unknown[] } };
+    expect(payload.data.cart).toMatchObject(cart);
+  });
+  it("rejects manipulated extra ids, price injection, duplicate and out-of-range units", () => {
+    for (const extras of [
+      [{ id: "bogus", units: [0] }],
+      [{ id: "studio-wrap", units: [0], price: 1 }],
+      [{ id: "studio-wrap", units: [1] }],
+      [{ id: "studio-wrap", units: [0, 0] }],
+      [
+        { id: "studio-wrap", units: [0] },
+        { id: "studio-wrap", units: [0] },
+      ],
+    ])
+      expect(
+        websiteOrderInputSchema.safeParse({
+          ...input(),
+          items: [{ productId: "hp-keeper", quantity: 1, extras }],
+        }).success,
+      ).toBe(false);
+  });
 });

@@ -85,6 +85,9 @@ async function snapshot(row: Row, env: CommerceEnv): Promise<CartSessionSnapshot
       productId: l.slug,
       quantity: l.quantity,
       fragranceUnits: JSON.parse(l.personalization_json).fragranceUnits ?? [],
+      ...(JSON.parse(l.personalization_json).extras?.length
+        ? { extras: JSON.parse(l.personalization_json).extras }
+        : {}),
     })),
     revision: row.draft_revision,
     accountId: row.account_id,
@@ -238,7 +241,10 @@ export async function handleCartSession(
               row.id,
               variant.id,
               item.quantity,
-              JSON.stringify({ fragranceUnits: item.fragranceUnits ?? [] }),
+              JSON.stringify({
+                fragranceUnits: item.fragranceUnits ?? [],
+                ...(item.extras?.length ? { extras: item.extras } : {}),
+              }),
               writeId,
               now,
             ),

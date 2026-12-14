@@ -39,7 +39,12 @@ describe("request-owned catalog reads", () => {
   it("shares parent/child reads, refreshes invalidated prices, and isolates requests", async () => {
     const first = new QueryClient(),
       second = new QueryClient();
-    const pricing = { catalog: [], promotion: null, fragrance: { available: false, price: 1500 } };
+    const pricing = {
+      catalog: [],
+      extras: [],
+      promotion: null,
+      fragrance: { available: false, price: 1500 },
+    };
     vi.mocked(getStorePricing).mockResolvedValue(pricing);
     await Promise.all([loadStorefrontPricing(first), loadStorefrontPricing(first)]);
     expect(getStorePricing).toHaveBeenCalledTimes(1);
