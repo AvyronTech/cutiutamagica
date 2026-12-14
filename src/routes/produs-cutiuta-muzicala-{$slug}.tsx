@@ -1,3 +1,4 @@
+import { productExtraProperties } from "@/lib/product-extra-schema";
 import { ProductExtraMagic } from "@/components/site/ProductExtraMagic";
 import { extraMagicTotal, type ExtraMagicId } from "@/lib/magic-cart";
 import { ProductEncyclopedia } from "@/components/site/ProductEncyclopedia";
@@ -57,7 +58,18 @@ export const Route = createFileRoute("/produs-cutiuta-muzicala-{$slug}")({
       getPublicReviews({ data: { slug: product.id } }),
       getPublicShippingPolicy(),
     ]);
-    return { product, reviews, shippingPolicy, deliveryReferenceDay: bucharestDay() };
+    return {
+      product,
+      reviews,
+      shippingPolicy,
+      deliveryReferenceDay: bucharestDay(),
+      extraProperties: productExtraProperties(
+        product.id,
+        isAvailable(product),
+        pricing.fragrance.available,
+        pricing.extras,
+      ),
+    };
   },
   head: ({ loaderData }) => {
     if (!loaderData) return {};
@@ -122,6 +134,7 @@ export const Route = createFileRoute("/produs-cutiuta-muzicala-{$slug}")({
             material: loaderData.product.material,
             brand: { "@type": "Brand", name: loaderData.product.brand || "Cutiuța Magică" },
             additionalProperty: [
+              ...loaderData.extraProperties,
               { "@type": "PropertyValue", name: "Mecanism", value: "Manual, cu manivelă" },
               ...(loaderData.product.melody
                 ? [{ "@type": "PropertyValue", name: "Melodie", value: loaderData.product.melody }]

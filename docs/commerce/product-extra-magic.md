@@ -2,7 +2,7 @@
 
 ## Stare și scop
 
-Ramură `codex/product-extra-magic`, bază canonică `a73dbe1`. Implementare locală în proiectul existent; publicarea și aplicarea configurației comerciale se consemnează separat. PR #162 / Magic Cart Recovery nu este inclus. Nu s-au schimbat date sau stocuri în producție.
+Ramură `codex/product-extra-magic`, bază canonică `a73dbe1`. Implementare locală în proiectul existent; publicarea și aplicarea configurației comerciale se consemnează separat. Lotul inițial nu includea PR #162. Releaseul consolidat îl integrează cu automatizarea OFF; vezi [auditul final](../qa/final-extra-magic-recovery-release.md). Nu s-au schimbat date sau stocuri în producție.
 
 În fiecare fișă disponibilă, „Adaugă Extra Magie” este imediat deasupra Magic Express, în același stil și la aceeași lățime cu distribuirea. Toate opțiunile sunt nebifate inițial. Se păstrează galeria, imaginile, reducerile, paginile individuale și checkoutul existent. Ghidurile primesc o secțiune compactă „Cui i se potrivește cadoul?”, cu trei repere și aceeași structură în engleză.
 
@@ -40,7 +40,7 @@ Fișele de producție primesc instrucțiunile și selecțiile exemplarului. Prio
 
 ## Administrare și activare
 
-1. La publicarea autorizată, aplicați **o singură dată** `cloudflare/d1/seed/0004_extra_magic.sql` după salvarea configurației existente. Este o configurație comercială, nu o migrare de schemă; schema rămâne 117. Nu aplicați fixture-ul QA pe remote.
+1. La publicarea autorizată, aplicați **o singură dată** `cloudflare/d1/seed/0004_extra_magic.sql` după salvarea configurației existente. Este o configurație comercială, nu o migrare de schemă; configurația nu schimbă schema; releaseul consolidat aplică separat migrarea 118 pentru Recovery. Nu aplicați fixture-ul QA pe remote.
 2. În Personalizează Cutiuța → setările atelierului, secțiunea „Extra Magie și servicii de atelier”, gestionați prețul, statusul, denumirea, modelele compatibile și instrucțiunea. Editarea păstrează metadatele tehnice și clasificarea fizică.
 3. În „Materiale și consum pe exemplar”, selectați componenta și modelul, completați stocul fizic și motivul ajustării. Nu introduceți aceeași cutiuță completă și ca produs disponibil, și ca material disponibil. Folosiți componente distincte, inventariate efectiv.
 4. Modelul fără rețetă, fără stoc ori necompatibil nu poate fi comandat. Clienții pot debifa o opțiune devenită indisponibilă.
@@ -56,6 +56,6 @@ Nu există dependențe externe noi, abonamente, API-uri suplimentare, cron nou s
 
 Rezultat browser final: **5/5 scenarii trecute**, câte unul pentru fiecare model, fără erori JavaScript. Proba separată cu stoc zero confirmă două componente dezactivate și trei servicii selectabile. După QA, previzualizarea de la `http://127.0.0.1:8089` păstrează stoc zero pentru componente și prețurile de bază citite din catalogul public. Disponibilitatea produselor principale din această bază rămâne un fixture local, nu o situație de inventar reală.
 
-La viitoarea integrare a PR #162, păstrați câmpul `extras` în sesiunea de recuperare și simulările de stimulente. Funcția istorică `checkoutFragranceTotal` include acum toate opțiunile suplimentare pentru ofertarea transportului și totalul de reluare; nu adăugați încă o dată extra costul.
+Integrarea finală a PR #162 păstrează câmpul `extras` în sesiunea de recuperare, în mesaje și în legătura beneficiului cu selecția. Funcția istorică `checkoutFragranceTotal` include toate opțiunile suplimentare pentru ofertarea transportului și totalul de reluare; nu adăugați încă o dată extra costul.
 
 Rollback: revenire la buildul anterior, dezactivare controlată a noilor oferte dacă este necesar; păstrați comenzile, snapshoturile și rezervările. Nu ștergeți date sau tabele. Configurația comercială salvată înainte de activare permite restabilirea ambalajului, fără modificarea documentelor istorice.

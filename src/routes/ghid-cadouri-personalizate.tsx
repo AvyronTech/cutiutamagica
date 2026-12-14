@@ -15,13 +15,13 @@ import { isWorkshopOrderingEnabled } from "@/lib/workshop-availability";
 const copy = (ro: string, en: string) => (isEnglishStore() ? en : ro);
 const title = () =>
   copy(
-    "Ghiduri de cadouri: bugete, emoții și cutiuțe muzicale",
-    "Gift guides: budgets, feelings and music boxes",
+    "Ghiduri de cadouri: pentru cine, bugete și emoții",
+    "Gift guides: recipients, budgets and feelings",
   );
 const description = () =>
   copy(
-    "Ghiduri pentru cadouri sub 150 și 200 lei, după emoție și melodie. Explorează cadouri personalizate cu fotografii și află cum îngrijești cutiuța muzicală.",
-    "Find gifts under RON 150 or 200, by feeling and melody. Explore personalised photo gifts and practical guides to hand-cranked music boxes and care.",
+    "Alege o cutiuță muzicală după destinatar, emoție și buget: sub 150 sau 200 lei. Idei pentru familie, prieteni și pasionați de povești, plus ghiduri de întreținere.",
+    "Choose a music box by recipient, feeling and budget: under RON 150 or 200. Ideas for family, friends and story lovers, plus practical care guides.",
   );
 export const Route = createFileRoute("/ghid-cadouri-personalizate")({
   component: GuidePage,
@@ -48,6 +48,7 @@ export const Route = createFileRoute("/ghid-cadouri-personalizate")({
           inLanguage: isEnglishStore() ? "en-GB" : "ro-RO",
           dateModified: "2026-12-14",
           about: [
+            copy("Cadouri după destinatar", "Gifts by recipient"),
             copy("Cadouri după buget", "Gifts by budget"),
             copy("Cadouri după emoție", "Gifts by feeling"),
             copy(

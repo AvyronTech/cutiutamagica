@@ -134,3 +134,16 @@ export function allocateMerchandiseDiscount(totals: number[], discount: number) 
     return applied;
   });
 }
+
+/** Bind recovery benefits to the full selection, including unit-level extras. */
+export function recoverySelectionKey(items: Parameters<typeof normalizeMagicItems>[0]) {
+  return JSON.stringify(
+    normalizeMagicItems(items).map((i) => [
+      i.productId,
+      i.quantity,
+      ...(i.fragranceUnits.length || i.extras?.length
+        ? [{ fragranceUnits: i.fragranceUnits, extras: i.extras ?? [] }]
+        : []),
+    ]),
+  );
+}

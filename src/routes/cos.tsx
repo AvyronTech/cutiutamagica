@@ -1,4 +1,5 @@
 import { CartExtraMagic } from "@/components/site/ProductExtraMagic";
+import { CartRecoveryResume } from "@/components/site/CartRecoveryResume";
 import type { CommercePublicConfig } from "@/lib/commerce-operations-contracts";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -154,7 +155,12 @@ function MagicCart() {
       body: JSON.stringify({
         code,
         email: customerEmail,
-        items: itemsDetailed.map((i) => ({ productId: i.id, quantity: i.qty })),
+        items: itemsDetailed.map((i) => ({
+          productId: i.id,
+          quantity: i.qty,
+          fragranceUnits: i.fragranceUnits,
+          extras: i.extras,
+        })),
       }),
     })
       .then(async (r) => {
@@ -222,6 +228,7 @@ function MagicCart() {
   };
   return (
     <article className="magic-cart-page">
+      <CartRecoveryResume />
       <header className="magic-cart-heading">
         <Link to="/produse" className="magic-cart-back">
           <ArrowLeft size={15} aria-hidden />

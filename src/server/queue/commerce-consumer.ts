@@ -237,9 +237,20 @@ export async function consumeCommerceEvents(batch: MessageBatch<unknown>, env: E
       orderId?: unknown;
       shipmentId?: unknown;
       serial?: unknown;
+      deliveryId?: unknown;
     } | null;
     if (work?.version === 7) {
       try {
+        if (
+          work.type === "cart.recovery" &&
+          typeof work.deliveryId === "string" &&
+          /^[a-f0-9-]{36}$/.test(work.deliveryId)
+        ) {
+          const { processCartRecovery } = await import("../services/cart-recovery");
+          await processCartRecovery(env, work.deliveryId);
+          message.ack();
+          continue;
+        }
         if (
           work.type === "workshop.print" &&
           typeof work.serial === "string" &&

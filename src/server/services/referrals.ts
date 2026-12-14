@@ -1,4 +1,8 @@
+import { recoverySelectionKey } from "@/lib/magic-cart";
+import { digestHex } from "../integrations/provider-runtime";
+import { affordableRecoveryBenefit } from "@/lib/cart-recovery-contracts";
 type CustomerIdentity = {
+  cartItems?: Parameters<typeof recoverySelectionKey>[0];
   email?: string | null;
   phone?: string | null;
   customerId?: string | null;
@@ -150,6 +154,64 @@ export async function evaluateCheckoutCode(
   }
   if (promotion.promotion_type !== "fixed") {
     throw new PromotionCodeError("Acest tip de cod nu este disponibil în coș.", "CODE_UNSUPPORTED");
+  }
+  const recovery = String(promotion.promotion_id).startsWith("cart-recovery-")
+    ? await db
+        .prepare(
+          "SELECT email_hash,selection_hash,expires_at,reserve_bani,minimum_margin_bani,minimum_margin_percent FROM cart_recovery_incentives WHERE promotion_code_id=?1",
+        )
+        .bind(promotion.code_id)
+        .first<{
+          email_hash: string;
+          selection_hash: string;
+          expires_at: string;
+          reserve_bani: number;
+          minimum_margin_bani: number;
+          minimum_margin_percent: number;
+        }>()
+    : null;
+  if (String(promotion.promotion_id).startsWith("cart-recovery-") && !recovery)
+    throw new PromotionCodeError("Beneficiul nu mai este disponibil.", "RECOVERY_BENEFIT_EXPIRED");
+  if (recovery) {
+    const email = identity.email?.trim().toLowerCase();
+    const items = identity.cartItems;
+    if (
+      !email ||
+      !items ||
+      (await digestHex("SHA-256", email)) !== recovery.email_hash ||
+      Date.parse(recovery.expires_at) <= now ||
+      (await digestHex("SHA-256", recoverySelectionKey(items))) !== recovery.selection_hash
+    )
+      throw new PromotionCodeError(
+        "Beneficiul este rezervat adresei și selecției pentru care a fost emis.",
+        "RECOVERY_BENEFIT_NOT_ELIGIBLE",
+      );
+    const costRows = await db
+      .prepare(
+        "SELECT p.slug,v.cost_bani FROM products p JOIN product_variants v ON v.id=(SELECT id FROM product_variants WHERE product_id=p.id AND status='active' ORDER BY sort_order,created_at LIMIT 1) WHERE p.slug IN(SELECT value FROM json_each(?1))",
+      )
+      .bind(JSON.stringify(items.map((i) => i.productId)))
+      .all<{ slug: string; cost_bani: number | null }>();
+    const cost =
+      costRows.results.length === items.length &&
+      costRows.results.every((r) => r.cost_bani !== null)
+        ? items.reduce(
+            (sum, i) =>
+              sum + costRows.results.find((r) => r.slug === i.productId)!.cost_bani! * i.quantity,
+            0,
+          )
+        : null;
+    if (
+      !affordableRecoveryBenefit(subtotalBani, cost, Number(promotion.value), {
+        costReserveBani: recovery.reserve_bani,
+        minimumMarginBani: recovery.minimum_margin_bani,
+        minimumMarginPercent: recovery.minimum_margin_percent,
+      })
+    )
+      throw new PromotionCodeError(
+        "Beneficiul nu mai poate fi aplicat acestei selecții.",
+        "RECOVERY_MARGIN_CHANGED",
+      );
   }
   if (promotion.assigned_customer_id) {
     const identityProvided = Boolean(identity.customerId || identity.email || identity.phone);

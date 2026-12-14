@@ -1,6 +1,7 @@
+import { sessionCartItemSchema } from "@/lib/cart-session-contracts";
 import { safeErrorMetadata } from "@/server/security/logging";
 import { z } from "zod";
-import { MAX_CART_QUANTITY, MAX_ITEM_QUANTITY } from "@/lib/pricing";
+import { MAX_CART_QUANTITY } from "@/lib/pricing";
 import { boundedJson } from "./bounded-json";
 import { checkoutSubtotal } from "../db/order.repository";
 import { evaluateCheckoutCode, PromotionCodeError } from "../services/referrals";
@@ -11,15 +12,7 @@ const validationInput = z
     code: z.string().trim().min(4).max(40),
     email: z.union([z.literal(""), z.string().trim().email().max(254)]).default(""),
     phone: z.string().trim().max(30).default(""),
-    items: z
-      .array(
-        z.object({
-          productId: z.string().trim().min(1).max(120),
-          quantity: z.number().int().min(1).max(MAX_ITEM_QUANTITY),
-        }),
-      )
-      .min(1)
-      .max(40),
+    items: z.array(sessionCartItemSchema).min(1).max(40),
   })
   .superRefine((value, context) => {
     if (value.items.reduce((sum, item) => sum + item.quantity, 0) > MAX_CART_QUANTITY) {
@@ -60,6 +53,7 @@ export async function handlePromotionCodes(
     const evaluation = await evaluateCheckoutCode(env.DB, input.code, subtotalBani, {
       email: input.email,
       phone: input.phone,
+      cartItems: input.items,
     });
     if (!evaluation) throw new PromotionCodeError("Codul nu este valid.", "CODE_INVALID");
     return json({
