@@ -65,7 +65,9 @@ for (const [name, width, engine, exe] of [
       }
       if (path === "/" || path === "/en") {
         await page.waitForFunction(
-          () => document.querySelector("#home-chapter-styles")?.media === "all",
+          () =>
+            document.body.dataset.storeWidgetMode &&
+            document.querySelector("#home-chapter-styles")?.media === "all",
         );
         await page.evaluate(() => document.fonts.ready);
         await page.locator("#povesti").scrollIntoViewIfNeeded();
@@ -87,6 +89,9 @@ for (const [name, width, engine, exe] of [
       }));
       assert.equal(layout.overflow, false, `${name} ${path}: horizontal overflow`);
       assert.equal(layout.missingAlt, 0, path);
+      // Finish this document's requests before a hard navigation. WebKit reports
+      // cancelled old-document fetches against the next page otherwise.
+      await page.waitForLoadState("networkidle");
       assert.deepEqual(errors, [], `${name} ${path}: JS errors`);
       if (!["/", "/en", "/comanda"].includes(path))
         await page.screenshot({ path: `${out}/${name}-${path.slice(1).replaceAll("/", "-")}.png` });
