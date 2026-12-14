@@ -15,13 +15,13 @@ import { isWorkshopOrderingEnabled } from "@/lib/workshop-availability";
 const copy = (ro: string, en: string) => (isEnglishStore() ? en : ro);
 const title = () =>
   copy(
-    "Ghiduri de cadouri: bugete, emoții și cutiuțe muzicale",
-    "Gift guides: budgets, feelings and music boxes",
+    "Ghiduri de cadouri: pentru cine, bugete și emoții",
+    "Gift guides: recipients, budgets and feelings",
   );
 const description = () =>
   copy(
-    "Ghiduri pentru cadouri sub 150 și 200 lei, după emoție și melodie. Explorează cadouri personalizate cu fotografii și află cum îngrijești cutiuța muzicală.",
-    "Find gifts under RON 150 or 200, by feeling and melody. Explore personalised photo gifts and practical guides to hand-cranked music boxes and care.",
+    "Alege o cutiuță muzicală după destinatar, emoție și buget: sub 150 sau 200 lei. Idei pentru familie, prieteni și pasionați de povești, plus ghiduri de întreținere.",
+    "Choose a music box by recipient, feeling and budget: under RON 150 or 200. Ideas for family, friends and story lovers, plus practical care guides.",
   );
 export const Route = createFileRoute("/ghid-cadouri-personalizate")({
   component: GuidePage,
@@ -48,6 +48,7 @@ export const Route = createFileRoute("/ghid-cadouri-personalizate")({
           inLanguage: isEnglishStore() ? "en-GB" : "ro-RO",
           dateModified: "2026-12-14",
           about: [
+            copy("Cadouri după destinatar", "Gifts by recipient"),
             copy("Cadouri după buget", "Gifts by budget"),
             copy("Cadouri după emoție", "Gifts by feeling"),
             copy(
@@ -162,6 +163,7 @@ function GuidePage() {
           </div>
         </header>
         <nav className="guide-hub__nav" aria-label={copy("Cuprins ghiduri", "Guide contents")}>
+          <a href="#destinatar">{copy("Pentru cine", "For whom")}</a>
           <a href="#buget">
             <Gift size={16} aria-hidden />
             {copy("După buget", "By budget")}
@@ -357,6 +359,44 @@ function GuidePage() {
               )}{" "}
               ↗
             </Link>
+          </section>
+          <section id="destinatar" aria-labelledby="recipient-title">
+            <h2 id="recipient-title">
+              {copy("Cui i se potrivește cadoul?", "Who would enjoy this gift?")}
+            </h2>
+            <p>
+              {copy(
+                "Pornește de la un detaliu pe care îl cunoști despre persoana dragă: un cântec, o pasiune sau un moment trăit împreună.",
+                "Start with something you know about them: a tune, an interest or a moment you have shared.",
+              )}
+            </p>
+            <div className="guide-recipients">
+              {[
+                [
+                  "Pentru partener sau cineva din familie",
+                  "For your partner or someone in the family",
+                  "You Are My Sunshine spune cald «mă bucur că ești aici»: pentru o aniversare, o mulțumire sau o zi obișnuită pe care vrei să o luminezi.",
+                  "You Are My Sunshine is a warm way to say ‘I am glad you are here’: for a birthday, a thank-you or an ordinary day you want to brighten.",
+                ],
+                [
+                  "Pentru un prieten sau un coleg",
+                  "For a friend or colleague",
+                  "Un model cu pisicuță poate însoți un gând bun pentru cineva care iubește animalele, micile obiecte de pe birou și pauzele cu o melodie.",
+                  "A cat-themed box can carry a kind thought for someone who loves animals, small desk treasures and a musical pause.",
+                ],
+                [
+                  "Pentru pasionații de cărți și lumi fantastice",
+                  "For readers and fantasy fans",
+                  "Alege după universul preferat: Harry Potter, Winter Is Coming sau atmosfera de Halloween. Ascultă melodia modelului și vezi dacă îi amintește de o poveste dragă.",
+                  "Choose their favourite world: Harry Potter, Winter Is Coming or a Halloween atmosphere. Listen to the model’s tune and see whether it recalls a story they love.",
+                ],
+              ].map(([title, english, body, englishBody]) => (
+                <div key={title}>
+                  <h3>{copy(title, english)}</h3>
+                  <p>{copy(body, englishBody)}</p>
+                </div>
+              ))}
+            </div>
           </section>
           <aside className="guide-hub__more">
             <Gift size={22} aria-hidden />

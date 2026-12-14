@@ -1,3 +1,6 @@
+import { storeText } from "@/i18n/storefront";
+import { CartExtraMagic } from "@/components/site/ProductExtraMagic";
+import { RECOVERY_CONSENT_TEXT } from "@/lib/cart-recovery-contracts";
 import { useCheckoutProgress } from "@/lib/use-checkout-progress";
 import { completeCartProgress, flushCartSession } from "@/lib/cart-session-client";
 import { useStorePreferences } from "@/store/store-preferences-context";
@@ -195,6 +198,30 @@ function OrderPage() {
   const paymentChoiceTouched = useRef(false);
   const [shippingOption, setShippingOption] = useState<ShippingOption>("home_delivery");
   const [easyboxLocker, setEasyboxLocker] = useState<EasyboxLocker | null>(null);
+  const [recoveryConsent, setRecoveryConsent] = useState(false);
+  const [recoveryLanguage, setRecoveryLanguage] = useState<"ro" | "en">("ro");
+  useEffect(() => {
+    try {
+      const choice = localStorage.getItem("cutiuta:menu-language");
+      setRecoveryLanguage(
+        choice === "en" || (choice !== "ro" && navigator.language.toLowerCase().startsWith("en"))
+          ? "en"
+          : "ro",
+      );
+    } catch {
+      /* optional language preference */
+    }
+  }, []);
+  const recoveryConfig = useQuery({
+    queryKey: ["cart-recovery-config"],
+    queryFn: () =>
+      reviewApi<{ enabled: boolean; version: string; text: string }>(
+        "/api/v1/cart/recovery/config",
+      ),
+    enabled: hasItems,
+    staleTime: 60_000,
+    retry: false,
+  });
   const [declineReviewEmail, setDeclineReviewEmail] = useState(false);
   const [consent, setConsent] = useState(false);
   const [paymentProvider, setPaymentProvider] = useState<PaymentProvider>("stripe");
@@ -209,7 +236,9 @@ function OrderPage() {
   const [promotionExpanded, setPromotionExpanded] = useState(false);
   const [activeCheckoutStep, setActiveCheckoutStep] = useState(1);
   const [inlineSubmitVisible, setInlineSubmitVisible] = useState(false);
-  const cartSignature = JSON.stringify(itemsDetailed.map((item) => [item.id, item.qty]));
+  const cartSignature = JSON.stringify(
+    itemsDetailed.map((item) => [item.id, item.qty, item.fragranceUnits, item.extras]),
+  );
   const activePromotion =
     appliedPromotion?.cartSignature === cartSignature ? appliedPromotion : null;
   const productsAfterCode = Math.max(0, totals.productsTotal - (activePromotion?.discount ?? 0));
@@ -218,6 +247,8 @@ function OrderPage() {
   const progress = useCheckoutProgress(
     {
       customer: form,
+      recoveryConsent,
+      language: recoveryLanguage,
       paymentMethod,
       paymentProvider,
       shippingOption,
@@ -226,6 +257,7 @@ function OrderPage() {
     },
     (draft) => {
       if (restoreTouched.current) return;
+      setRecoveryConsent(draft.recoveryConsent === true);
       if (draft.customer)
         setForm((current) => ({
           ...current,
@@ -270,6 +302,7 @@ function OrderPage() {
       productId: i.id,
       quantity: i.qty,
       fragranceUnits: i.fragranceUnits,
+      extras: i.extras,
     })),
     paymentMethod,
     shippingOption,
@@ -517,6 +550,7 @@ function OrderPage() {
             productId: item.id,
             quantity: item.qty,
             fragranceUnits: item.fragranceUnits,
+            extras: item.extras,
           })),
         }),
       });
@@ -717,7 +751,7 @@ function OrderPage() {
           easyboxLockerId: shippingOption === "easybox" ? easyboxLocker?.id : undefined,
           promotionCode: activePromotion?.code,
           expectedTotalBani: Math.round(
-            (productsAfterCode + totals.fragrance + (shippingCost ?? 0)) * 100,
+            (productsAfterCode + totals.fragrance + totals.extraMagic + (shippingCost ?? 0)) * 100,
           ),
           declineReviewEmail,
           checkoutConsentAccepted: true,
@@ -726,6 +760,7 @@ function OrderPage() {
             productId: item.id,
             quantity: item.qty,
             fragranceUnits: item.fragranceUnits,
+            extras: item.extras,
           })),
         });
       const response = await storefrontRequest("/api/v1/orders", {
@@ -878,6 +913,7 @@ function OrderPage() {
                       />
                       <div>
                         <strong>{item.product.name}</strong>
+                        <CartExtraMagic item={item} compact />
                         <ProductPrice
                           product={item.product}
                           quantity={item.qty}
@@ -957,6 +993,7 @@ function OrderPage() {
                           {item.product.melody}
                         </div>
                       )}
+                      <CartExtraMagic item={item} compact />
                       <div className="checkout-cart-item__footer">
                         <div className="checkout-cart-item__tools">
                           <div className="inline-flex items-center rounded-full border border-border bg-background/80">
@@ -1159,7 +1196,10 @@ function OrderPage() {
                             autoComplete="email"
                             aria-label="E-mail"
                             value={form.email}
-                            onChange={(e) => setForm({ ...form, email: e.target.value })}
+                            onChange={(e) => {
+                              setRecoveryConsent(false);
+                              setForm({ ...form, email: e.target.value });
+                            }}
                             placeholder="E-mail"
                             className={inputClass}
                           />
@@ -1282,6 +1322,24 @@ function OrderPage() {
                       </div>
                     </section>
 
+                    {recoveryConfig.data?.enabled && (
+                      <label className="flex gap-3 rounded-xl border border-border bg-card/80 p-4 text-xs leading-relaxed">
+                        <input
+                          type="checkbox"
+                          className="mt-1 h-4 w-4 shrink-0"
+                          checked={recoveryConsent}
+                          disabled={!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email)}
+                          onChange={(e) => setRecoveryConsent(e.target.checked)}
+                        />
+                        <span>
+                          {RECOVERY_CONSENT_TEXT}
+                          <span className="mt-1 block text-muted-foreground">
+                            Opțional. Te poți dezabona gratuit din fiecare mesaj. Datele necesare se
+                            păstrează criptat cel mult 30 de zile.
+                          </span>
+                        </span>
+                      </label>
+                    )}
                     <ChoiceSection
                       step={2}
                       title="Livrare"
@@ -1666,6 +1724,12 @@ function OrderPage() {
                     <span>{money(totals.fragrance)}</span>
                   </div>
                 )}
+                {totals.extraMagic > 0 && (
+                  <div className="flex justify-between">
+                    <span>{storeText("Extra Magie")}</span>
+                    <span>{money(totals.extraMagic)}</span>
+                  </div>
+                )}
                 {activePromotion && (
                   <div className="flex justify-between text-emerald-700 dark:text-emerald-300">
                     <span>{activePromotion.label}</span>
@@ -1684,7 +1748,14 @@ function OrderPage() {
                 </div>
                 <div className="font-display flex justify-between border-t border-border pt-3 text-xl">
                   <span>{shippingCost == null ? "Produse, fără livrare" : "Total de plată"}</span>
-                  <span>{money(productsAfterCode + totals.fragrance + (shippingCost ?? 0))}</span>
+                  <span>
+                    {money(
+                      productsAfterCode +
+                        totals.fragrance +
+                        totals.extraMagic +
+                        (shippingCost ?? 0),
+                    )}
+                  </span>
                 </div>
                 <p className="text-right text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
                   Preț final
@@ -1729,7 +1800,9 @@ function OrderPage() {
                   {shippingCost == null ? "Produse, fără livrare" : "Total de plată"}
                 </div>
                 <div className="font-display text-xl leading-tight tabular-nums">
-                  {money(productsAfterCode + totals.fragrance + (shippingCost ?? 0))}
+                  {money(
+                    productsAfterCode + totals.fragrance + totals.extraMagic + (shippingCost ?? 0),
+                  )}
                 </div>
               </div>
               <button

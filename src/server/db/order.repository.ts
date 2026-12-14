@@ -1,3 +1,4 @@
+import { quoteExtraMagic } from "../services/cart-extra-magic";
 import {
   allocateMerchandiseDiscount,
   magicBundlePrice,
@@ -393,10 +394,11 @@ export async function createWebsiteOrder(
     shippingOption: input.shippingOption,
     ...(input.declineReviewEmail ? { declineReviewEmail: true } : {}),
     checkoutConsentVersion: input.checkoutConsentVersion,
-    items: normalizedItems.map(({ productId, quantity, fragranceUnits }) => ({
+    items: normalizedItems.map(({ productId, quantity, fragranceUnits, extras }) => ({
       productId,
       quantity,
       ...(fragranceUnits.length ? { fragranceUnits } : {}),
+      ...(extras?.length ? { extras } : {}),
     })),
   };
   const requestHash = await sha256(JSON.stringify(normalizedRequest));
@@ -437,6 +439,14 @@ export async function createWebsiteOrder(
       409,
     );
   const fragranceTotalBani = fragranceCount * (fragrance?.price ?? 0);
+  let extraQuote: Awaited<ReturnType<typeof quoteExtraMagic>>;
+  try {
+    extraQuote = await quoteExtraMagic(db, normalizedItems);
+  } catch (error) {
+    throw new CheckoutError((error as Error).message, 409);
+  }
+  const extraTotalBani = extraQuote.total;
+
   const pricedItems = normalizedItems.map((requested) => {
     const catalog = catalogBySlug.get(requested.productId);
     if (!catalog)
@@ -453,6 +463,7 @@ export async function createWebsiteOrder(
       ...catalog,
       quantity: requested.quantity,
       fragranceUnits: requested.fragranceUnits,
+      ...(requested.extras?.length ? { extraMagic: requested.extras } : {}),
       bundlePricing,
       effectiveUnitBani,
       unitDiscountBani,
@@ -463,7 +474,7 @@ export async function createWebsiteOrder(
   });
 
   const merchandiseSubtotalBani = pricedItems.reduce((sum, item) => sum + item.lineSubtotalBani, 0);
-  const subtotalBani = merchandiseSubtotalBani + fragranceTotalBani;
+  const subtotalBani = merchandiseSubtotalBani + fragranceTotalBani + extraTotalBani;
   const volumeDiscountBani = pricedItems.reduce((sum, item) => sum + item.lineDiscountBani, 0);
   const productsBeforeCodeBani = merchandiseSubtotalBani - volumeDiscountBani;
   let codeEvaluation: Awaited<ReturnType<typeof evaluateCheckoutCode>> = null;
@@ -471,6 +482,7 @@ export async function createWebsiteOrder(
     codeEvaluation = await evaluateCheckoutCode(db, input.promotionCode, productsBeforeCodeBani, {
       email: normalizedRequest.customer.email,
       phone: phoneE164,
+      cartItems: normalizedItems,
     });
   } catch (error) {
     if (error instanceof PromotionCodeError) throw new CheckoutError(error.message, 409);
@@ -563,7 +575,7 @@ export async function createWebsiteOrder(
   if (firstOrderShipping) shipping = { amountBani: 0, pending: false };
   if (input.paymentMethod === "card" && shipping.pending)
     throw new CheckoutError("Costul livrării trebuie confirmat înainte de plata online.", 409);
-  const totalBani = productsTotalBani + fragranceTotalBani + shipping.amountBani;
+  const totalBani = productsTotalBani + fragranceTotalBani + extraTotalBani + shipping.amountBani;
   if (input.expectedTotalBani != null && input.expectedTotalBani !== totalBani)
     throw new CheckoutError(
       "Prețul sau livrarea s-au actualizat. Reîncarcă pagina și verifică noul total înainte de a comanda.",
@@ -753,6 +765,7 @@ export async function createWebsiteOrder(
     );
   }
 
+  let priorityWritten = false;
   for (const item of pricedItems) {
     const lineId = crypto.randomUUID();
     const base = item.workshop?.base ?? item.unitPriceBani;
@@ -793,6 +806,16 @@ export async function createWebsiteOrder(
                     bundle: item.bundlePricing.bundle,
                     percent: item.bundlePricing.percent,
                     fragranceUnits: item.fragranceUnits,
+                    ...(item.extraMagic?.length
+                      ? {
+                          extraMagic: item.extraMagic.map((e) => ({
+                            ...(({ stock: _stock, ...snapshot }) => snapshot)(
+                              extraQuote.options.find((o) => o.id === e.id)!,
+                            ),
+                            units: e.units,
+                          })),
+                        }
+                      : {}),
                     ...(item.fragranceUnits.length && fragrance
                       ? {
                           fragrance: {
@@ -829,6 +852,48 @@ export async function createWebsiteOrder(
             JSON.stringify({ parentLine: lineId, fragranceUnits: item.fragranceUnits }),
           ),
       );
+    for (const selected of item.extraMagic ?? []) {
+      const service = extraQuote.options.find((o) => o.id === selected.id)!;
+      if (service.id === "extra-priority" && priorityWritten) continue;
+      if (service.id === "extra-priority") priorityWritten = true;
+      const count = service.id === "extra-priority" ? 1 : selected.units.length;
+      const extraLine = crypto.randomUUID();
+      statements.push(
+        db
+          .prepare(
+            `INSERT INTO order_items(id,order_id,item_type,service_offering_id,billing_price_id,sku,product_name,quantity,unit_price_bani,tax_rate_bps,line_subtotal_bani,line_total_bani,personalization_json) VALUES(?1,?2,'service',?3,?4,?5,?6,?7,?8,?9,?10,?10,?11)`,
+          )
+          .bind(
+            extraLine,
+            orderId,
+            service.id,
+            service.id + "-ron",
+            service.physical ? service.code + "-" + item.sku : service.code,
+            service.name + (service.id === "extra-priority" ? "" : " · " + item.productName),
+            count,
+            service.price,
+            service.tax ?? 0,
+            count * service.price,
+            JSON.stringify({
+              parentLine: lineId,
+              extraMagic: {
+                id: service.id,
+                units: selected.units,
+                physical: service.physical,
+                instruction: service.instruction,
+              },
+            }),
+          ),
+      );
+      if (service.physical)
+        statements.push(
+          db
+            .prepare(
+              `INSERT INTO studio_material_reservations(item_id,material_id,units) SELECT ?1,r.material_id,r.units*?2 FROM (SELECT 1) LEFT JOIN studio_recipes r ON r.subject=?3`,
+            )
+            .bind(extraLine, count, "extra:" + service.id + ":" + item.slug),
+        );
+    }
     for (const service of item.workshop?.extras ?? []) {
       statements.push(
         db
@@ -852,7 +917,7 @@ export async function createWebsiteOrder(
       );
     }
   }
-  if (fragranceCount || pricedItems.some((item) => item.workshop?.extras.length))
+  if (fragranceCount || extraTotalBani || pricedItems.some((item) => item.workshop?.extras.length))
     statements.push(
       db.prepare("UPDATE orders SET commerce_type='mixed' WHERE id=?1").bind(orderId),
     );
@@ -1144,7 +1209,10 @@ export async function checkoutSubtotal(
   );
   let codeEvaluation: Awaited<ReturnType<typeof evaluateCheckoutCode>> = null;
   try {
-    codeEvaluation = await evaluateCheckoutCode(db, promotionCode, subtotal, customer);
+    codeEvaluation = await evaluateCheckoutCode(db, promotionCode, subtotal, {
+      ...customer,
+      cartItems: items,
+    });
   } catch (error) {
     if (error instanceof PromotionCodeError) throw new CheckoutError(error.message, 409);
     throw error;
@@ -1157,12 +1225,18 @@ export async function checkoutFragranceTotal(db: D1Database, items: WebsiteOrder
     (sum, item) => sum + item.fragranceUnits.length,
     0,
   );
-  if (!units) return 0;
+  let extraTotal = 0;
+  try {
+    extraTotal = (await quoteExtraMagic(db, items)).total;
+  } catch (error) {
+    throw new CheckoutError((error as Error).message, 409);
+  }
+  if (!units) return extraTotal;
   const service = await readCartFragrance(db);
   if (
     !service?.available ||
     items.some((item) => item.productId.startsWith("studio-") && item.fragranceUnits?.length)
   )
     throw new CheckoutError("Parfumarea nu mai este disponibilă. Verifică opțiunile din coș.", 409);
-  return service.price * units;
+  return service.price * units + extraTotal;
 }

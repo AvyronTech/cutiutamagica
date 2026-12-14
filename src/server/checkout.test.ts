@@ -45,7 +45,11 @@ import {
   saveGiftProfile,
 } from "./services/magic-rewards";
 vi.mock("@/lib/admin-auth", () => ({
-  authenticateAdminRequest: vi.fn(async () => ({ id: "test-admin", email: "test@example.test" })),
+  authenticateAdminRequest: vi.fn(async () => ({
+    id: "test-admin",
+    email: "test@example.test",
+    permissions: ["inventory.write", "catalog.write"],
+  })),
 }));
 let sqlite: DatabaseSync;
 class Statement {
@@ -2821,4 +2825,864 @@ it("Magic Cart prevents access to another account's private draft after logout o
     expect(text).not.toContain("PRIVATE-OWNER");
     expect(text).not.toContain("owner@example.test");
   }
+});
+
+describe("Product Extra Magic", () => {
+  function extrasFixture(stock = 20) {
+    sqlite.exec(readFileSync(resolve("cloudflare/d1/seed/0004_extra_magic.sql"), "utf8"));
+    sqlite.exec(
+      "UPDATE promotions SET status='ended' WHERE id='promotion_website_volume_2'; UPDATE price_list_items SET price_bani=11900 WHERE variant_id IN (SELECT id FROM product_variants WHERE product_id IN ('product_hp_keeper','product_sunshine')); UPDATE product_variants SET inventory_policy='deny'; UPDATE inventory_levels SET on_hand_quantity=100,reserved_quantity=0,safety_stock_quantity=0; UPDATE shipping_policy_configs SET free_over_bani=30000 WHERE code='RO_STANDARD'",
+    );
+    sqlite.prepare("UPDATE studio_materials SET on_hand=? WHERE id LIKE 'extra-%'").run(stock);
+  }
+  const ids = ["studio-wrap", "extra-priority", "extra-body", "extra-mechanism"] as const;
+  it.each([1, 2, 3, 4, 5])(
+    "prices every selected unit at quantity %i, priority once and immutable snapshots",
+    async (quantity) => {
+      extrasFixture();
+      const units = Array.from({ length: quantity }, (_, i) => i);
+      const form = {
+        ...input(),
+        items: [
+          {
+            productId: "hp-keeper",
+            quantity,
+            fragranceUnits: units,
+            extras: ids.map((id) => ({ id, units })),
+          },
+        ],
+      };
+      const created = await createWebsiteOrder(env.DB, form);
+      const merchandise = (quantity === 1 ? 11900 : quantity === 2 ? 10710 : 10115) * quantity;
+      const extras = 13900 * quantity + 2500;
+      expect(Math.round(created.total * 100)).toBe(
+        merchandise + extras + (merchandise >= 30000 ? 0 : 1900),
+      );
+      const rows = sqlite
+        .prepare("SELECT * FROM order_items WHERE order_id=?")
+        .all(created.orderId);
+      expect(rows.reduce((sum, r) => sum + Number(r.line_total_bani), 0)).toBe(
+        merchandise + extras,
+      );
+      expect(rows.find((r) => r.service_offering_id === "extra-priority")?.quantity).toBe(1);
+      expect(
+        rows
+          .filter(
+            (r) =>
+              r.service_offering_id === "extra-body" || r.service_offering_id === "extra-mechanism",
+          )
+          .every((r) => r.quantity === quantity),
+      ).toBe(true);
+      expect(sqlite.prepare("SELECT sum(units) n FROM studio_material_reservations").get()?.n).toBe(
+        quantity * 2,
+      );
+      await expect(
+        createWebsiteOrder(env.DB, {
+          ...form,
+          expectedTotalBani: 1,
+          idempotencyKey: crypto.randomUUID(),
+        }),
+      ).rejects.toThrow();
+      expect(await createWebsiteOrder(env.DB, form)).toEqual({ ...created, replayed: true });
+      expect(sqlite.prepare("SELECT count(*) n FROM studio_material_reservations").get()?.n).toBe(
+        2,
+      );
+      expect(() =>
+        sqlite
+          .prepare(
+            "UPDATE order_items SET personalization_json='{}' WHERE order_id=? AND item_type='product'",
+          )
+          .run(created.orderId),
+      ).toThrow("IMMUTABLE_MAGIC_CART_SELECTION");
+    },
+  );
+  it("charges priority once across different models; quotes all extras even with fragrance", async () => {
+    extrasFixture();
+    const items = ["hp-keeper", "sunshine"].map((productId) => ({
+      productId,
+      quantity: 1,
+      fragranceUnits: [0],
+      extras: [
+        { id: "extra-priority" as const, units: [0] },
+        { id: "studio-wrap" as const, units: [0] },
+      ],
+    }));
+    const created = await createWebsiteOrder(env.DB, { ...input(), items });
+    const { checkoutFragranceTotal } = await import("./db/order.repository");
+    expect(await checkoutFragranceTotal(env.DB, items)).toBe(9500);
+    expect(created.shipping).toBe(19); // Services never unlock free shipping.
+    expect(created.total).toBe(352);
+    expect(
+      sqlite
+        .prepare(
+          "SELECT sum(quantity) n FROM order_items WHERE service_offering_id='extra-priority'",
+        )
+        .get()?.n,
+    ).toBe(1);
+    expect(await shippingFingerprint({ ...input(), items }, 33300)).not.toBe(
+      await shippingFingerprint(
+        { ...input(), items: items.map((i) => ({ ...i, extras: [] })) },
+        33300,
+      ),
+    );
+  });
+  it("preserves extra metadata when editing and enforces model compatibility", async () => {
+    extrasFixture();
+    const { handleWorkshopProduction } = await import("./api/workshop-production");
+    const result = await handleWorkshopProduction(
+      request(
+        "/api/v1/admin/workshop/settings",
+        {
+          action: "service",
+          id: "extra-body",
+          name: "Cutiuță din lemn fără mecanism",
+          description: "Corp separat",
+          price: 4500,
+          active: true,
+          instruction: "Adaugă separat",
+          safetyVerified: false,
+          bodies: ["sunshine"],
+        },
+        "PUT",
+      ),
+      env,
+    );
+    expect(result!.status).toBe(200);
+    expect(
+      JSON.parse(
+        String(
+          sqlite.prepare("SELECT metadata_json FROM service_offerings WHERE id='extra-body'").get()
+            ?.metadata_json,
+        ),
+      ).extraMagic.physical,
+    ).toBe(true);
+    await expect(
+      createWebsiteOrder(env.DB, {
+        ...input(),
+        items: [
+          { productId: "hp-keeper", quantity: 1, extras: [{ id: "extra-body", units: [0] }] },
+        ],
+      }),
+    ).rejects.toThrow(/nu mai este disponibilă/);
+    const recipe = await handleWorkshopProduction(
+      request(
+        "/api/v1/admin/workshop/settings",
+        {
+          action: "recipe",
+          material: "extra-body-sunshine",
+          subject: "extra:extra-body:sunshine",
+          units: 1,
+        },
+        "PUT",
+      ),
+      env,
+    );
+    expect(recipe!.status).toBe(200);
+  });
+  it("sends component goods and services correctly to the invoice adapter with exact totals", async () => {
+    extrasFixture();
+    const provider = await import("./integrations/oblio");
+    const emit = vi
+      .spyOn(provider, "emitOblioInvoice")
+      .mockResolvedValue({ series: "QA", number: "1", pdfUrl: null });
+    sqlite.exec(
+      "UPDATE legal_entities SET status='verified' WHERE id='legal_entity_main'; INSERT INTO invoice_series(id,code,prefix,status) VALUES('qa-series','QA','QA','active'); UPDATE operational_settings SET value_json=json_set(value_json,'$.invoiceProvider','oblio','$.oblioEmail','billing@example.test') WHERE key='commerce.checkout'",
+    );
+    const form = {
+      ...input(),
+      items: [
+        {
+          productId: "hp-keeper",
+          quantity: 2,
+          fragranceUnits: [0, 1],
+          extras: ids.map((id) => ({ id, units: [0, 1] })),
+        },
+      ],
+    };
+    const created = await createWebsiteOrder(env.DB, form);
+    const { issueInvoiceForOrder } = await import("./services/commerce-operations.service");
+    await issueInvoiceForOrder(env, created.orderId, {
+      id: "test-admin",
+      email: "test@example.test",
+    });
+    const lines = emit.mock.calls[0][1].lines;
+    expect(
+      lines
+        .filter((l) => l.sku.startsWith("CM-EX-BODY") || l.sku.startsWith("CM-EX-MECH"))
+        .every((l) => l.itemType === "product"),
+    ).toBe(true);
+    expect(lines.find((l) => l.sku === "CM-EX-PRIORITY")).toMatchObject({
+      quantity: 1,
+      itemType: "service",
+      unitPrice: 25,
+    });
+    expect(Math.round(lines.reduce((sum, l) => sum + l.quantity * l.unitPrice, 0) * 100)).toBe(
+      Math.round(created.total * 100),
+    );
+    const stored = sqlite
+      .prepare(
+        "SELECT l.unit,oi.service_offering_id FROM invoice_lines l JOIN order_items oi ON oi.id=l.order_item_id",
+      )
+      .all();
+    expect(stored.find((l) => l.service_offering_id === "extra-body")?.unit).toBe("buc");
+    expect(stored.find((l) => l.service_offering_id === "studio-wrap")?.unit).toBe("serv");
+    await issueInvoiceForOrder(env, created.orderId, {
+      id: "test-admin",
+      email: "test@example.test",
+    });
+    expect(emit).toHaveBeenCalledTimes(1);
+  });
+  it("rolls back the order if a component recipe disappears after the quote", async () => {
+    extrasFixture();
+    const original = env.DB.batch.bind(env.DB);
+    vi.spyOn(env.DB, "batch").mockImplementationOnce(async (statements) => {
+      sqlite.exec("DELETE FROM studio_recipes WHERE subject='extra:extra-body:hp-keeper'");
+      return original(statements);
+    });
+    await expect(
+      createWebsiteOrder(env.DB, {
+        ...input(),
+        items: [
+          { productId: "hp-keeper", quantity: 1, extras: [{ id: "extra-body", units: [0] }] },
+        ],
+      }),
+    ).rejects.toThrow(/Stocul s-a schimbat/);
+    expect(sqlite.prepare("SELECT count(*) n FROM orders").get()?.n).toBe(0);
+  });
+  it("preserves Extra Magic in recovery totals and rendered reminders", async () => {
+    extrasFixture();
+    env.INTEGRATION_ENCRYPTION_KEY = btoa("1".repeat(32));
+    const cart = [
+      {
+        productId: "hp-keeper",
+        quantity: 2,
+        fragranceUnits: [0],
+        extras: [
+          { id: "studio-wrap", units: [0, 1] },
+          { id: "extra-priority", units: [0] },
+        ],
+      },
+    ];
+    const saved = await handleCartSession(
+      request("/api/v1/cart/session", { clientId: crypto.randomUUID(), sequence: 1, cart }, "PUT"),
+      env,
+    );
+    expect(saved?.status).toBe(200);
+    const recovery = await import("./services/cart-recovery");
+    const row = sqlite
+      .prepare("SELECT * FROM carts LIMIT 1")
+      .get() as unknown as import("./services/cart-recovery").RecoveryCart;
+    const selection = await recovery.recoverySelection(env, row);
+    expect(selection.items).toMatchObject(cart);
+    expect(selection.total).toBe(29420);
+    const { recoverySettingsSchema } = await import("@/lib/cart-recovery-contracts");
+    const mail = recovery.renderRecoveryEmail(
+      1,
+      recoverySettingsSchema.parse({}),
+      selection,
+      "https://shop.test/cos#recuperare=test",
+      "https://shop.test/unsubscribe",
+    );
+    expect(mail.html).toContain("Ambalaj Cutie Premium");
+    expect(mail.html).toContain("Procesare Prioritară");
+    expect(mail.html).toMatch(/294[,.]20/);
+  });
+  it("rejects zero component stock and disabled offerings without creating orders", async () => {
+    extrasFixture(0);
+    const form = {
+      ...input(),
+      items: [
+        {
+          productId: "hp-keeper",
+          quantity: 1,
+          extras: [{ id: "extra-body" as const, units: [0] }],
+        },
+      ],
+    };
+    await expect(createWebsiteOrder(env.DB, form)).rejects.toThrow(/Stoc insuficient/);
+    sqlite.exec("UPDATE service_offerings SET status='draft' WHERE id='extra-priority'");
+    await expect(
+      createWebsiteOrder(env.DB, {
+        ...form,
+        items: [
+          { productId: "hp-keeper", quantity: 1, extras: [{ id: "extra-priority", units: [0] }] },
+        ],
+      }),
+    ).rejects.toThrow(/nu mai este disponibilă/);
+    expect(sqlite.prepare("SELECT count(*) n FROM orders").get()?.n).toBe(0);
+  });
+  it("atomically reserves the last component; cancellation releases and shipping consumes", async () => {
+    extrasFixture(1);
+    const form = {
+      ...input(),
+      items: [
+        {
+          productId: "hp-keeper",
+          quantity: 1,
+          extras: [{ id: "extra-mechanism" as const, units: [0] }],
+        },
+      ],
+    };
+    const outcomes = await Promise.allSettled([
+      createWebsiteOrder(env.DB, form),
+      createWebsiteOrder(env.DB, { ...form, idempotencyKey: crypto.randomUUID() }),
+    ]);
+    expect(outcomes.filter((o) => o.status === "fulfilled")).toHaveLength(1);
+    const created = outcomes.find((o) => o.status === "fulfilled")!;
+    if (created.status !== "fulfilled") throw Error("missing order");
+    expect(
+      sqlite
+        .prepare(
+          "SELECT on_hand,reserved FROM studio_materials WHERE id='extra-mechanism-hp-keeper'",
+        )
+        .get(),
+    ).toMatchObject({ on_hand: 1, reserved: 1 });
+    sqlite
+      .prepare("UPDATE orders SET order_status='cancelled' WHERE id=?")
+      .run(created.value.orderId);
+    expect(
+      sqlite
+        .prepare(
+          "SELECT on_hand,reserved FROM studio_materials WHERE id='extra-mechanism-hp-keeper'",
+        )
+        .get(),
+    ).toMatchObject({ on_hand: 1, reserved: 0 });
+    const next = await createWebsiteOrder(env.DB, { ...form, idempotencyKey: crypto.randomUUID() });
+    sqlite.prepare("UPDATE orders SET fulfillment_status='shipped' WHERE id=?").run(next.orderId);
+    expect(
+      sqlite
+        .prepare(
+          "SELECT on_hand,reserved FROM studio_materials WHERE id='extra-mechanism-hp-keeper'",
+        )
+        .get(),
+    ).toMatchObject({ on_hand: 0, reserved: 0 });
+  });
+  it("restores selections from the existing private cart session", async () => {
+    extrasFixture();
+    env.INTEGRATION_ENCRYPTION_KEY = btoa("1".repeat(32));
+    const cart = [
+      {
+        productId: "hp-keeper",
+        quantity: 2,
+        extras: [
+          { id: "studio-wrap", units: [1] },
+          { id: "extra-priority", units: [0] },
+        ],
+      },
+    ];
+    const saved = await handleCartSession(
+      request("/api/v1/cart/session", { cart, clientId: crypto.randomUUID(), sequence: 1 }, "PUT"),
+      env,
+    );
+    expect(saved?.status).toBe(200);
+    const cookie = saved!.headers.get("set-cookie")!.split(";")[0];
+    const restored = await handleCartSession(
+      new Request("https://shop.test/api/v1/cart/session", { headers: { cookie } }),
+      env,
+    );
+    const payload = (await restored!.json()) as { data: { cart: unknown[] } };
+    expect(payload.data.cart).toMatchObject(cart);
+  });
+  it("rejects manipulated extra ids, price injection, duplicate and out-of-range units", () => {
+    for (const extras of [
+      [{ id: "bogus", units: [0] }],
+      [{ id: "studio-wrap", units: [0], price: 1 }],
+      [{ id: "studio-wrap", units: [1] }],
+      [{ id: "studio-wrap", units: [0, 0] }],
+      [
+        { id: "studio-wrap", units: [0] },
+        { id: "studio-wrap", units: [0] },
+      ],
+    ])
+      expect(
+        websiteOrderInputSchema.safeParse({
+          ...input(),
+          items: [{ productId: "hp-keeper", quantity: 1, extras }],
+        }).success,
+      ).toBe(false);
+  });
+});
+describe("Magic Cart Recovery", () => {
+  async function setupRecovery(options: Record<string, unknown> = {}) {
+    const { recoverySettingsSchema } = await import("@/lib/cart-recovery-contracts");
+    const settings = recoverySettingsSchema.parse({
+      enabled: true,
+      legalAcknowledged: true,
+      ...options,
+    });
+    sqlite
+      .prepare(
+        "INSERT INTO operational_settings(key,value_json,updated_at) VALUES('commerce.cart-recovery',?,strftime('%Y-%m-%dT%H:%M:%fZ','now'))",
+      )
+      .run(JSON.stringify(settings));
+    sqlite.exec(
+      "UPDATE promotions SET status='ended' WHERE id='promotion_website_volume_2'; UPDATE price_list_items SET price_bani=11900; UPDATE product_variants SET cost_bani=3000; UPDATE inventory_levels SET on_hand_quantity=1000,reserved_quantity=0,safety_stock_quantity=0",
+    );
+    env.APP_ENV = "production";
+    env.RESEND_API_KEY = "re_local";
+    env.RESEND_WEBHOOK_SECRET = "whsec_" + btoa("w".repeat(32));
+    env.INTEGRATION_ENCRYPTION_KEY = btoa("1".repeat(32));
+    const response = await handleCartSession(
+      new Request("https://shop.test/api/v1/cart/session", {
+        method: "PUT",
+        headers: { origin: "https://shop.test", "content-type": "application/json" },
+        body: JSON.stringify({
+          clientId: crypto.randomUUID(),
+          sequence: 1,
+          cart: [{ productId: "kitten", quantity: 2, fragranceUnits: [1] }],
+          checkout: {
+            customer: {
+              name: "Prieten Local",
+              email: "recover@example.test",
+              address: "PRIVATE-ADDRESS",
+            },
+            recoveryConsent: true,
+          },
+        }),
+      }),
+      env,
+    );
+    expect(response?.status).toBe(200);
+    const cart = sqlite.prepare("SELECT * FROM carts ORDER BY rowid DESC LIMIT 1").get()!;
+    sqlite
+      .prepare("UPDATE carts SET updated_at=? WHERE id=?")
+      .run(new Date(Date.now() - 80 * 3600_000).toISOString(), cart.id);
+    sqlite
+      .prepare("UPDATE cart_recovery_deliveries SET due_at=? WHERE cart_id=?")
+      .run(new Date(Date.now() - 1000).toISOString(), cart.id);
+    const deliveries = sqlite
+      .prepare("SELECT * FROM cart_recovery_deliveries WHERE cart_id=? ORDER BY stage")
+      .all(cart.id);
+    return {
+      settings,
+      cart,
+      deliveries,
+      cookie: response!.headers.get("set-cookie")!.split(";")[0],
+    };
+  }
+  function mailFetcher() {
+    const bodies: Record<string, unknown>[] = [];
+    const fetcher = vi.fn(async (_url: unknown, options?: RequestInit) => {
+      bodies.push(JSON.parse(String(options?.body)));
+      return Response.json({ id: crypto.randomUUID() });
+    });
+    vi.stubGlobal("fetch", fetcher);
+    return { bodies, fetcher };
+  }
+  it("requires fresh explicit consent, binds the email and retains recovery progress for the configured period", async () => {
+    const { cart, deliveries, cookie } = await setupRecovery();
+    expect(cart.recovery_consent_version).toBe("magic-cart-recovery-v1");
+    expect(cart.recovery_consent_at).not.toBeNull();
+    expect(deliveries).toHaveLength(3);
+    expect(Date.parse(String(cart.expires_at)) - Date.now()).toBeGreaterThan(13 * 86400_000);
+    expect(sqlite.prepare("SELECT count(*) n FROM newsletter_subscribers").get()?.n).toBe(0);
+    const response = await handleCartSession(
+      new Request("https://shop.test/api/v1/cart/session", {
+        method: "PUT",
+        headers: { origin: "https://shop.test", "content-type": "application/json", cookie },
+        body: JSON.stringify({
+          clientId: crypto.randomUUID(),
+          sequence: 1,
+          checkout: { customer: { email: "other@example.test" } },
+        }),
+      }),
+      env,
+    );
+    expect(response?.status).toBe(200);
+    expect(
+      sqlite.prepare("SELECT recovery_consent_at FROM carts").get()?.recovery_consent_at,
+    ).toBeNull();
+    expect(
+      sqlite.prepare("SELECT count(*) n FROM cart_recovery_deliveries WHERE status='pending'").get()
+        ?.n,
+    ).toBe(0);
+  });
+  it("caps recovery retention at thirty days from consent even when checkout is edited", async () => {
+    const { cart, cookie } = await setupRecovery({ retentionDays: 30 });
+    const consent = new Date(Date.now() - 10 * 86400_000).toISOString();
+    sqlite.prepare("UPDATE carts SET recovery_consent_at=? WHERE id=?").run(consent, cart.id);
+    const response = await handleCartSession(
+      new Request("https://shop.test/api/v1/cart/session", {
+        method: "PUT",
+        headers: { origin: "https://shop.test", "content-type": "application/json", cookie },
+        body: JSON.stringify({
+          clientId: crypto.randomUUID(),
+          sequence: 1,
+          checkout: { customer: { name: "Client QA" } },
+        }),
+      }),
+      env,
+    );
+    expect(response?.status).toBe(200);
+    const row = sqlite.prepare("SELECT expires_at FROM carts WHERE id=?").get(cart.id)!;
+    expect(Date.parse(String(row.expires_at))).toBeLessThanOrEqual(
+      Date.parse(consent) + 30 * 86400_000,
+    );
+    expect(Date.parse(String(row.expires_at)) - Date.now()).toBeGreaterThan(19 * 86400_000);
+  });
+  it("sends a warm first reminder with real images and totals, never catches up all stages in one burst", async () => {
+    const { cart, deliveries } = await setupRecovery(),
+      { bodies, fetcher } = mailFetcher();
+    const { processCartRecovery } = await import("./services/cart-recovery");
+    await processCartRecovery(env, String(deliveries[0].id));
+    await processCartRecovery(env, String(deliveries[0].id));
+    await processCartRecovery(env, String(deliveries[1].id));
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    const mail = bodies[0];
+    expect(mail.subject).toBe("Povestea ta muzicală te așteaptă.");
+    expect(String(mail.html)).toContain("<img");
+    expect(String(mail.text)).toContain("229,20");
+    expect(String(mail.html)).not.toContain("PRIVATE-ADDRESS");
+    expect(mail.headers).toHaveProperty("List-Unsubscribe-Post", "List-Unsubscribe=One-Click");
+    expect(
+      sqlite.prepare("SELECT status FROM cart_recovery_deliveries WHERE id=?").get(deliveries[0].id)
+        ?.status,
+    ).toBe("sent");
+    expect(
+      sqlite.prepare("SELECT count(*) n FROM cart_abandonments WHERE cart_id=?").get(cart.id)?.n,
+    ).toBe(1);
+  });
+  it("honours an existing eligible promotion in the reminder and omits an expired code", async () => {
+    const { cart } = await setupRecovery();
+    const { recoverySelection } = await import("./services/cart-recovery");
+    const { decryptSecretValue, encryptSecretValue } = await import("./services/growth-settings");
+    const draft = JSON.parse(
+      await decryptSecretValue(
+        env,
+        { ciphertext: String(cart.checkout_ciphertext), iv: String(cart.checkout_iv) },
+        "cart-session:" + cart.id,
+      ),
+    );
+    sqlite.exec(
+      "INSERT INTO promotions(id,name,promotion_type,value,status) VALUES('qa-existing','QA existing','fixed',1000,'active'); INSERT INTO promotion_codes(id,promotion_id,code) VALUES('qa-existing','qa-existing','EXISTING-10')",
+    );
+    draft.promotionCode = "EXISTING-10";
+    const encrypted = await encryptSecretValue(
+      env,
+      JSON.stringify(draft),
+      "cart-session:" + cart.id,
+    );
+    const updated = {
+      ...cart,
+      checkout_ciphertext: encrypted.ciphertext,
+      checkout_iv: encrypted.iv,
+    };
+    const selection = await recoverySelection(env, updated as never);
+    expect(selection.total).toBe(21920);
+    expect(selection.draft.promotionCode).toBe("EXISTING-10");
+    sqlite.exec("UPDATE promotion_codes SET status='disabled' WHERE id='qa-existing'");
+    const expired = await recoverySelection(env, updated as never);
+    expect(expired.total).toBe(22920);
+    expect(expired.draft.promotionCode).toBeUndefined();
+  });
+  it("suppresses a known bounced delivery and cancels its remaining stages", async () => {
+    const { cart, deliveries } = await setupRecovery();
+    sqlite
+      .prepare(
+        "UPDATE cart_recovery_deliveries SET status='sent',sent_at=?,provider_id='known-bounce' WHERE id=?",
+      )
+      .run(new Date().toISOString(), deliveries[0].id);
+    const { handleRecoveryWebhook } = await import("./services/cart-recovery-webhook");
+    const body = JSON.stringify({ type: "email.bounced", data: { email_id: "known-bounce" } });
+    const timestamp = String(Math.floor(Date.now() / 1000)),
+      eventId = "evt_known_bounce";
+    const key = await crypto.subtle.importKey(
+      "raw",
+      new TextEncoder().encode("w".repeat(32)),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["sign"],
+    );
+    const signature = btoa(
+      String.fromCharCode(
+        ...new Uint8Array(
+          await crypto.subtle.sign(
+            "HMAC",
+            key,
+            new TextEncoder().encode(eventId + "." + timestamp + "." + body),
+          ),
+        ),
+      ),
+    );
+    const response = await handleRecoveryWebhook(
+      new Request("https://shop.test/api/v1/webhooks/resend", {
+        method: "POST",
+        body,
+        headers: {
+          "svix-id": eventId,
+          "svix-timestamp": timestamp,
+          "svix-signature": "v1," + signature,
+        },
+      }),
+      env,
+    );
+    expect(response?.status).toBe(200);
+    expect(
+      sqlite.prepare("SELECT status FROM cart_recovery_deliveries WHERE id=?").get(deliveries[0].id)
+        ?.status,
+    ).toBe("bounced");
+    expect(
+      sqlite
+        .prepare(
+          "SELECT count(*) n FROM cart_recovery_deliveries WHERE cart_id=? AND status='pending'",
+        )
+        .get(cart.id)?.n,
+    ).toBe(0);
+    expect(sqlite.prepare("SELECT reason FROM cart_recovery_suppressions").get()?.reason).toBe(
+      "bounced",
+    );
+    const expiredAt = sqlite
+      .prepare("SELECT expires_at FROM carts WHERE id=?")
+      .get(cart.id)?.expires_at;
+    expect(Date.parse(String(expiredAt)) - Date.now()).toBeLessThanOrEqual(72 * 3600_000);
+
+    expect(
+      sqlite.prepare("SELECT recovery_consent_at FROM carts WHERE id=?").get(cart.id)
+        ?.recovery_consent_at,
+    ).toBeNull();
+  });
+  it("stops after an order even when placed through another device and never enrols historical email addresses", async () => {
+    const { deliveries } = await setupRecovery(),
+      { fetcher } = mailFetcher();
+    const { processCartRecovery } = await import("./services/cart-recovery");
+    await createWebsiteOrder(env.DB, {
+      ...input(),
+      customer: { ...input().customer, email: "recover@example.test" },
+      items: [{ productId: "kitten", quantity: 1 }],
+    });
+    await processCartRecovery(env, String(deliveries[0].id));
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(
+      sqlite.prepare("SELECT status FROM cart_recovery_deliveries WHERE id=?").get(deliveries[0].id)
+        ?.status,
+    ).toBe("cancelled");
+  });
+  it("keeps GET unsubscribe safe for scanners and stops immediately on the signed POST", async () => {
+    const { deliveries, cart } = await setupRecovery();
+    const { recoveryToken } = await import("./services/cart-recovery");
+    const { handleCartRecovery } = await import("./api/cart-recovery");
+    const token = await recoveryToken(
+        env,
+        String(deliveries[0].id),
+        "unsubscribe",
+        Date.parse(String(cart.expires_at)),
+      ),
+      url = "https://shop.test/api/v1/cart/recovery/unsubscribe?token=" + token;
+    expect((await handleCartRecovery(new Request(url), env))?.status).toBe(200);
+    expect(
+      sqlite.prepare("SELECT recovery_unsubscribed_at FROM carts").get()?.recovery_unsubscribed_at,
+    ).toBeNull();
+    expect(
+      (
+        await handleCartRecovery(
+          new Request(url, { method: "POST", body: "List-Unsubscribe=One-Click" }),
+          env,
+        )
+      )?.status,
+    ).toBe(200);
+    expect(
+      sqlite.prepare("SELECT recovery_unsubscribed_at FROM carts").get()?.recovery_unsubscribed_at,
+    ).not.toBeNull();
+    expect(
+      sqlite.prepare("SELECT count(*) n FROM cart_recovery_deliveries WHERE status='pending'").get()
+        ?.n,
+    ).toBe(0);
+  });
+  it("restores merchandise without exposing private checkout data, rejects forged and expired capabilities", async () => {
+    const { deliveries, cart } = await setupRecovery();
+    const { processCartRecovery, recoveryToken } = await import("./services/cart-recovery");
+    mailFetcher();
+    await processCartRecovery(env, String(deliveries[0].id));
+    const { handleCartRecovery } = await import("./api/cart-recovery"),
+      token = await recoveryToken(
+        env,
+        String(deliveries[0].id),
+        "resume",
+        Date.parse(String(cart.expires_at)),
+      );
+    const req = (value: string) =>
+      new Request("https://shop.test/api/v1/cart/recovery/resume", {
+        method: "POST",
+        headers: { origin: "https://shop.test", "content-type": "application/json" },
+        body: JSON.stringify({ token: value }),
+      });
+    const response = await handleCartRecovery(req(token), env);
+    expect(response?.status).toBe(200);
+    const payload = await response!.text();
+    expect(payload).not.toContain("recover@example.test");
+    expect(payload).not.toContain("PRIVATE-ADDRESS");
+    expect(JSON.parse(payload).data.cart[0].quantity).toBe(2);
+    expect((await handleCartRecovery(req(token.slice(0, -1) + "z"), env))?.status).toBe(410);
+    const expired = await recoveryToken(env, String(deliveries[0].id), "resume", Date.now() - 1);
+    expect((await handleCartRecovery(req(expired), env))?.status).toBe(410);
+  });
+  it("issues a private benefit only with known margins and revalidates the recipient, selection and costs at checkout", async () => {
+    const { recoverySettingsSchema } = await import("@/lib/cart-recovery-contracts");
+    const defaults = recoverySettingsSchema.parse({});
+    const stages = defaults.stages.map((s) => ({ ...s, enabled: true }));
+    const { cart, deliveries } = await setupRecovery({
+      stages,
+      incentiveBani: 1000,
+      incentiveCostsVerified: true,
+    });
+    const { processCartRecovery } = await import("./services/cart-recovery");
+    mailFetcher();
+    sqlite
+      .prepare("UPDATE cart_recovery_deliveries SET status='skipped' WHERE cart_id=? AND stage<3")
+      .run(cart.id);
+    await processCartRecovery(env, String(deliveries[2].id));
+    const code = sqlite
+      .prepare(
+        "SELECT pc.code FROM cart_recovery_deliveries d JOIN promotion_codes pc ON pc.id=d.promotion_code_id WHERE d.id=?",
+      )
+      .get(deliveries[2].id)?.code;
+    expect(code).toBeTruthy();
+    const items = [{ productId: "kitten", quantity: 2, fragranceUnits: [1] }];
+    const { handlePromotionCodes } = await import("./api/promotions");
+    expect(
+      (
+        await handlePromotionCodes(
+          request("/api/v1/promotions/validate", {
+            code: String(code),
+            email: "recover@example.test",
+            items,
+          }),
+          env,
+        )
+      )?.status,
+    ).toBe(200);
+    await expect(
+      evaluateCheckoutCode(env.DB, String(code), 21420, {
+        email: "recover@example.test",
+        cartItems: [{ productId: "kitten", quantity: 2 }],
+      }),
+    ).rejects.toThrow("rezervat");
+    expect(
+      (
+        await evaluateCheckoutCode(env.DB, String(code), 21420, {
+          email: "recover@example.test",
+          cartItems: items,
+        })
+      )?.discountBani,
+    ).toBe(1000);
+    await expect(
+      evaluateCheckoutCode(env.DB, String(code), 21420, {
+        email: "other@example.test",
+        cartItems: items,
+      }),
+    ).rejects.toThrow("rezervat");
+    await expect(
+      evaluateCheckoutCode(env.DB, String(code), 11900, {
+        email: "recover@example.test",
+        cartItems: [{ productId: "kitten", quantity: 1 }],
+      }),
+    ).rejects.toThrow("rezervat");
+    sqlite.exec("UPDATE product_variants SET cost_bani=11800");
+    await expect(
+      evaluateCheckoutCode(env.DB, String(code), 21420, {
+        email: "recover@example.test",
+        cartItems: items,
+      }),
+    ).rejects.toThrow("nu mai poate");
+  });
+});
+
+it("Recovery dashboard contains only real observations, counts unavailable selections and protects admin writes", async () => {
+  env.INTEGRATION_ENCRYPTION_KEY = btoa("1".repeat(32));
+  const { observeAbandonedCarts } = await import("./services/cart-recovery"),
+    { handleCartRecovery } = await import("./api/cart-recovery");
+  const r = await handleCartSession(
+    new Request("https://shop.test/api/v1/cart/session", {
+      method: "PUT",
+      headers: { origin: "https://shop.test", "content-type": "application/json" },
+      body: JSON.stringify({
+        clientId: crypto.randomUUID(),
+        sequence: 1,
+        cart: [{ productId: "kitten", quantity: 1 }],
+        checkout: { customer: { email: "not-enrolled@example.test" } },
+      }),
+    }),
+    env,
+  );
+  expect(r?.status).toBe(200);
+  sqlite
+    .prepare("UPDATE carts SET updated_at=?")
+    .run(new Date(Date.now() - 2 * 3600_000).toISOString());
+  sqlite.exec("UPDATE products SET status='archived' WHERE slug='kitten'");
+  await observeAbandonedCarts(env);
+  const response = await handleCartRecovery(
+    new Request("https://shop.test/api/v1/admin/cart-recovery?days=30"),
+    env,
+  );
+  expect(response?.status).toBe(200);
+  const payload = (await response!.json()) as {
+    data: {
+      totals: { carts: number; unvalued: number; abandonedValue: number };
+      mail: { sent: number; recovered: number };
+    };
+  };
+  expect(payload.data.totals.carts).toBe(1);
+  expect(payload.data.totals.unvalued).toBe(1);
+  expect(payload.data.totals.abandonedValue).toBe(0);
+  expect(payload.data.mail.sent ?? 0).toBe(0);
+  expect(payload.data.mail.recovered).toBe(0);
+  expect(sqlite.prepare("SELECT count(*) n FROM cart_recovery_deliveries").get()?.n).toBe(0);
+  const bad = await handleCartRecovery(
+    new Request("https://shop.test/api/v1/admin/cart-recovery", {
+      method: "PUT",
+      headers: { origin: "https://evil.test", "content-type": "application/json" },
+      body: "{}",
+    }),
+    env,
+  );
+  expect(bad?.status).toBe(403);
+});
+it("Recovery webhook requires a valid Svix signature and maintains terminal bounce suppression", async () => {
+  const { verifyRecoveryWebhook, handleRecoveryWebhook } =
+    await import("./services/cart-recovery-webhook");
+  env.RESEND_WEBHOOK_SECRET = "whsec_" + btoa("w".repeat(32));
+  const body = JSON.stringify({
+      type: "email.bounced",
+      data: { email_id: "provider-recovery-test" },
+    }),
+    timestamp = String(Math.floor(Date.now() / 1000)),
+    id = "evt_recovery_test";
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode("w".repeat(32)),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const signature = btoa(
+    String.fromCharCode(
+      ...new Uint8Array(
+        await crypto.subtle.sign(
+          "HMAC",
+          key,
+          new TextEncoder().encode(id + "." + timestamp + "." + body),
+        ),
+      ),
+    ),
+  );
+  const headers = new Headers({
+    "svix-id": id,
+    "svix-timestamp": timestamp,
+    "svix-signature": "v1," + signature,
+  });
+  expect(await verifyRecoveryWebhook(body, headers, env.RESEND_WEBHOOK_SECRET)).toBe(true);
+  expect(await verifyRecoveryWebhook(body + " ", headers, env.RESEND_WEBHOOK_SECRET)).toBe(false);
+  expect(
+    await verifyRecoveryWebhook(body, headers, env.RESEND_WEBHOOK_SECRET, Date.now() + 301000),
+  ).toBe(false);
+  const response = await handleRecoveryWebhook(
+    new Request("https://shop.test/api/v1/webhooks/resend", { method: "POST", headers, body }),
+    env,
+  );
+  expect(response?.status).toBe(200);
+  const bad = await handleRecoveryWebhook(
+    new Request("https://shop.test/api/v1/webhooks/resend", { method: "POST", body }),
+    env,
+  );
+  expect(bad?.status).toBe(401);
 });

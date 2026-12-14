@@ -30,7 +30,7 @@ async function orderForAwb(env: CommerceEnv, orderId: string, mode: "issue" | "r
             p.validation_status,p.sender_name,p.sender_address,p.sender_email,p.sender_phone,
             p.sender_city_id,p.sender_sector,p.default_weight_g,p.default_length_cm,
             p.default_width_cm,p.default_height_cm,
-            (SELECT COALESCE(SUM(quantity),0) FROM order_items WHERE order_id=o.id AND item_type='product') AS quantity
+            (SELECT COALESCE(SUM(quantity),0) FROM order_items WHERE order_id=o.id AND (item_type='product' OR json_extract(personalization_json,'$.extraMagic.physical')=1)) AS quantity
      FROM orders o
      JOIN order_addresses a ON a.order_id=o.id AND a.address_type='shipping'
      LEFT JOIN shipping_quotes q ON q.id=o.shipping_quote_id AND q.order_id=o.id

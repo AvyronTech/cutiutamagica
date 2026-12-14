@@ -1,0 +1,77 @@
+.extra-magic {
+  margin: 1.15rem 0 0.75rem;
+}
+.extra-magic__options {
+  padding: 0.3rem 1rem 1rem;
+}
+.extra-magic__options > label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.8rem 0;
+  border-top: 1px solid #b68b4930;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+.extra-magic__options input,
+.cart-extra-magic input {
+  accent-color: #9c7437;
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  margin-top: 0.2rem;
+}
+.extra-magic__options input:focus-visible {
+  outline: 2px solid #9c7437;
+  outline-offset: 3px;
+}
+.extra-magic__options label > span {
+  flex: 1;
+  min-width: 0;
+}
+.extra-magic__options b {
+  white-space: nowrap;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+.extra-magic__options small {
+  display: block;
+  font-size: 0.72rem;
+  opacity: 0.8;
+  line-height: 1.5;
+  margin-top: 0.2rem;
+}
+.extra-magic__options > p {
+  font-size: 0.73rem;
+  opacity: 0.8;
+  margin-top: 0.5rem;
+}
+.cart-extra-magic {
+  font-size: 0.75rem;
+  line-height: 1.6;
+  margin-top: 0.5rem;
+}
+.cart-extra-magic > div + div {
+  margin-top: 0.3rem;
+}
+.cart-extra-magic label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-right: 0.8rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .extra-magic[open] .extra-magic__options {
+    animation: extra-magic-in 0.18s ease-out;
+  }
+  @keyframes extra-magic-in {
+    from {
+      opacity: 0;
+      transform: translateY(-3px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}

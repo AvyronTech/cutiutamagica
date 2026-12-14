@@ -1,3 +1,5 @@
+import { handleRecoveryWebhook } from "../services/cart-recovery-webhook";
+import { handleCartRecovery } from "./cart-recovery";
 import { handleCartSession, convertCartSession } from "./cart-session";
 import { safeErrorMetadata } from "@/server/security/logging";
 import { handleReviews } from "./reviews";
@@ -303,6 +305,10 @@ export async function handleApiRequest(
   const adminAiStudioResponse = await handleAdminAiStudioApi(request, env);
   if (adminAiStudioResponse) return adminAiStudioResponse;
 
+  const recoveryWebhook = await handleRecoveryWebhook(request, env as CommerceEnv);
+  if (recoveryWebhook) return recoveryWebhook;
+  const cartRecoveryResponse = await handleCartRecovery(request, env as CommerceEnv);
+  if (cartRecoveryResponse) return cartRecoveryResponse;
   const cartSessionResponse = await handleCartSession(request, env as CommerceEnv);
   if (cartSessionResponse) return cartSessionResponse;
 

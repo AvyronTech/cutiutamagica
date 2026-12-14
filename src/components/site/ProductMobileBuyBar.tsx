@@ -10,12 +10,14 @@ import type { QuantityPromotion } from "@/lib/product-price";
 export function ProductMobileBuyBar({
   product,
   quantity,
+  extraBani = 0,
   promotion,
   onQuantityChange,
   onAdd,
 }: {
   product: Product;
   quantity: number;
+  extraBani?: number;
   promotion: QuantityPromotion | null;
   onQuantityChange: (quantity: number) => void;
   onAdd: (event: MouseEvent<HTMLButtonElement>) => void;
@@ -61,6 +63,7 @@ export function ProductMobileBuyBar({
         <ProductPrice
           product={product}
           quantity={quantity}
+          extraBani={extraBani}
           promotion={promotion}
           size="compact"
           tone="light"

@@ -38,3 +38,8 @@ describe("Magic Express merchant calendar", () => {
     expect(() => magicExpressDeliveryDay(day)).toThrow(RangeError);
   });
 });
+
+it("counts one working day for priority while retaining the standard two-day estimate", () => {
+  expect(magicExpressDeliveryDay("2026-12-24", 1)).toBe("2026-12-28");
+  expect(magicExpressDeliveryDay("2026-12-24")).toBe("2026-12-29");
+});

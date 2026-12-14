@@ -1,0 +1,483 @@
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { recoverySettingsSchema, type RecoverySettings } from "@/lib/cart-recovery-contracts";
+import { toast } from "sonner";
+import { Mail, RefreshCw, Save } from "lucide-react";
+type Stats = {
+  readiness: { resend: boolean; signedWebhook: boolean };
+  settings: RecoverySettings;
+  version: number;
+  days: number;
+  totals: { carts: number; abandonedValue: number; unvalued: number };
+  mail: {
+    sent: number;
+    clicked: number;
+    recovered: number;
+    recoveredValue: number;
+    incentiveCost: number;
+  };
+  products: { name: string; slug: string; quantity: number; carts: number }[];
+  stages: { stage: string; carts: number; value: number }[];
+  daily: { day: string; carts: number; value: number }[];
+  recent: {
+    id: string;
+    stage: number;
+    status: string;
+    cart_value_bani: number;
+    incentive_bani: number;
+    sent_at: string | null;
+    clicked_at: string | null;
+    reason: string | null;
+  }[];
+};
+const api = "/api/v1/admin/cart-recovery";
+const money = (b: number) =>
+  new Intl.NumberFormat("ro-RO", { style: "currency", currency: "RON" }).format((b || 0) / 100);
+const field = "w-full rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-sm text-white";
+export default function CartRecoveryCenter() {
+  const [editVersion, setEditVersion] = useState<number | null>(null);
+  const [days, setDays] = useState(30),
+    [draft, setDraft] = useState<RecoverySettings | null>(null),
+    [busy, setBusy] = useState(false),
+    [preview, setPreview] = useState("");
+  const query = useQuery({
+    queryKey: ["admin", "cart-recovery", days],
+    queryFn: async () => {
+      const r = await fetch(api + "?days=" + days);
+      if (!r.ok) throw Error("Raportul nu este disponibil.");
+      return ((await r.json()) as { data: Stats }).data;
+    },
+    staleTime: 30_000,
+  });
+  const data = query.data,
+    settings = draft ?? data?.settings;
+  const update = (patch: Partial<RecoverySettings>) => {
+    if (settings) {
+      if (!draft) setEditVersion(data?.version ?? 0);
+      setDraft({ ...settings, ...patch });
+    }
+  };
+  async function save() {
+    if (!data || !settings) return;
+    setBusy(true);
+    try {
+      const valid = recoverySettingsSchema.parse(settings),
+        r = await fetch(api, {
+          method: "PUT",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ settings: valid, expectedVersion: editVersion ?? data.version }),
+        }),
+        p = (await r.json()) as { error?: { message: string } };
+      if (!r.ok) throw Error(p.error?.message ?? "Salvarea nu a reușit.");
+      setDraft(null);
+      setEditVersion(null);
+      await query.refetch();
+      toast.success("Setările de recuperare au fost salvate.");
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function showPreview(stage: number) {
+    if (!settings) return;
+    try {
+      const r = await fetch(api, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ stage, settings: { ...settings, enabled: false } }),
+        }),
+        p = (await r.json()) as { data?: { html: string }; error?: { message: string } };
+      if (!r.ok || !p.data) throw Error(p.error?.message ?? "Previzualizare indisponibilă.");
+      setPreview(p.data.html);
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  }
+  const carts = data?.totals.carts ?? 0,
+    recovered = data?.mail.recovered ?? 0,
+    rate = carts ? Math.round((recovered / carts) * 1000) / 10 : 0,
+    max = Math.max(1, ...(data?.daily.map((d) => d.carts) ?? []));
+  return (
+    <section
+      id="magic-cart-intelligence"
+      className="space-y-5 rounded-2xl border border-white/10 bg-slate-900/70 p-4 text-slate-200 sm:p-6"
+    >
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <p className="text-xs uppercase tracking-widest text-amber-200">Magic Cart Recovery</p>
+          <h2 className="text-2xl font-semibold text-white">Magic Cart Intelligence</h2>
+          <p className="mt-1 text-sm text-slate-400">
+            Date reale din coșurile observate. Fără valori demonstrative în statistici.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <label className="text-sm">
+            Interval
+            <select
+              className={field}
+              aria-label="Interval"
+              value={days}
+              onChange={(e) => setDays(Number(e.target.value))}
+            >
+              <option value={7}>Ultimele 7 zile</option>
+              <option value={14}>Ultimele 14 zile</option>
+              <option value={30}>Ultimele 30 de zile</option>
+            </select>
+          </label>
+          <button
+            aria-label="Actualizează raportul"
+            onClick={() => void query.refetch()}
+            className="rounded-lg border border-slate-600 p-3"
+          >
+            <RefreshCw size={17} />
+          </button>
+        </div>
+      </header>
+      {query.isPending ? (
+        <p role="status">Se încarcă raportul…</p>
+      ) : query.isError ? (
+        <p role="alert">Raportul nu poate fi încărcat. Reîncearcă actualizarea.</p>
+      ) : (
+        <>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+            {[
+              ["Coșuri abandonate", carts],
+              ["Valoare abandonată", money(data?.totals.abandonedValue ?? 0)],
+              ["Comenzi recuperate", recovered],
+              ["Valoare recuperată", money(data?.mail.recoveredValue ?? 0)],
+              ["Rată de recuperare", rate + "%"],
+            ].map(([label, value]) => (
+              <article key={label} className="rounded-xl border border-white/10 bg-white/[.03] p-4">
+                <p className="text-xs text-slate-400">{label}</p>
+                <strong className="mt-2 block text-xl text-amber-100">{value}</strong>
+              </article>
+            ))}
+          </div>
+          {!!data?.totals.unvalued && (
+            <p className="text-xs text-amber-200">
+              {data.totals.unvalued} coșuri au prețuri neverificabile și sunt excluse din valoarea
+              totală, dar sunt incluse în numărul coșurilor.
+            </p>
+          )}
+          <div className="grid gap-4 lg:grid-cols-2">
+            <div className="rounded-xl border border-white/10 p-4">
+              <h3 className="font-medium">Coșuri abandonate în timp</h3>
+              {data?.daily.length ? (
+                <div
+                  className="mt-4 flex h-28 items-end gap-1"
+                  role="img"
+                  aria-label={data.daily.map((d) => d.day + ": " + d.carts + " coșuri").join("; ")}
+                >
+                  {data.daily.map((d) => (
+                    <div
+                      key={d.day}
+                      title={`${d.day}: ${d.carts} coșuri · ${money(d.value)}`}
+                      className="min-w-1 flex-1 rounded-t bg-gradient-to-t from-amber-700 to-amber-200 motion-safe:transition-[height] motion-safe:duration-500"
+                      style={{ height: Math.max(3, (d.carts / max) * 100) + "%" }}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-4 text-sm text-slate-400">
+                  Nu există încă observații în acest interval.
+                </p>
+              )}
+            </div>
+            <div className="rounded-xl border border-white/10 p-4">
+              <h3 className="font-medium">Activitatea recuperării</h3>
+              <dl className="mt-3 grid grid-cols-3 gap-3 text-sm">
+                {[
+                  ["E-mailuri trimise", data?.mail.sent ?? 0],
+                  ["Clickuri de reluare", data?.mail.clicked ?? 0],
+                  ["Cost stimulente folosite", money(data?.mail.incentiveCost ?? 0)],
+                ].map(([l, v]) => (
+                  <div key={l}>
+                    <dt className="text-xs text-slate-400">{l}</dt>
+                    <dd className="mt-2 font-semibold">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="mt-4 text-xs leading-relaxed text-slate-400">
+                Comenzile sunt atribuite după un click de reluare verificat; plățile online
+                neconfirmate și comenzile anulate sunt excluse. Costul include doar beneficiile
+                folosite.
+              </p>
+            </div>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <h3 className="mb-2 font-medium">Produse abandonate frecvent</h3>
+              {data?.products.length ? (
+                data.products.map((p) => (
+                  <p
+                    key={p.slug}
+                    className="flex justify-between gap-3 border-b border-white/5 py-2 text-sm"
+                  >
+                    <span>{p.name}</span>
+                    <span>
+                      {p.carts} coșuri · {p.quantity} buc.
+                    </span>
+                  </p>
+                ))
+              ) : (
+                <p className="text-sm text-slate-400">Nu există date suficiente.</p>
+              )}
+            </div>
+            <div>
+              <h3 className="mb-2 font-medium">Etapa de abandon</h3>
+              {data?.stages.map((s) => (
+                <p
+                  key={s.stage}
+                  className="flex justify-between border-b border-white/5 py-2 text-sm"
+                >
+                  <span>
+                    {{ cart: "Coș", contact: "Contact", delivery: "Livrare", payment: "Plată" }[
+                      s.stage
+                    ] ?? s.stage}
+                  </span>
+                  <span>
+                    {s.carts} · {money(s.value)}
+                  </span>
+                </p>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
+      {settings && (
+        <div className="space-y-5 border-t border-slate-700 pt-5">
+          <h3 className="text-lg font-medium">Automatizare și protecții</h3>
+          <p className="text-sm text-slate-300">
+            Resend: {data?.readiness.resend ? "conectat" : "de conectat"} · Webhook semnat:{" "}
+            {data?.readiness.signedWebhook ? "cheie configurată" : "de configurat"}. Confirmă
+            separat endpointul și evenimentele în portal înainte de activare.
+          </p>
+          <label className="flex gap-3 text-sm">
+            <input
+              type="checkbox"
+              checked={settings.enabled}
+              onChange={(e) => update({ enabled: e.target.checked })}
+            />
+            Activează secvența pentru acordurile noi și valide
+          </label>
+          <label className="flex gap-3 text-sm">
+            <input
+              type="checkbox"
+              checked={settings.legalAcknowledged}
+              onChange={(e) => update({ legalAcknowledged: e.target.checked })}
+            />
+            Am validat textele de consimțământ și confidențialitate pentru publicare
+          </label>
+          <p className="text-xs leading-relaxed text-slate-400">
+            Nicio adresă veche nu este înscrisă automat. Consimțământ separat, dezabonare gratuită
+            și oprire la comandă. E-mailurile pleacă prin Resend existent, în limitele gratuite și
+            fără abonament nou. O trimitere incertă rămâne pentru reconciliere, fără retrimitere
+            automată.
+          </p>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {(
+              [
+                ["retentionDays", "Retenție recuperare (zile)", 4, 30],
+                ["dailyLimit", "Maximum mesaje / zi", 1, 50],
+                ["monthlyLimit", "Maximum mesaje / lună", 1, 500],
+                ["incentiveBani", "Reducere opțională (bani; 0 = oprit)", 0, 10000],
+                ["minimumMarginBani", "Marjă minimă rămasă (bani)", 0, 100000],
+                ["minimumMarginPercent", "Marjă minimă (%)", 0, 100],
+                ["costReserveBani", "Rezervă livrare / taxe / operare (bani)", 0, 100000],
+              ] as const
+            ).map(([key, label, min, max]) => (
+              <label key={key} className="text-sm">
+                <span>{label}</span>
+                <input
+                  type="number"
+                  className={field + " mt-1"}
+                  min={min}
+                  max={max}
+                  value={settings[key]}
+                  onChange={(e) => update({ [key]: Number(e.target.value) })}
+                />
+              </label>
+            ))}
+          </div>
+          <label className="flex gap-3 text-sm">
+            <input
+              type="checkbox"
+              checked={settings.incentiveCostsVerified}
+              onChange={(e) => update({ incentiveCostsVerified: e.target.checked })}
+            />
+            Am verificat costurile produselor și rezerva operațională pentru stimulente.
+          </label>
+          <p className="text-xs text-amber-200">
+            Fără costuri de catalog complete sau marjă suficientă, stimulentul nu este emis. Nu se
+            inventează ambalaje sau reguli Magic Rewards; această versiune folosește doar reduceri
+            individuale, verificabile în motorul comercial existent.
+          </p>
+          {settings.stages.map((s, i) => (
+            <fieldset key={i} className="space-y-3 rounded-xl border border-white/10 p-4">
+              <legend className="px-2">
+                E-mail {i + 1} · {i === 0 ? "după o oră" : `după ${[1, 24, 72][i]} ore`}
+              </legend>
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={s.enabled}
+                  onChange={(e) =>
+                    update({
+                      stages: settings.stages.map((v, n) =>
+                        n === i ? { ...v, enabled: e.target.checked } : v,
+                      ),
+                    })
+                  }
+                />
+                Etapă activă
+              </label>
+              <label className="block text-sm">
+                Subiect
+                <input
+                  className={field + " mt-1"}
+                  value={s.subject}
+                  onChange={(e) =>
+                    update({
+                      stages: settings.stages.map((v, n) =>
+                        n === i ? { ...v, subject: e.target.value } : v,
+                      ),
+                    })
+                  }
+                />
+              </label>
+              <label className="block text-sm">
+                Mesaj
+                <textarea
+                  className={field + " mt-1 min-h-40"}
+                  value={s.body}
+                  onChange={(e) =>
+                    update({
+                      stages: settings.stages.map((v, n) =>
+                        n === i ? { ...v, body: e.target.value } : v,
+                      ),
+                    })
+                  }
+                />
+              </label>
+              <details className="space-y-3">
+                <summary className="cursor-pointer text-sm text-slate-300">
+                  Varianta în engleză (opțional)
+                </summary>
+                <label className="block text-sm">
+                  Subiect EN
+                  <input
+                    className={field}
+                    value={s.subjectEn ?? ""}
+                    placeholder="Se folosește mesajul EN implicit dacă lași necompletat"
+                    onChange={(e) =>
+                      update({
+                        stages: settings.stages.map((v, n) =>
+                          n === i ? { ...v, subjectEn: e.target.value || undefined } : v,
+                        ),
+                      })
+                    }
+                  />
+                </label>
+                <label className="block text-sm">
+                  Mesaj EN
+                  <textarea
+                    className={field + " min-h-32"}
+                    value={s.bodyEn ?? ""}
+                    onChange={(e) =>
+                      update({
+                        stages: settings.stages.map((v, n) =>
+                          n === i ? { ...v, bodyEn: e.target.value || undefined } : v,
+                        ),
+                      })
+                    }
+                  />
+                </label>
+              </details>
+              <button
+                className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-600 px-3 text-sm"
+                onClick={() => void showPreview(i + 1)}
+              >
+                <Mail size={15} />
+                Previzualizare, fără trimitere
+              </button>
+            </fieldset>
+          ))}
+          <p className="text-xs text-slate-400">
+            Variabile: {"{{first_name}} · {{product_names}} · {{selection_total}} · {{benefit}}"}.
+            Intervalele sunt raportate la ultima activitate; nu recuperăm mai multe e-mailuri
+            restante deodată. Retenția coșurilor fără acord se configurează în Checkout, maximum 7
+            zile.
+          </p>
+          <button
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-amber-200 px-4 font-medium text-slate-950 disabled:opacity-50"
+            onClick={() => void save()}
+            disabled={busy}
+          >
+            <Save size={17} />
+            {busy ? "Se salvează…" : "Salvează configurarea"}
+          </button>
+        </div>
+      )}
+      {preview && (
+        <section className="space-y-3">
+          <div className="flex justify-between">
+            <h3>Previzualizare · selecție demonstrativă, nu statistică</h3>
+            <button onClick={() => setPreview("")} className="underline">
+              Închide
+            </button>
+          </div>
+          <iframe
+            title="Previzualizare e-mail de recuperare"
+            sandbox=""
+            srcDoc={preview}
+            className="h-[620px] w-full rounded-xl border border-slate-600 bg-white"
+          />
+        </section>
+      )}
+      {!!data?.recent.length && (
+        <div className="overflow-x-auto">
+          <h3 className="mb-3 font-medium">Istoricul secvențelor</h3>
+          <table className="w-full text-left text-xs">
+            <thead>
+              <tr>
+                {["Etapă", "Stare", "Selecție", "Beneficiu emis", "Trimis", "Click", "Detalii"].map(
+                  (h) => (
+                    <th key={h} className="p-2">
+                      {h}
+                    </th>
+                  ),
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              {data.recent.map((d) => (
+                <tr key={d.id} className="border-t border-slate-700">
+                  <td className="p-2">{d.stage}</td>
+                  <td>
+                    {{
+                      pending: "Programat",
+                      processing: "În procesare",
+                      sent: "Trimis",
+                      failed: "De verificat",
+                      uncertain: "De reconciliat",
+                      skipped: "Omis",
+                      cancelled: "Oprit",
+                      bounced: "Respins",
+                      complained: "Reclamație",
+                    }[d.status] ?? d.status}
+                  </td>
+                  <td>{money(d.cart_value_bani)}</td>
+                  <td>{money(d.incentive_bani)}</td>
+                  <td>{d.sent_at ? new Date(d.sent_at).toLocaleString("ro-RO") : "—"}</td>
+                  <td>{d.clicked_at ? "Da" : "—"}</td>
+                  <td>{d.reason ?? "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}

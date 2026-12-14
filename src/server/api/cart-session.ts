@@ -1,4 +1,9 @@
 import {
+  recoverySettings,
+  syncCartRecovery,
+  attributeCartRecovery,
+} from "../services/cart-recovery";
+import {
   cartSessionPatchSchema,
   type CheckoutDraft,
   type CartSessionSnapshot,
@@ -20,6 +25,8 @@ type Row = {
   cart_hash: string | null;
   expires_at: string;
   status: string;
+  recovery_consent_at?: string | null;
+  recovery_consent_email_hash?: string | null;
 };
 const empty = (): CartSessionSnapshot => ({
   checkout: null,
@@ -59,7 +66,7 @@ async function readRow(request: Request, env: CommerceEnv) {
   const t = token(request);
   if (!t) return null;
   return env.DB.prepare(
-    "SELECT id,account_id,checkout_ciphertext,checkout_iv,draft_revision,client_versions_json,cart_hash,expires_at,status FROM carts WHERE signed_token_hash=?1 AND expires_at>?2 AND status IN('active','abandoned','converted')",
+    "SELECT id,account_id,checkout_ciphertext,checkout_iv,draft_revision,client_versions_json,cart_hash,expires_at,status,recovery_consent_at,recovery_consent_email_hash FROM carts WHERE signed_token_hash=?1 AND expires_at>?2 AND status IN('active','abandoned','converted')",
   )
     .bind(await digestHex("SHA-256", t), new Date().toISOString())
     .first<Row>();
@@ -79,12 +86,16 @@ async function snapshot(row: Row, env: CommerceEnv): Promise<CartSessionSnapshot
   )
     .bind(row.id)
     .all<{ slug: string; quantity: number; personalization_json: string }>();
+  const draft = await checkout(row, env);
   return {
-    checkout: await checkout(row, env),
+    checkout: draft ? { ...draft, recoveryConsent: !!row.recovery_consent_at } : null,
     cart: lines.results.map((l) => ({
       productId: l.slug,
       quantity: l.quantity,
       fragranceUnits: JSON.parse(l.personalization_json).fragranceUnits ?? [],
+      ...(JSON.parse(l.personalization_json).extras?.length
+        ? { extras: JSON.parse(l.personalization_json).extras }
+        : {}),
     })),
     revision: row.draft_revision,
     accountId: row.account_id,
@@ -181,16 +192,36 @@ export async function handleCartSession(
           ? { customer: { ...old?.customer, ...patch.checkout?.customer } }
           : {}),
       };
+      const recovery = next.recoveryConsent === true ? await recoverySettings(env.DB) : null;
+      const validRecoveryEmail = z.string().email().safeParse(next.customer?.email?.trim()).success;
+      const consentBound =
+        next.recoveryConsent === true &&
+        validRecoveryEmail &&
+        (patch.checkout?.recoveryConsent === true ||
+          (row.recovery_consent_at &&
+            row.recovery_consent_email_hash ===
+              (await digestHex("SHA-256", next.customer!.email!.trim().toLowerCase()))));
+      const recoveryHours =
+        consentBound && recovery?.enabled && recovery.legalAcknowledged
+          ? recovery.retentionDays * 24
+          : settings.cartRetentionHours;
       const sealed = await encryptSecretValue(env, JSON.stringify(next), "cart-session:" + row.id);
       const now = new Date().toISOString(),
-        expires = new Date(Date.now() + settings.cartRetentionHours * 3600_000).toISOString(),
+        expires = new Date(
+          Math.min(
+            Date.now() + recoveryHours * 3600_000,
+            consentBound && recovery?.enabled && recovery.legalAcknowledged
+              ? Date.parse(row.recovery_consent_at ?? now) + 30 * 86400_000
+              : Infinity,
+          ),
+        ).toISOString(),
         writeId = crypto.randomUUID();
       const cartHash = patch.cart
         ? await digestHex("SHA-256", JSON.stringify(patch.cart))
         : row.cart_hash;
       const statements = [
         env.DB.prepare(
-          "UPDATE carts SET checkout_ciphertext=?1,checkout_iv=?2,has_email=?3,account_id=COALESCE(account_id,?4),draft_revision=draft_revision+1,client_versions_json=?5,cart_hash=?6,last_write_id=?7,status='active',updated_at=?8,expires_at=?9 WHERE id=?10 AND draft_revision=?11 AND status IN('active','abandoned','converted')",
+          "UPDATE carts SET checkout_ciphertext=?1,checkout_iv=?2,has_email=?3,account_id=COALESCE(account_id,?4),draft_revision=draft_revision+1,client_versions_json=?5,cart_hash=?6,last_write_id=?7,status='active',updated_at=?8,expires_at=?9,checkout_started_at=CASE WHEN ?12=1 THEN COALESCE(checkout_started_at,?8) ELSE checkout_started_at END,checkout_stage=?13 WHERE id=?10 AND draft_revision=?11 AND status IN('active','abandoned')",
         ).bind(
           sealed.ciphertext,
           sealed.iv,
@@ -203,6 +234,14 @@ export async function handleCartSession(
           expires,
           row.id,
           row.draft_revision,
+          patch.checkout?.customer ? 1 : 0,
+          next.customer?.address && next.customer.city
+            ? "payment"
+            : next.customer?.address
+              ? "delivery"
+              : next.customer?.email
+                ? "contact"
+                : "cart",
         ),
       ];
       if (patch.cart && cartHash !== row.cart_hash) {
@@ -238,7 +277,10 @@ export async function handleCartSession(
               row.id,
               variant.id,
               item.quantity,
-              JSON.stringify({ fragranceUnits: item.fragranceUnits ?? [] }),
+              JSON.stringify({
+                fragranceUnits: item.fragranceUnits ?? [],
+                ...(item.extras?.length ? { extras: item.extras } : {}),
+              }),
               writeId,
               now,
             ),
@@ -257,10 +299,31 @@ export async function handleCartSession(
           expires_at: expires,
           account_id: row.account_id ?? reviewer?.id ?? null,
         };
+        if (patch.checkout?.recoveryConsent === true || row.recovery_consent_at) {
+          await syncCartRecovery(env, row.id, patch.checkout?.recoveryConsent, row.draft_revision);
+          const consentRow = await env.DB.prepare(
+            "SELECT recovery_consent_at,recovery_consent_email_hash FROM carts WHERE id=?1",
+          )
+            .bind(row.id)
+            .first<{
+              recovery_consent_at: string | null;
+              recovery_consent_email_hash: string | null;
+            }>();
+          row = { ...row, ...consentRow };
+        }
         return json(
           { data: await snapshot(row, env) },
           200,
-          cookie ?? sessionCookie(request, token(request)!, settings.cartRetentionHours),
+          cookie
+            ? cookie.replace(
+                /Max-Age=\d+/,
+                `Max-Age=${Math.max(0, Math.floor((Date.parse(expires) - Date.now()) / 1000))}`,
+              )
+            : sessionCookie(
+                request,
+                token(request)!,
+                Math.max(0, Math.floor((Date.parse(expires) - Date.now()) / 1000)) / 3600,
+              ),
         );
       }
       const fresh: Row | null = await env.DB.prepare("SELECT * FROM carts WHERE id=?1")
@@ -290,12 +353,14 @@ export async function handleCartSession(
 export async function convertCartSession(request: Request, env: CommerceEnv, orderId: string) {
   const row = await readRow(request, env);
   const account = await currentReviewer(request, env);
-  if (row && (!row.account_id || row.account_id === account?.id))
+  if (row && (!row.account_id || row.account_id === account?.id)) {
+    await attributeCartRecovery(env, row.id, orderId);
     await env.DB.prepare(
       "UPDATE carts SET status='converted',converted_order_id=?1,checkout_ciphertext=NULL,checkout_iv=NULL,has_email=0 WHERE id=?2",
     )
       .bind(orderId, row.id)
       .run();
+  }
 }
 export async function expireCartSessions(env: CommerceEnv) {
   const settings = await readSetting(env.DB, "commerce.checkout", checkoutSettingsSchema);

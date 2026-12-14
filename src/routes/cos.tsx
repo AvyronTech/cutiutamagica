@@ -1,3 +1,5 @@
+import { CartExtraMagic } from "@/components/site/ProductExtraMagic";
+import { CartRecoveryResume } from "@/components/site/CartRecoveryResume";
 import type { CommercePublicConfig } from "@/lib/commerce-operations-contracts";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -122,7 +124,9 @@ function MagicCart() {
       null,
     ),
     [codeError, setCodeError] = useState("");
-  const signature = JSON.stringify(itemsDetailed.map((i) => [i.id, i.qty]));
+  const signature = JSON.stringify(
+    itemsDetailed.map((i) => [i.id, i.qty, i.fragranceUnits, i.extras]),
+  );
   useEffect(() => {
     let active = true;
     void loadCartSession(true)
@@ -151,7 +155,12 @@ function MagicCart() {
       body: JSON.stringify({
         code,
         email: customerEmail,
-        items: itemsDetailed.map((i) => ({ productId: i.id, quantity: i.qty })),
+        items: itemsDetailed.map((i) => ({
+          productId: i.id,
+          quantity: i.qty,
+          fragranceUnits: i.fragranceUnits,
+          extras: i.extras,
+        })),
       }),
     })
       .then(async (r) => {
@@ -203,7 +212,7 @@ function MagicCart() {
     benefit.data?.eligible === true &&
     account.data?.email.toLowerCase() === customerEmail.trim().toLowerCase();
   const freeShipping = remaining === 0 || firstShipping;
-  const total = merchandise + Math.round(totals.fragrance * 100);
+  const total = merchandise + Math.round((totals.fragrance + totals.extraMagic) * 100);
   const savings = Math.round(
     (totals.productDiscount + totals.discount + (discount?.discount ?? 0)) * 100,
   );
@@ -219,6 +228,7 @@ function MagicCart() {
   };
   return (
     <article className="magic-cart-page">
+      <CartRecoveryResume />
       <header className="magic-cart-heading">
         <Link to="/produse" className="magic-cart-back">
           <ArrowLeft size={15} aria-hidden />
@@ -301,10 +311,10 @@ function MagicCart() {
                       : t(
                           threshold === null
                             ? "Costul și beneficiile sunt confirmate înainte de plată."
-                            : `De la ${money(threshold)} în produse, după reduceri. Parfumarea se calculează separat.`,
+                            : `De la ${money(threshold)} în produse, după reduceri. Opțiunile Extra Magie se calculează separat.`,
                           threshold === null
                             ? "Delivery cost and benefits are confirmed before payment."
-                            : `From ${money(threshold)} in merchandise after discounts. Fragrance is separate.`,
+                            : `From ${money(threshold)} in merchandise after discounts. Extra Magic options are separate.`,
                         )}
                 </small>
               </div>
@@ -388,6 +398,7 @@ function MagicCart() {
                       <Trash2 size={17} />
                     </button>
                   </div>
+                  {!item.workshop && <CartExtraMagic item={item} />}
                   {!item.workshop && (fragranceAvailable || selected.length > 0) && (
                     <fieldset className="magic-cart-fragrance">
                       <legend>
@@ -552,6 +563,12 @@ function MagicCart() {
                 <div>
                   <dt>{t("Parfum de atelier", "Atelier fragrance")}</dt>
                   <dd>{money(Math.round(totals.fragrance * 100))}</dd>
+                </div>
+              )}
+              {totals.extraMagic > 0 && (
+                <div>
+                  <dt>{storeText("Extra Magie")}</dt>
+                  <dd>{money(Math.round(totals.extraMagic * 100))}</dd>
                 </div>
               )}
               {discount && (

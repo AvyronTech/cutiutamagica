@@ -180,7 +180,8 @@ export function googleShopEvent(
     | "share_error"
     | "copy_link"
     | "navigation_click"
-    | "contact_click",
+    | "contact_click"
+    | "extra_magic_select",
   fields: Record<string, unknown>,
 ) {
   if (!enabled()) return;

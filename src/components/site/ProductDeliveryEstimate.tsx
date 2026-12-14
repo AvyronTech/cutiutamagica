@@ -8,9 +8,11 @@ import { bucharestDay, formatMagicExpressDay, magicExpressDeliveryDay } from "@/
 export function ProductDeliveryEstimate({
   policy,
   referenceDay,
+  priority = false,
 }: {
   policy: PublicShippingPolicy | null;
   referenceDay: string;
+  priority?: boolean;
 }) {
   // The serialized loader day keeps SSR and the first hydration render identical.
   const [day, setDay] = useState(referenceDay);
@@ -34,7 +36,7 @@ export function ProductDeliveryEstimate({
       window.removeEventListener("pageshow", refresh);
     };
   }, [referenceDay]);
-  const estimate = magicExpressDeliveryDay(day);
+  const estimate = magicExpressDeliveryDay(day, priority ? 1 : 2);
   return (
     <section
       className="product-delivery-promise"

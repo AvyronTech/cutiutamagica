@@ -30,7 +30,11 @@ export function renderLlmsTxt(products: LlmsProduct[]): string {
     "> Magazin online din România cu cutiuțe muzicale din lemn, cu manivelă și mecanism manual. Informațiile despre preț și disponibilitate se verifică în pagina fiecărui produs.",
     "",
     "## Magazin și informații utile",
-    link("English store", "/en", "Wooden music boxes, personalisation, delivery and returns."),
+    link(
+      "English store",
+      "/en",
+      "Wooden music boxes, gift guides, delivery and returns. Personalised orders are coming soon.",
+    ),
     link("Acasă", "/", "Prezentarea magazinului și a colecției."),
     link("Catalogul de cutiuțe muzicale", "/produse", "Produse și disponibilitate actuală."),
     link("Despre Cutiuța Magică", "/despre-cutiuta", "Povestea și selecția magazinului."),
@@ -88,14 +92,18 @@ export function renderLlmsTxt(products: LlmsProduct[]): string {
     link(
       "Ghiduri de cadouri și detalii tehnice",
       "/ghid-cadouri-personalizate",
-      "Cadouri sub 150 și 200 lei, după dor, recunoștință, iubire sau nostalgie. Cadouri cu fotografii și melodii, ghiduri despre funcționare, întreținere și mecanisme. Comenzile personalizate sunt în curând disponibile.",
+      "Cadouri după destinatar, sub 150 și 200 lei, după dor, recunoștință, iubire sau nostalgie. Cadouri cu fotografii și melodii, ghiduri despre funcționare, întreținere și mecanisme. Comenzile personalizate sunt în curând disponibile.",
     ),
     link(
       "Gift and technical guides — English",
       "/en/gift-guides",
-      "Gifts by budget and feeling; music box mechanisms and care. Personalised orders are coming soon.",
+      "Gifts by recipient, budget and feeling; music box mechanisms and care. Personalised orders are coming soon.",
     ),
     ...giftGuides.map((guide) => link(guide.title, `/cadouri/${guide.slug}`, guide.description)),
+    "",
+    "## Opțiuni la comandă — Extra Magie",
+    "În paginile produselor disponibile, clientul poate selecta separat Parfum de Atelier, Ambalaj Cutie Premium și Procesare Prioritară în atelier. Prețurile, compatibilitatea și disponibilitatea se verifică pe pagină și în checkout. Prioritatea se taxează o singură dată pe comandă; livrarea afișată este estimativă.",
+    "Corpul din lemn fără mecanism și mecanismul suplimentar pot fi comandate numai când există stoc separat confirmat. Nu presupune disponibilitatea lor din stocul cutiuțelor complete. Opțiunile nu schimbă prețul de bază al produsului afișat în datele structurate.",
     "",
     "## Produse publicate",
     ...products.map((product) =>

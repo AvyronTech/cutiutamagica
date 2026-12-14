@@ -216,10 +216,18 @@ export function WorkshopSettings() {
         subjects={[
           ...(catalog.data?.bodies ?? []).map((b) => ({ id: "body:" + b.slug, name: b.name })),
           ...data.services,
+          ...(catalog.data?.bodies ?? []).flatMap((b) => [
+            { id: "extra:extra-body:" + b.slug, name: "Corp separat · " + b.name },
+            { id: "extra:extra-mechanism:" + b.slug, name: "Mecanism separat · " + b.name },
+          ]),
         ]}
         save={save}
       />
-      <h3>Servicii suplimentare</h3>
+      <h3>Extra Magie și servicii de atelier</h3>
+      <p className="text-sm text-slate-400">
+        Componentele separate folosesc stocul din „Materiale și consum pe exemplar”. Nu copia stocul
+        cutiuțelor complete.
+      </p>
       {data.services.map((s) => (
         <ServiceEditor key={s.id + JSON.stringify(s)} service={s} save={save} />
       ))}

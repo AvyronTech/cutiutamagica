@@ -41,6 +41,7 @@ export type UnitSnapshot = {
   total: number;
 };
 export type WorkshopUnit = {
+  priority?: number;
   id: string;
   serial_code: string;
   public_token: string;

@@ -1,3 +1,4 @@
+import { EXTRA_MAGIC_IDS } from "./magic-cart";
 import { paymentProviders } from "./checkout-settings";
 import { z } from "zod";
 import { MAX_CART_QUANTITY, MAX_ITEM_QUANTITY } from "@/lib/pricing";
@@ -39,6 +40,17 @@ export const websiteOrderInputSchema = z
         z.object({
           productId: z.string().trim().min(1).max(120),
           quantity: z.number().int().min(1).max(MAX_ITEM_QUANTITY),
+          extras: z
+            .array(
+              z
+                .object({
+                  id: z.enum(EXTRA_MAGIC_IDS),
+                  units: z.array(z.number().int().min(0).max(4)).min(1).max(5),
+                })
+                .strict(),
+            )
+            .max(4)
+            .optional(),
           fragranceUnits: z
             .array(
               z
@@ -109,12 +121,17 @@ export const websiteOrderInputSchema = z
     value.items.forEach((item, index) => {
       counts.set(item.productId, (counts.get(item.productId) ?? 0) + item.quantity);
       if (
+        (item.extras ?? []).some(
+          (e) =>
+            e.units.some((u) => u >= item.quantity) || new Set(e.units).size !== e.units.length,
+        ) ||
+        new Set((item.extras ?? []).map((e) => e.id)).size !== (item.extras?.length ?? 0) ||
         (item.fragranceUnits ?? []).some((unit) => unit >= item.quantity) ||
         new Set(item.fragranceUnits).size !== (item.fragranceUnits?.length ?? 0)
       )
         context.addIssue({
           code: z.ZodIssueCode.custom,
-          message: "Selecția parfumării nu corespunde exemplarelor.",
+          message: "Selecția opțiunilor suplimentare nu corespunde exemplarelor.",
           path: ["items", index, "fragranceUnits"],
         });
     });

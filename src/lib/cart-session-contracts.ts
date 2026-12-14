@@ -1,3 +1,4 @@
+import { EXTRA_MAGIC_IDS } from "./magic-cart";
 import { z } from "zod";
 export const cartDraftCustomerSchema = z
   .object({
@@ -27,6 +28,8 @@ const lockerSchema = z.object({
 export const checkoutDraftSchema = z
   .object({
     customer: cartDraftCustomerSchema.optional(),
+    recoveryConsent: z.boolean().optional(),
+    language: z.enum(["ro", "en"]).optional(),
     paymentMethod: z.enum(["card", "cash_on_delivery", "bank_transfer"]).optional(),
     paymentProvider: z.enum(["stripe", "netopia", "revolut_pay"]).optional(),
     shippingOption: z.enum(["home_delivery", "easybox"]).optional(),
@@ -39,6 +42,17 @@ export const sessionCartItemSchema = z
   .object({
     productId: z.string().min(1).max(120),
     quantity: z.number().int().min(1).max(5),
+    extras: z
+      .array(
+        z
+          .object({
+            id: z.enum(EXTRA_MAGIC_IDS),
+            units: z.array(z.number().int().min(0).max(4)).min(1).max(5),
+          })
+          .strict(),
+      )
+      .max(4)
+      .optional(),
     fragranceUnits: z.array(z.number().int().min(0).max(4)).max(5).optional(),
   })
   .strict();
@@ -59,6 +73,11 @@ export const cartSessionPatchSchema = z
         new Set(data.cart.map((i) => i.productId)).size !== data.cart.length ||
         data.cart.some(
           (i) =>
+            (i.extras ?? []).some(
+              (e) =>
+                e.units.some((u) => u >= i.quantity) || new Set(e.units).size !== e.units.length,
+            ) ||
+            new Set((i.extras ?? []).map((e) => e.id)).size !== (i.extras?.length ?? 0) ||
             (i.fragranceUnits ?? []).some((u) => u >= i.quantity) ||
             new Set(i.fragranceUnits).size !== (i.fragranceUnits?.length ?? 0),
         ))

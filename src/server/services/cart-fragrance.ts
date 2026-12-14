@@ -33,15 +33,20 @@ export function withCartFragrance<
 >(unit: T): T {
   if (!unit.cartSelections) return unit;
   const selection = JSON.parse(unit.cartSelections).magicCart;
-  if (
-    !selection?.fragrance ||
-    !Array.isArray(selection.fragranceUnits) ||
-    !selection.fragranceUnits.includes(unit.unit - 1)
-  )
-    return unit;
+  const extras = [
+    ...(selection?.fragrance &&
+    Array.isArray(selection.fragranceUnits) &&
+    selection.fragranceUnits.includes(unit.unit - 1)
+      ? [selection.fragrance]
+      : []),
+    ...(Array.isArray(selection?.extraMagic)
+      ? selection.extraMagic.filter((e: { units?: number[] }) => e.units?.includes(unit.unit - 1))
+      : []),
+  ];
+  if (!extras.length) return unit;
   const snap = JSON.parse(unit.snapshot);
   return {
     ...unit,
-    snapshot: JSON.stringify({ ...snap, extras: [...(snap.extras ?? []), selection.fragrance] }),
+    snapshot: JSON.stringify({ ...snap, extras: [...(snap.extras ?? []), ...extras] }),
   };
 }

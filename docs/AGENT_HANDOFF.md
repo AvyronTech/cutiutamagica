@@ -1,8 +1,20 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Publicare finală consolidată — Extra Magie, Recovery și SEO
+
+Release autorizat explicit, bază `a73dbe1`: consolidează `36e8261` și PR #162 (`61b2cdb`), păstrează Bing/Magic Share și corectează propagarea opțiunilor în reluarea coșului, mesaje și validarea beneficiului. Metadate Product pentru opțiuni active separate de Offer; ghiduri după destinatar și llms actualizate, cache sitemap v8. **Migrare append-only 118**, backup D1 privat creat. Recovery OFF până la validarea acordurilor și a webhookului Resend; componentele 45/59 lei cu stoc zero; personalizarea În curând. 758 teste, typecheck/lint/build/dry, 5 scenarii Extra Magie și 7 Recovery trecute. [Audit, reconciliere, operare, limite și rollback](qa/final-extra-magic-recovery-release.md). Receipt-ul PR-ului final confirmă separat publicarea și verificările live; intrările istorice de mai jos descriu loturile inițiale.
+
+## Extra Magie și recomandări după destinatar
+
+Lot local `codex/product-extra-magic`, bază `a73dbe1`: cinci opțiuni deasupra Magic Express, prețurile solicitate, selecții pe exemplar, prioritate o dată pe comandă, coș/sesiune/checkout/Oblio/transport și stoc real de componente. Ghiduri RO/EN cu secțiune compactă despre destinatar. Fără migrare de schemă sau includerea PR #162. Configurația comercială `seed/0004_extra_magic.sql` este pregătită, **neaplicată remote**; componentele pornesc la zero, fără inventarea unui stoc din produsele complete. Rămâne necesară confirmarea stocului separat ori a sursei componentelor. [Arhitectură, reguli, operare, teste și revenire](commerce/product-extra-magic.md). Capturi locale desktop/mobil în `.local-artifacts/product-extra-magic`. Nu presupuneți că modificarea este publicată din simpla existență a acestui handoff.
+
 ## Bing Webmaster și Magic Share
 
 Lot `codex/bing-magic-share`, bază `d44c5b1`: XML Bing furnizat de administrator, reutilizarea IndexNow existent, meniu nativ Web Share în ProductShare, RO/EN și tracking GA4 cu acord, fără parametri privați și fără dublarea evenimentelor comerciale. Fără migrații sau integrarea PR #162 încă în ciornă. [Implementare, operare, teste și limite](handoff/bing-magic-share.md). Receipt-ul PR-ului confirmă separat publicarea și verificarea în Bing.
+
+## Magic Cart Recovery / Intelligence · 14 decembrie 2026
+
+Lot local `codex/magic-cart-recovery`, bază `d44c5b1`: secvență opțională 1/24/72h, acord separat nebifat, retur semnat la coș fără expunerea adresei, dezabonare și webhook Svix, statistici reale în E-mail → Magic Cart Intelligence. Reutilizează carts/Queue/Resend/promoții, migrare append-only **118**, fără campanii istorice. Master OFF, stimulent etapa 3 OFF/sumă zero; costuri/marjă necesare pentru reducerea individuală. Textele reformulate la cererea administratorului sunt încă pentru validare juridică; connectorul Resend disponibil este AVYRON și nu s-a modificat. **Fără migrare remote, e-mailuri reale sau activare live în acest lot.** [Arhitectură, operare, teste, limite și rollback](commerce/2026-12-14-magic-cart-recovery.md).
 
 ## Magic Cart: coș dedicat și progres securizat · 14 decembrie 2026
 

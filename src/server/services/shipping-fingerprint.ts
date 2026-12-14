@@ -16,6 +16,9 @@ export async function shippingFingerprint(
     "SHA-256",
     JSON.stringify({
       items: [...items].sort(([a], [b]) => a.localeCompare(b)),
+      ...(input.items.some((i) => i.extras?.length)
+        ? { extras: normalizeMagicItems(input.items).map((i) => [i.productId, i.extras ?? []]) }
+        : {}),
       totalBani,
       customer: [c.name, c.email, c.phone, c.address, c.city, c.county, c.postalCode]
         .map((v) => v.trim().toLowerCase())
