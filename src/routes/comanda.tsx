@@ -1,3 +1,4 @@
+import { RECOVERY_CONSENT_TEXT } from "@/lib/cart-recovery-contracts";
 import { useCheckoutProgress } from "@/lib/use-checkout-progress";
 import { completeCartProgress, flushCartSession } from "@/lib/cart-session-client";
 import { useStorePreferences } from "@/store/store-preferences-context";
@@ -195,6 +196,30 @@ function OrderPage() {
   const paymentChoiceTouched = useRef(false);
   const [shippingOption, setShippingOption] = useState<ShippingOption>("home_delivery");
   const [easyboxLocker, setEasyboxLocker] = useState<EasyboxLocker | null>(null);
+  const [recoveryConsent, setRecoveryConsent] = useState(false);
+  const [recoveryLanguage, setRecoveryLanguage] = useState<"ro" | "en">("ro");
+  useEffect(() => {
+    try {
+      const choice = localStorage.getItem("cutiuta:menu-language");
+      setRecoveryLanguage(
+        choice === "en" || (choice !== "ro" && navigator.language.toLowerCase().startsWith("en"))
+          ? "en"
+          : "ro",
+      );
+    } catch {
+      /* optional language preference */
+    }
+  }, []);
+  const recoveryConfig = useQuery({
+    queryKey: ["cart-recovery-config"],
+    queryFn: () =>
+      reviewApi<{ enabled: boolean; version: string; text: string }>(
+        "/api/v1/cart/recovery/config",
+      ),
+    enabled: hasItems,
+    staleTime: 60_000,
+    retry: false,
+  });
   const [declineReviewEmail, setDeclineReviewEmail] = useState(false);
   const [consent, setConsent] = useState(false);
   const [paymentProvider, setPaymentProvider] = useState<PaymentProvider>("stripe");
@@ -218,6 +243,8 @@ function OrderPage() {
   const progress = useCheckoutProgress(
     {
       customer: form,
+      recoveryConsent,
+      language: recoveryLanguage,
       paymentMethod,
       paymentProvider,
       shippingOption,
@@ -226,6 +253,7 @@ function OrderPage() {
     },
     (draft) => {
       if (restoreTouched.current) return;
+      setRecoveryConsent(draft.recoveryConsent === true);
       if (draft.customer)
         setForm((current) => ({
           ...current,
@@ -1159,7 +1187,10 @@ function OrderPage() {
                             autoComplete="email"
                             aria-label="E-mail"
                             value={form.email}
-                            onChange={(e) => setForm({ ...form, email: e.target.value })}
+                            onChange={(e) => {
+                              setRecoveryConsent(false);
+                              setForm({ ...form, email: e.target.value });
+                            }}
                             placeholder="E-mail"
                             className={inputClass}
                           />
@@ -1282,6 +1313,24 @@ function OrderPage() {
                       </div>
                     </section>
 
+                    {recoveryConfig.data?.enabled && (
+                      <label className="flex gap-3 rounded-xl border border-border bg-card/80 p-4 text-xs leading-relaxed">
+                        <input
+                          type="checkbox"
+                          className="mt-1 h-4 w-4 shrink-0"
+                          checked={recoveryConsent}
+                          disabled={!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email)}
+                          onChange={(e) => setRecoveryConsent(e.target.checked)}
+                        />
+                        <span>
+                          {RECOVERY_CONSENT_TEXT}
+                          <span className="mt-1 block text-muted-foreground">
+                            Opțional. Te poți dezabona gratuit din fiecare mesaj. Datele necesare se
+                            păstrează criptat cel mult 30 de zile.
+                          </span>
+                        </span>
+                      </label>
+                    )}
                     <ChoiceSection
                       step={2}
                       title="Livrare"

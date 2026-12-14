@@ -60,6 +60,7 @@ export async function handlePromotionCodes(
     const evaluation = await evaluateCheckoutCode(env.DB, input.code, subtotalBani, {
       email: input.email,
       phone: input.phone,
+      cartItems: input.items,
     });
     if (!evaluation) throw new PromotionCodeError("Codul nu este valid.", "CODE_INVALID");
     return json({

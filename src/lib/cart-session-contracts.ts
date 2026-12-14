@@ -27,6 +27,8 @@ const lockerSchema = z.object({
 export const checkoutDraftSchema = z
   .object({
     customer: cartDraftCustomerSchema.optional(),
+    recoveryConsent: z.boolean().optional(),
+    language: z.enum(["ro", "en"]).optional(),
     paymentMethod: z.enum(["card", "cash_on_delivery", "bank_transfer"]).optional(),
     paymentProvider: z.enum(["stripe", "netopia", "revolut_pay"]).optional(),
     shippingOption: z.enum(["home_delivery", "easybox"]).optional(),

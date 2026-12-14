@@ -58,6 +58,8 @@ export function useCheckoutProgress(
       current = JSON.parse(signature) as CheckoutDraft;
     const patch: CheckoutDraft = {};
     for (const key of [
+      "recoveryConsent",
+      "language",
       "paymentMethod",
       "paymentProvider",
       "shippingOption",

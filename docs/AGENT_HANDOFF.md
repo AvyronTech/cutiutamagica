@@ -1,5 +1,9 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Magic Cart Recovery / Intelligence · 14 decembrie 2026
+
+Lot local `codex/magic-cart-recovery`, bază `d44c5b1`: secvență opțională 1/24/72h, acord separat nebifat, retur semnat la coș fără expunerea adresei, dezabonare și webhook Svix, statistici reale în E-mail → Magic Cart Intelligence. Reutilizează carts/Queue/Resend/promoții, migrare append-only **118**, fără campanii istorice. Master OFF, stimulent etapa 3 OFF/sumă zero; costuri/marjă necesare pentru reducerea individuală. Textele reformulate la cererea administratorului sunt încă pentru validare juridică; connectorul Resend disponibil este AVYRON și nu s-a modificat. **Fără migrare remote, e-mailuri reale sau activare live în acest lot.** [Arhitectură, operare, teste, limite și rollback](commerce/2026-12-14-magic-cart-recovery.md).
+
 ## Magic Cart: coș dedicat și progres securizat · 14 decembrie 2026
 
 Lot `codex/magic-cart`, bază `ed6ecd8`: `/cos` și `/en/cart` în ShopProvider existent, Duo 10% la 2 identice / Trio 15% la 3–5, transport gratuit de la 300 lei după reduceri, parfumare 15 lei selectată pe exemplar, Rewards existente, mini-coș și checkout păstrate. Migrare append-only **117** extinde carts existente; progres checkout AES-GCM, cookie HttpOnly, debounce, retenție 72 ore (max. 7 zile), fără marketing automat. Administratorul a confirmat fișa de siguranță a parfumului, fără suport separat și fără denumire publică, și a aprobat clauza de confidențialitate. Codurile comerciale existente sunt păstrate, producția primește selecția exactă pe exemplar; serviciul nu mărește numărul de cutiuțe pentru colet. [Reguli, arhitectură, operare, teste și rollback](commerce/2026-12-14-magic-cart.md). Personalizarea rămâne În curând; receipt-ul PR-ului confirmă gateurile și publicarea efectivă.

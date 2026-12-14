@@ -471,6 +471,7 @@ export async function createWebsiteOrder(
     codeEvaluation = await evaluateCheckoutCode(db, input.promotionCode, productsBeforeCodeBani, {
       email: normalizedRequest.customer.email,
       phone: phoneE164,
+      cartItems: normalizedItems,
     });
   } catch (error) {
     if (error instanceof PromotionCodeError) throw new CheckoutError(error.message, 409);
@@ -1144,7 +1145,10 @@ export async function checkoutSubtotal(
   );
   let codeEvaluation: Awaited<ReturnType<typeof evaluateCheckoutCode>> = null;
   try {
-    codeEvaluation = await evaluateCheckoutCode(db, promotionCode, subtotal, customer);
+    codeEvaluation = await evaluateCheckoutCode(db, promotionCode, subtotal, {
+      ...customer,
+      cartItems: items,
+    });
   } catch (error) {
     if (error instanceof PromotionCodeError) throw new CheckoutError(error.message, 409);
     throw error;

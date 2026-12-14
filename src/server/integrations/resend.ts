@@ -28,6 +28,7 @@ type SendEmailInput = {
   channel?: EmailChannel;
   customerCorrespondence?: boolean;
   resendOnly?: boolean;
+  unsubscribeUrl?: string;
   idempotencyKey: string;
   entityType: string;
   entityId: string;
@@ -192,6 +193,14 @@ export async function sendEmail(env: CommerceEnv, input: SendEmailInput): Promis
           html: input.html,
           text: input.text,
           tags: [{ name: "category", value: input.entityType }],
+          ...(input.unsubscribeUrl
+            ? {
+                headers: {
+                  "List-Unsubscribe": `<${input.unsubscribeUrl}>`,
+                  "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+                },
+              }
+            : {}),
         }),
       });
     } catch {

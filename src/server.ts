@@ -315,6 +315,12 @@ export default {
       ),
     );
     const { expireCartSessions } = await import("./server/api/cart-session");
+    const { observeAbandonedCarts } = await import("./server/services/cart-recovery");
+    ctx.waitUntil(
+      observeAbandonedCarts(env).catch((error) =>
+        console.error("cart.recovery", safeErrorMetadata(error)),
+      ),
+    );
     ctx.waitUntil(
       expireCartSessions(env).catch((error) =>
         console.error("cart.retention", safeErrorMetadata(error)),

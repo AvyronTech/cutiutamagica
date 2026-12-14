@@ -1,3 +1,4 @@
+import { CartRecoveryResume } from "@/components/site/CartRecoveryResume";
 import type { CommercePublicConfig } from "@/lib/commerce-operations-contracts";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -219,6 +220,7 @@ function MagicCart() {
   };
   return (
     <article className="magic-cart-page">
+      <CartRecoveryResume />
       <header className="magic-cart-heading">
         <Link to="/produse" className="magic-cart-back">
           <ArrowLeft size={15} aria-hidden />
