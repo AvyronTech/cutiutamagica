@@ -2,7 +2,7 @@
 
 ## PageSpeed, Bing și stabilitate — 15 decembrie 2026
 
-Lot `codex/pagespeed-bing-20261215`, bază `550dfaa`: alegere RO/EN devreme, CSS home critic/deferred cu fallback, imagini de capitol fără descărcări duplicate și derivate AVIF, resize de carusel grupat, ALT și trei titluri SEO ajustate. Loadingul cinematic și titlurile personalizării sunt păstrate; no-JS nu mai rămâne blocat sub overlay. Fără migrare sau modificări comerciale/DNS. [Diagnostic, implementare, probe și rollback](qa/2026-12-15-pagespeed-bing.md). Receipt-ul PR-ului confirmă separat verificările și eventuala publicare.
+Lot `codex/pagespeed-bing-20261215`, bază `550dfaa`: alegere RO/EN devreme, CSS home critic/deferred cu fallback, imagini de capitol fără descărcări duplicate și derivate AVIF, resize de carusel grupat, ALT și trei titluri SEO ajustate. Loadingul cinematic și titlurile personalizării sunt păstrate; no-JS nu mai rămâne blocat sub overlay. Fără migrare sau modificări comerciale/DNS. [Diagnostic, implementare, probe și rollback](qa/2026-12-15-pagespeed-bing.md). **Publicat prin PR #168**, merge `0d68f7e`, Worker `c3f5699b-8f65-4818-b472-a67c7d97026e` 100%, schema 121. CI 788/788; PSI acces inițial 98 mobil/99 desktop, EN direct 99/100. Bing nou încă în coada furnizorului la ultima citire. Receipt-ul legat consemnează rezultatele și limitele.
 
 ## Producție confirmată — Referral, Gift/Vote, tracking, PWA și SEO
 
