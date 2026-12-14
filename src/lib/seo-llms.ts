@@ -105,6 +105,15 @@ export function renderLlmsTxt(products: LlmsProduct[]): string {
     "În paginile produselor disponibile, clientul poate selecta separat Parfum de Atelier, Ambalaj Cutie Premium și Procesare Prioritară în atelier. Prețurile, compatibilitatea și disponibilitatea se verifică pe pagină și în checkout. Prioritatea se taxează o singură dată pe comandă; livrarea afișată este estimativă.",
     "Corpul din lemn fără mecanism și mecanismul suplimentar pot fi comandate numai când există stoc separat confirmat. Nu presupune disponibilitatea lor din stocul cutiuțelor complete. Opțiunile nu schimbă prețul de bază al produsului afișat în datele structurate.",
     "",
+    "## Cadouri și alegerea viitoarelor modele",
+    "În coș, Magic Gift Mode permite pregătirea fără etichete comerciale cu preț, date distincte pentru destinatar și cumpărător, factură către cumpărător și dedicație digitală opțională prin QR. Dedicațiile sunt private, temporare și nu trebuie indexate ori colectate.",
+    "Magic Vote — Decide Magia este secțiunea 05 de pe landing page, imediat după 04. Votarea fără cont este disponibilă numai pentru propuneri activate de administrator; pozițiile cu imagine universală sunt în pregătire, fără promisiune de stoc sau precomandă.",
+    "",
+    "## Magic Referral, cont și preferințe",
+    "Magic Referral folosește programul existent Magic Rewards: 30 de stele pentru recomandarea confirmată după prima livrare eligibilă a prietenului, în locul voucherului recomandantului de 15 lei. Reducerea prietenului rămâne 15 lei. Stelele sunt înregistrate o singură dată; simpla distribuire a unui link nu confirmă o comandă.",
+    "Urmărirea fără cont se deschide prin linkul personal din e-mailul comenzii. Linkurile private nu trebuie indexate, distribuite sau colectate. Instalarea aplicației administrative este disponibilă numai administratorilor autentificați; magazinul public rămâne accesibil în browser.",
+    "Preferințele de monedă și accesibilitate sunt locale. EUR este doar afișare orientativă; plata și facturarea se fac în RON. Filtrele de colecție și disponibilitate se pot păstra pe dispozitiv, fără memorarea textului liber de căutare.",
+    "",
     "## Produse publicate",
     ...products.map((product) =>
       link(

@@ -1,5 +1,8 @@
 # Continuitatea proiectului Cutiuța Magică
 
+Lot curent local, `codex/rewards-seo-release`: [Referral/urmărire/PWA/SEO](commerce/magic-referral-tracking-seo.md), migrări 119–121. Informarea Gift/Vote este aprobată; 30 de stele înlocuiesc voucherul recomandantului de 15 lei pentru comenzile noi. Reducerea prietenului rămâne neschimbată. Merge/deploy autorizate explicit. GSC arată sitemapurile componente Succes, indexul principal „nu a putut fi citit”; XML live HTTP 200 nu dovedește procesare Google. Receipt-ul final stabilește separat starea publicării.
+
+
 14 decembrie 2026, local: [Magic Cart Recovery / Intelligence](commerce/2026-12-14-magic-cart-recovery.md), bază `d44c5b1`, schema 118 pregătită, acord și confidențialitate reformulate pentru validare, master oprit. Nicio înscriere istorică sau trimitere reală; publicarea și activarea se verifică separat.
 
 5 decembrie 2026, comenzile pe platforme, retragerea online și e-mailurile pentru clienți au fost publicate în producție. D1 a aplicat migrările 0097–0099 și verificarea cheilor externe a trecut. Domeniul public a trecut probele de retur și acces la recenzii și cont la 390 și 1440 px. [Versiunea activă și rezultatele verificărilor sunt consemnate în PR #108](https://github.com/AvyronTech/cutiutamagica/pull/108).
@@ -132,3 +135,7 @@ PR #80 adaugă bugetul Brave comun și este publicat ca Worker `78d62115-6260-47
 Documentația din repo merge cu codul prin Git/PR și este vizibilă pentru agenții care citesc repository-ul. Nota din memoria Codex disponibilă în acest mediu este un rezumat și un indicator către repo, nu o copie autoritară a codului sau un canal automat către ChatGPT, Lovable ori Claude. La fiecare schimbare semnificativă, actualizează handofful și glosarul/fișa de brand dacă termenii sau regulile se schimbă; după merge, verifică revizia publicată separat. Nu promite sincronizare între conturi sau agenți fără o integrare verificată.
 
 - 11 decembrie 2026: lot local `codex/product-dossiers-360-20261211` peste `367ddc0`. Cele cinci produse au dosare specifice și modele GLB de aprobat. 25 de fișiere sunt înregistrate LIVE exclusiv privat; drepturile nu sunt validate și nimic nu a fost transmis brandurilor. Viewerul/aprobarea și completările 0113 sunt locale pentru release comun; schema live rămâne 112. Raport autoritativ: `docs/qa/2026-12-11-five-product-dossiers-360.md`.
+
+## Magic Gift Mode / Vote
+
+Lot dedicat `codex/magic-gift-vote`, bază `08df887`. Migrare aditivă 119 locală; coșul și checkoutul existente, facturare cumpărător, destinatar distinct și dedicație privată cu QR, 05 Decide Magia după 04, trei sloturi universale în pregătire și administrare în Produse. [Handoff tehnic și administrativ](commerce/magic-gift-vote.md). Nu presupuneți că schema este aplicată în producție.

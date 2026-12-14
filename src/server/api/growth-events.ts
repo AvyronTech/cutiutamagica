@@ -32,6 +32,7 @@ export function recordGrowthEvent(
   ctx: ExecutionContext,
   event: Omit<RecordedGrowthEvent, "sessionId"> & { sessionId: string },
 ): void {
+  if (event.path.startsWith("/dar/") || event.path.startsWith("/urmareste-comanda/")) return;
   ctx.waitUntil(
     (async () => {
       const sessionHash = await shortHash(`${env.APP_ENV}:${event.sessionId}`);

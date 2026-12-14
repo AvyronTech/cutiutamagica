@@ -46,7 +46,13 @@ function sessionId(): string {
 }
 
 export function trackGrowthEvent(name: GrowthEventName, options: GrowthEventOptions = {}): void {
-  if (typeof window === "undefined" || !analyticsAllowed()) return;
+  if (
+    typeof window === "undefined" ||
+    !analyticsAllowed() ||
+    window.location.pathname.startsWith("/dar/") ||
+    window.location.pathname.startsWith("/urmareste-comanda/")
+  )
+    return;
   if (options.once) {
     try {
       const key = `${ONCE_PREFIX}${options.once}`;

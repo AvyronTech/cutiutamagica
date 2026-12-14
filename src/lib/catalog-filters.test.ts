@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { products, isAvailable } from "@/data/products";
-import { catalogCollections, filterCatalog, validateCatalogSearch } from "./catalog-filters";
+import {
+  catalogCollections,
+  filterCatalog,
+  validateCatalogSearch,
+  savedCatalogFilters,
+} from "./catalog-filters";
 import { collectionFor } from "./collections";
 import {
   DEFAULT_CHAT_SIDE,
@@ -84,5 +89,27 @@ describe("floating cart access", () => {
   it("follows the opposite edge when the visitor moves the chat", () => {
     expect(oppositeSide("right")).toBe("left");
     expect(oppositeSide("left")).toBe("right");
+  });
+});
+
+describe("saved commercial preferences", () => {
+  it("expires saved filters and never restores free-text personal searches", () => {
+    const now = Date.now();
+    expect(
+      savedCatalogFilters(
+        JSON.stringify({
+          at: now,
+          filters: { q: "private@example.test", available: true, collection: "story" },
+        }),
+        now,
+      ),
+    ).toEqual({ available: true, collection: "story" });
+    expect(
+      savedCatalogFilters(
+        JSON.stringify({ at: now - 31 * 86400000, filters: { available: true } }),
+        now,
+      ),
+    ).toBeNull();
+    expect(savedCatalogFilters("broken", now)).toBeNull();
   });
 });

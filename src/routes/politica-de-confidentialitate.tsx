@@ -5,6 +5,7 @@ import { openConsentSettings } from "@/lib/cookie-consent";
 
 const contents = [
   { id: "date-si-scopuri", title: "Date, scopuri și temeiuri" },
+  { id: "cadouri-si-voturi", title: "Cadouri, dedicații și voturi" },
   { id: "sursele-datelor", title: "De unde provin datele" },
   { id: "destinatari", title: "Plăți și furnizori" },
   { id: "cookie-uri", title: "Cookie-uri și preferințe" },
@@ -80,7 +81,7 @@ function Privacy() {
     <LegalPage
       title="Politica de confidențialitate"
       intro="Aici afli ce date folosim când vizitezi Cutiuța Magică, faci o comandă sau ne scrii, de ce avem nevoie de ele și cum îți exerciți drepturile."
-      updatedAt="11 noiembrie 2026"
+      updatedAt="14 decembrie 2026"
       contents={contents}
     >
       <div className="privacy-policy__summary">
@@ -117,6 +118,34 @@ function Privacy() {
           identificatorul contului, numele și e-mailul comunicat de acesta; nu primim parola
           contului tău Google. Pentru parola creată direct în magazin păstrăm o reprezentare
           criptografică, nu parola în clar.
+        </p>
+      </LegalSection>
+
+      <LegalSection id="cadouri-si-voturi" title="Cadouri, dedicații și voturi">
+        <h3>Când trimiți un cadou</h3>
+        <p>
+          Dacă alegi livrarea direct către o persoană dragă, folosim numele, telefonul și adresa
+          destinatarului pentru pregătirea și livrarea coletului, prin partenerii de transport aleși
+          în checkout. Datele tale rămân pentru cumpărare, facturare și corespondența despre
+          comandă. Documentele fiscale sunt trimise cumpărătorului, după emitere.
+        </p>
+        <p>
+          Poți adăuga opțional o dedicație digitală, fără cost. O păstrăm criptată, separat de
+          pagina publică a produsului, timp de 90 de zile de la comandă, apoi o eliminăm automat.
+          Dedicația se deschide numai prin linkul sau QR-ul pe care îl primești; oricine are linkul
+          o poate vedea. Păstrează-l pentru persoana căreia îi dăruiești și evită informațiile
+          sensibile. Pagina dedicației nu afișează datele ori valoarea comenzii și nu este destinată
+          indexării sau analizei de marketing.
+        </p>
+        <h3>Când votezi următoarele modele</h3>
+        <p>
+          Magic Vote poate fi folosit și fără cont. Când alegi să votezi, folosim un cookie necesar
+          funcționării și protecției votului, semnat și inaccesibil scripturilor paginii, cu durată
+          de până la 90 de zile. Pentru limitarea voturilor repetate folosim identificatori
+          aleatorii și o amprentă criptografică a conexiunii; nu salvăm adresa IP în clar și nu
+          solicităm e-mailul. În cazul unei conexiuni partajate, sistemul poate limita voturile mai
+          multor dispozitive de pe aceeași rețea. După 90 de zile eliminăm identificatorii
+          individuali și păstrăm numai totalurile agregate, fără identitatea votanților.
         </p>
       </LegalSection>
 

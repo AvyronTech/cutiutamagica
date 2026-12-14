@@ -1,3 +1,4 @@
+import { awardMagicStarsForReferredOrder } from "./magic-rewards";
 import { recoverySelectionKey } from "@/lib/magic-cart";
 import { digestHex } from "../integrations/provider-runtime";
 import { affordableRecoveryBenefit } from "@/lib/cart-recovery-contracts";
@@ -94,7 +95,7 @@ export async function evaluateCheckoutCode(
        WHERE rc.code=?1 COLLATE NOCASE
          AND campaign.status='active'
          AND campaign.trigger_status='delivered'
-         AND source_order.fulfillment_status='delivered'
+         AND source_order.fulfillment_status='delivered' AND source_order.order_status!='cancelled' AND source_order.payment_status!='refunded'
        LIMIT 1`,
     )
     .bind(code)
@@ -272,18 +273,22 @@ export type PostDeliveryReferralResult = {
     expiresAt: string;
     friendRewardBani: number;
     advocateRewardBani: number;
+    advocateRewardStars: number;
   } | null;
-  advocateReward: { code: string; email: string; valueBani: number } | null;
+  advocateReward: { code: string | null; email: string; valueBani: number; stars?: number } | null;
 };
 
 export async function issuePostDeliveryReferral(
   db: D1Database,
   orderId: string,
+  options: { invite?: boolean } = {},
 ): Promise<PostDeliveryReferralResult> {
   const order = await db
     .prepare(
       `SELECT o.id,o.customer_id,o.customer_email,o.fulfillment_status
-       FROM orders o WHERE o.id=?1`,
+       FROM orders o WHERE o.id=?1 AND o.order_status!='cancelled' AND o.payment_status!='refunded'
+       AND NOT EXISTS(SELECT 1 FROM return_requests r WHERE r.order_id=o.id AND r.status NOT IN ('cancelled','rejected'))
+       AND NOT EXISTS(SELECT 1 FROM order_tags t WHERE t.order_id=o.id AND t.tag='delivery_refused')`,
     )
     .bind(orderId)
     .first<{
@@ -301,10 +306,11 @@ export async function issuePostDeliveryReferral(
     .prepare("SELECT code,expires_at FROM referral_codes WHERE source_order_id=?1")
     .bind(orderId)
     .first<{ code: string; expires_at: string }>();
-  if (!existing) {
+  if (!existing && options.invite !== false) {
     const campaign = await db
       .prepare(
-        `SELECT id,code_valid_days,friend_usage_limit,friend_reward_bani,advocate_reward_bani
+        `SELECT id,code_valid_days,friend_usage_limit,friend_reward_bani,advocate_reward_bani,
+          (SELECT stars FROM magic_reward_activities WHERE code='referral_completed') AS reward_stars
          FROM referral_campaigns
          WHERE status='active' AND trigger_status='delivered'
          ORDER BY created_at DESC LIMIT 1`,
@@ -315,6 +321,7 @@ export async function issuePostDeliveryReferral(
         friend_usage_limit: number;
         friend_reward_bani: number;
         advocate_reward_bani: number;
+        reward_stars: number;
       }>();
     if (campaign && order.customer_email) {
       const expiresAt = new Date(
@@ -347,7 +354,8 @@ export async function issuePostDeliveryReferral(
               email: order.customer_email,
               expiresAt,
               friendRewardBani: Number(campaign.friend_reward_bani),
-              advocateRewardBani: Number(campaign.advocate_reward_bani),
+              advocateRewardBani: 0,
+              advocateRewardStars: Number(campaign.reward_stars),
             };
             break;
           }
@@ -365,7 +373,7 @@ export async function issuePostDeliveryReferral(
 
   const redemption = await db
     .prepare(
-      `SELECT rr.id,rr.advocate_reward_bani,rc.advocate_customer_id,c.email
+      `SELECT rr.id,rr.advocate_reward_bani,rr.advocate_reward_kind,rr.advocate_reward_stars,rc.advocate_customer_id,c.email
        FROM referral_redemptions rr
        JOIN referral_codes rc ON rc.id=rr.referral_code_id
        JOIN customers c ON c.id=rc.advocate_customer_id
@@ -376,11 +384,28 @@ export async function issuePostDeliveryReferral(
     .first<{
       id: string;
       advocate_reward_bani: number;
+      advocate_reward_kind: "voucher" | "stars";
+      advocate_reward_stars: number;
       advocate_customer_id: string;
       email: string | null;
     }>();
   let advocateReward: PostDeliveryReferralResult["advocateReward"] = null;
-  if (redemption?.email) {
+  if (redemption?.advocate_reward_kind === "stars") {
+    const claimed = await db
+      .prepare(
+        `UPDATE referral_redemptions SET status='qualified',
+       qualified_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?1 AND status='reserved' RETURNING id`,
+      )
+      .bind(redemption.id)
+      .first<{ id: string }>();
+    if (claimed && redemption.email && redemption.advocate_reward_stars > 0)
+      advocateReward = {
+        code: null,
+        email: redemption.email,
+        valueBani: 0,
+        stars: Number(redemption.advocate_reward_stars),
+      };
+  } else if (redemption?.email) {
     for (let attempt = 0; attempt < 5; attempt += 1) {
       const code = rewardCode();
       const promotionCodeId = crypto.randomUUID();
@@ -416,5 +441,6 @@ export async function issuePostDeliveryReferral(
       }
     }
   }
+  await awardMagicStarsForReferredOrder(db, orderId);
   return { invitation, advocateReward };
 }

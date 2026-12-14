@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 
 const config = JSON.parse(await readFile(new URL("../dist/server/wrangler.json", import.meta.url)));
@@ -31,4 +32,7 @@ if (mismatches.length > 0) {
   process.exit(1);
 }
 
-console.log("Production build bindings verified.");
+if (existsSync(new URL("../dist/client/manifest.webmanifest", import.meta.url)))
+  throw new Error("Administrative PWA manifest must not bypass authentication as a public asset.");
+
+console.log("Production build bindings verified; no public administrative manifest.");

@@ -78,6 +78,15 @@ describe("optional analytics consent", () => {
     expect(session.getItem("cm_growth_once:page_view:/produse")).toBeNull();
     expect(session.getItem("cart")).toBe("retained");
   });
+  it("never stores or transmits private capability pages even with analytics consent", () => {
+    saveConsent({ necessary: true, experience: true, marketing: true });
+    for (const pathname of ["/dar/private-token", "/urmareste-comanda/private-token"]) {
+      window.location.pathname = pathname;
+      trackGrowthEvent("page_view", { once: "private" });
+    }
+    expect(fetch).not.toHaveBeenCalled();
+    expect(session.length).toBe(0);
+  });
   it("honors a choice for the current visit when localStorage is blocked", () => {
     storage.setItem(
       CONSENT_STORAGE_KEY,
@@ -109,7 +118,14 @@ describe("optional analytics consent", () => {
     expect(changed).toHaveBeenCalledTimes(1);
   });
   it("keeps private pages, local staging, query tokens and referrer paths out of Metricool", () => {
-    for (const path of ["/cont", "/auth", "/admin/orders", "/comanda"])
+    for (const path of [
+      "/cont",
+      "/auth",
+      "/admin/orders",
+      "/comanda",
+      "/dar/" + "a".repeat(64),
+      "/urmareste-comanda/" + "private-token",
+    ])
       expect(metricoolPageviewUrl(`https://cutiutamagica.eu${path}`, "", 320, 900)).toBeNull();
     expect(metricoolPageviewUrl("http://localhost:8088/produse", "", 320, 900)).toBeNull();
     const url = new URL(

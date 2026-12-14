@@ -1,3 +1,4 @@
+import { MagicVote } from "@/components/site/MagicVote";
 import { isWorkshopOrderingEnabled } from "@/lib/workshop-availability";
 import { LANDING_CHAPTER } from "@/lib/landing-chapters";
 import { storeSchema } from "@/i18n/store-schema";
@@ -185,6 +186,7 @@ function Index() {
           spotlight={<RotatingSpotlight products={collectionProducts(products, "dedicated")} />}
         />
         <UpcomingCollection products={upcoming} />
+        <MagicVote />
         <PersonalizationSpotlight />
         <section className="story-invitation" data-world="future">
           <p className="scene-eyebrow">{storeText("Dincolo de capac")}</p>

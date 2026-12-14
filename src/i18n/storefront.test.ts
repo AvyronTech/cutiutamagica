@@ -10,6 +10,7 @@ vi.mock("@tanstack/react-start/server", () => ({
   },
 }));
 import { loadStoreMessages, storeText, storeHref } from "./storefront";
+import { seoHead } from "@/lib/seo-head";
 import { storeSchema } from "./store-schema";
 describe("cold SSR storefront translations", () => {
   it("prepares the dictionary before request context exists and keeps each request's language independent", async () => {
@@ -28,25 +29,43 @@ describe("cold SSR storefront translations", () => {
   });
 });
 
+describe("dynamic product sharing", () => {
+  it("keeps the catalog product image on the English product preview", async () => {
+    await loadStoreMessages();
+    context.path = "/en/music-box/pisicuta-si-luna";
+    const seo = seoHead({
+      title: "Cutiuță",
+      description: "O melodie",
+      path: "/produs-cutiuta-muzicala-pisicuta-si-luna",
+      type: "product",
+      image: "/produse/kitten/current.webp",
+    });
+    expect(seo.meta).toContainEqual({
+      property: "og:image",
+      content: "https://cutiutamagica.eu/produse/kitten/current.webp",
+    });
+    expect(seo.meta).toContainEqual({
+      property: "og:image:secure_url",
+      content: "https://cutiutamagica.eu/produse/kitten/current.webp",
+    });
+  });
+});
+
 describe("shared merchant policy identity", () => {
   it("keeps the global policy reference stable while translating public links", () => {
     context.path = "/en/music-box/pisicuta-si-luna";
     const result = JSON.parse(
       storeSchema({
-        "@type": "Offer",
+        "@type": "OnlineStore",
         url: "https://cutiutamagica.eu/produs-cutiuta-muzicala-pisicuta-si-luna",
         hasMerchantReturnPolicy: { "@id": "https://cutiutamagica.eu/retur" },
         merchantReturnLink: "https://cutiutamagica.eu/retur",
-        shippingDetails: {
-          hasShippingService: { "@id": "https://cutiutamagica.eu/livrare#ro-curier" },
-        },
+        hasShippingService: { "@id": "https://cutiutamagica.eu/livrare#ro-curier" },
       }),
     );
     expect(result.url).toBe("https://cutiutamagica.eu/en/music-box/pisicuta-si-luna");
     expect(result.hasMerchantReturnPolicy["@id"]).toBe("https://cutiutamagica.eu/retur");
     expect(result.merchantReturnLink).toBe("https://cutiutamagica.eu/en/returns");
-    expect(result.shippingDetails.hasShippingService["@id"]).toBe(
-      "https://cutiutamagica.eu/en/delivery#ro-curier",
-    );
+    expect(result.hasShippingService["@id"]).toBe("https://cutiutamagica.eu/en/delivery#ro-curier");
   });
 });

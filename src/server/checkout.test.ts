@@ -1,3 +1,5 @@
+import { handleOrderTracking } from "./api/order-tracking";
+import { orderTrackingLink } from "./services/order-tracking";
 import { handleCartSession, convertCartSession, expireCartSessions } from "./api/cart-session";
 import { readCartFragrance, withCartFragrance } from "./services/cart-fragrance";
 import * as workshopAvailability from "@/lib/workshop-availability";
@@ -337,59 +339,128 @@ describe("secure checkout", () => {
     expect(secondCustomer.customer_id).not.toBe(firstCustomer.customer_id);
   });
 
-  it("issues referral codes only after delivery and rewards the advocate after referred delivery", async () => {
-    const source = await order();
-    expect(await issuePostDeliveryReferral(env.DB, source.orderId)).toEqual({
-      invitation: null,
-      advocateReward: null,
-    });
-
-    sqlite
-      .prepare(
-        "UPDATE orders SET order_status='completed',fulfillment_status='delivered' WHERE id=?",
-      )
-      .run(source.orderId);
-    const issued = await issuePostDeliveryReferral(env.DB, source.orderId);
-    expect(issued.invitation?.code).toMatch(/^MAGIC-[A-F0-9]{8}$/);
-    expect(issued.advocateReward).toBeNull();
-
-    const subtotal = await checkoutSubtotal(env.DB, input().items);
-    await expect(
-      evaluateCheckoutCode(env.DB, issued.invitation!.code, subtotal, {
-        email: "test@example.test",
-        phone: "0712345678",
-      }),
-    ).rejects.toThrow("nu poate fi folosit");
-
-    const friendInput = websiteOrderInputSchema.parse({
-      ...input(),
-      idempotencyKey: crypto.randomUUID(),
-      promotionCode: issued.invitation!.code,
-      customer: {
-        ...input().customer,
-        name: "Prieten Test",
-        email: "friend@example.test",
-        phone: "0722222222",
-      },
-    });
-    const referred = await createWebsiteOrder(env.DB, friendInput);
-    expect(referred.discount).toBeGreaterThanOrEqual(15);
-    expect(
-      sqlite
-        .prepare("SELECT status FROM referral_redemptions WHERE referred_order_id=?")
-        .get(referred.orderId)!.status,
-    ).toBe("reserved");
-
-    sqlite
-      .prepare(
-        "UPDATE orders SET order_status='completed',fulfillment_status='delivered' WHERE id=?",
-      )
-      .run(referred.orderId);
-    const rewarded = await issuePostDeliveryReferral(env.DB, referred.orderId);
-    expect(rewarded.advocateReward?.code).toMatch(/^POVESTE-[A-F0-9]{8}$/);
-    expect(rewarded.advocateReward?.valueBani).toBe(1500);
-    expect((await issuePostDeliveryReferral(env.DB, referred.orderId)).advocateReward).toBeNull();
+  it("exposes only the guest tracking projection and rejects tampering", async () => {
+    const created = await order();
+    const trackingEnv = { ...env, INTEGRATION_ENCRYPTION_KEY: "disposable-test-key" };
+    const link = await orderTrackingLink(trackingEnv, created.orderId);
+    expect(link).toBeTruthy();
+    const token = link!.split("/").at(-1)!;
+    const response = (await handleOrderTracking(
+      new Request("https://cutiutamagica.eu/api/v1/order-tracking/" + token),
+      trackingEnv,
+    ))!;
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toContain("no-store");
+    const body = await response.text();
+    expect(body).toContain(created.orderNumber);
+    expect(body).not.toContain("test@example.test");
+    expect(body).not.toContain("public_token");
+    expect(body).not.toContain("customer_email");
+    const forged = (await handleOrderTracking(
+      new Request("https://cutiutamagica.eu/api/v1/order-tracking/" + token.slice(0, -1) + "x"),
+      trackingEnv,
+    ))!;
+    expect(forged.status).toBe(404);
   });
+
+  it.each(["stars", "voucher"] as const)(
+    "issues referrals after delivery with a %s snapshot and no duplicate reward",
+    async (rewardKind) => {
+      const source = await order();
+      expect(await issuePostDeliveryReferral(env.DB, source.orderId)).toEqual({
+        invitation: null,
+        advocateReward: null,
+      });
+
+      sqlite
+        .prepare(
+          "UPDATE orders SET order_status='completed',fulfillment_status='delivered' WHERE id=?",
+        )
+        .run(source.orderId);
+      const issued = await issuePostDeliveryReferral(env.DB, source.orderId);
+      expect(issued.invitation?.code).toMatch(/^MAGIC-[A-F0-9]{8}$/);
+      expect(issued.advocateReward).toBeNull();
+
+      const subtotal = await checkoutSubtotal(env.DB, input().items);
+      await expect(
+        evaluateCheckoutCode(env.DB, issued.invitation!.code, subtotal, {
+          email: "test@example.test",
+          phone: "0712345678",
+        }),
+      ).rejects.toThrow("nu poate fi folosit");
+
+      const friendInput = websiteOrderInputSchema.parse({
+        ...input(),
+        idempotencyKey: crypto.randomUUID(),
+        promotionCode: issued.invitation!.code,
+        customer: {
+          ...input().customer,
+          name: "Prieten Test",
+          email: "friend@example.test",
+          phone: "0722222222",
+        },
+      });
+      const referred = await createWebsiteOrder(env.DB, friendInput);
+      expect(referred.discount).toBeGreaterThanOrEqual(15);
+      expect(
+        sqlite
+          .prepare("SELECT status FROM referral_redemptions WHERE referred_order_id=?")
+          .get(referred.orderId)!.status,
+      ).toBe("reserved");
+
+      sqlite
+        .prepare(
+          "UPDATE orders SET order_status='completed',fulfillment_status='delivered' WHERE id=?",
+        )
+        .run(referred.orderId);
+      const stored = sqlite
+        .prepare(
+          "SELECT advocate_reward_kind,advocate_reward_stars FROM referral_redemptions WHERE referred_order_id=?",
+        )
+        .get(referred.orderId)!;
+      expect(stored.advocate_reward_kind).toBe("stars");
+      expect(stored.advocate_reward_stars).toBe(30);
+      if (rewardKind === "voucher")
+        sqlite
+          .prepare(
+            "UPDATE referral_redemptions SET advocate_reward_kind='voucher',advocate_reward_stars=0 WHERE referred_order_id=?",
+          )
+          .run(referred.orderId);
+      const rewarded = await issuePostDeliveryReferral(env.DB, referred.orderId);
+      if (rewardKind === "stars") {
+        expect(rewarded.advocateReward).toMatchObject({ code: null, valueBani: 0, stars: 30 });
+        expect(
+          sqlite
+            .prepare(
+              "SELECT count(*) n FROM promotion_codes WHERE promotion_id='promotion_referral_advocate_15'",
+            )
+            .get()!.n,
+        ).toBe(0);
+        // A later administrative change must not alter this confirmed reward snapshot.
+        sqlite.exec("UPDATE magic_reward_activities SET stars=40 WHERE code='referral_completed'");
+      } else {
+        expect(rewarded.advocateReward?.code).toMatch(/^POVESTE-[A-F0-9]{8}$/);
+        expect(rewarded.advocateReward?.valueBani).toBe(1500);
+      }
+      sqlite
+        .prepare(
+          "INSERT INTO review_accounts(id,email,display_name,password_hash,password_salt) VALUES('referral-advocate','test@example.test','Advocate local','unused','unused')",
+        )
+        .run();
+      // Account creation after the qualifying order must still receive its reward once.
+      await issuePostDeliveryReferral(env.DB, referred.orderId);
+      await issuePostDeliveryReferral(env.DB, referred.orderId);
+      const events = sqlite
+        .prepare(
+          "SELECT stars FROM magic_reward_activity_events WHERE review_account_id='referral-advocate' AND activity_code='referral_completed'",
+        )
+        .all();
+      expect(events).toHaveLength(rewardKind === "stars" ? 1 : 0);
+      if (rewardKind === "stars") expect(events[0].stars).toBe(30);
+
+      expect((await issuePostDeliveryReferral(env.DB, referred.orderId)).advocateReward).toBeNull();
+    },
+  );
 
   it("registers and acknowledges a reason-free withdrawal just once on retry", async () => {
     const created = await order();
@@ -1857,7 +1928,7 @@ describe("Revolut Merchant and interrupted payments", () => {
       200,
     );
     expect(fetcher).toHaveBeenCalledTimes(1);
-    const outgoing = JSON.parse(String(fetcher.mock.calls[0][1].body));
+    const outgoing = JSON.parse(String(fetcher.mock.calls[0][1]?.body));
     expect(
       outgoing.line_items.reduce(
         (sum: number, item: { total_amount: number }) => sum + item.total_amount,
@@ -2051,7 +2122,6 @@ describe("registered first-order shipping", () => {
   it("applies zero delivery once, preserving totals and idempotent replay", async () => {
     const context = register();
     const body = input();
-    body.paymentMethod = "cash_on_delivery";
     const first = await createWebsiteOrder(env.DB, body, undefined, context);
     expect(first.shipping).toBe(0);
     expect(first.total).toBe(first.subtotal - first.discount);
@@ -2072,7 +2142,6 @@ describe("registered first-order shipping", () => {
   it("does not grant the benefit based only on an email or another account's identity", async () => {
     const context = register("another-account", "other@example.test");
     const body = input();
-    body.paymentMethod = "cash_on_delivery";
     expect((await createWebsiteOrder(env.DB, body, undefined, context)).shipping).toBe(19);
     expect(sqlite.prepare("SELECT COUNT(*) n FROM first_order_shipping_redemptions").get()!.n).toBe(
       0,
@@ -2081,7 +2150,6 @@ describe("registered first-order shipping", () => {
   it("ignores a client-supplied account identifier without an authenticated session", async () => {
     register();
     const body = input();
-    body.paymentMethod = "cash_on_delivery";
     const response = await handleApiRequest(
       request("/api/v1/orders", { ...body, customerAccountId: "shipping-account" }),
       env,
@@ -2096,7 +2164,6 @@ describe("registered first-order shipping", () => {
   });
   it("excludes a customer with an earlier guest order", async () => {
     const body = input();
-    body.paymentMethod = "cash_on_delivery";
     await createWebsiteOrder(env.DB, body);
     const context = register();
     const next = await createWebsiteOrder(
@@ -2110,7 +2177,6 @@ describe("registered first-order shipping", () => {
   it("rolls back competing free claims and never grants two first-order deliveries", async () => {
     const context = register();
     const body = input();
-    body.paymentMethod = "cash_on_delivery";
     body.expectedTotalBani = await checkoutSubtotal(env.DB, body.items);
     const results = await Promise.allSettled([
       createWebsiteOrder(env.DB, body, undefined, context),
@@ -3685,4 +3751,456 @@ it("Recovery webhook requires a valid Svix signature and maintains terminal boun
     env,
   );
   expect(bad?.status).toBe(401);
+});
+
+describe("Magic Gift Mode and anonymous Magic Vote", () => {
+  async function giftInput() {
+    const { emptyGift } = await import("@/lib/gift-mode");
+    const gift = {
+      ...emptyGift(),
+      enabled: true,
+      directDelivery: true,
+      dedication: "Pentru tine, cu drag. <script>niciodată executat</script>",
+      recipient: {
+        name: "Destinatar Local",
+        phone: "0722334455",
+        address: "Strada Destinatar 20",
+        city: "Iași",
+        county: "Iași",
+        postalCode: "700001",
+        sector: 0,
+      },
+    };
+    env.INTEGRATION_ENCRYPTION_KEY = btoa("g".repeat(32));
+    return websiteOrderInputSchema.parse({ ...input(), gift });
+  }
+  async function giftOrder() {
+    return createWebsiteOrder(env.DB, await giftInput(), undefined, { giftEnv: env });
+  }
+  async function voteSession(ip = "192.0.2.1") {
+    env.INTEGRATION_ENCRYPTION_KEY = "local-fixture-vote-key";
+    const { handleMagicVote } = await import("./api/magic-vote");
+    const r = await handleMagicVote(
+      new Request("https://shop.test/api/v1/magic-vote/session", {
+        method: "POST",
+        headers: { origin: "https://shop.test", "cf-connecting-ip": ip },
+      }),
+      env,
+    );
+    expect(r!.status).toBe(200);
+    return r!.headers.get("set-cookie")!.split(";")[0];
+  }
+  async function cast(
+    cookie: string,
+    ip = "192.0.2.1",
+    body: unknown = { candidateId: "magic-vote-1", website: "" },
+  ) {
+    const { handleMagicVote } = await import("./api/magic-vote");
+    return (await handleMagicVote(
+      new Request("https://shop.test/api/v1/magic-vote", {
+        method: "POST",
+        headers: {
+          origin: "https://shop.test",
+          cookie,
+          "cf-connecting-ip": ip,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify(body),
+      }),
+      env,
+    ))!;
+  }
+  it("keeps buyer billing and recipient shipping separate, with no gift surcharge and one immutable gift per order", async () => {
+    const data = await giftInput();
+    const baseline = await createWebsiteOrder(env.DB, input());
+    const created = await createWebsiteOrder(env.DB, data, undefined, { giftEnv: env });
+    expect(created.total).toBe(baseline.total);
+    const addresses = sqlite
+      .prepare(
+        "SELECT address_type,full_name,phone_e164,line1 FROM order_addresses WHERE order_id=? ORDER BY address_type",
+      )
+      .all(created.orderId);
+    expect(addresses).toEqual([
+      expect.objectContaining({
+        address_type: "billing",
+        full_name: "Test Local",
+        phone_e164: "+40712345678",
+        line1: "Strada Test 10",
+      }),
+      expect.objectContaining({
+        address_type: "shipping",
+        full_name: "Destinatar Local",
+        phone_e164: "+40722334455",
+        line1: "Strada Destinatar 20",
+      }),
+    ]);
+    expect(
+      sqlite
+        .prepare("SELECT customer_email,customer_name FROM orders WHERE id=?")
+        .get(created.orderId),
+    ).toEqual({ customer_email: "test@example.test", customer_name: "Test Local" });
+    const replay = await createWebsiteOrder(env.DB, data, undefined, { giftEnv: env });
+    expect(replay.replayed).toBe(true);
+    expect(
+      sqlite.prepare("SELECT COUNT(*) n FROM order_gifts WHERE order_id=?").get(created.orderId)?.n,
+    ).toBe(1);
+    const changed = { ...data, gift: { ...data.gift!, dedication: "Alt mesaj" } };
+    await expect(
+      createWebsiteOrder(env.DB, changed, undefined, { giftEnv: env }),
+    ).rejects.toThrow();
+    expect(
+      String(
+        sqlite.prepare("SELECT ciphertext FROM order_gifts WHERE order_id=?").get(created.orderId)
+          ?.ciphertext,
+      ),
+    ).not.toContain("Pentru tine");
+  });
+  it("rejects incomplete recipients and conflicting Bucharest districts, while allowing explicit recipient-paid COD", async () => {
+    const data = await giftInput();
+    expect(
+      websiteOrderInputSchema.safeParse({
+        ...data,
+        gift: { ...data.gift, recipient: { ...data.gift!.recipient, name: "", phone: "abc" } },
+      }).success,
+    ).toBe(false);
+    expect(
+      websiteOrderInputSchema.safeParse({
+        ...data,
+        gift: {
+          ...data.gift,
+          recipient: {
+            ...data.gift!.recipient,
+            city: "București",
+            county: "București",
+            sector: 2,
+            postalCode: "010001",
+          },
+        },
+      }).success,
+    ).toBe(false);
+    expect(
+      websiteOrderInputSchema.safeParse({ ...data, paymentMethod: "cash_on_delivery" }).success,
+    ).toBe(true);
+    expect(
+      websiteOrderInputSchema.safeParse({
+        ...data,
+        shippingOption: "easybox",
+        easyboxLockerId: 1,
+        gift: {
+          ...data.gift!,
+          recipient: { ...data.gift!.recipient, address: "", city: "", county: "", postalCode: "" },
+        },
+      }).success,
+    ).toBe(true);
+  });
+  it("fails closed without encryption before persisting a gift or any order", async () => {
+    const data = await giftInput();
+    delete env.INTEGRATION_ENCRYPTION_KEY;
+    await expect(createWebsiteOrder(env.DB, data, undefined, { giftEnv: env })).rejects.toThrow(
+      "Modul cadou",
+    );
+    expect(sqlite.prepare("SELECT COUNT(*) n FROM orders").get()?.n).toBe(0);
+  });
+  it("binds shipping quotes to the actual recipient rather than only the billing address", async () => {
+    const data = await giftInput();
+    const first = await shippingFingerprint(data, 10000);
+    expect(
+      await shippingFingerprint(
+        {
+          ...data,
+          gift: {
+            ...data.gift!,
+            recipient: { ...data.gift!.recipient, address: "Strada Nouă 99" },
+          },
+        },
+        10000,
+      ),
+    ).not.toBe(first);
+    expect(
+      await shippingFingerprint(
+        { ...data, customer: { ...data.customer, address: "Strada Facturare 30" } },
+        10000,
+      ),
+    ).toBe(first);
+  });
+  it("reveals only the dedication after payment and denies guessed, cancelled and expired links", async () => {
+    const created = await giftOrder();
+    const { orderGift } = await import("./services/gift-mode"),
+      { handleGiftMode } = await import("./api/gift-mode");
+    const gift = await orderGift(env, created.orderId);
+    expect(gift?.token).toMatch(/^[a-f0-9]{64}$/);
+    const get = () =>
+      handleGiftMode(new Request("https://shop.test/api/v1/gift/" + gift!.token), env);
+    expect((await get())!.status).toBe(404);
+    sqlite
+      .prepare("UPDATE orders SET payment_status='paid',paid_bani=total_bani WHERE id=?")
+      .run(created.orderId);
+    const response = (await get())!;
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toContain("no-store");
+    expect(response.headers.get("x-robots-tag")).toContain("noindex");
+    const text = await response.text();
+    expect(text).toContain("Pentru tine");
+    expect(text).not.toContain("test@example.test");
+    expect(text).not.toContain("Destinatar Local");
+    expect(text).not.toContain("total_bani");
+    expect(text).not.toContain(created.orderNumber);
+    expect(
+      (await handleGiftMode(new Request("https://shop.test/api/v1/gift/" + "0".repeat(64)), env))!
+        .status,
+    ).toBe(404);
+    sqlite.prepare("UPDATE orders SET order_status='cancelled' WHERE id=?").run(created.orderId);
+    expect((await get())!.status).toBe(404);
+    sqlite
+      .prepare("UPDATE order_gifts SET expires_at='2000-01-01' WHERE order_id=?")
+      .run(created.orderId);
+    expect((await get())!.status).toBe(404);
+    await expireCartSessions(env);
+    expect(sqlite.prepare("SELECT COUNT(*) n FROM order_gifts").get()?.n).toBe(0);
+  });
+  it("preserves recipient and dedication in the encrypted private checkout draft", async () => {
+    const data = await giftInput();
+    const r = (await handleCartSession(
+      request(
+        "/api/v1/cart/session",
+        { clientId: crypto.randomUUID(), sequence: 1, checkout: { gift: data.gift } },
+        "PUT",
+      ),
+      env,
+    ))!;
+    expect(r.status).toBe(200);
+    const cookie = r.headers.get("set-cookie")!.split(";")[0];
+    const restored = (await handleCartSession(
+      new Request("https://shop.test/api/v1/cart/session", { headers: { cookie } }),
+      env,
+    ))!;
+    expect(
+      ((await restored.json()) as { data: { checkout: { gift: unknown } } }).data.checkout.gift,
+    ).toEqual(data.gift);
+    expect(
+      JSON.stringify(sqlite.prepare("SELECT checkout_ciphertext FROM carts").get()),
+    ).not.toContain("Destinatar Local");
+  });
+  it("requires a signed cookie, same origin and a concrete active proposal; initial slots are draft", async () => {
+    const cookie = await voteSession();
+    expect((await cast(cookie)).status).toBe(409);
+    sqlite.exec(
+      "UPDATE magic_vote_candidates SET status='active',image_url='/products/halloween.webp' WHERE id='magic-vote-1'",
+    );
+    expect((await cast("")).status).toBe(403);
+    const { handleMagicVote } = await import("./api/magic-vote");
+    const cross = await handleMagicVote(
+      new Request("https://shop.test/api/v1/magic-vote", {
+        method: "POST",
+        headers: { origin: "https://evil.test", cookie },
+        body: JSON.stringify({ candidateId: "magic-vote-1", website: "" }),
+      }),
+      env,
+    );
+    expect(cross!.status).toBe(403);
+    expect(
+      (await cast(cookie, "192.0.2.1", { candidateId: "magic-vote-1", website: "spam" })).status,
+    ).toBe(400);
+    expect((await cast(cookie.replace(/.$/, "x"))).status).toBe(403);
+  });
+  it("deduplicates replayed and concurrent votes, including a new browser on the same connection", async () => {
+    sqlite.exec("UPDATE magic_vote_candidates SET status='active' WHERE id='magic-vote-1'");
+    const cookie = await voteSession();
+    const responses = await Promise.all([cast(cookie), cast(cookie), cast(cookie)]);
+    expect(responses.every((r) => r.status === 200)).toBe(true);
+    const second = await voteSession();
+    expect((await cast(second)).status).toBe(200);
+    expect(sqlite.prepare("SELECT COUNT(*) n FROM magic_vote_ballots").get()?.n).toBe(1);
+    const other = await voteSession("192.0.2.2");
+    expect((await cast(other, "192.0.2.2")).status).toBe(200);
+    expect(sqlite.prepare("SELECT COUNT(*) n FROM magic_vote_ballots").get()?.n).toBe(2);
+    expect(JSON.stringify(sqlite.prepare("SELECT * FROM magic_vote_ballots").all())).not.toContain(
+      "192.0.2.",
+    );
+  });
+  it("rate limits repeated attempts atomically", async () => {
+    sqlite.exec("UPDATE magic_vote_candidates SET status='active' WHERE id='magic-vote-1'");
+    const cookie = await voteSession();
+    for (let i = 0; i < 12; i++) expect((await cast(cookie)).status).toBe(200);
+    expect((await cast(cookie)).status).toBe(429);
+    expect(sqlite.prepare("SELECT COUNT(*) n FROM magic_vote_ballots").get()?.n).toBe(1);
+  });
+  it("blocks activating generic images, protects admin access and freezes voted model identities", async () => {
+    const { handleMagicVote } = await import("./api/magic-vote");
+    const candidate = {
+      id: "magic-vote-1",
+      title_ro: "Model nou",
+      title_en: "New model",
+      description_ro: "Descriere",
+      description_en: "Description",
+      image_url: "/brand/music-box-universal-320.webp",
+      status: "active",
+      position: 1,
+      version: 1,
+    };
+    expect(
+      (await handleMagicVote(request("/api/v1/admin/magic-vote", candidate, "PATCH"), env))!.status,
+    ).toBe(400);
+    candidate.image_url = "/products/halloween.webp";
+    expect(
+      (await handleMagicVote(request("/api/v1/admin/magic-vote", candidate, "PATCH"), env))!.status,
+    ).toBe(200);
+    expect(
+      (await handleMagicVote(request("/api/v1/admin/magic-vote", candidate, "PATCH"), env))!.status,
+    ).toBe(409);
+    const cookie = await voteSession();
+    await cast(cookie);
+    expect(
+      (await handleMagicVote(
+        request(
+          "/api/v1/admin/magic-vote",
+          { ...candidate, version: 2, title_ro: "Alt model" },
+          "PATCH",
+        ),
+        env,
+      ))!.status,
+    ).toBe(409);
+    const auth = await import("@/lib/admin-auth");
+    vi.mocked(auth.authenticateAdminRequest).mockRejectedValueOnce(
+      Object.assign(Error(), { statusCode: 401 }),
+    );
+    expect(
+      (await handleMagicVote(new Request("https://shop.test/api/v1/admin/magic-vote"), env))!
+        .status,
+    ).toBe(401);
+  });
+  it("removes old voter/network hashes but retains truthful aggregate counts", async () => {
+    sqlite.exec("UPDATE magic_vote_candidates SET status='active' WHERE id='magic-vote-1'");
+    const cookie = await voteSession();
+    await cast(cookie);
+    sqlite.exec("UPDATE magic_vote_ballots SET created_at='2000-01-01'");
+    await expireCartSessions(env);
+    await expireCartSessions(env);
+    expect(sqlite.prepare("SELECT COUNT(*) n FROM magic_vote_ballots").get()?.n).toBe(0);
+    expect(
+      sqlite
+        .prepare("SELECT archived_votes FROM magic_vote_candidates WHERE id='magic-vote-1'")
+        .get()?.archived_votes,
+    ).toBe(1);
+  });
+  it("delivers an issued gift invoice only to its snapshotted buyer, with one atomic claim", async () => {
+    const created = await giftOrder();
+    const pdf = await import("./services/fiscal-pdf"),
+      emails = await import("./integrations/resend");
+    vi.spyOn(pdf, "invoiceForOrder").mockResolvedValue({
+      id: "gift-invoice",
+      order_id: created.orderId,
+      invoice_number: "QA-1",
+      total_bani: created.total * 100,
+      currency: "RON",
+      issued_at: new Date().toISOString(),
+      channel_id: "channel_website",
+      order_status: "pending",
+      external_order_id: null,
+    });
+    vi.spyOn(pdf, "officialOblioLink").mockResolvedValue(
+      new URL("https://www.oblio.eu/utils/show_file/?fixture=gift"),
+    );
+    const send = vi.spyOn(emails, "sendEmail").mockResolvedValue(undefined);
+    sqlite
+      .prepare(
+        "INSERT INTO invoices(id,order_id,invoice_number,invoice_type,status,currency,subtotal_bani,tax_bani,total_bani,issuer_snapshot_json,customer_snapshot_json) VALUES('gift-invoice',?,'QA-1','invoice','issued','RON',100,0,100,'{}',?)",
+      )
+      .run(created.orderId, JSON.stringify({ email: "buyer@example.test" }));
+    const { deliverGiftInvoice } = await import("./services/gift-invoice");
+    await Promise.all([
+      deliverGiftInvoice(env, created.orderId),
+      deliverGiftInvoice(env, created.orderId),
+    ]);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0][1].to).toBe("buyer@example.test");
+    expect(send.mock.calls[0][1].text).toContain("\n\n");
+    expect(send.mock.calls[0][1].idempotencyKey).toBe("gift-invoice/gift-invoice");
+  });
+  it("keeps the recipient identity from delivery quotation through the actual mocked AWB payload", async () => {
+    const body = await giftInput();
+    env.SMARTSHIP_API_KEY = "local-provider-fixture";
+    sqlite.exec(
+      "UPDATE shipping_policy_configs SET use_live_quotes=1,sender_name='Atelier QA',sender_address='Strada Atelier 2',sender_phone='0712345678',sender_city_id=1",
+    );
+    const recipients: Array<{ name: string; phone: string; address: string }> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, options?: RequestInit) => {
+        if (url.includes("/counties"))
+          return Response.json({ counties: [{ id: 22, county: "Iași" }] });
+        if (url.includes("/cities")) return Response.json({ cities: [{ id: 100, city: "Iași" }] });
+        if (url.includes("/cost") || url.includes("/awb/new")) {
+          const payload = JSON.parse(String(options?.body));
+          recipients.push(payload.recipient);
+          return url.includes("/cost")
+            ? Response.json({
+                status: 200,
+                costs: [{ courier_id: 1, courier_name: "Cargus", cost: 23.81 }],
+              })
+            : Response.json({ status: 200, awb: "QA-GIFT-ONLY" });
+        }
+        throw Error("Unexpected mocked provider call");
+      }),
+    );
+    const response = (await handleShippingCheckout(request("/api/v1/shipping/quotes", body), env))!;
+    expect(response.status).toBe(200);
+    const offer = ((await response.json()) as { data: Array<{ id: string }> }).data[0];
+    const created = await createWebsiteOrder(
+      env.DB,
+      { ...body, shippingQuoteId: offer.id },
+      undefined,
+      { giftEnv: env },
+    );
+    sqlite
+      .prepare("UPDATE orders SET payment_status='paid',paid_bani=total_bani WHERE id=?")
+      .run(created.orderId);
+    await issueSmartShipAwb(env, created.orderId, "test-admin");
+    expect(recipients.length).toBeGreaterThanOrEqual(2);
+    for (const recipient of recipients) {
+      expect(recipient.name).toBe("Destinatar Local");
+      expect(recipient.phone).toBe("0722334455");
+      expect(recipient.address).toBe("Strada Destinatar 20");
+    }
+  });
+  it("sends separate buyer billing and gift recipient shipping details to NETOPIA", async () => {
+    const created = await giftOrder();
+    env.NETOPIA_API_KEY = "local-fixture";
+    const fetcher = vi.fn(async (_url: string, _init?: RequestInit) =>
+      Response.json({
+        error: { code: "101" },
+        payment: {
+          ntpID: "gift-fixture",
+          paymentURL: "https://secure-sandbox.netopia-payments.com/ui/card?p=fixture",
+        },
+      }),
+    );
+    vi.stubGlobal("fetch", fetcher);
+    const { createNetopiaCheckout } = await import("./integrations/netopia");
+    await createNetopiaCheckout(env, {
+      orderId: created.orderId,
+      orderNumber: created.orderNumber,
+      customerEmail: "test@example.test",
+      amountBani: Math.round(created.total * 100),
+      currency: "RON",
+      description: "Gift QA",
+    });
+    const payload = JSON.parse(String(fetcher.mock.calls[0][1]?.body));
+    expect(payload.order.billing).toMatchObject({
+      firstName: "Test",
+      lastName: "Local",
+      phone: "+40712345678",
+      city: "Cluj-Napoca",
+      details: "Strada Test 10",
+      email: "test@example.test",
+    });
+    expect(payload.order.shipping).toMatchObject({
+      firstName: "Destinatar",
+      lastName: "Local",
+      phone: "+40722334455",
+      city: "Iași",
+      details: "Strada Destinatar 20",
+      email: "test@example.test",
+    });
+  });
 });

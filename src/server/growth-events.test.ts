@@ -29,6 +29,21 @@ function request(body: unknown, origin = "https://cutiutamagica.eu") {
 }
 
 describe("growth event ingestion", () => {
+  it.each(["/dar/private-capability", "/urmareste-comanda/private-capability"])(
+    "does not ingest private page %s",
+    async (path) => {
+      const h = setup();
+      const r = await handleGrowthEvents(
+        request({ name: "page_view", sessionId: crypto.randomUUID(), path }),
+        h.env,
+        h.ctx,
+      );
+      expect(r?.status).toBe(204);
+      await Promise.all(h.pending);
+      expect(h.prepare).not.toHaveBeenCalled();
+      expect(h.writeDataPoint).not.toHaveBeenCalled();
+    },
+  );
   it("accepts an allowlisted event and writes anonymized detail plus daily aggregation", async () => {
     const harness = setup();
     const response = await handleGrowthEvents(

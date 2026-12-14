@@ -1,12 +1,14 @@
 import { storeSchema } from "@/i18n/store-schema";
 import { storeText } from "@/i18n/storefront";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { BookOpen, Heart, Gift, Search, X, ArrowRight, Music2, Sparkles } from "lucide-react";
 import { isAvailable } from "@/data/products";
 import { loadStorefrontPricing } from "@/lib/storefront-pricing";
 import {
+  CATALOG_FILTER_KEY,
+  savedCatalogFilters,
   catalogCollections,
   filterCatalog,
   validateCatalogSearch,
@@ -96,6 +98,30 @@ function ProductsPage() {
   const { products } = useShop();
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
+  const restoredFilters = useRef(false);
+  useEffect(() => {
+    try {
+      if (!restoredFilters.current) {
+        restoredFilters.current = true;
+        if (!window.location.search) {
+          const saved = savedCatalogFilters(localStorage.getItem(CATALOG_FILTER_KEY));
+          if (saved && (saved.collection || saved.available)) {
+            void navigate({ search: saved, replace: true, resetScroll: false });
+            return;
+          }
+        }
+      }
+      localStorage.setItem(
+        CATALOG_FILTER_KEY,
+        JSON.stringify({
+          at: Date.now(),
+          filters: { collection: search.collection, available: search.available },
+        }),
+      );
+    } catch {
+      /* Optional storage. */
+    }
+  }, [search.collection, search.available, navigate]);
   const urlQuery = search.q ?? "";
   const [queryState, setQueryState] = useState({ url: urlQuery, value: urlQuery });
   // Adjust before the input commits, so a delayed effect cannot erase fresh typing

@@ -1,3 +1,5 @@
+import { orderTrackingLink } from "../services/order-tracking";
+import { orderGift } from "../services/gift-mode";
 import {
   STORE_CONTACT,
   customerOrderSnapshot,
@@ -331,12 +333,22 @@ async function sendCustomerOrderEmail(
     order_shipped: "order-shipped",
     order_review: "order-review",
   }[kind];
+  const gift = kind === "order_confirmation" ? await orderGift(env, orderId) : null;
+  const content = customerOrderContent(
+    kind,
+    order,
+    items,
+    rendered.text,
+    env.PUBLIC_SITE_URL,
+    gift,
+    await orderTrackingLink(env, orderId),
+  );
   await sendEmail(env, {
     to: order.customer_email,
     channel: "orders",
     customerCorrespondence: true,
     subject: rendered.subject,
-    ...customerOrderContent(kind, order, items, rendered.text, env.PUBLIC_SITE_URL),
+    ...content,
     idempotencyKey: `${key}/${orderId}`,
     entityType: kind === "order_confirmation" ? "order" : kind,
     entityId: orderId,
@@ -582,6 +594,7 @@ export async function sendReferralInvitation(
     expiresAt: string;
     friendRewardBani: number;
     advocateRewardBani: number;
+    advocateRewardStars?: number;
   },
 ): Promise<void> {
   const settings = await getEmailSettings(env.DB);
@@ -597,7 +610,9 @@ export async function sendReferralInvitation(
   const text = [
     "Ai făcut pe cineva fericit? ✨",
     "",
-    `Oferă unui prieten ${friendReward} și primești și tu ${advocateReward} pentru următoarea poveste.`,
+    input.advocateRewardStars
+      ? `Oferă unui prieten ${friendReward}. După prima lui comandă eligibilă livrată, primești ${input.advocateRewardStars} de stele în Magic Rewards.`
+      : `Oferă unui prieten ${friendReward} și primești și tu ${advocateReward} pentru următoarea poveste.`,
     "",
     `Codul tău de recomandare: ${input.code}`,
     `Valabil până la ${new Date(input.expiresAt).toLocaleDateString("ro-RO")}.`,
@@ -619,7 +634,7 @@ export async function sendReferralInvitation(
 
 export async function sendReferralReward(
   env: CommerceEnv,
-  input: { orderId: string; email: string; code: string; valueBani: number },
+  input: { orderId: string; email: string; code: string | null; valueBani: number; stars?: number },
 ): Promise<void> {
   const settings = await getEmailSettings(env.DB);
   if (!settings.customerEmailsEnabled) return;
@@ -630,15 +645,22 @@ export async function sendReferralReward(
   const text = [
     "Povestea recomandată de tine a ajuns cu bine ✨",
     "",
-    `Ai primit ${value} pentru următoarea ta cutiuță.`,
-    `Codul tău personal: ${input.code}`,
+    ...(input.stars
+      ? [
+          `Recomandarea ta a adunat ${input.stars} de stele în Magic Rewards. Îți mulțumim că ai dus povestea mai departe.`,
+          "Le găsești în contul asociat acestei adrese de e-mail. Dacă nu ai încă un cont, creează-l cu aceeași adresă: recomandarea confirmată te așteaptă acolo.",
+          `${env.PUBLIC_SITE_URL}/cont`,
+        ]
+      : [`Ai primit ${value} pentru următoarea ta cutiuță.`, `Codul tău personal: ${input.code}`]),
     "",
     `${env.PUBLIC_SITE_URL}/produse`,
   ].join("\n");
   await sendEmail(env, {
     to: input.email,
     channel: "orders",
-    subject: `Cadoul tău de recomandare: ${value}`,
+    subject: input.stars
+      ? `${input.stars} de stele pentru o poveste dusă mai departe`
+      : `Cadoul tău de recomandare: ${value}`,
     idempotencyKey: `referral-reward/${input.orderId}`,
     entityType: "referral_reward",
     entityId: input.orderId,

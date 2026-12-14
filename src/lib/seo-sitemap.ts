@@ -4,7 +4,7 @@ import { DISCOVERY_UPDATED, giftGuides } from "@/data/gift-guides";
 import { productPath } from "@/lib/product-url";
 const base = "https://cutiutamagica.eu";
 const PRODUCT_EXPERIENCE_UPDATED = "2026-12-14";
-const CATALOG_UPDATED = "2026-12-13";
+const CATALOG_UPDATED = "2026-12-14";
 export type SitemapProduct = Pick<CatalogProduct, "slug" | "updatedAt" | "imageUrl" | "gallery">;
 const xml = (value: string) =>
   value
@@ -25,7 +25,7 @@ function sitemapEntries(products: SitemapProduct[]) {
     .sort()
     .at(-1);
   const entries: Array<{ path: string; lastmod?: string; images?: string[] }> = [
-    { path: "/", lastmod: "2026-12-13", images: ["/produse/hp-keeper/1.webp"] },
+    { path: "/", lastmod: "2026-12-14", images: ["/produse/hp-keeper/1.webp"] },
     {
       path: "/produse",
       lastmod: catalogDate && catalogDate > CATALOG_UPDATED ? catalogDate : CATALOG_UPDATED,
@@ -36,10 +36,10 @@ function sitemapEntries(products: SitemapProduct[]) {
       images: ["/scenes/catalog-atelier.webp"],
     },
     { path: "/despre-noi", lastmod: "2026-10-04", images: ["/scenes/catalog-atelier.webp"] },
-    { path: "/magic-rewards", lastmod: "2026-10-04", images: ["/icon-512.png"] },
+    { path: "/magic-rewards", lastmod: "2026-12-14", images: ["/icon-512.png"] },
     { path: "/personalizeaza", lastmod: "2026-12-12", images: ["/produse/kitten/card.webp"] },
     { path: "/retur", lastmod: "2026-12-05" },
-    { path: "/livrare", lastmod: "2026-12-13" },
+    { path: "/livrare", lastmod: "2026-12-14" },
     { path: "/cadouri", lastmod: "2026-12-05", images: ["/scenes/catalog-atelier.webp"] },
     ...giftGuides.map((g) => ({
       path: `/cadouri/${g.slug}`,
@@ -53,7 +53,9 @@ function sitemapEntries(products: SitemapProduct[]) {
       .filter((path) => path !== "/en/cart")
       .map((path) => ({
         path,
-        lastmod: path === "/en/gift-guides" ? "2026-12-14" : "2026-12-13",
+        lastmod: ["/en", "/en/music-boxes", "/en/gift-guides", "/en/delivery"].includes(path)
+          ? "2026-12-14"
+          : "2026-12-13",
       })),
     ...products.map((p) => {
       const productDate = date(p.updatedAt);

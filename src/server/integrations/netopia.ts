@@ -46,25 +46,36 @@ async function post(env: CommerceEnv, path: string, body: unknown) {
   return readProviderJson(response);
 }
 export async function createNetopiaCheckout(env: CommerceEnv, input: StripeCheckoutInput) {
-  const address = await env.DB.prepare(
+  const shippingAddress = await env.DB.prepare(
     "SELECT full_name, phone_e164, city, county, postal_code, line1, line2 FROM order_addresses WHERE order_id=?1 AND address_type='shipping'",
   )
     .bind(input.orderId)
     .first<Record<string, string>>();
-  if (!address) throw new ProviderError("Adresa comenzii lipsește.", "MISSING_ADDRESS", 409);
-  const [firstName, ...rest] = address.full_name.trim().split(/\s+/);
-  const billing = {
-    firstName,
-    lastName: rest.join(" ") || firstName,
-    email: input.customerEmail,
-    phone: address.phone_e164,
-    city: address.city,
-    state: address.county,
-    postalCode: address.postal_code || "",
-    details: [address.line1, address.line2].filter(Boolean).join(", "),
-    country: 642,
-    countryName: "Romania",
+  const billingAddress =
+    (await env.DB.prepare(
+      "SELECT full_name, phone_e164, city, county, postal_code, line1, line2 FROM order_addresses WHERE order_id=?1 AND address_type='billing'",
+    )
+      .bind(input.orderId)
+      .first<Record<string, string>>()) ?? shippingAddress;
+  if (!shippingAddress || !billingAddress)
+    throw new ProviderError("Adresa comenzii lipsește.", "MISSING_ADDRESS", 409);
+  const party = (address: Record<string, string>) => {
+    const [firstName, ...rest] = address.full_name.trim().split(/\s+/);
+    return {
+      firstName,
+      lastName: rest.join(" ") || firstName,
+      email: input.customerEmail,
+      phone: address.phone_e164,
+      city: address.city,
+      state: address.county,
+      postalCode: address.postal_code || "",
+      details: [address.line1, address.line2].filter(Boolean).join(", "),
+      country: 642,
+      countryName: "Romania",
+    };
   };
+  const billing = party(billingAddress),
+    shipping = party(shippingAddress);
   const result = await post(env, "/payment/card/start", {
     config: {
       language: "ro",
@@ -80,7 +91,7 @@ export async function createNetopiaCheckout(env: CommerceEnv, input: StripeCheck
       amount: input.amountBani / 100,
       currency: input.currency,
       billing,
-      shipping: billing,
+      shipping,
     },
   });
   const session = z

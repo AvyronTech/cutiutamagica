@@ -78,12 +78,18 @@ function GrowthPageView({ pathname }: { pathname: string }) {
 
 function OfflineSupport() {
   useEffect(() => {
-    if (!("serviceWorker" in navigator)) return;
+    const suppress = (event: Event) => event.preventDefault();
+    window.addEventListener("beforeinstallprompt", suppress);
+    if (!("serviceWorker" in navigator))
+      return () => window.removeEventListener("beforeinstallprompt", suppress);
     // Outside the first render; this stores only public assets and the fixed offline screen.
     const timer = window.setTimeout(() => {
       void navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => undefined);
     }, 3500);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("beforeinstallprompt", suppress);
+    };
   }, []);
   return null;
 }
@@ -108,10 +114,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { name: "theme-color", content: "#0b1120" },
-      { name: "apple-mobile-web-app-capable", content: "yes" },
-      { name: "mobile-web-app-capable", content: "yes" },
-      { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
-      { name: "apple-mobile-web-app-title", content: "Cutiuța Magică" },
       { title: "Cutiuța Magică — Cutiuțe muzicale din lemn" },
       {
         name: "description",
@@ -145,7 +147,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:image", content: DEFAULT_SOCIAL_IMAGE },
     ],
     links: [
-      { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
       { rel: "icon", type: "image/png", sizes: "32x32", href: "/favicon-32.png" },
       { rel: "icon", type: "image/png", sizes: "16x16", href: "/favicon-16.png" },

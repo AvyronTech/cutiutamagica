@@ -31,6 +31,23 @@ export function PwaInstallButton() {
 
   useEffect(() => {
     setInstalled(standalone());
+    const manifest = document.createElement("link");
+    manifest.rel = "manifest";
+    manifest.href = "/api/v1/admin/pwa/manifest";
+    manifest.crossOrigin = "use-credentials";
+    document.head.appendChild(manifest);
+    const appMetadata = [
+      ["apple-mobile-web-app-capable", "yes"],
+      ["mobile-web-app-capable", "yes"],
+      ["apple-mobile-web-app-status-bar-style", "black-translucent"],
+      ["apple-mobile-web-app-title", "Cutiuța Admin"],
+    ].map(([name, content]) => {
+      const meta = document.createElement("meta");
+      meta.name = name;
+      meta.content = content;
+      document.head.appendChild(meta);
+      return meta;
+    });
     if ("serviceWorker" in navigator) {
       void navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => undefined);
     }
@@ -42,6 +59,8 @@ export function PwaInstallButton() {
     window.addEventListener("beforeinstallprompt", capture);
     window.addEventListener("appinstalled", markInstalled);
     return () => {
+      manifest.remove();
+      appMetadata.forEach((meta) => meta.remove());
       window.removeEventListener("beforeinstallprompt", capture);
       window.removeEventListener("appinstalled", markInstalled);
     };

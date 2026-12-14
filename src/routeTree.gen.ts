@@ -35,8 +35,10 @@ import { Route as TermeniDeUtilizareRouteImport } from './routes/termeni-de-util
 import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authenticated/admin/route'
 import { Route as CadouriIndexRouteImport } from './routes/cadouri.index'
 import { Route as CadouriOcazieRouteImport } from './routes/cadouri.$ocazie'
+import { Route as DarTokenRouteImport } from './routes/dar.$token'
 import { Route as MagicIdTokenRouteImport } from './routes/magic-id.$token'
 import { Route as ProdusIdRouteImport } from './routes/produs.$id'
+import { Route as UrmaresteComandaTokenRouteImport } from './routes/urmareste-comanda.$token'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
 import { Route as AuthenticatedAdminAccountsRouteImport } from './routes/_authenticated/admin/accounts'
 import { Route as AuthenticatedAdminAiRouteImport } from './routes/_authenticated/admin/ai'
@@ -208,6 +210,11 @@ const CadouriOcazieRoute = CadouriOcazieRouteImport.update({
   path: '/cadouri/$ocazie',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DarTokenRoute = DarTokenRouteImport.update({
+  id: '/dar/$token',
+  path: '/dar/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MagicIdTokenRoute = MagicIdTokenRouteImport.update({
   id: '/magic-id/$token',
   path: '/magic-id/$token',
@@ -216,6 +223,11 @@ const MagicIdTokenRoute = MagicIdTokenRouteImport.update({
 const ProdusIdRoute = ProdusIdRouteImport.update({
   id: '/produs/$id',
   path: '/produs/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UrmaresteComandaTokenRoute = UrmaresteComandaTokenRouteImport.update({
+  id: '/urmareste-comanda/$token',
+  path: '/urmareste-comanda/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
@@ -466,8 +478,10 @@ export interface FileRoutesByFullPath {
   '/termeni-de-utilizare': typeof TermeniDeUtilizareRoute
   '/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/cadouri/$ocazie': typeof CadouriOcazieRoute
+  '/dar/$token': typeof DarTokenRoute
   '/magic-id/$token': typeof MagicIdTokenRoute
   '/produs/$id': typeof ProdusIdRoute
+  '/urmareste-comanda/$token': typeof UrmaresteComandaTokenRoute
   '/cadouri/': typeof CadouriIndexRoute
   '/admin/accounts': typeof AuthenticatedAdminAccountsRoute
   '/admin/ai': typeof AuthenticatedAdminAiRoute
@@ -532,8 +546,10 @@ export interface FileRoutesByTo {
   '/sitemap.txt': typeof SitemapDottxtRoute
   '/termeni-de-utilizare': typeof TermeniDeUtilizareRoute
   '/cadouri/$ocazie': typeof CadouriOcazieRoute
+  '/dar/$token': typeof DarTokenRoute
   '/magic-id/$token': typeof MagicIdTokenRoute
   '/produs/$id': typeof ProdusIdRoute
+  '/urmareste-comanda/$token': typeof UrmaresteComandaTokenRoute
   '/cadouri': typeof CadouriIndexRoute
   '/admin/accounts': typeof AuthenticatedAdminAccountsRoute
   '/admin/ai': typeof AuthenticatedAdminAiRoute
@@ -600,8 +616,10 @@ export interface FileRoutesById {
   '/termeni-de-utilizare': typeof TermeniDeUtilizareRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/cadouri/$ocazie': typeof CadouriOcazieRoute
+  '/dar/$token': typeof DarTokenRoute
   '/magic-id/$token': typeof MagicIdTokenRoute
   '/produs/$id': typeof ProdusIdRoute
+  '/urmareste-comanda/$token': typeof UrmaresteComandaTokenRoute
   '/cadouri/': typeof CadouriIndexRoute
   '/_authenticated/admin/accounts': typeof AuthenticatedAdminAccountsRoute
   '/_authenticated/admin/ai': typeof AuthenticatedAdminAiRoute
@@ -669,8 +687,10 @@ export interface FileRouteTypes {
     | '/termeni-de-utilizare'
     | '/admin'
     | '/cadouri/$ocazie'
+    | '/dar/$token'
     | '/magic-id/$token'
     | '/produs/$id'
+    | '/urmareste-comanda/$token'
     | '/cadouri/'
     | '/admin/accounts'
     | '/admin/ai'
@@ -735,8 +755,10 @@ export interface FileRouteTypes {
     | '/sitemap.txt'
     | '/termeni-de-utilizare'
     | '/cadouri/$ocazie'
+    | '/dar/$token'
     | '/magic-id/$token'
     | '/produs/$id'
+    | '/urmareste-comanda/$token'
     | '/cadouri'
     | '/admin/accounts'
     | '/admin/ai'
@@ -802,8 +824,10 @@ export interface FileRouteTypes {
     | '/termeni-de-utilizare'
     | '/_authenticated/admin'
     | '/cadouri/$ocazie'
+    | '/dar/$token'
     | '/magic-id/$token'
     | '/produs/$id'
+    | '/urmareste-comanda/$token'
     | '/cadouri/'
     | '/_authenticated/admin/accounts'
     | '/_authenticated/admin/ai'
@@ -870,8 +894,10 @@ export interface RootRouteChildren {
   SitemapDottxtRoute: typeof SitemapDottxtRoute
   TermeniDeUtilizareRoute: typeof TermeniDeUtilizareRoute
   CadouriOcazieRoute: typeof CadouriOcazieRoute
+  DarTokenRoute: typeof DarTokenRoute
   MagicIdTokenRoute: typeof MagicIdTokenRoute
   ProdusIdRoute: typeof ProdusIdRoute
+  UrmaresteComandaTokenRoute: typeof UrmaresteComandaTokenRoute
   CadouriIndexRoute: typeof CadouriIndexRoute
 }
 
@@ -1059,6 +1085,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CadouriOcazieRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/dar/$token': {
+      id: '/dar/$token'
+      path: '/dar/$token'
+      fullPath: '/dar/$token'
+      preLoaderRoute: typeof DarTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/magic-id/$token': {
       id: '/magic-id/$token'
       path: '/magic-id/$token'
@@ -1071,6 +1104,13 @@ declare module '@tanstack/react-router' {
       path: '/produs/$id'
       fullPath: '/produs/$id'
       preLoaderRoute: typeof ProdusIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/urmareste-comanda/$token': {
+      id: '/urmareste-comanda/$token'
+      path: '/urmareste-comanda/$token'
+      fullPath: '/urmareste-comanda/$token'
+      preLoaderRoute: typeof UrmaresteComandaTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin/': {
@@ -1482,8 +1522,10 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDottxtRoute: SitemapDottxtRoute,
   TermeniDeUtilizareRoute: TermeniDeUtilizareRoute,
   CadouriOcazieRoute: CadouriOcazieRoute,
+  DarTokenRoute: DarTokenRoute,
   MagicIdTokenRoute: MagicIdTokenRoute,
   ProdusIdRoute: ProdusIdRoute,
+  UrmaresteComandaTokenRoute: UrmaresteComandaTokenRoute,
   CadouriIndexRoute: CadouriIndexRoute,
 }
 export const routeTree = rootRouteImport
