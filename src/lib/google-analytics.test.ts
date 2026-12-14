@@ -65,3 +65,71 @@ it("starts after consent, strips private URL data and disposes the tag on withdr
   googlePageView();
   expect(append).toHaveBeenCalledTimes(1);
 });
+
+it("measures navigation and contact actions without collecting query data or duplicating share clicks", async () => {
+  const page = new URL("https://cutiutamagica.eu/produse");
+  let consent = true;
+  const target = {
+    dataLayer: [] as ArrayLike<unknown>[],
+    document: { createElement: () => ({}), head: { appendChild: vi.fn() } },
+  };
+  const frame = { contentWindow: target, remove: vi.fn(), onload: () => {} };
+  const listeners = new Map<string, (e: unknown) => void>();
+  class Anchor {
+    constructor(
+      public href: string,
+      public share = false,
+    ) {}
+    getAttribute() {
+      return this.href;
+    }
+    closest(selector: string): unknown {
+      if (selector === "a[href]") return this;
+      return selector === ".product-share" && this.share ? this : null;
+    }
+  }
+  vi.stubGlobal("Element", Anchor);
+  vi.stubGlobal("location", page);
+  vi.stubGlobal("window", {
+    location: page,
+    localStorage: {
+      getItem: () =>
+        JSON.stringify({
+          necessary: true,
+          experience: consent,
+          marketing: false,
+          savedAt: new Date().toISOString(),
+        }),
+    },
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  });
+  vi.stubGlobal("document", {
+    title: "Catalog",
+    referrer: "",
+    createElement: () => frame,
+    body: { appendChild: vi.fn() },
+    addEventListener: (name: string, handler: (e: unknown) => void) => listeners.set(name, handler),
+    removeEventListener: vi.fn(),
+  });
+  const { listenGoogleConsent } = await import("./google-analytics");
+  const stop = listenGoogleConsent();
+  frame.onload();
+  const click = (href: string, share = false) =>
+    listeners.get("click")!({ target: new Anchor(href, share) });
+  click("/en/music-boxes?email=private@example.test#token");
+  click("https://wa.me/?text=private");
+  click("/cont?email=private@example.test");
+  click("https://wa.me/?text=private", true);
+  const events = target.dataLayer
+    .map((args) => Array.from(args))
+    .filter((args) => args[0] === "event");
+  expect(events.map((e) => e[1])).toEqual(["page_view", "navigation_click", "contact_click"]);
+  expect(JSON.stringify(events)).not.toContain("private");
+  consent = false;
+  click("/livrare");
+  expect(
+    target.dataLayer.map((args) => Array.from(args)).filter((args) => args[0] === "event"),
+  ).toHaveLength(3);
+  stop();
+});
