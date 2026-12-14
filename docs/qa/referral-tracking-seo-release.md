@@ -2,7 +2,7 @@
 
 ## Stare
 
-Lot local `codex/rewards-seo-release`, din baza canonică `08df887`. Include prin merge commitul Gift/Vote `0d002b0` (PR #165), fără a elimina modificări anterioare. Producția nu este modificată de probele de mai jos. Migrările 119–121 sunt pregătite. Administratorul a aprobat informarea Gift/Vote și înlocuirea voucherului recomandantului cu 30 de stele; textele și snapshoturile sunt implementate. Publicarea efectivă este confirmată separat prin receipt.
+Lot local `codex/rewards-seo-release`, din baza canonică `08df887`. Include prin merge commitul Gift/Vote `0d002b0` (PR #165), fără a elimina modificări anterioare. Probele au folosit D1 local izolat, iar publicarea ulterioară este confirmată în [receipt](gsc-referral-production-release.md). Migrările 119–121 sunt aplicate remote, schema 121 și zero erori FK, cu backup privat. Administratorul a aprobat informarea Gift/Vote și înlocuirea voucherului recomandantului cu 30 de stele; textele și snapshoturile sunt implementate. Publicarea efectivă este confirmată separat prin receipt.
 
 ## Verificări executate
 

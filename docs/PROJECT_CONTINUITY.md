@@ -1,5 +1,8 @@
 # Continuitatea proiectului Cutiuța Magică
 
+Publicat și verificat: PR #165/#166, runtime `92d9f8f`, Worker `ef0cd5f2-46b5-4093-8b9b-b34a6a7707b3`, D1 121, backup privat și zero erori FK. Referral: 30 stele în locul voucherului recomandantului, snapshot imuabil și fără cumul; Gift/Vote și informarea aprobată publicate; tracking privat, PWA administrativă și SEO active. Audit live 53 pagini fără probleme obligatorii; inspecție GSC individuală 53/53: 42 pe Google, 11 EN în așteptare. [Receipt și limite](qa/gsc-referral-production-release.md). Documentația ulterioară nu schimbă runtime-ul.
+
+
 Lot curent local, `codex/rewards-seo-release`: [Referral/urmărire/PWA/SEO](commerce/magic-referral-tracking-seo.md), migrări 119–121. Informarea Gift/Vote este aprobată; 30 de stele înlocuiesc voucherul recomandantului de 15 lei pentru comenzile noi. Reducerea prietenului rămâne neschimbată. Merge/deploy autorizate explicit. GSC arată sitemapurile componente Succes, indexul principal „nu a putut fi citit”; XML live HTTP 200 nu dovedește procesare Google. Receipt-ul final stabilește separat starea publicării.
 
 
