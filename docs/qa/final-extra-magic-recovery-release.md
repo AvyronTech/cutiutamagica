@@ -34,7 +34,7 @@ Surse consultate: [Google Product](https://developers.google.com/search/docs/app
 ## Verificări
 
 - `npm run typecheck`, `npm run lint`, `npm test`: **758 teste / 108 fișiere** trecute.
-- Build normal/production și `cf:deploy:dry`: valide; pachetul production are 2.227 MiB gzip conform Wrangler (resurse încărcate pe rute, nu toate în browser).
+- Build normal/production și `cf:deploy:dry`: valide; pachetul production are 2227,25 KiB gzip conform Wrangler (resurse încărcate pe rute, nu toate în browser).
 - `npm audit --audit-level=moderate`: zero vulnerabilități. Control sursă securitate: zero constatări.
 - Browser Extra Magie: **5/5**, câte unul pentru fiecare model, Chromium 320/390/768/1440 și WebKit mobil EN. Cantități, totaluri, selecții individuale, mini-coș, checkout, persistență, ghiduri, fără erori JavaScript. Capturi în `.local-artifacts/product-extra-magic`.
 - Browser Recovery: **7/7**, inclusiv admin desktop, previzualizările celor trei mesaje, intervale/statistici, acord, retenție, reluare și dezabonare. Capturi în `.local-artifacts/cart-recovery`. Testele folosesc D1 izolat schema 118 și sesiune owner sintetică. Nicio comandă, plată, factură, AWB sau trimitere reală de e-mail.
