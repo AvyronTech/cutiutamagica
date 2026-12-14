@@ -5899,7 +5899,6 @@ body::-webkit-scrollbar,
   box-shadow:
     0 12px 35px #0b080650,
     inset 0 1px #f1d4a026;
-  animation: hero-about-emerge 0.9s cubic-bezier(0.16, 1, 0.3, 1) 1.9s both;
   transition:
     border-color 0.25s,
     box-shadow 0.25s;
@@ -8434,7 +8433,7 @@ body::-webkit-scrollbar,
   opacity: 1;
 }
 .hero-about--revealed {
-  animation-delay: 0s;
+  animation: hero-about-emerge 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 @media (prefers-reduced-motion: reduce) {
   .hero-about--waiting {
@@ -8655,6 +8654,23 @@ body::-webkit-scrollbar,
   52%,
   100% {
     background-position: -100% 0;
+  }
+}
+/* Touch screens retain the gold shimmer without repainting every glyph per frame. */
+@media (max-width: 767px) and (pointer: coarse) {
+  .hero-solar-line {
+    background-position: 50% 0;
+    animation-name: solar-breath;
+  }
+}
+@keyframes solar-breath {
+  0%,
+  18%,
+  100% {
+    opacity: 0.88;
+  }
+  52% {
+    opacity: 1;
   }
 }
 [data-magic-card] {

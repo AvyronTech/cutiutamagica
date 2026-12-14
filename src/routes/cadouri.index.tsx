@@ -8,7 +8,7 @@ export const Route = createFileRoute("/cadouri/")({
   component: GiftHub,
   head: () => {
     const seo = seoHead({
-      title: "Cadouri muzicale pentru aniversări, Crăciun și Secret Santa | Cutiuța Magică",
+      title: "Cadouri muzicale după persoană și ocazie | Cutiuța Magică",
       description:
         "Ghiduri de cadouri după ocazie, persoană și pasiune: aniversări, cuplu, părinți, colegi, iubitori de pisici, Harry Potter și fantasy.",
       path: "/cadouri",

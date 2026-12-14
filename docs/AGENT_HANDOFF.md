@@ -1,5 +1,9 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## PageSpeed, Bing și stabilitate — 15 decembrie 2026
+
+Lot `codex/pagespeed-bing-20261215`, bază `550dfaa`: alegere RO/EN devreme, CSS home critic/deferred cu fallback, imagini de capitol fără descărcări duplicate și derivate AVIF, resize de carusel grupat, ALT și trei titluri SEO ajustate. Loadingul cinematic și titlurile personalizării sunt păstrate; no-JS nu mai rămâne blocat sub overlay. Fără migrare sau modificări comerciale/DNS. [Diagnostic, implementare, probe și rollback](qa/2026-12-15-pagespeed-bing.md). Receipt-ul PR-ului confirmă separat verificările și eventuala publicare.
+
 ## Producție confirmată — Referral, Gift/Vote, tracking, PWA și SEO
 
 PR **#166 și #165 merged**, sursă runtime **`92d9f8f`**, Worker **`ef0cd5f2-46b5-4093-8b9b-b34a6a7707b3`** la 100%, D1 **121** (119–121 aplicate, foreign keys fără probleme), backup privat înainte de migrare. Informarea Gift/Vote este publicată; comenzile noi Referral au snapshot **30 de stele fără voucher**, reducerea prietenului 15 lei neschimbată. **786 teste / 111 fișiere**, CI cap→canonică, typecheck/lint/build/dry/security/npm audit trecute. Audit live: **53 pagini, 0 erori obligatorii, 0 orfani**. GSC: **toate 53 inspectate individual, 42 indexate și 11 EN încă neindexate**; nu confunda raportul agregat vechi (39) cu inspecția actuală. [Receipt, inventar complet și limite Google](qa/gsc-referral-production-release.md). Documentația ulterioară nu schimbă codul runtime și nu necesită redeploy.

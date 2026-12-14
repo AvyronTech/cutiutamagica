@@ -805,7 +805,7 @@ export const giftGuides = [
     label: "Fani fantasy",
     eyebrow: "Cărți · filme · lumi imaginare",
     title: "Cadouri pentru fanii fantasy: cutiuțe muzicale din lumi îndrăgite",
-    seoTitle: "Cadouri fantasy: cutiuțe muzicale pentru fani și cititori",
+    seoTitle: "Cadouri fantasy pentru fani și cititori",
     description:
       "Idei de cadouri fantasy pentru cititori, cinefili și colecționari: cutiuțe muzicale Harry Potter, Game of Thrones, Tolkien și zâne.",
     intro:

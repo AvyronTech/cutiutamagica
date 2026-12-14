@@ -1,5 +1,8 @@
+import { useCarouselResize } from "./useCarouselResize";
 import { LANDING_CHAPTER } from "@/lib/landing-chapters";
 import { storeText } from "@/i18n/storefront";
+import { ChapterBackdrop } from "./ChapterBackdrop";
+import { chapterMobileAvif } from "@/lib/chapter-artwork";
 import { useCallback, useEffect, useRef, useState } from "react";
 import useEmblaCarousel from "embla-carousel-react";
 import { useReducedMotion } from "framer-motion";
@@ -13,7 +16,12 @@ import { currentVisualEffectsTier } from "@/lib/visual-performance";
 
 export function UpcomingCollection({ products }: { products: Product[] }) {
   const reduced = useReducedMotion();
-  const [ref, api] = useEmblaCarousel({ loop: false, align: "start", duration: reduced ? 0 : 30 });
+  const [ref, api] = useEmblaCarousel({
+    watchResize: useCarouselResize(),
+    loop: false,
+    align: "start",
+    duration: reduced ? 0 : 30,
+  });
   const [paused, setPaused] = useState(false);
   const [cooldown, setCooldown] = useState(false);
   const [visible, setVisible] = useState(false);
@@ -94,19 +102,13 @@ export function UpcomingCollection({ products }: { products: Product[] }) {
       className="upcoming-scene"
       aria-labelledby="upcoming-title"
     >
-      <picture style={{ display: "contents" }}>
-        <source media="(max-width:640px)" srcSet="/scenes/catalog-atelier-mobile.webp" />
-        <img
-          className="scene-backdrop"
-          src="/scenes/catalog-atelier.webp"
-          alt=""
-          aria-hidden
-          loading="lazy"
-          decoding="async"
-          width="1672"
-          height="941"
-        />
-      </picture>
+      <ChapterBackdrop
+        source="/scenes/catalog-atelier.webp"
+        mobile="/scenes/catalog-atelier-mobile.webp"
+        mobileAvif={chapterMobileAvif["/scenes/catalog-atelier-mobile.webp"]}
+        width={1672}
+        height={941}
+      />
       <header className="scene-heading" data-reveal>
         <p className="scene-eyebrow">
           {LANDING_CHAPTER.upcoming} <span>{storeText("Următorul capitol")}</span>

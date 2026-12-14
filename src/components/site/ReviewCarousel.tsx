@@ -1,3 +1,4 @@
+import { useCarouselResize } from "./useCarouselResize";
 import { storeText, storeFormat } from "@/i18n/storefront";
 import { useEffect, useMemo, useRef } from "react";
 import { Link } from "@tanstack/react-router";
@@ -42,7 +43,7 @@ export function ReviewCarousel({ data }: { data: ReviewList }) {
     [],
   );
   const [viewport, api] = useEmblaCarousel(
-    { loop: carouselSize > 2, align: "start", dragFree: true },
+    { watchResize: useCarouselResize(), loop: carouselSize > 2, align: "start", dragFree: true },
     [autoScroll],
   );
 

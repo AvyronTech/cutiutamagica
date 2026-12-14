@@ -3,6 +3,8 @@ import { SceneAtmosphere } from "@/components/site/SceneAtmosphere";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
 import type { ReactNode } from "react";
+import { ChapterBackdrop } from "./ChapterBackdrop";
+import { chapterMobileAvif } from "@/lib/chapter-artwork";
 
 type Props = {
   title: string;
@@ -42,19 +44,11 @@ export function ProductCarouselSection({
       aria-labelledby={`${id}-title`}
     >
       {bgImage && (
-        <picture style={{ display: "contents" }}>
-          {mobileImage && <source media="(max-width: 640px)" srcSet={mobileImage} />}
-          <img
-            className="scene-backdrop"
-            src={bgImage}
-            alt=""
-            aria-hidden
-            loading="lazy"
-            decoding="async"
-            width="1920"
-            height="1080"
-          />
-        </picture>
+        <ChapterBackdrop
+          source={bgImage}
+          mobile={mobileImage}
+          mobileAvif={mobileImage ? chapterMobileAvif[mobileImage] : undefined}
+        />
       )}
       <div className="scene-shade" aria-hidden />
       <SceneAtmosphere />
