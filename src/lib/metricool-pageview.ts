@@ -13,6 +13,7 @@ export function metricoolPageviewUrl(
   )
     return null;
   if (
+    page.pathname.startsWith("/dar/") ||
     page.pathname.startsWith("/magic-id/") ||
     page.pathname.startsWith("/admin") ||
     ["/auth", "/cont", "/comanda"].includes(page.pathname)

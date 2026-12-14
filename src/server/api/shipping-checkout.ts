@@ -1,3 +1,4 @@
+import { giftShippingCustomer } from "@/lib/gift-mode";
 import { websiteOrderInputSchema } from "@/lib/order-contracts";
 import { boundedJson } from "./bounded-json";
 import { CheckoutError, checkoutSubtotal, checkoutFragranceTotal } from "../db/order.repository";
@@ -168,7 +169,7 @@ export async function handleShippingCheckout(
       input.data.customer,
     );
     const fragranceTotal = await checkoutFragranceTotal(env.DB, input.data.items);
-    const customer = input.data.customer;
+    const customer = giftShippingCustomer(input.data.customer, input.data.gift);
     const selectedLocker =
       input.data.shippingOption === "easybox"
         ? (await listSmartShipEasyboxes(env)).find(

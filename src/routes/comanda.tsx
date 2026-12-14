@@ -1,3 +1,5 @@
+import { GiftModeFields } from "@/components/site/GiftMode";
+import { emptyGift, giftShippingCustomer } from "@/lib/gift-mode";
 import { storeText } from "@/i18n/storefront";
 import { CartExtraMagic } from "@/components/site/ProductExtraMagic";
 import { RECOVERY_CONSENT_TEXT } from "@/lib/cart-recovery-contracts";
@@ -222,6 +224,7 @@ function OrderPage() {
     staleTime: 60_000,
     retry: false,
   });
+  const [gift, setGift] = useState(emptyGift);
   const [declineReviewEmail, setDeclineReviewEmail] = useState(false);
   const [consent, setConsent] = useState(false);
   const [paymentProvider, setPaymentProvider] = useState<PaymentProvider>("stripe");
@@ -247,6 +250,7 @@ function OrderPage() {
   const progress = useCheckoutProgress(
     {
       customer: form,
+      gift,
       recoveryConsent,
       language: recoveryLanguage,
       paymentMethod,
@@ -258,6 +262,7 @@ function OrderPage() {
     (draft) => {
       if (restoreTouched.current) return;
       setRecoveryConsent(draft.recoveryConsent === true);
+      if (draft.gift) setGift(draft.gift);
       if (draft.customer)
         setForm((current) => ({
           ...current,
@@ -298,6 +303,7 @@ function OrderPage() {
   const onlineOptions = config?.payments.options ?? [];
   const deliveryRequest = {
     customer: form,
+    gift,
     items: itemsDetailed.map((i) => ({
       productId: i.id,
       quantity: i.qty,
@@ -310,7 +316,10 @@ function OrderPage() {
     promotionCode: activePromotion?.code,
   };
   const deliveryContext = JSON.stringify({ ...deliveryRequest, total: productsAfterCode });
-  const sectorLocation = shippingOption === "easybox" && easyboxLocker ? easyboxLocker : form;
+  const sectorLocation =
+    shippingOption === "easybox" && easyboxLocker
+      ? easyboxLocker
+      : giftShippingCustomer(form, gift);
   const needsSector =
     isBucharest(sectorLocation.city, sectorLocation.county) &&
     !(shippingOption === "easybox" && sectorFromPostalCode(easyboxLocker?.postalCode ?? ""));
@@ -744,6 +753,7 @@ function OrderPage() {
           idempotencyKey: idempotencyKey.current,
           website,
           customer: form,
+          gift,
           paymentMethod,
           shippingOption,
           paymentProvider: paymentMethod === "card" ? paymentProvider : undefined,
@@ -1162,6 +1172,7 @@ function OrderPage() {
                     disabled={submitting || submissionLocked}
                     className="min-w-0 space-y-5 disabled:opacity-80"
                   >
+                    <GiftModeFields value={gift} onChange={setGift} />
                     <section
                       id="checkout-step-1"
                       className="checkout-contact rounded-2xl border border-[color:var(--gold)]/25 bg-card/90 p-4 shadow-soft backdrop-blur-md"
@@ -1170,7 +1181,11 @@ function OrderPage() {
                         <span aria-hidden>1</span>
                         <span>
                           Date
-                          <small>Doar informațiile necesare livrării</small>
+                          <small>
+                            {gift.enabled
+                              ? "Datele cumpărătorului pentru facturare"
+                              : "Doar informațiile necesare livrării"}
+                          </small>
                         </span>
                       </h2>
                       <div className="checkout-fields mt-3 grid grid-cols-2 gap-x-2.5 gap-y-2 sm:gap-x-3">
@@ -1248,10 +1263,24 @@ function OrderPage() {
                           <label className="col-span-2 block text-xs font-medium text-muted-foreground sm:col-span-1">
                             Sectorul livrării
                             <select
-                              required={!sectorFromPostalCode(form.postalCode)}
+                              required={!sectorFromPostalCode(sectorLocation.postalCode ?? "")}
                               aria-label="Sectorul livrării"
-                              value={form.sector}
-                              onChange={(e) => setForm({ ...form, sector: Number(e.target.value) })}
+                              value={
+                                gift.enabled && gift.directDelivery
+                                  ? gift.recipient.sector
+                                  : form.sector
+                              }
+                              onChange={(e) =>
+                                gift.enabled && gift.directDelivery
+                                  ? setGift({
+                                      ...gift,
+                                      recipient: {
+                                        ...gift.recipient,
+                                        sector: Number(e.target.value),
+                                      },
+                                    })
+                                  : setForm({ ...form, sector: Number(e.target.value) })
+                              }
                               className={inputClass}
                             >
                               <option value={0}>Alege sectorul</option>

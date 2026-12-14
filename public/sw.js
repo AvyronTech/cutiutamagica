@@ -58,6 +58,7 @@ self.addEventListener("fetch", (event) => {
     url.pathname.startsWith("/api/") ||
     url.pathname.startsWith("/admin") ||
     ["/auth", "/cont", "/comanda", "/cos", "/en/cart", "/personalizeaza"].includes(url.pathname) ||
+    url.pathname.startsWith("/dar/") ||
     url.pathname.startsWith("/magic-id/") ||
     url.pathname.startsWith("/_serverFn")
   )

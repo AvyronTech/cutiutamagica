@@ -68,6 +68,7 @@ export function isStoreHome(pathname: string) {
 export function floatingWidgetMode(pathname: string): "full" | "compact" | "cart" | "off" {
   const path = pathname.replace(/\/+$/, "") || "/";
   if (
+    path.startsWith("/dar/") ||
     path === "/cos" ||
     path === "/en/cart" ||
     path === "/cont" ||

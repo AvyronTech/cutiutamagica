@@ -62,6 +62,7 @@ function withOperationalHeaders(
     url.hostname === API_HOSTNAME ||
     url.hostname === (env as Env & { ADMIN_HOSTNAME?: string }).ADMIN_HOSTNAME ||
     url.hostname === APP_HOSTNAME ||
+    pagePath.startsWith("/dar/") ||
     pagePath.startsWith("/magic-id/") ||
     pagePath.startsWith("/api/") ||
     pagePath.startsWith("/admin") ||
@@ -74,10 +75,12 @@ function withOperationalHeaders(
     pagePath === "/auth" ||
     pagePath === "/cont" ||
     pagePath === "/comanda" ||
-    pagePath === "/cos"
+    pagePath === "/cos" ||
+    pagePath.startsWith("/dar/")
   ) {
     headers.set("cache-control", "private, no-store");
   }
+  if (pagePath.startsWith("/dar/")) headers.set("referrer-policy", "no-referrer");
   const publicEditorialPages = new Set(["/despre-cutiuta", "/despre-noi", "/livrare", "/retur"]);
   if (
     env.APP_ENV === "production" &&
@@ -314,11 +317,17 @@ export default {
         console.error("workshop.print_queue", safeErrorMetadata(error)),
       ),
     );
+    const { deliverPendingGiftInvoices } = await import("./server/services/gift-invoice");
     const { expireCartSessions } = await import("./server/api/cart-session");
     const { observeAbandonedCarts } = await import("./server/services/cart-recovery");
     ctx.waitUntil(
       observeAbandonedCarts(env).catch((error) =>
         console.error("cart.recovery", safeErrorMetadata(error)),
+      ),
+    );
+    ctx.waitUntil(
+      deliverPendingGiftInvoices(env).catch((error) =>
+        console.error("gift.invoice_maintenance_failed", safeErrorMetadata(error)),
       ),
     );
     ctx.waitUntil(

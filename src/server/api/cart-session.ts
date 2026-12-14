@@ -371,5 +371,12 @@ export async function expireCartSessions(env: CommerceEnv) {
       "UPDATE carts SET status='abandoned' WHERE status='active' AND has_email=1 AND updated_at<?1 AND expires_at>?2",
     ).bind(before, now),
     env.DB.prepare("DELETE FROM carts WHERE expires_at<=?1").bind(now),
+    env.DB.prepare("DELETE FROM order_gifts WHERE expires_at<=?1").bind(now),
+    env.DB.prepare(
+      "UPDATE magic_vote_candidates SET archived_votes=archived_votes+(SELECT COUNT(*) FROM magic_vote_ballots b WHERE b.candidate_id=magic_vote_candidates.id AND datetime(b.created_at)<datetime('now','-90 days'))",
+    ),
+    env.DB.prepare(
+      "DELETE FROM magic_vote_ballots WHERE datetime(created_at)<datetime('now','-90 days')",
+    ),
   ]);
 }

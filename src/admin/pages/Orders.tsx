@@ -1,3 +1,4 @@
+import { OrderGiftPanel } from "./OrderGiftPanel";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useState, useEffect } from "react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -268,6 +269,7 @@ function OrderDetailPanel({
                 </a>
               )}
             </div>
+            <OrderGiftPanel orderId={order.id} />
             {(order.address || order.city) && (
               <p className="mt-2 flex items-start gap-2 text-xs text-slate-400">
                 <MapPin className="mt-0.5 h-3 w-3 flex-shrink-0" />

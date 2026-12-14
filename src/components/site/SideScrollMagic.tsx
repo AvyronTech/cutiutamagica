@@ -12,6 +12,7 @@ const chapters = [
   { id: "emotii", label: "Emoții", number: LANDING_CHAPTER.emotion },
   { id: "dedicate", label: "Cutiuțe dedicate", number: LANDING_CHAPTER.dedicated },
   { id: "in-curand", label: "În curând", number: LANDING_CHAPTER.upcoming },
+  { id: "decide-magia", label: "Decide Magia", number: LANDING_CHAPTER.vote },
   { id: "personalizeaza", label: "Personalizează Cutiuța" },
   { id: "ajutor", label: "Ajutor" },
 ];

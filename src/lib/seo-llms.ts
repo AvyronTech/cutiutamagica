@@ -105,6 +105,10 @@ export function renderLlmsTxt(products: LlmsProduct[]): string {
     "În paginile produselor disponibile, clientul poate selecta separat Parfum de Atelier, Ambalaj Cutie Premium și Procesare Prioritară în atelier. Prețurile, compatibilitatea și disponibilitatea se verifică pe pagină și în checkout. Prioritatea se taxează o singură dată pe comandă; livrarea afișată este estimativă.",
     "Corpul din lemn fără mecanism și mecanismul suplimentar pot fi comandate numai când există stoc separat confirmat. Nu presupune disponibilitatea lor din stocul cutiuțelor complete. Opțiunile nu schimbă prețul de bază al produsului afișat în datele structurate.",
     "",
+    "## Cadouri și alegerea viitoarelor modele",
+    "În coș, Magic Gift Mode permite pregătirea fără etichete comerciale cu preț, date distincte pentru destinatar și cumpărător, factură către cumpărător și dedicație digitală opțională prin QR. Dedicațiile sunt private, temporare și nu trebuie indexate ori colectate.",
+    "Magic Vote — Decide Magia este secțiunea 05 de pe landing page, imediat după 04. Votarea fără cont este disponibilă numai pentru propuneri activate de administrator; pozițiile cu imagine universală sunt în pregătire, fără promisiune de stoc sau precomandă.",
+    "",
     "## Produse publicate",
     ...products.map((product) =>
       link(
