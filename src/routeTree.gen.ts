@@ -38,6 +38,7 @@ import { Route as CadouriOcazieRouteImport } from './routes/cadouri.$ocazie'
 import { Route as DarTokenRouteImport } from './routes/dar.$token'
 import { Route as MagicIdTokenRouteImport } from './routes/magic-id.$token'
 import { Route as ProdusIdRouteImport } from './routes/produs.$id'
+import { Route as UrmaresteComandaTokenRouteImport } from './routes/urmareste-comanda.$token'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
 import { Route as AuthenticatedAdminAccountsRouteImport } from './routes/_authenticated/admin/accounts'
 import { Route as AuthenticatedAdminAiRouteImport } from './routes/_authenticated/admin/ai'
@@ -222,6 +223,11 @@ const MagicIdTokenRoute = MagicIdTokenRouteImport.update({
 const ProdusIdRoute = ProdusIdRouteImport.update({
   id: '/produs/$id',
   path: '/produs/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UrmaresteComandaTokenRoute = UrmaresteComandaTokenRouteImport.update({
+  id: '/urmareste-comanda/$token',
+  path: '/urmareste-comanda/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
@@ -475,6 +481,7 @@ export interface FileRoutesByFullPath {
   '/dar/$token': typeof DarTokenRoute
   '/magic-id/$token': typeof MagicIdTokenRoute
   '/produs/$id': typeof ProdusIdRoute
+  '/urmareste-comanda/$token': typeof UrmaresteComandaTokenRoute
   '/cadouri/': typeof CadouriIndexRoute
   '/admin/accounts': typeof AuthenticatedAdminAccountsRoute
   '/admin/ai': typeof AuthenticatedAdminAiRoute
@@ -542,6 +549,7 @@ export interface FileRoutesByTo {
   '/dar/$token': typeof DarTokenRoute
   '/magic-id/$token': typeof MagicIdTokenRoute
   '/produs/$id': typeof ProdusIdRoute
+  '/urmareste-comanda/$token': typeof UrmaresteComandaTokenRoute
   '/cadouri': typeof CadouriIndexRoute
   '/admin/accounts': typeof AuthenticatedAdminAccountsRoute
   '/admin/ai': typeof AuthenticatedAdminAiRoute
@@ -611,6 +619,7 @@ export interface FileRoutesById {
   '/dar/$token': typeof DarTokenRoute
   '/magic-id/$token': typeof MagicIdTokenRoute
   '/produs/$id': typeof ProdusIdRoute
+  '/urmareste-comanda/$token': typeof UrmaresteComandaTokenRoute
   '/cadouri/': typeof CadouriIndexRoute
   '/_authenticated/admin/accounts': typeof AuthenticatedAdminAccountsRoute
   '/_authenticated/admin/ai': typeof AuthenticatedAdminAiRoute
@@ -681,6 +690,7 @@ export interface FileRouteTypes {
     | '/dar/$token'
     | '/magic-id/$token'
     | '/produs/$id'
+    | '/urmareste-comanda/$token'
     | '/cadouri/'
     | '/admin/accounts'
     | '/admin/ai'
@@ -748,6 +758,7 @@ export interface FileRouteTypes {
     | '/dar/$token'
     | '/magic-id/$token'
     | '/produs/$id'
+    | '/urmareste-comanda/$token'
     | '/cadouri'
     | '/admin/accounts'
     | '/admin/ai'
@@ -816,6 +827,7 @@ export interface FileRouteTypes {
     | '/dar/$token'
     | '/magic-id/$token'
     | '/produs/$id'
+    | '/urmareste-comanda/$token'
     | '/cadouri/'
     | '/_authenticated/admin/accounts'
     | '/_authenticated/admin/ai'
@@ -885,6 +897,7 @@ export interface RootRouteChildren {
   DarTokenRoute: typeof DarTokenRoute
   MagicIdTokenRoute: typeof MagicIdTokenRoute
   ProdusIdRoute: typeof ProdusIdRoute
+  UrmaresteComandaTokenRoute: typeof UrmaresteComandaTokenRoute
   CadouriIndexRoute: typeof CadouriIndexRoute
 }
 
@@ -1091,6 +1104,13 @@ declare module '@tanstack/react-router' {
       path: '/produs/$id'
       fullPath: '/produs/$id'
       preLoaderRoute: typeof ProdusIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/urmareste-comanda/$token': {
+      id: '/urmareste-comanda/$token'
+      path: '/urmareste-comanda/$token'
+      fullPath: '/urmareste-comanda/$token'
+      preLoaderRoute: typeof UrmaresteComandaTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin/': {
@@ -1505,6 +1525,7 @@ const rootRouteChildren: RootRouteChildren = {
   DarTokenRoute: DarTokenRoute,
   MagicIdTokenRoute: MagicIdTokenRoute,
   ProdusIdRoute: ProdusIdRoute,
+  UrmaresteComandaTokenRoute: UrmaresteComandaTokenRoute,
   CadouriIndexRoute: CadouriIndexRoute,
 }
 export const routeTree = rootRouteImport

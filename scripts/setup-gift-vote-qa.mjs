@@ -44,6 +44,11 @@ if (!db.prepare("SELECT 1 FROM sqlite_master WHERE name='orders'").get()) {
     "UPDATE products SET status='active',published_at=COALESCE(published_at,strftime('%Y-%m-%dT%H:%M:%fZ','now')) WHERE slug IN('kitten','sunshine','halloween','hp-keeper','got-winter'); UPDATE shipping_policy_configs SET validation_status='verified',use_live_quotes=0,standard_price_bani=1900,free_over_bani=30000 WHERE code='RO_STANDARD';",
   );
 }
+const currentSchema = Number(
+  db.prepare("SELECT value FROM schema_metadata WHERE key='schema_version'").get().value,
+);
+for (const f of files.filter((f) => Number(f.slice(0, 4)) > currentSchema))
+  db.exec(readFileSync("cloudflare/d1/migrations/" + f, "utf8"));
 const cookie = randomBytes(32).toString("hex"),
   key = randomBytes(32).toString("base64");
 db.exec(
@@ -69,7 +74,7 @@ writeFileSync(
   { mode: 0o600 },
 );
 console.log(
-  "Disposable local schema 119, fixture catalog, three draft slots, owner session and no transports configured. Foreign key issues:",
+  "Disposable local current schema, fixture catalog, three draft slots, owner session and no transports configured. Foreign key issues:",
   db.prepare("PRAGMA foreign_key_check").all().length,
 );
 db.close();

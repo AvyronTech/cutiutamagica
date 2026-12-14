@@ -73,3 +73,26 @@ export function filterCatalog(
     })
     .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
 }
+
+export const CATALOG_FILTER_KEY = "cutiuta:catalog-filters:v1";
+export function savedCatalogFilters(raw: string | null, now = Date.now()): CatalogSearch | null {
+  try {
+    const data = JSON.parse(raw ?? "null");
+    if (
+      !data ||
+      typeof data.at !== "number" ||
+      now < data.at ||
+      now - data.at > 30 * 86400000 ||
+      !data.filters ||
+      typeof data.filters !== "object"
+    )
+      return null;
+    // Search text may contain personal details. Only commercial filter flags are persisted.
+    return validateCatalogSearch({
+      collection: data.filters.collection,
+      available: data.filters.available,
+    });
+  } catch {
+    return null;
+  }
+}

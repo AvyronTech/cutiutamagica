@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { tmpdir } from "node:os";
 import ts from "typescript";
@@ -14,6 +14,8 @@ if (
   throw new Error("Use --output=/tmp/cutiuta-security-built-<disposable-name>.");
 const root = ts.parseConfigFileTextToJson("wrangler.jsonc", readFileSync("wrangler.jsonc", "utf8"));
 if (root.error) throw new Error("Invalid source configuration.");
+// A snapshot must not retain removed assets from an earlier build.
+rmSync(destination, { recursive: true, force: true });
 mkdirSync(destination, { recursive: true });
 cpSync("dist", destination, { recursive: true });
 const file = join(destination, "server/wrangler.json"),

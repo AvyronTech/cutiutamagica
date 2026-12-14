@@ -109,6 +109,11 @@ export function renderLlmsTxt(products: LlmsProduct[]): string {
     "În coș, Magic Gift Mode permite pregătirea fără etichete comerciale cu preț, date distincte pentru destinatar și cumpărător, factură către cumpărător și dedicație digitală opțională prin QR. Dedicațiile sunt private, temporare și nu trebuie indexate ori colectate.",
     "Magic Vote — Decide Magia este secțiunea 05 de pe landing page, imediat după 04. Votarea fără cont este disponibilă numai pentru propuneri activate de administrator; pozițiile cu imagine universală sunt în pregătire, fără promisiune de stoc sau precomandă.",
     "",
+    "## Magic Referral, cont și preferințe",
+    "Magic Referral folosește programul existent Magic Rewards: 30 de stele pentru recomandarea confirmată după prima livrare eligibilă a prietenului. Stelele sunt înregistrate o singură dată; simpla distribuire a unui link nu confirmă o comandă.",
+    "Urmărirea fără cont se deschide prin linkul personal din e-mailul comenzii. Linkurile private nu trebuie indexate, distribuite sau colectate. Instalarea aplicației administrative este disponibilă numai administratorilor autentificați; magazinul public rămâne accesibil în browser.",
+    "Preferințele de monedă și accesibilitate sunt locale. EUR este doar afișare orientativă; plata și facturarea se fac în RON. Filtrele de colecție și disponibilitate se pot păstra pe dispozitiv, fără memorarea textului liber de căutare.",
+    "",
     "## Produse publicate",
     ...products.map((product) =>
       link(

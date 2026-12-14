@@ -1,3 +1,4 @@
+import { recommendedDelivery } from "@/lib/delivery-recommendation";
 import { storefrontRequest } from "@/lib/storefront-request";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { websiteOrderInputSchema, type WebsiteOrderInput } from "@/lib/order-contracts";
@@ -41,7 +42,13 @@ export function CheckoutDelivery({
 }: {
   request: Pick<
     WebsiteOrderInput,
-    "customer" | "items" | "paymentMethod" | "shippingOption" | "promotionCode" | "easyboxLockerId"
+    | "gift"
+    | "customer"
+    | "items"
+    | "paymentMethod"
+    | "shippingOption"
+    | "promotionCode"
+    | "easyboxLockerId"
   >;
   onSelect: (offer: DeliveryOffer) => void;
   selected: string | undefined;
@@ -79,9 +86,7 @@ export function CheckoutDelivery({
         if (!signal?.aborted) {
           setOffers(data.data);
           if (autoSelectBestOffer) {
-            const bestOffer = data.data
-              .filter((offer) => Date.parse(offer.expiresAt) > Date.now())
-              .sort((left, right) => left.price - right.price)[0];
+            const bestOffer = recommendedDelivery(data.data);
             if (bestOffer) onSelectRef.current(bestOffer);
           }
         }
@@ -108,6 +113,7 @@ export function CheckoutDelivery({
       controller.abort();
     };
   }, [calculate, canCalculate]);
+  const recommended = recommendedDelivery(offers);
   return (
     <div className="min-w-0 sm:col-span-2">
       <p className="text-sm text-muted-foreground">
@@ -175,6 +181,11 @@ export function CheckoutDelivery({
             <span className="checkout-courier-card__body">
               <strong className="checkout-courier-card__name">
                 {request.shippingOption === "easybox" ? "SAMEDAY Easybox" : offer.courier}
+                {recommended?.id === offer.id && (
+                  <small className="ml-2 text-xs font-normal">
+                    Recomandat · cel mai mic cost disponibil
+                  </small>
+                )}
               </strong>
               {offer.estimate && (
                 <span className="checkout-courier-card__estimate">

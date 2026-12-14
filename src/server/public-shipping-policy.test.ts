@@ -31,9 +31,7 @@ describe("public shipping policy", () => {
       expect(service).not.toHaveProperty("handlingTime");
       expect(service.shippingConditions).not.toHaveProperty("transitTime");
     }
-    expect(offerShippingDetails(policy)?.map((detail) => detail.hasShippingService["@id"])).toEqual(
-      services.map((service) => service["@id"]),
-    );
+    expect(offerShippingDetails(policy)).toBeUndefined();
     expect(freeShippingLabel(policy)).toBe("Transport gratuit de la 300 RON");
   });
 

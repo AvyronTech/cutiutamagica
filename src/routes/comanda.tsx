@@ -1454,7 +1454,7 @@ function OrderPage() {
                           request={deliveryRequest}
                           selected={activeQuote?.id}
                           onSelect={(offer) => setQuote({ offer, context: deliveryContext })}
-                          autoSelectBestOffer={shippingOption === "easybox"}
+                          autoSelectBestOffer
                           freeShipping={firstOrderShipping}
                         />
                       )}

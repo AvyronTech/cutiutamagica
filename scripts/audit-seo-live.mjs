@@ -139,18 +139,11 @@ async function main() {
       problems.push(`${path}: icon indisponibil sau tip invalid.`);
   });
   const manifest = await request(new URL("/manifest.webmanifest", site));
-  try {
-    const data = JSON.parse(manifest.body);
-    if (
-      manifest.response.status !== 200 ||
-      data.lang !== "ro" ||
-      !data.icons?.some((i) => i.sizes === "192x192") ||
-      !data.icons?.some((i) => i.sizes === "512x512")
-    )
-      problems.push("Manifest PWA incomplet.");
-  } catch {
-    problems.push("Manifest PWA invalid.");
-  }
+  if (
+    ![401, 403].includes(manifest.response.status) ||
+    !manifest.response.headers.get("cache-control")?.includes("no-store")
+  )
+    problems.push("Manifestul administrativ trebuie protejat, fără cache public.");
   const titles = new Map();
   const descriptions = new Map();
   const previews = new Map();

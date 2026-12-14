@@ -1,3 +1,5 @@
+import { handleOrderTracking } from "./api/order-tracking";
+import { orderTrackingLink } from "./services/order-tracking";
 import { handleCartSession, convertCartSession, expireCartSessions } from "./api/cart-session";
 import { readCartFragrance, withCartFragrance } from "./services/cart-fragrance";
 import * as workshopAvailability from "@/lib/workshop-availability";
@@ -337,6 +339,30 @@ describe("secure checkout", () => {
     expect(secondCustomer.customer_id).not.toBe(firstCustomer.customer_id);
   });
 
+  it("exposes only the guest tracking projection and rejects tampering", async () => {
+    const created = await order();
+    const trackingEnv = { ...env, INTEGRATION_ENCRYPTION_KEY: "disposable-test-key" };
+    const link = await orderTrackingLink(trackingEnv, created.orderId);
+    expect(link).toBeTruthy();
+    const token = link!.split("/").at(-1)!;
+    const response = (await handleOrderTracking(
+      new Request("https://cutiutamagica.eu/api/v1/order-tracking/" + token),
+      trackingEnv,
+    ))!;
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toContain("no-store");
+    const body = await response.text();
+    expect(body).toContain(created.orderNumber);
+    expect(body).not.toContain("test@example.test");
+    expect(body).not.toContain("public_token");
+    expect(body).not.toContain("customer_email");
+    const forged = (await handleOrderTracking(
+      new Request("https://cutiutamagica.eu/api/v1/order-tracking/" + token.slice(0, -1) + "x"),
+      trackingEnv,
+    ))!;
+    expect(forged.status).toBe(404);
+  });
+
   it("issues referral codes only after delivery and rewards the advocate after referred delivery", async () => {
     const source = await order();
     expect(await issuePostDeliveryReferral(env.DB, source.orderId)).toEqual({
@@ -388,6 +414,22 @@ describe("secure checkout", () => {
     const rewarded = await issuePostDeliveryReferral(env.DB, referred.orderId);
     expect(rewarded.advocateReward?.code).toMatch(/^POVESTE-[A-F0-9]{8}$/);
     expect(rewarded.advocateReward?.valueBani).toBe(1500);
+    sqlite
+      .prepare(
+        "INSERT INTO review_accounts(id,email,display_name,password_hash,password_salt) VALUES('referral-advocate','test@example.test','Advocate local','unused','unused')",
+      )
+      .run();
+    // Account creation after the qualifying order must still receive its reward once.
+    await issuePostDeliveryReferral(env.DB, referred.orderId);
+    await issuePostDeliveryReferral(env.DB, referred.orderId);
+    const events = sqlite
+      .prepare(
+        "SELECT stars FROM magic_reward_activity_events WHERE review_account_id='referral-advocate' AND activity_code='referral_completed'",
+      )
+      .all();
+    expect(events).toHaveLength(1);
+    expect(events[0].stars).toBe(30);
+
     expect((await issuePostDeliveryReferral(env.DB, referred.orderId)).advocateReward).toBeNull();
   });
 

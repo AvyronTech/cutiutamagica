@@ -32,7 +32,7 @@ export function seoHead({
   imageAlt = storeText(imageAlt).trim();
   const url = absoluteUrl(path);
   const pair = languagePair(path);
-  const englishCard = pair && path === pair.en && englishPaths[pair.ro];
+  const englishCard = type !== "product" && pair && path === pair.en && englishPaths[pair.ro];
   const socialImage = absoluteUrl(
     englishCard ? "/partajare/" + englishCard.slice(1).replaceAll("/", "-") + ".jpg" : image,
   );
@@ -52,6 +52,7 @@ export function seoHead({
       { property: "og:url", content: url },
       { property: "og:type", content: type },
       { property: "og:image", content: socialImage },
+      { property: "og:image:secure_url", content: socialImage },
       { property: "og:image:alt", content: imageAlt },
       ...(socialImage.includes("/partajare/") && socialImage.endsWith(".jpg")
         ? [

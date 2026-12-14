@@ -305,6 +305,22 @@ export async function refreshSmartShipTracking(
       version: number;
       delivery_refused: number;
     }>();
+  if (
+    finalOrder?.fulfillment_status === "delivered" &&
+    finalOrder.order_status !== "cancelled" &&
+    !finalOrder.delivery_refused
+  ) {
+    const { issuePostDeliveryReferral } = await import("./referrals");
+    const { awardMagicStarsForDeliveredOrder } = await import("./magic-rewards");
+    const result = await issuePostDeliveryReferral(env.DB, shipment.order_id, { invite: false });
+    await awardMagicStarsForDeliveredOrder(env.DB, shipment.order_id);
+    if (result.advocateReward) {
+      const { sendReferralReward } = await import("../integrations/resend");
+      await sendReferralReward(env, { orderId: shipment.order_id, ...result.advocateReward }).catch(
+        () => console.warn("referral.reward_notification_failed"),
+      );
+    }
+  }
   return {
     refused: !!finalOrder?.delivery_refused,
     orderState: finalOrder

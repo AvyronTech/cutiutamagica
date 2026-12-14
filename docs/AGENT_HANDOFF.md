@@ -1,5 +1,9 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Magic Referral, urmărire securizată, PWA administrativă și SEO — lot în verificare
+
+Ramură `codex/rewards-seo-release`, bază canonică `08df887`, include prin merge lotul Gift/Vote `0d002b0`/PR #165. Migrarea nouă **120** fixează activitatea Referral la **30 de stele**, cu evenimentele existente, calificare la livrare și sincronizare SmartShip. Urmărire fără cont cu HMAC separat, fără date de contact, link în e-mailurile existente; PWA numai în layout administrativ autentificat și manifest privat, SW public sigur păstrat. Livrare recomandată din oferte reale; filtre comerciale locale fără textul căutării. OG produse din catalog și VideoObject numai pentru media reale aprobate; corecție ShippingService și sitemap v9/llms. [Arhitectură, operare, API și limite](commerce/magic-referral-tracking-seo.md). Decizia voucherului existent și informarea juridică Gift/Vote sunt în așteptarea administratorului. **Fără migrare remote sau deploy confirmat prin această notă.** Verifică receipt-ul final, nu deduce publicarea din prezența codului.
+
 ## Magic Gift Mode și Magic Vote — lot în verificare locală
 
 Bază canonică `08df887`, ramură `codex/magic-gift-vote`. Cadou opțional în coș/checkout, cumpărător și destinatar separați până la AWB/Oblio, dedicație criptată/QR temporar privat, document fiscal către cumpărător după emitere și instrucțiuni de ambalare. Landing: 04 → 05 Decide Magia → Personalizare; trei propuneri universale draft, administrare în Produse, vot fără cont cu cookie semnat, limitare atomică/anti-duplicare și numere reale. **Migrare nouă 119, neaplicată remote**. Nu activa votarea pe imagini universale; textele de confidențialitate rămân ciornă pentru validare. [Arhitectură, operare, API, QA și rollback](commerce/magic-gift-vote.md). Verifică receipt-ul pentru starea exactă de livrare; existența acestei note nu dovedește push/deploy.

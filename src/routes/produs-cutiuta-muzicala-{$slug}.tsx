@@ -1,3 +1,4 @@
+import { getProductVideoSchema } from "@/lib/product-video.functions";
 import { productExtraProperties } from "@/lib/product-extra-schema";
 import { ProductExtraMagic } from "@/components/site/ProductExtraMagic";
 import { extraMagicTotal, type ExtraMagicId } from "@/lib/magic-cart";
@@ -54,14 +55,16 @@ export const Route = createFileRoute("/produs-cutiuta-muzicala-{$slug}")({
     const product = catalogProducts(pricing.catalog).find((p) => p.id === productId);
     if (!product) throw notFound();
     if (productPath(product.id) !== `/produs-cutiuta-muzicala-${params.slug}`) throw notFound();
-    const [reviews, shippingPolicy] = await Promise.all([
+    const [reviews, shippingPolicy, videoSchema] = await Promise.all([
       getPublicReviews({ data: { slug: product.id } }),
       getPublicShippingPolicy(),
+      getProductVideoSchema({ data: { slug: product.id } }),
     ]);
     return {
       product,
       reviews,
       shippingPolicy,
+      videoSchema,
       deliveryReferenceDay: bucharestDay(),
       extraProperties: productExtraProperties(
         product.id,
@@ -112,6 +115,18 @@ export const Route = createFileRoute("/produs-cutiuta-muzicala-{$slug}")({
         { property: "product:availability", content: inStock ? "in stock" : "out of stock" },
       ],
       scripts: [
+        ...(loaderData.videoSchema
+          ? [
+              {
+                type: "application/ld+json",
+                children: storeSchema({
+                  "@context": "https://schema.org",
+                  ...loaderData.videoSchema,
+                  description: storeText(description),
+                }),
+              },
+            ]
+          : []),
         {
           type: "application/ld+json",
           children: storeSchema({

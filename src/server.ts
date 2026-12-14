@@ -63,6 +63,7 @@ function withOperationalHeaders(
     url.hostname === (env as Env & { ADMIN_HOSTNAME?: string }).ADMIN_HOSTNAME ||
     url.hostname === APP_HOSTNAME ||
     pagePath.startsWith("/dar/") ||
+    pagePath.startsWith("/urmareste-comanda/") ||
     pagePath.startsWith("/magic-id/") ||
     pagePath.startsWith("/api/") ||
     pagePath.startsWith("/admin") ||
@@ -76,11 +77,13 @@ function withOperationalHeaders(
     pagePath === "/cont" ||
     pagePath === "/comanda" ||
     pagePath === "/cos" ||
-    pagePath.startsWith("/dar/")
+    pagePath.startsWith("/dar/") ||
+    pagePath.startsWith("/urmareste-comanda/")
   ) {
     headers.set("cache-control", "private, no-store");
   }
-  if (pagePath.startsWith("/dar/")) headers.set("referrer-policy", "no-referrer");
+  if (pagePath.startsWith("/dar/") || pagePath.startsWith("/urmareste-comanda/"))
+    headers.set("referrer-policy", "no-referrer");
   const publicEditorialPages = new Set(["/despre-cutiuta", "/despre-noi", "/livrare", "/retur"]);
   if (
     env.APP_ENV === "production" &&
@@ -258,6 +261,11 @@ export default {
             recordRequestMetric(env, request, response, startedAt);
             return response;
           }
+        }
+        if (pathname === "/manifest.webmanifest") {
+          const { handleAdminManifest } = await import("./server/api/admin-pwa");
+          const manifest = await handleAdminManifest(request, env);
+          if (manifest) return withOperationalHeaders(request, manifest, requestId, env);
         }
         if (pathname.startsWith("/media/")) {
           const { handlePublicMediaRequest } = await import("./server/media-public");

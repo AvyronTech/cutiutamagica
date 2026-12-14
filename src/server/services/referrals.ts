@@ -1,3 +1,4 @@
+import { awardMagicStarsForReferredOrder } from "./magic-rewards";
 import { recoverySelectionKey } from "@/lib/magic-cart";
 import { digestHex } from "../integrations/provider-runtime";
 import { affordableRecoveryBenefit } from "@/lib/cart-recovery-contracts";
@@ -279,11 +280,13 @@ export type PostDeliveryReferralResult = {
 export async function issuePostDeliveryReferral(
   db: D1Database,
   orderId: string,
+  options: { invite?: boolean } = {},
 ): Promise<PostDeliveryReferralResult> {
   const order = await db
     .prepare(
       `SELECT o.id,o.customer_id,o.customer_email,o.fulfillment_status
-       FROM orders o WHERE o.id=?1`,
+       FROM orders o WHERE o.id=?1 AND o.order_status!='cancelled' AND o.payment_status!='refunded'
+       AND NOT EXISTS(SELECT 1 FROM return_requests r WHERE r.order_id=o.id AND r.status NOT IN ('cancelled','rejected'))`,
     )
     .bind(orderId)
     .first<{
@@ -301,7 +304,7 @@ export async function issuePostDeliveryReferral(
     .prepare("SELECT code,expires_at FROM referral_codes WHERE source_order_id=?1")
     .bind(orderId)
     .first<{ code: string; expires_at: string }>();
-  if (!existing) {
+  if (!existing && options.invite !== false) {
     const campaign = await db
       .prepare(
         `SELECT id,code_valid_days,friend_usage_limit,friend_reward_bani,advocate_reward_bani
@@ -416,5 +419,6 @@ export async function issuePostDeliveryReferral(
       }
     }
   }
+  await awardMagicStarsForReferredOrder(db, orderId);
   return { invitation, advocateReward };
 }

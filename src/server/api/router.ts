@@ -1,3 +1,5 @@
+import { handleOrderTracking } from "./order-tracking";
+import { handleAdminManifest } from "./admin-pwa";
 import { handleGiftMode } from "./gift-mode";
 import { handleMagicVote } from "./magic-vote";
 import { handleRecoveryWebhook } from "../services/cart-recovery-webhook";
@@ -280,6 +282,10 @@ export async function handleApiRequest(
   if (designResponse) return designResponse;
   const inventoryResponse = await handleAdminInventory(request, env);
   if (inventoryResponse) return inventoryResponse;
+  const pwaResponse = await handleAdminManifest(request, env);
+  if (pwaResponse) return pwaResponse;
+  const trackingResponse = await handleOrderTracking(request, env as CommerceEnv);
+  if (trackingResponse) return trackingResponse;
   const giftResponse = await handleGiftMode(request, env as CommerceEnv);
   if (giftResponse) return giftResponse;
   const voteResponse = await handleMagicVote(request, env as CommerceEnv);

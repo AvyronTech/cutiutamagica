@@ -1,5 +1,8 @@
 # Continuitatea proiectului Cutiuța Magică
 
+Lot curent local, `codex/rewards-seo-release`: [Referral/urmărire/PWA/SEO](commerce/magic-referral-tracking-seo.md), migrare 120, include Gift/Vote 119. Acordurile Gift/Vote și alegerea privind voucherul de recomandare sunt încă în așteptare. GSC arată sitemapurile componente Succes, indexul principal „nu a putut fi citit”; XML live HTTP 200 nu dovedește procesare Google. Receipt-ul final stabilește separat starea publicării.
+
+
 14 decembrie 2026, local: [Magic Cart Recovery / Intelligence](commerce/2026-12-14-magic-cart-recovery.md), bază `d44c5b1`, schema 118 pregătită, acord și confidențialitate reformulate pentru validare, master oprit. Nicio înscriere istorică sau trimitere reală; publicarea și activarea se verifică separat.
 
 5 decembrie 2026, comenzile pe platforme, retragerea online și e-mailurile pentru clienți au fost publicate în producție. D1 a aplicat migrările 0097–0099 și verificarea cheilor externe a trecut. Domeniul public a trecut probele de retur și acces la recenzii și cont la 390 și 1440 px. [Versiunea activă și rezultatele verificărilor sunt consemnate în PR #108](https://github.com/AvyronTech/cutiutamagica/pull/108).

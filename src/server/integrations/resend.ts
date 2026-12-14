@@ -1,3 +1,4 @@
+import { orderTrackingLink } from "../services/order-tracking";
 import { orderGift } from "../services/gift-mode";
 import {
   STORE_CONTACT,
@@ -340,6 +341,7 @@ async function sendCustomerOrderEmail(
     rendered.text,
     env.PUBLIC_SITE_URL,
     gift,
+    await orderTrackingLink(env, orderId),
   );
   await sendEmail(env, {
     to: order.customer_email,

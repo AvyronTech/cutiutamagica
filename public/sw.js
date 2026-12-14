@@ -1,4 +1,4 @@
-const STATIC_CACHE = "cutiuta-admin-static-v3";
+const STATIC_CACHE = "cutiuta-admin-static-v4";
 const OFFLINE_PAGES = ["/offline.html", "/offline-en.html"];
 
 self.addEventListener("install", (event) => {
@@ -67,8 +67,7 @@ self.addEventListener("fetch", (event) => {
   const isStatic =
     url.pathname.startsWith("/assets/") ||
     url.pathname === "/icon-192.png" ||
-    url.pathname === "/icon-512.png" ||
-    url.pathname === "/manifest.webmanifest";
+    url.pathname === "/icon-512.png";
   if (!isStatic) return;
 
   event.respondWith(

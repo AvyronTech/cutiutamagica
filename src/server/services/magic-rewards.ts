@@ -238,7 +238,10 @@ export async function reconcileMagicStarsAccount(
        FROM referral_redemptions rr
        JOIN referral_codes rc ON rc.id=rr.referral_code_id
        JOIN customers c ON c.id=rc.advocate_customer_id
-       WHERE lower(c.email)=lower(?1) AND rr.status='qualified'`,
+       JOIN orders o ON o.id=rr.referred_order_id
+       WHERE lower(c.email)=lower(?1) AND rr.status='qualified'
+         AND o.fulfillment_status='delivered' AND o.order_status!='cancelled' AND o.payment_status!='refunded'
+         AND NOT EXISTS(SELECT 1 FROM return_requests r WHERE r.order_id=o.id AND r.status NOT IN ('cancelled','rejected'))`,
     )
     .bind(account.email)
     .all<{ id: string }>();
@@ -307,6 +310,20 @@ export async function awardMagicStarsForDeliveredOrder(db: D1Database, orderId: 
     .bind(order.customer_email)
     .first<{ id: string; email: string }>();
   if (account) await reconcileMagicStarsAccount(db, account);
+}
+
+/** Qualifying redemptions can be replayed safely; the existing activity event is unique. */
+export async function awardMagicStarsForReferredOrder(db: D1Database, orderId: string) {
+  const accounts = await db
+    .prepare(
+      `SELECT DISTINCT a.id,a.email FROM referral_redemptions rr
+    JOIN referral_codes rc ON rc.id=rr.referral_code_id JOIN customers c ON c.id=rc.advocate_customer_id
+    JOIN review_accounts a ON lower(a.email)=lower(c.email) AND a.status='active'
+    WHERE rr.referred_order_id=?1 AND rr.status='qualified'`,
+    )
+    .bind(orderId)
+    .all<{ id: string; email: string }>();
+  for (const account of accounts.results) await reconcileMagicStarsAccount(db, account);
 }
 
 export async function awardMagicStarsForApprovedReview(db: D1Database, reviewId: string) {

@@ -49,7 +49,8 @@ export function trackGrowthEvent(name: GrowthEventName, options: GrowthEventOpti
   if (
     typeof window === "undefined" ||
     !analyticsAllowed() ||
-    window.location.pathname.startsWith("/dar/")
+    window.location.pathname.startsWith("/dar/") ||
+    window.location.pathname.startsWith("/urmareste-comanda/")
   )
     return;
   if (options.once) {

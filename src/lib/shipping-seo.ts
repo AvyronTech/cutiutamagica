@@ -46,12 +46,9 @@ export function shippingServices(policy: PublicShippingPolicy | null) {
   }));
 }
 
+// Live destination-dependent quotes have no truthful universal product rate.
+// Standard threshold rules are published once as OnlineStore.hasShippingService on /livrare.
 export function offerShippingDetails(policy: PublicShippingPolicy | null) {
-  const services = shippingServices(policy);
-  return services.length
-    ? services.map((service) => ({
-        "@type": "OfferShippingDetails",
-        hasShippingService: { "@id": service["@id"] },
-      }))
-    : undefined;
+  void policy;
+  return undefined;
 }
