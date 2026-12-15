@@ -2373,6 +2373,99 @@ it("keeps payment signature checks on compatible historical callbacks", async ()
 });
 
 describe("atelierul comercial", () => {
+  it("takes a direct workshop order to Stripe while preserving the buyer’s separate cart", async () => {
+    const uid = "workshop-direct-buyer";
+    const token = "d".repeat(64);
+    const accountCookie = `cm_reviewer=${token}`;
+    env.INTEGRATION_ENCRYPTION_KEY = btoa("1".repeat(32));
+    sqlite.exec(`INSERT INTO customers(id,email,email_normalized,full_name,customer_type,account_subject)
+      VALUES('workshop-direct-customer','test@example.test','test@example.test','Client local','registered','workshop-direct-buyer');
+      INSERT INTO review_accounts(id,email,display_name,password_hash,password_salt,customer_id)
+      VALUES('workshop-direct-buyer','test@example.test','Client local','test','test','workshop-direct-customer');
+      UPDATE product_variants SET inventory_policy='deny' WHERE id='variant_kitten_standard';
+      UPDATE inventory_levels SET on_hand_quantity=4,reserved_quantity=0,safety_stock_quantity=0 WHERE variant_id='variant_kitten_standard';`);
+    sqlite
+      .prepare("INSERT INTO review_sessions VALUES(?,?,?)")
+      .run(await digest(token), uid, Math.floor(Date.now() / 1000) + 3600);
+    const cartRequest = request(
+      "/api/v1/cart/session",
+      {
+        clientId: crypto.randomUUID(),
+        sequence: 1,
+        cart: [{ productId: "hp-keeper", quantity: 1 }],
+        checkout: { customer: { city: "Cluj-Napoca" } },
+      },
+      "PUT",
+    );
+    cartRequest.headers.set("cookie", accountCookie);
+    const cartSession = await handleCartSession(cartRequest, env);
+    expect(cartSession?.status).toBe(200);
+    const cartCookie = cartSession!.headers.get("set-cookie")!.split(";")[0];
+    const configRequest = request("/api/v1/workshop/configurations", {
+      body: "kitten",
+      version: 2,
+      melody: "kitten",
+      insideDesign: "catalog-kitten",
+      inside: null,
+      outside: null,
+      original: null,
+      insideBrief: "",
+      outsideBrief: "",
+      extras: [],
+      confirmed: true,
+    });
+    configRequest.headers.set("cookie", accountCookie);
+    const { handleWorkshopFiles } = await import("./api/workshop-configurations");
+    const configured = await handleWorkshopFiles(configRequest, env as Env);
+    expect(configured?.status).toBe(201);
+    const { data: config } = (await configured!.json()) as { data: { id: string; total: number } };
+    const orderInput = {
+      ...input(),
+      purchaseSource: "workshop_direct",
+      items: [{ productId: `studio-${config.id}`, quantity: 1 }],
+      expectedTotalBani: config.total + 1900,
+    };
+    expect(websiteOrderInputSchema.safeParse({ ...orderInput, items: input().items }).success).toBe(
+      false,
+    );
+    const renderOrder = () => {
+      const attempt = request("/api/v1/orders", orderInput);
+      attempt.headers.set("cookie", `${accountCookie}; ${cartCookie}`);
+      return handleApiRequest(attempt, env, { waitUntil: vi.fn() } as unknown as ExecutionContext);
+    };
+    const response = await renderOrder();
+    expect(response?.status).toBe(201);
+    const { data: created } = (await response!.json()) as {
+      data: Awaited<ReturnType<typeof order>>;
+    };
+    const retry = await renderOrder();
+    expect(retry?.status).toBe(200);
+    expect(await retry!.json()).toMatchObject({ data: { orderId: created.orderId } });
+    expect(storedPayment(created.orderId)).toBe("unpaid");
+    expect(
+      sqlite.prepare("SELECT status,converted_order_id,checkout_ciphertext FROM carts").get(),
+    ).toMatchObject({
+      status: "active",
+      converted_order_id: null,
+      checkout_ciphertext: expect.any(String),
+    });
+    const provider = stripeFetch();
+    const paymentRequest = request("/api/v1/payments/checkout", {
+      orderId: created.orderId,
+      publicToken: created.publicToken,
+    });
+    paymentRequest.headers.set("cookie", accountCookie);
+    const hosted = await handlePayments(paymentRequest, env);
+    expect(hosted?.status).toBe(200);
+    expect(await hosted!.json()).toEqual({
+      data: { checkoutUrl: "https://checkout.stripe.com/c/pay/cs_test_local" },
+    });
+    const [, options] = provider.mock.calls[0]!;
+    expect(
+      new URLSearchParams(String(options?.body)).get("line_items[0][price_data][unit_amount]"),
+    ).toBe(String(config.total + 1900));
+    expect(storedPayment(created.orderId)).toBe("unpaid");
+  });
   it("rejects a personalised cart line without a confirmed configuration", async () => {
     await expect(
       checkoutSubtotal(env.DB, [{ productId: "studio-" + crypto.randomUUID(), quantity: 1 }]),

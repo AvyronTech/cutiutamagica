@@ -1,6 +1,6 @@
 import { playStoreAudio, stopStoreAudio } from "@/lib/store-audio";
 import { useDisplayMoney } from "@/store/store-preferences-context";
-import { Play, Square } from "lucide-react";
+import { ChevronRight, CreditCard, Play, Square, Truck } from "lucide-react";
 import { isEnglishStore, storeText } from "@/i18n/storefront";
 import { trackGrowthEvent } from "@/lib/growth-events";
 import { ReturnBenefit } from "@/components/workshop/ReturnBenefit";
@@ -8,7 +8,7 @@ import { getPublicShippingPolicy } from "@/lib/shipping-policy.functions";
 import { estimatedCourierBani, type PublicShippingPolicy } from "@/lib/shipping-seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { seoHead } from "@/lib/seo-head";
 import { useShop } from "@/store/shop";
 import {
@@ -18,9 +18,16 @@ import {
   workshopMelodyTitle,
 } from "@/lib/workshop";
 import Preview from "@/components/workshop/Preview";
+import type { WorkshopCheckout } from "@/components/checkout/CheckoutPage";
 import { DesignPicker } from "@/components/workshop/DesignPicker";
 import PhotoEditor from "@/components/workshop/PhotoEditor";
 import "@/components/workshop/workshop.css";
+
+const InlineCheckout = lazy(() =>
+  import("@/components/checkout/CheckoutPage").then(({ CheckoutPage }) => ({
+    default: CheckoutPage,
+  })),
+);
 
 export const Route = createFileRoute("/personalizeaza")({
   validateSearch: (raw: Record<string, unknown>): { model?: string } =>
@@ -203,6 +210,13 @@ function Editor({
   const money = useDisplayMoney();
   const { addWorkshop, hydrated } = useShop();
   const queryClient = useQueryClient();
+  const [directCheckout, setDirectCheckout] = useState<WorkshopCheckout | null>(null);
+  const confirming = useRef(false);
+  const deliveryTrigger = useRef<HTMLButtonElement>(null);
+  const closeDirectCheckout = useCallback(() => {
+    setDirectCheckout(null);
+    requestAnimationFrame(() => deliveryTrigger.current?.focus());
+  }, []);
   const [original, setOriginal] = useState<ImageBitmap | null>(null),
     [brief, setBrief] = useState(draft?.insideBrief ?? ""),
     [outerBrief, setOuterBrief] = useState(draft?.outsideBrief ?? ""),
@@ -260,7 +274,10 @@ function Editor({
       return ((await r.json()) as { data: { audio: { url: string } | null } }).data.audio;
     },
   });
-  async function submit(saveDraft = false) {
+  async function submit(intent: "cart" | "draft" | WorkshopCheckout["initialPanel"] = "cart") {
+    if (confirming.current) return;
+    confirming.current = true;
+    const saveDraft = intent === "draft";
     setNeedsAccount(false);
     setBusy(true);
     setStatus("");
@@ -335,11 +352,22 @@ function Editor({
         return;
       }
       void queryClient.invalidateQueries({ queryKey: ["reviewer"] });
-      addWorkshop(out.data.id, out.data.slug, out.data.total);
-      setInCart(true);
+      if (intent === "cart") {
+        addWorkshop(out.data.id, out.data.slug, out.data.total);
+        setInCart(true);
+      } else {
+        setDirectCheckout({
+          configurationId: out.data.id,
+          totalBani: out.data.total,
+          title: name,
+          initialPanel: intent,
+          onEdit: closeDirectCheckout,
+        });
+      }
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "Configurația nu a putut fi salvată.");
     } finally {
+      confirming.current = false;
       setBusy(false);
     }
   }
@@ -373,6 +401,15 @@ function Editor({
   }
   const finish = storeText(body.slug === "kitten" ? "Bej" : "Negru");
   const name = `${storeText("Cutiuță Muzicală Personalizată")} (${finish}) (${storeText(selected?.title ?? "Alege melodia")})`;
+  const availableToBuy =
+    Boolean(body.available && selected?.available) &&
+    extraIds.every((id) => extras.some((extra) => extra.id === id && extra.status === "active"));
+  const canConfirm =
+    availableToBuy &&
+    hydrated &&
+    !busy &&
+    Boolean(inside || insideDesign || brief.trim().length >= 12) &&
+    (!hasExterior || Boolean(outside || outsideDesign || outerBrief.trim().length >= 12));
   const [progress, setProgress] = useState(0);
   const player = useRef<HTMLAudioElement>(null);
   const toggleMelody = () => {
@@ -425,7 +462,7 @@ function Editor({
           <strong>{name}</strong>
         </div>
       </div>
-      <div className="work-controls">
+      <div className="work-controls" hidden={Boolean(directCheckout)}>
         <div className="work-choices">
           <section className="work-body-choice">
             <h2>{storeText("Corpul cutiuței")}</h2>
@@ -658,7 +695,7 @@ function Editor({
         </section>
         <section className="work-total">
           <h2>{storeText("Configurația ta")}</h2>
-          <button disabled={busy} onClick={() => void submit(true)}>
+          <button disabled={busy} onClick={() => void submit("draft")}>
             {storeText("Salvează ciorna în cont")}
           </button>
           {status && <p role="status">{storeText(status)}</p>}
@@ -714,23 +751,32 @@ function Editor({
           {shippingEstimate !== 0 && (
             <small>{storeText("Tariful final de livrare apare la checkout.")}</small>
           )}
-          {body.available &&
-          selected?.available &&
-          extraIds.every((id) => extras.some((e) => e.id === id && e.status === "active")) ? (
+          {availableToBuy ? (
             <>
+              <div className="work-checkout-actions" aria-label={storeText("Comandă din atelier")}>
+                <button
+                  ref={deliveryTrigger}
+                  type="button"
+                  disabled={!canConfirm}
+                  onClick={() => void submit("delivery")}
+                >
+                  <Truck size={19} aria-hidden />
+                  <span>{storeText("Livrare")}</span>
+                  <ChevronRight size={16} aria-hidden />
+                </button>
+                <button type="button" disabled={!canConfirm} onClick={() => void submit("payment")}>
+                  <CreditCard size={19} aria-hidden />
+                  <span>{storeText("Plată")}</span>
+                  <ChevronRight size={16} aria-hidden />
+                </button>
+              </div>
               <button
                 className="magic-button"
-                disabled={
-                  busy ||
-                  !hydrated ||
-                  (!inside && !insideDesign && brief.trim().length < 12) ||
-                  (hasExterior && !outside && !outsideDesign && outerBrief.trim().length < 12)
-                }
-                onClick={() => void submit()}
+                disabled={!canConfirm}
+                onClick={() => void submit("cart")}
               >
                 {storeText(busy ? "Se salvează…" : "Confirm configurația și adaug în coș")}
               </button>
-
               {inCart && <Link to="/comanda">{storeText("Continuă la comandă")}</Link>}
             </>
           ) : (
@@ -740,6 +786,17 @@ function Editor({
           )}
         </section>
       </div>
+      {directCheckout && (
+        <Suspense
+          fallback={
+            <p role="status" className="work-checkout-status">
+              {storeText("Pregătim comanda…")}
+            </p>
+          }
+        >
+          <InlineCheckout workshop={directCheckout} />
+        </Suspense>
+      )}
     </div>
   );
 }

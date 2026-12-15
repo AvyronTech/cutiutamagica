@@ -1,5 +1,11 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Comandă directă din configurator — 15 decembrie 2026
+
+Pe `codex/workshop-order-studio`, după `1c3807c`, utilizatorul conectat alege configurația și apasă „Livrare” sau „Plată”. Cele două panouri partajează formularul din `src/components/checkout/CheckoutPage.tsx` cu ruta `/comanda`. „Livrare” afișează datele cumpărătorului și opțiunile de expediere, iar „Plată” afișează metodele active și condițiile. Sumarul calculează totalul după confirmarea transportului. Plata online redirecționează către pagina securizată a procesatorului activ. Rambursul afișează confirmarea în configurator.
+
+Comanda directă trimite un singur snapshot confirmat, cu `purchaseSource: "workshop_direct"`. Backendul verifică proprietarul configurației, prețul, stocul și livrarea cu același flux de comenzi. Nu convertește sesiunea coșului obișnuit. La revenirea după plată, recuperarea păstrează articolele din acel coș. Fără migrare nouă, configurare externă sau publicare în producție. Previzualizare locală `http://127.0.0.1:8114/personalizeaza`, cu date de test. Capturi în `.local-artifacts/workshop-inline-checkout/`. Chromium desktop a verificat trimiterea comenzii și redirecționarea Stripe simulată. WebKit la dimensiune iPhone a verificat rambursul, totalul și păstrarea coșului. Formularul redeschide panoul cu date obligatorii. Pe ambele dimensiuni au fost verificate alinierea și lipsa suprapunerilor. Plățile reale au rămas în afara probelor locale.
+
 ## Imaginile originale, geometria cutiuței și sumarul de comandă — 15 decembrie 2026
 
 Lot local pe `codex/workshop-order-studio`, după `88fa87d`. Migrarea `0126` adaugă Pisicuță și Lună și You Are My Sunshine ca primele imagini din atelier. Refolosește imaginile existente ale capacelor. Lebedele (`atelier-love`) și piatra albastră (`atelier-signature`) sunt arhivate, cu păstrarea înregistrărilor istorice. Selecția folosește aceeași rută în catalog, validarea configuratorului, snapshotul comenzii și motorul de tipar. Reluarea unei ciorne elimină selecțiile care au fost arhivate între timp.

@@ -2,6 +2,7 @@ import type { WebsiteOrderPublicResult } from "./order-contracts";
 export const pendingPaymentKey = "cutiuta:pending-payment:v1";
 export type PendingPayment = {
   order: WebsiteOrderPublicResult;
+  source?: "workshop_direct";
   items: Array<{ id: string; qty: number }>;
 };
 export async function secureCheckoutUrl(order: WebsiteOrderPublicResult) {
@@ -20,9 +21,17 @@ export async function secureCheckoutUrl(order: WebsiteOrderPublicResult) {
   const url = new URL(result.data.checkoutUrl);
   if (
     url.protocol !== "https:" ||
-    !["checkout.stripe.com", "checkout.revolut.com", "sandbox-checkout.revolut.com"].includes(
-      url.hostname,
-    )
+    url.port ||
+    url.username ||
+    url.password ||
+    ![
+      "checkout.stripe.com",
+      "checkout.revolut.com",
+      "sandbox-checkout.revolut.com",
+      "secure.netopia-payments.com",
+      "secure.sandbox.netopia-payments.com",
+      "secure-sandbox.netopia-payments.com",
+    ].includes(url.hostname)
   )
     throw new Error("Pagina de plată nu este disponibilă.");
   return url.href;

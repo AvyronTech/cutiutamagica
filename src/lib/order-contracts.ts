@@ -9,6 +9,7 @@ import { deliverySector, isBucharest, sectorFromPostalCode } from "@/lib/buchare
 export const websiteOrderInputSchema = z
   .object({
     idempotencyKey: z.string().uuid(),
+    purchaseSource: z.literal("workshop_direct").optional(),
     website: z.string().max(0).optional().default(""),
     customer: z.object({
       name: z.string().trim().min(2).max(120),
@@ -69,6 +70,18 @@ export const websiteOrderInputSchema = z
       .max(40),
   })
   .superRefine((value, context) => {
+    if (
+      value.purchaseSource === "workshop_direct" &&
+      (value.items.length !== 1 ||
+        !value.items[0]?.productId.startsWith("studio-") ||
+        value.items[0]?.quantity !== 1)
+    ) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["items"],
+        message: "Comanda din atelier trebuie să conțină o singură configurație.",
+      });
+    }
     if (value.gift?.enabled && value.gift.directDelivery) {
       const r = value.gift.recipient;
       if (

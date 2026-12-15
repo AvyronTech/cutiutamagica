@@ -389,6 +389,7 @@ export async function createWebsiteOrder(
       notes: input.customer.notes.trim(),
     },
     ...(input.gift?.enabled ? { gift: input.gift } : {}),
+    ...(input.purchaseSource ? { purchaseSource: input.purchaseSource } : {}),
     paymentMethod: input.paymentMethod,
     paymentProvider: input.paymentProvider ?? null,
     shippingQuoteId: input.shippingQuoteId ?? null,

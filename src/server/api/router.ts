@@ -157,9 +157,11 @@ async function createOrder(request: Request, env: Env, ctx: ExecutionContext): P
       },
       { customerAccountId: customerAccount?.id, giftEnv: env as CommerceEnv },
     );
-    await convertCartSession(request, env as CommerceEnv, result.orderId).catch(() =>
-      console.warn("cart.convert_failed"),
-    );
+    if (parsed.data.purchaseSource !== "workshop_direct") {
+      await convertCartSession(request, env as CommerceEnv, result.orderId).catch(() =>
+        console.warn("cart.convert_failed"),
+      );
+    }
     // Card checkout creates a provisional record. Only a signed, captured
     // payment event may turn it into an accepted order.
     if (parsed.data.paymentMethod !== "card" && result.outboxId) {
