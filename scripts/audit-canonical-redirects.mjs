@@ -2,6 +2,17 @@ import assert from "node:assert/strict";
 
 // Read-only production check: edge redirects also cover assets that bypass the Worker.
 const canonical = "https://cutiutamagica.eu";
+const expectedSchema = process.env.CM_RELEASE_SCHEMA;
+const healthResponse = await fetch(canonical + "/api/v1/health", {
+  redirect: "error",
+  signal: AbortSignal.timeout(20000),
+});
+assert.equal(healthResponse.status, 200);
+const health = await healthResponse.json();
+assert.equal(health.status, "ok");
+assert.equal(health.environment, "production");
+if (expectedSchema) assert.equal(health.schemaVersion, expectedSchema);
+
 let redirects = 0;
 for (const source of [
   "http://cutiutamagica.eu",
@@ -26,18 +37,42 @@ for (const source of [
     redirects++;
   }
 }
-for (const agent of [
+let sitemapChecks = 0;
+const userAgents = [
   "Googlebot/2.1 (+http://www.google.com/bot.html)",
+  "Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)",
   "CutiutaMagica-SEO-Audit/1.0",
-]) {
-  for (const method of ["GET", "HEAD"]) {
-    const response = await fetch(canonical + "/sitemap.xml", {
-      method,
-      headers: { "User-Agent": agent },
-      signal: AbortSignal.timeout(20000),
-    });
-    assert.equal(response.status, 200);
-    assert.ok(response.headers.get("content-type")?.includes("xml"));
+];
+for (const agent of userAgents) {
+  for (const path of ["/sitemap.xml", "/sitemap-products.xml"]) {
+    for (const method of ["GET", "HEAD"]) {
+      const response = await fetch(canonical + path, {
+        method,
+        redirect: "error",
+        headers: { "User-Agent": agent },
+        signal: AbortSignal.timeout(20000),
+      });
+      assert.equal(response.status, 200, `${method} ${path} (${agent})`);
+      assert.ok(response.headers.get("content-type")?.includes("xml"));
+      assert.equal(response.headers.get("cf-mitigated"), null);
+      if (method === "GET") {
+        const xml = await response.text();
+        assert.ok(xml.includes(path === "/sitemap.xml" ? "</sitemapindex>" : "</urlset>"));
+      }
+      sitemapChecks++;
+    }
   }
 }
-console.log(JSON.stringify({ redirects, sitemapMethodAgentChecks: 4, problems: [] }, null, 2));
+const workshop = await fetch(canonical + "/api/v1/admin/workshop", {
+  redirect: "error",
+  signal: AbortSignal.timeout(20000),
+});
+assert.ok([401, 403].includes(workshop.status));
+assert.match(workshop.headers.get("cache-control") ?? "", /\bno-store\b/);
+console.log(
+  JSON.stringify(
+    { schema: health.schemaVersion, redirects, sitemapChecks, adminAccess: workshop.status },
+    null,
+    2,
+  ),
+);

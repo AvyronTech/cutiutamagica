@@ -1,5 +1,9 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Verificare finală de release — 15 decembrie 2026
+
+[Inventarul, fluxurile, monitorizarea, porțile de publicare și revenirea](qa/2026-12-15-final-release.md) reunesc schimbările de după PR #169. Validarea CI include dry run Wrangler, iar `npm run release:verify-live` verifică read-only magazinul, sitemapurile și contractele HTTP după publicare.
+
 ## Galeria produsului Harry Potter — 15 decembrie 2026
 
 Lot local `codex/harry-potter-product-gallery` peste `c3dc3b9`. Migrarea **0125** adaugă cele trei imagini furnizate în `product_media` pentru `hp-keeper`. Galeria publică începe cu fotografia principală `card.webp`, urmată de biblioteca cu felinare, fotografia existentă `1.webp`, coridorul cu torțe, fotografia existentă `2.webp`, pădurea la lumina lunii și fotografia existentă `3.webp`. Fișierele și marcajul imaginii principale sunt păstrate. Imaginile noi au texte alternative în română și engleză. Sitemapul de produse și Product JSON-LD le preiau din galeria existentă, iar Open Graph folosește în continuare fotografia principală.
