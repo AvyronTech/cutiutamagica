@@ -31,6 +31,7 @@ async function privateImage(env: Env, id: string) {
   return new Uint8Array(await obj.arrayBuffer());
 }
 async function designImage(env: Env, url: string) {
+  if (url === "/atelier/kitten-1.jpg" || url === "/atelier/sunshine-1.jpg") return asset(env, url);
   if (/^\/atelier\/designs\/cinema-v1\/[a-z]+\.jpg$/.test(url)) return asset(env, url);
   if (/^\/atelier\/designs\/[a-z]+\.svg$/.test(url))
     return asset(env, url.replace(/\.svg$/, ".png"));

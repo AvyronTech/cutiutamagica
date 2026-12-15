@@ -4,6 +4,8 @@ import { Play, Square } from "lucide-react";
 import { isEnglishStore, storeText } from "@/i18n/storefront";
 import { trackGrowthEvent } from "@/lib/growth-events";
 import { ReturnBenefit } from "@/components/workshop/ReturnBenefit";
+import { getPublicShippingPolicy } from "@/lib/shipping-policy.functions";
+import { estimatedCourierBani, type PublicShippingPolicy } from "@/lib/shipping-seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -23,6 +25,7 @@ import "@/components/workshop/workshop.css";
 export const Route = createFileRoute("/personalizeaza")({
   validateSearch: (raw: Record<string, unknown>): { model?: string } =>
     typeof raw.model === "string" ? { model: raw.model } : {},
+  loader: () => getPublicShippingPolicy(),
   component: WorkshopPage,
   head: () =>
     seoHead({
@@ -50,6 +53,7 @@ type Draft = {
   revision: number;
 };
 function WorkshopPage() {
+  const shipping = Route.useLoaderData();
   const { model } = Route.useSearch(),
     { products } = useShop();
   const query = useQuery({
@@ -74,12 +78,35 @@ function WorkshopPage() {
       const restored = out.data;
       const availableIds = new Set(query.data?.extras.map((extra) => extra.id));
       const availableExtras = restored.extras.filter((id) => availableIds.has(id));
-      setDraft({ ...restored, extras: availableExtras });
-      select(out.data.body);
+      const availableDesigns = new Set(
+        query.data?.designs
+          .filter((design) => (JSON.parse(design.body_slugs) as string[]).includes(restored.body))
+          .map((design) => design.id),
+      );
+      const insideDesign =
+        restored.insideDesign && availableDesigns.has(restored.insideDesign)
+          ? restored.insideDesign
+          : null;
+      const outsideDesign =
+        restored.outsideDesign && availableDesigns.has(restored.outsideDesign)
+          ? restored.outsideDesign
+          : null;
+      setDraft({
+        ...restored,
+        extras: availableExtras,
+        insideDesign,
+        outsideDesign,
+        edition: insideDesign ? restored.edition : null,
+      });
+      select(restored.body);
+      const changed =
+        availableExtras.length !== restored.extras.length ||
+        insideDesign !== (restored.insideDesign ?? null) ||
+        outsideDesign !== (restored.outsideDesign ?? null);
       updateDraftMessage(
-        availableExtras.length === restored.extras.length
-          ? "Ciornă încărcată."
-          : "Ciornă încărcată. Unele servicii nu mai sunt disponibile. Verifică noul total.",
+        changed
+          ? "Ciornă încărcată. Verifică imaginile și serviciile disponibile."
+          : "Ciornă încărcată.",
       );
     } catch (e) {
       updateDraftMessage(e instanceof Error ? e.message : "Ciornă indisponibilă.");
@@ -123,6 +150,7 @@ function WorkshopPage() {
           draft={draft?.body === body.slug ? draft : null}
           body={body}
           data={data}
+          shipping={shipping}
           select={select}
           photo={
             products.find((p) => p.id === body.slug)?.image ?? "/brand/music-box-universal.webp"
@@ -151,12 +179,14 @@ function WorkshopPage() {
           .
         </p>
       </details>
+      <ReturnBenefit footer />
     </div>
   );
 }
 function Editor({
   body,
   data,
+  shipping,
   select,
   photo,
   initialMelody,
@@ -166,6 +196,7 @@ function Editor({
   draft: Draft | null;
   body: WorkshopBody;
   data: WorkshopCatalog;
+  shipping: PublicShippingPolicy | null;
   select: (slug: string) => void;
   photo: string;
 }) {
@@ -214,6 +245,8 @@ function Editor({
   const own = (id: string) => "/api/v1/workshop/images/" + id;
   const inside = insideDesign ? innerArt : (insidePhoto ?? (savedInner ? own(savedInner) : null)),
     outside = outsideDesign ? outerArt : (outsidePhoto ?? (savedOuter ? own(savedOuter) : null));
+  const configurationTotal = workshopTotal(data.base, data.extras, extraIds);
+  const shippingEstimate = estimatedCourierBani(shipping, data.base);
   const hasExterior = extraIds.includes("studio-exterior"),
     p = body.profile;
   const audio = useQuery({
@@ -625,24 +658,22 @@ function Editor({
         </section>
         <section className="work-total">
           <h2>{storeText("Configurația ta")}</h2>
-          <ReturnBenefit />
           <button disabled={busy} onClick={() => void submit(true)}>
             {storeText("Salvează ciorna în cont")}
           </button>
-          <p role="status">{storeText(status)}</p>
+          {status && <p role="status">{storeText(status)}</p>}
           {needsAccount && (
             <Link to="/cont" target="_blank" rel="noopener">
               {storeText("Deschide contul într-o filă nouă")}
             </Link>
           )}
-          <p>{name}</p>
           <p>
             {storeText("Interior ·")}{" "}
             {insideDesign
               ? storeText(designs.find((d) => d.id === insideDesign)?.name)
               : inside
                 ? storeText("fotografie proprie")
-                : brief || storeText("design de ales")}
+                : storeText(brief.trim() ? "Design în atelier" : "Alege o imagine")}
           </p>
           {hasExterior && (
             <p>
@@ -651,7 +682,7 @@ function Editor({
                 ? storeText(designs.find((d) => d.id === outsideDesign)?.name)
                 : outside
                   ? storeText("fotografie proprie")
-                  : outerBrief || storeText("fotografie de ales")}
+                  : storeText(outerBrief.trim() ? "Design în atelier" : "Alege o imagine")}
             </p>
           )}
           <div>
@@ -666,10 +697,23 @@ function Editor({
                 <strong>{storeText(money(e.price))}</strong>
               </div>
             ))}
-          <div className="work-price">
-            <span>{storeText("Total estimat")}</span>
-            <strong>{storeText(money(workshopTotal(data.base, data.extras, extraIds)))}</strong>
+          <div>
+            <span>{storeText("Transport estimat")}</span>
+            <strong>
+              {shippingEstimate == null
+                ? storeText("La checkout")
+                : shippingEstimate === 0
+                  ? storeText("Gratuit")
+                  : money(shippingEstimate)}
+            </strong>
           </div>
+          <div className="work-price">
+            <span>{storeText(shippingEstimate == null ? "Subtotal" : "Total estimat")}</span>
+            <strong>{money(configurationTotal + (shippingEstimate ?? 0))}</strong>
+          </div>
+          {shippingEstimate !== 0 && (
+            <small>{storeText("Tariful final de livrare apare la checkout.")}</small>
+          )}
           {body.available &&
           selected?.available &&
           extraIds.every((id) => extras.some((e) => e.id === id && e.status === "active")) ? (

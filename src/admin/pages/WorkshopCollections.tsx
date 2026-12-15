@@ -55,6 +55,12 @@ export function WorkshopCollections({
             .map((design) => {
               const base = "/atelier/designs/cinema-v1";
               const key = encodeURIComponent(design.built_in!);
+              const original =
+                key === "catalog-kitten"
+                  ? "/atelier/kitten-1.jpg"
+                  : key === "catalog-sunshine"
+                    ? "/atelier/sunshine-1.jpg"
+                    : null;
               return (
                 <li key={design.id} className="space-y-1">
                   <button
@@ -65,7 +71,7 @@ export function WorkshopCollections({
                   >
                     <img
                       className="w-full rounded"
-                      src={base + "/" + key + "-thumb.webp"}
+                      src={original ?? base + "/" + key + "-thumb.webp"}
                       width="200"
                       height="150"
                       loading="lazy"
@@ -75,19 +81,25 @@ export function WorkshopCollections({
                     {design.name}
                   </button>
                   <div className="flex flex-wrap gap-2 text-sm underline">
+                    {!original && (
+                      <a
+                        href={base + "/original/" + key + ".png"}
+                        download
+                        aria-label={"Descarcă originalul PNG pentru " + design.name}
+                      >
+                        Original PNG
+                      </a>
+                    )}
                     <a
-                      href={base + "/original/" + key + ".png"}
+                      href={original ?? base + "/" + key + ".jpg"}
                       download
-                      aria-label={"Descarcă originalul PNG pentru " + design.name}
+                      aria-label={
+                        (original
+                          ? "Descarcă imaginea de pe capac pentru "
+                          : "Descarcă imaginea de tipar pentru ") + design.name
+                      }
                     >
-                      Original PNG
-                    </a>
-                    <a
-                      href={base + "/" + key + ".jpg"}
-                      download
-                      aria-label={"Descarcă imaginea de tipar pentru " + design.name}
-                    >
-                      JPEG de tipar
+                      {original ? "Original JPEG" : "JPEG de tipar"}
                     </a>
                   </div>
                 </li>

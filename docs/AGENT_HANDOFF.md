@@ -1,5 +1,15 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Imaginile originale, geometria cutiuței și sumarul de comandă — 15 decembrie 2026
+
+Lot local pe `codex/workshop-order-studio`, după `88fa87d`. Migrarea `0126` adaugă Pisicuță și Lună și You Are My Sunshine ca primele imagini din atelier. Refolosește imaginile existente ale capacelor. Lebedele (`atelier-love`) și piatra albastră (`atelier-signature`) sunt arhivate, cu păstrarea înregistrărilor istorice. Selecția folosește aceeași rută în catalog, validarea configuratorului, snapshotul comenzii și motorul de tipar. Reluarea unei ciorne elimină selecțiile care au fost arhivate între timp.
+
+Modelul 3D refolosește motivul plat la scară pe fața frontală și latura fotografiată, în locul fotografiei laterale deformate de perspectivă. Îmbinările de colț sunt la nivelul fețelor, cu degete alternante. Capacul are urechi rotunjite, axe și un punct de trecere vizibil al manivelei. Încadrarea laterală lasă mai mult loc capacului deschis, iar imaginea se încadrează prin decupare proporțională. Lemnul de pe spate și de pe latura fără fotografii de referință rămâne simplu. Profilurile fizice și calibrarea tiparului rămân cele documentate anterior.
+
+„Configurația ta” afișează pe scurt imaginea, prețul, serviciile alese, transportul estimat și totalul. Transportul folosește tariful de referință verificat pentru curier în România și pragul comercial existent, aplicat la produse. Checkoutul calculează oferta finală. Endpointul public raporta 32 lei ca tarif de referință în această rundă.
+
+Termenul comercial de 3 zile calendaristice de la primire pentru cutiuțele clar personalizate este o ciornă juridică nouă. Proprietarul o poate activa în Personalizări → Configurări → Retur comercial. Înainte de aplicarea în producție, se validează politica și se publică Workerul împreună cu migrarea `0126`. Versiunea aprobată apare la finalul configuratorului și este preluată de politica publică și checkout. Comenzile istorice își păstrează versiunea salvată. În testul local, activarea a fost verificată prin endpointul administrativ, iar comanda cu ramburs a păstrat imaginea originală și versiunea aplicată. Capturi desktop și mobil în `.local-artifacts/workshop-lid-and-shipping/`. Previzualizare la `http://127.0.0.1:8113/personalizeaza`. Au trecut 795 de teste, typecheck, lint, build, verificarea de securitate și simularea de deploy.
+
 ## Redeschiderea comenzilor personalizate și masa fixă — 15 decembrie 2026
 
 Ramura `codex/workshop-order-studio` pornește din `56aafaf`. Elimină pauza comercială din atelier, coș și checkout. Configuratorul prezintă combinațiile verificate din catalog și folosește stocul disponibil al corpului și al mecanismului. Confirmarea rămâne legată de contul clientului, iar checkoutul validează din nou datele și rezervă stocul. O adresă de corespondență diferită este salvată pe comandă fără să schimbe adresa contului. Copy-ul RO/EN de pe landing, din atelier și din ghiduri, metadatele și `llms.txt` nu mai anunță o lansare viitoare. Fără migrare, preț nou sau activare de servicii.

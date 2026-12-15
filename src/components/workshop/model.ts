@@ -73,11 +73,11 @@ export function createWorkshopModel(
   const lightingRequest = new AbortController();
   scene.environmentIntensity = 0.62;
   const max = Math.max(w, d, h);
-  const verticalFov = 36;
+  const verticalFov = 34;
   const camera = new T.PerspectiveCamera(verticalFov, 1, max * 0.01, max * 20);
   const inspectionCamera = new T.PerspectiveCamera();
   const controls = new OrbitControls(inspectionCamera, canvas);
-  controls.minDistance = max * 0.85;
+  controls.minDistance = max * 1.08;
   controls.maxDistance = max * 4.5;
   controls.enablePan = true;
   controls.maxTargetRadius = max * 0.65;
@@ -156,48 +156,42 @@ export function createWorkshopModel(
     if (ax === "z") o.rotation.x = Math.PI / 2;
     return o;
   };
+  const wallHeight = h - t;
+  const frontSpan = w - 2 * t;
+  const sideSpan = d - 2 * t;
+  const midY = t + wallHeight / 2;
+  const laserEdge = material(new T.Color(p.tone).multiplyScalar(0.66), 0.77, 0, woodMap);
+  laserEdge.bumpMap = woodMap;
+  laserEdge.bumpScale = 0.016;
+  // The bottom panel seats against the walls; each joint is flush with both outside faces.
   box(base, wood, w, t, d, 0, t / 2, 0);
-  for (const s of [-1, 1]) {
-    box(base, wood, w, h - t, t, 0, (h + t) / 2, (s * (d - t)) / 2);
-    box(base, wood, t, h - t, d - 2 * t, (s * (w - t)) / 2, (h + t) / 2, 0);
-    for (const z of [-1, 1])
-      for (let i = 0; i < 5; i += 2)
+  const fingers = 6;
+  const fingerHeight = wallHeight / fingers;
+  for (const side of [-1, 1]) {
+    box(base, wood, frontSpan, wallHeight, t, 0, midY, (side * (d - t)) / 2);
+    box(base, wood, t, wallHeight, sideSpan, (side * (w - t)) / 2, midY, 0);
+    for (const corner of [-1, 1]) {
+      for (let row = 0; row < fingers; row++) {
+        const fromFront = row % 2 === 0;
         box(
           base,
-          edge,
-          t + 0.12,
-          (h - t) / 5,
-          t + 0.12,
-          (s * (w - t)) / 2,
-          t + ((i + 0.5) * (h - t)) / 5,
-          (z * (d - t)) / 2,
+          fromFront ? wood : laserEdge,
+          fromFront ? t : t - 0.045,
+          fingerHeight - Math.min(0.025, fingerHeight * 0.1),
+          fromFront ? t - 0.045 : t,
+          (side * (w - t)) / 2,
+          t + (row + 0.5) * fingerHeight,
+          (corner * (d - t)) / 2,
         );
+      }
+    }
   }
   const loader = new T.TextureLoader();
   const catalogSlug = body.slug === "kitten" || body.slug === "sunshine" ? body.slug : null;
-  // Only the faces shown in the public product photographs carry catalog engravings.
-  const sides = [{ width: w, url: `/atelier/${body.slug}-0.jpg`, x: 0, z: d / 2 + 0.03, turn: 0 }];
-  if (catalogSlug)
-    sides.push({
-      width: d,
-      url: `/atelier/construction/${catalogSlug}-side.webp`,
-      x: w / 2 + 0.03,
-      z: 0,
-      turn: Math.PI / 2,
-    });
-  for (const { width, url, x, z, turn } of sides) {
-    const engraved = material(0xf0e3ce, 0.84);
-    const panel = mesh(
-      base,
-      new T.PlaneGeometry(width - 2 * t, h - t),
-      engraved,
-      x,
-      (h + t) / 2,
-      z,
-    );
-    panel.rotation.y = turn;
-    panel.visible = false;
-    loader.load(url, (map) => {
+  if (catalogSlug) {
+    // Use the flat catalog motif at the same scale on the photographed faces. The old
+    // lateral close-up included background, perspective skew and part of the crank.
+    loader.load(`/atelier/${catalogSlug}-0.jpg`, (map) => {
       if (disposed) {
         map.dispose();
         return;
@@ -205,11 +199,28 @@ export function createWorkshopModel(
       map.colorSpace = T.SRGBColorSpace;
       map.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
       textures.add(map);
-      engraved.map = map;
+      const engraved = material(0xf4eadc, catalogSlug === "sunshine" ? 0.66 : 0.76, 0, map);
       engraved.bumpMap = map;
-      engraved.bumpScale = 0.035;
-      engraved.needsUpdate = true;
-      panel.visible = true;
+      engraved.bumpScale = 0.018;
+      const patternRatio = map.image.width / map.image.height;
+      for (const { span, x, z, turn } of [
+        { span: frontSpan, x: 0, z: d / 2 + 0.012, turn: 0 },
+        { span: sideSpan, x: w / 2 + 0.012, z: 0, turn: Math.PI / 2 },
+      ]) {
+        const height = wallHeight - Math.min(0.45, wallHeight * 0.1);
+        const width = span - Math.min(0.32, span * 0.1);
+        const geo = new T.PlaneGeometry(width, height);
+        const uv = geo.getAttribute("uv");
+        const ratio = width / height / patternRatio;
+        const sx = Math.min(1, ratio);
+        const sy = Math.min(1, 1 / ratio);
+        for (let i = 0; i < uv.count; i++) {
+          uv.setXY(i, (uv.getX(i) - 0.5) * sx + 0.5, (uv.getY(i) - 0.5) * sy + 0.5);
+        }
+        const panel = mesh(base, geo, engraved, x, midY, z);
+        panel.rotation.y = turn;
+        panel.castShadow = false;
+      }
       invalidate();
     });
   }
@@ -237,8 +248,18 @@ export function createWorkshopModel(
   const faces = { inside: art(false), outside: art(true) };
   for (const side of [-1, 1]) {
     const ear = (side * (w - t)) / 2;
-    box(base, wood, t, p.lid * 1.6, t * 1.55, ear, hingeY - p.lid * 0.18, hingeZ);
-    cylinder(base, dark, Math.min(t, p.lid) * 0.29, t * 1.08, ear, hingeY, hingeZ, "x");
+    const earWidth = t * 1.65;
+    const earHeight = p.lid * 1.58;
+    mesh(
+      base,
+      new RoundedBoxGeometry(t, earHeight, earWidth, 2, Math.min(t * 0.27, 0.8)),
+      wood,
+      ear,
+      hingeY - p.lid * 0.22,
+      hingeZ,
+    );
+    cylinder(base, laserEdge, Math.min(t, p.lid) * 0.28, t + 0.025, ear, hingeY, hingeZ, "x");
+    cylinder(base, dark, Math.min(t, p.lid) * 0.16, t + 0.045, ear, hingeY, hingeZ, "x");
   }
   const movement = catalogMovement();
   const scale = Math.min(w / 64, d / 50);
@@ -254,6 +275,9 @@ export function createWorkshopModel(
   const crank = new T.Group();
   crank.position.set(w / 2, movement.position.y + shaft.y * scale, shaft.z * scale);
   crank.scale.setScalar(scale);
+  const crankWall = p.crankSide === "left" ? -w / 2 : w / 2;
+  cylinder(base, laserEdge, 1.95 * scale, 0.28, crankWall, crank.position.y, crank.position.z, "x");
+  cylinder(base, dark, 1.3 * scale, 0.34, crankWall, crank.position.y, crank.position.z, "x");
   base.add(crank);
   mesh(crank, crankRod(), steel, 0, 0, 0);
   cylinder(crank, steel, 1.8, 7.5, 15, -8, 0, "x");
@@ -418,7 +442,11 @@ export function createWorkshopModel(
     if (v === "Interior") endTarget.set(0, h + d * 0.3, -d * 0.36);
     endEye
       .copy(endTarget)
-      .add(new T.Vector3(x, y, z).multiplyScalar(max * (v === "Ansamblu" ? 1.91 : 1.25)));
+      .add(
+        new T.Vector3(x, y, z).multiplyScalar(
+          max * (v === "Ansamblu" ? 2 : v === "Lateral" ? 1.57 : 1.25),
+        ),
+      );
     if (!hasView || reduced.matches) {
       inspectionCamera.position.copy(endEye);
       controls.target.copy(endTarget);
@@ -530,8 +558,8 @@ export function createWorkshopModel(
         }
         const panelRatio = side === "inside" ? lidWidth / lidDepth : outerWidth / outerDepth;
         const imageRatio = map.image.width / map.image.height;
-        // Preserve the confirmed composition. Clamp the outermost texels into the narrow edge allowance.
-        map.repeat.set(Math.max(1, panelRatio / imageRatio), Math.max(1, imageRatio / panelRatio));
+        // Center-crop to the lid plane without stretching or extending its outer texels.
+        map.repeat.set(Math.min(1, panelRatio / imageRatio), Math.min(1, imageRatio / panelRatio));
         map.offset.set((1 - map.repeat.x) / 2, (1 - map.repeat.y) / 2);
         map.colorSpace = T.SRGBColorSpace;
         map.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());

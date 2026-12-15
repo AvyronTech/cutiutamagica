@@ -848,3 +848,18 @@
 .work-controls :focus-visible {
   outline-color: #81572c;
 }
+
+.work-return {
+  max-width: 1440px;
+  margin: 0.9rem auto 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid #d5b57a44;
+}
+.work-return h2 {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 1.15rem;
+}
+.work-return p {
+  max-width: 66ch;
+  margin-top: 0.6rem;
+}

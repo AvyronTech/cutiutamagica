@@ -26,7 +26,7 @@ const change = z.discriminatedUnion("action", [
   z.object({ action: z.literal("retryPrint"), serial: z.string().regex(/^[a-f0-9]{32}$/) }),
   z.object({
     action: z.literal("approveReturns"),
-    version: z.literal("atelier-14-v1"),
+    version: z.enum(["atelier-14-v1", "atelier-3-v2"]),
     confirmed: z.literal(true),
   }),
   z.object({
@@ -392,7 +392,7 @@ export async function handleWorkshopProduction(request: Request, env: Env) {
           recipes: recipes.results,
           printProfiles: printProfiles.results,
           returnPolicy: await env.DB.prepare(
-            "SELECT version,status,json_extract(content_json,'$.workshopBenefit') text FROM policy_versions WHERE id='workshop-return-benefit-v1'",
+            "SELECT version,status,json_extract(content_json,'$.workshopBenefit') text FROM policy_versions WHERE id IN ('workshop-return-benefit-v1','workshop-return-benefit-v2') ORDER BY (id='workshop-return-benefit-v2') DESC LIMIT 1",
           ).first(),
           collections: (
             await env.DB.prepare(
@@ -505,11 +505,11 @@ export async function handleWorkshopProduction(request: Request, env: Env) {
         throw reviewFailure("Doar proprietarul magazinului poate aproba politica.", 403);
       writes.push(
         env.DB.prepare(
-          "UPDATE policy_versions SET status='retired' WHERE policy_type='returns' AND locale='ro-RO' AND status='active' AND version=(SELECT json_extract(content_json,'$.sourceVersion') FROM policy_versions WHERE id='workshop-return-benefit-v1' AND status='draft')",
-        ),
+          "UPDATE policy_versions SET status='retired' WHERE policy_type='returns' AND locale='ro-RO' AND status='active' AND version=(SELECT json_extract(content_json,'$.sourceVersion') FROM policy_versions WHERE policy_type='returns' AND locale='ro-RO' AND version=?1 AND status='draft')",
+        ).bind(d.version),
         env.DB.prepare(
-          "UPDATE policy_versions SET status='active',reviewed_by=?1,reviewed_at=CURRENT_TIMESTAMP,effective_at=CURRENT_TIMESTAMP WHERE id='workshop-return-benefit-v1' AND status='draft' AND changes()>0",
-        ).bind(admin.id),
+          "UPDATE policy_versions SET status='active',reviewed_by=?1,reviewed_at=CURRENT_TIMESTAMP,effective_at=CURRENT_TIMESTAMP WHERE policy_type='returns' AND locale='ro-RO' AND version=?2 AND status='draft' AND changes()>0",
+        ).bind(admin.id, d.version),
       );
     }
     if (d.action === "retryPrint")
