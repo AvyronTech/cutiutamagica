@@ -2,6 +2,7 @@ import { storeSchema } from "@/i18n/store-schema";
 import { storeText } from "@/i18n/storefront";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import AssemblyStory from "@/components/site/AssemblyStory";
+import { AtelierRoom } from "@/components/site/AtelierRoom";
 import { ArrowUpRight } from "lucide-react";
 
 import { seoHead } from "@/lib/seo-head";
@@ -42,6 +43,7 @@ function AboutBox() {
   return (
     <div className="about-box">
       <header className="about-opening">
+        <AtelierRoom priority />
         <p className="scene-eyebrow">{storeText("Despre cutiuță")}</p>
         <h1>
           {storeText("O cutiuță mică.")}

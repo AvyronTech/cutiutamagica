@@ -1,5 +1,9 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Atelierul din Despre cutiuță — 15 decembrie 2026
+
+Lot local peste `4a32679`, în ramura `codex/storefront-detail-refinement`. Cinci reconstrucții bazate pe catalog, prinderi laterale, capac încadrat, banc de lucru real în Three.js și decor AVIF cu variante 768–4096 px. Etapele de scroll, închiderea controlată, audio, fallbackul și traducerea EN sunt verificate. Modelul și poziția axelor sunt aproximări vizuale. [Referințe, măsuri și verificări](qa/2026-12-15-assembly-workshop.md). Fără migrare sau publicare în producție.
+
 ## Catalog pe mobil și accesul la retur — 15 decembrie 2026
 
 Continuă lotul local `codex/storefront-detail-refinement` peste `07e83a8`. `produse.tsx` și CSS-ul centrează pe mobil introducerea colecțiilor, redesenează bara de căutare și bifa nativă, centrează trimiterea la ghiduri și dezactivează săgețile și avansarea automată în caruselul „Magia care urmează”. În catalog, `ProductCard` reutilizează `MelodySample` pentru redare/oprire pe colțul dreapta jos al imaginii. Apar numai fragmentele publice din infrastructura existentă. Clickul pe player este separat de linkul produsului. Dimensiunile măsurate ale cardurilor și pozelor au rămas identice. Secțiunea de retur din landing și formularul din `/retur` au spațiere redusă pe mobil.

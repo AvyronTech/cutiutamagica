@@ -7183,30 +7183,31 @@ body::-webkit-scrollbar,
     211px 197px,
     auto;
 }
-.about-opening::before,
 .about-opening::after {
   content: "";
   position: absolute;
-  inset: auto;
+  inset: 0;
   pointer-events: none;
-  border: 1px solid #dfb76e24;
-  border-radius: 50%;
-  filter: drop-shadow(0 0 28px #dcad5b18);
+  background:
+    radial-gradient(ellipse at 50% 49%, #1b1209b3 0%, #2116093d 58%, transparent 76%),
+    linear-gradient(180deg, #1d140b26, #19120c59 60%, #17120f 100%);
 }
-.about-opening::before {
-  width: min(76vw, 900px);
-  aspect-ratio: 1;
-  left: 50%;
-  top: -70%;
-  transform: translateX(-50%) rotateX(72deg);
+.assembly-room {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
 }
-.about-opening::after {
-  width: min(52vw, 620px);
-  aspect-ratio: 1;
-  left: 50%;
-  top: -42%;
-  transform: translateX(-50%) rotateX(72deg);
-  border-color: #7fa4aa22;
+.about-opening > .assembly-room {
+  position: absolute;
+  z-index: 0;
+}
+.assembly-room > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 47%;
 }
 .about-opening > * {
   position: relative;
@@ -7302,43 +7303,6 @@ body::-webkit-scrollbar,
   height: 100%;
   display: block;
 }
-.assembly-stage-aurora {
-  position: absolute;
-  z-index: 0;
-  inset: 8% 5% 9%;
-  overflow: hidden;
-  pointer-events: none;
-  opacity: 0.72;
-  mask-image: radial-gradient(ellipse, #000 35%, transparent 76%);
-}
-.assembly-stage-aurora i {
-  position: absolute;
-  display: block;
-  left: 50%;
-  top: 50%;
-  width: min(54vw, 720px);
-  aspect-ratio: 1;
-  border: 1px solid color-mix(in srgb, var(--assembly-warm) 42%, transparent);
-  border-radius: 50%;
-  transform: translate(-50%, -50%) rotateX(70deg);
-  box-shadow:
-    inset 0 0 45px color-mix(in srgb, var(--assembly-cool) 11%, transparent),
-    0 0 42px color-mix(in srgb, var(--assembly-warm) 9%, transparent);
-  transition:
-    border-color 650ms ease,
-    box-shadow 650ms ease;
-}
-.assembly-stage-aurora i:nth-child(2) {
-  width: min(42vw, 550px);
-  transform: translate(-50%, -50%) rotateX(70deg) rotateZ(24deg);
-  border-style: dashed;
-  opacity: 0.54;
-}
-.assembly-stage-aurora i:nth-child(3) {
-  width: min(29vw, 390px);
-  border-color: color-mix(in srgb, var(--assembly-cool) 45%, transparent);
-  opacity: 0.68;
-}
 .assembly-stage::after {
   content: "";
   position: absolute;
@@ -7346,20 +7310,8 @@ body::-webkit-scrollbar,
   inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(ellipse at center, transparent 47%, #17120f66 82%, #17120f 100%),
-    linear-gradient(90deg, transparent 78%, #17120f);
-}
-.assembly-stage-grid {
-  position: absolute;
-  z-index: 0;
-  inset: 9% 7% 10%;
-  opacity: 0.14;
-  pointer-events: none;
-  background-image:
-    linear-gradient(#d9bd8c26 1px, transparent 1px),
-    linear-gradient(90deg, #d9bd8c26 1px, transparent 1px);
-  background-size: 48px 48px;
-  mask-image: radial-gradient(ellipse, #000, transparent 72%);
+    radial-gradient(ellipse at 49% 51%, transparent 56%, #17120f88 100%),
+    linear-gradient(90deg, transparent 70%, #17120fba);
 }
 .assembly-stage-index {
   position: absolute;
@@ -7417,6 +7369,65 @@ body::-webkit-scrollbar,
   line-height: 1.85;
   color: #c9b99d;
   margin: 25px 0;
+}
+.assembly-model-pick {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  max-width: 365px;
+  margin-block: 0 15px;
+}
+.assembly-model-pick label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  width: min(100%, 204px);
+  color: #d2b88b;
+  font-size: 11px;
+}
+.assembly-model-pick select {
+  min-height: 44px;
+  max-width: 100%;
+  border: 1px solid #d5b17b62;
+  border-radius: 9px;
+  padding-inline: 8px;
+  background: #2e2219;
+  color: #f7e8d0;
+  color-scheme: dark;
+}
+.assembly-model-pick small {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #d8c6a9;
+  font-size: 11px;
+}
+.assembly-lid-button {
+  min-height: 44px;
+  border: 1px solid #d5b17b62;
+  border-radius: 100px;
+  padding-inline: 14px;
+  color: #f5dfb8;
+  font-size: 12px;
+}
+.assembly-lid-button:hover {
+  border-color: #ffe0a0;
+  background: #d1ad7120;
+}
+@media (max-width: 767px) {
+  .assembly-model-pick {
+    margin-bottom: 10px;
+  }
+  .assembly-model-pick label {
+    width: min(100%, 182px);
+  }
+  .assembly-model-pick select {
+    font-size: 16px;
+  }
+  .assembly-lid-button {
+    margin-top: 6px;
+  }
 }
 .assembly-facts {
   display: flex;
@@ -7634,17 +7645,8 @@ body::-webkit-scrollbar,
     grid-template-columns: 1fr;
     grid-template-rows: 52% 48%;
   }
-  .assembly-stage-aurora {
-    inset: 3% -12% 0;
-  }
-  .assembly-stage-aurora i {
-    width: 116vw;
-  }
-  .assembly-stage-aurora i:nth-child(2) {
-    width: 88vw;
-  }
-  .assembly-stage-aurora i:nth-child(3) {
-    width: 62vw;
+  .assembly-stage::after {
+    background: linear-gradient(180deg, #19120d22, transparent 58%, #17120f);
   }
   .assembly-copy {
     padding: 8px 28px 20px;
@@ -8334,8 +8336,7 @@ body::-webkit-scrollbar,
     transition: none;
   }
   .assembly-story,
-  .assembly-sticky,
-  .assembly-stage-aurora i {
+  .assembly-sticky {
     transition: none;
   }
 }
@@ -20927,9 +20928,6 @@ body:has(.privacy-policy) .page-back-dock {
   height: 90%;
   object-fit: contain;
   border-radius: 12px;
-}
-.assembly-stage-aurora {
-  display: none;
 }
 
 .site-header .site-header__inner {
