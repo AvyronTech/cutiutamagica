@@ -7,7 +7,7 @@ import {
   smartShipParcelWeightKg,
 } from "@/server/integrations/smartship";
 import { credential } from "@/server/services/growth-settings";
-import { PRINT_REQUIRED_COURIER_IDS } from "@/server/services/smartship-couriers";
+import { checkoutHomeCourier } from "@/server/services/smartship-couriers";
 import type { CommerceEnv } from "@/server/integrations/provider-runtime";
 import { ProviderError } from "@/server/integrations/provider-runtime";
 
@@ -178,10 +178,12 @@ export async function issueSmartShipAwb(
     // actual courier only when an administrator issues the AWB.
     const offers = await quoteSmartShip(env, shipment);
     const offer = offers
-      .filter((candidate) => !PRINT_REQUIRED_COURIER_IDS.has(candidate.courierId))
+      .filter((candidate) => checkoutHomeCourier(candidate.courierId, candidate.courierName))
       .sort((a, b) => a.costRon - b.costRon)[0];
     if (!offer)
-      throw new FulfillmentError("Nu există un curier SmartShip fără imprimarea etichetei.");
+      throw new FulfillmentError(
+        "Curierii magazinului nu au returnat o ofertă pentru această adresă.",
+      );
     row.courier_id = offer.courierId;
     row.courier_name = offer.courierName;
     row.own_contract = offer.ownContract ? 1 : 0;

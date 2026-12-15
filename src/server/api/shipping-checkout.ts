@@ -13,7 +13,7 @@ import {
 } from "../integrations/smartship";
 import type { EasyboxLocker } from "@/lib/easybox";
 import { deliverySector, isBucharest, sectorFromPostalCode } from "@/lib/bucharest-sector";
-import { PRINT_REQUIRED_COURIER_IDS } from "../services/smartship-couriers";
+import { checkoutHomeCourier } from "../services/smartship-couriers";
 const json = (data: unknown, status = 200) =>
   Response.json(data, { status, headers: { "cache-control": "no-store" } });
 
@@ -305,30 +305,35 @@ export async function handleShippingCheckout(
     const expiresAt = new Date(Date.now() + 10 * 60_000).toISOString();
     const hash = await shippingFingerprint(input.data, total);
     const free = policy.free_over_bani != null && total >= Number(policy.free_over_bani);
-    // SmartShip can return the same courier twice when a private contract is connected.
-    // Keep the lowest-priced offer for each eligible courier.
-    const rankedQuotes = [...quotes]
-      .filter(
-        (quote) =>
-          input.data.shippingOption === "easybox" ||
-          !PRINT_REQUIRED_COURIER_IDS.has(quote.courierId),
-      )
-      .sort((left, right) => left.costRon - right.costRon)
-      .filter(
-        (quote, index, all) =>
-          input.data.shippingOption === "easybox" ||
-          all.findIndex((candidate) => candidate.courierId === quote.courierId) === index,
-      );
-    const offers = rankedQuotes.map((q) => ({
-      id: crypto.randomUUID(),
-      courier: q.courierName,
-      price: free ? 0 : Math.round(q.costRon * 100) / 100,
-      estimate: q.deliveryDate,
-      expiresAt,
-      courierId: q.courierId,
-      ownContract: q.ownContract,
-      fixedFallback,
-    }));
+    const isHomeDelivery = input.data.shippingOption === "home_delivery";
+    const rankedQuotes = quotes.sort((left, right) => left.costRon - right.costRon);
+    const eligibleQuotes =
+      isHomeDelivery && !fixedFallback
+        ? rankedQuotes
+            .flatMap((quote) => {
+              const courierName = checkoutHomeCourier(quote.courierId, quote.courierName);
+              return courierName ? [{ ...quote, courierName }] : [];
+            })
+            // Keep the cheapest contract returned for each storefront courier.
+            .filter(
+              (quote, index, all) =>
+                all.findIndex((candidate) => candidate.courierName === quote.courierName) === index,
+            )
+        : rankedQuotes;
+    const offers = eligibleQuotes.map((quote) => {
+      const rateBani = Math.round(quote.costRon * 100);
+      return {
+        id: crypto.randomUUID(),
+        courier: quote.courierName,
+        rate: rateBani / 100,
+        price: free ? 0 : rateBani / 100,
+        estimate: quote.deliveryDate,
+        expiresAt,
+        courierId: quote.courierId,
+        ownContract: quote.ownContract,
+        fixedFallback,
+      };
+    });
     if (!offers.length)
       return json(
         {
@@ -336,7 +341,7 @@ export async function handleShippingCheckout(
             message:
               input.data.shippingOption === "easybox"
                 ? "Nu avem o ofertă Easybox pentru punctul ales. Alege un alt punct sau contactează-ne."
-                : "Nu avem o ofertă de curierat fără imprimarea etichetei pentru această adresă. Verifică datele sau contactează-ne.",
+                : "Curierii noștri nu au returnat o ofertă pentru această adresă. Verifică datele sau contactează-ne.",
           },
         },
         409,

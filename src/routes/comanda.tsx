@@ -1437,7 +1437,7 @@ function OrderPage() {
                               ? "Vezi curierii și tarifele disponibile"
                               : "Îți confirmăm costul înainte de expediere"
                             : activeQuote && shippingOption === "home_delivery"
-                              ? `${activeQuote.courier} · ${money(activeQuote.price)}`
+                              ? `${activeQuote.courier} · ${homeDeliveryPreview === 0 ? "transport inclus" : money(homeDeliveryPreview)}`
                               : homeDeliveryPreview === 0
                                 ? "Transport inclus"
                                 : money(homeDeliveryPreview)
@@ -1457,7 +1457,7 @@ function OrderPage() {
                           !config?.shipping.easyboxEnabled
                             ? "Momentan indisponibil"
                             : activeQuote && shippingOption === "easybox"
-                              ? activeQuote.price === 0
+                              ? shippingCost === 0
                                 ? "Transport inclus"
                                 : money(activeQuote.price)
                               : easyboxLocker
@@ -1528,12 +1528,14 @@ function OrderPage() {
                       ))}
                       {account.data && onlineOptions.some((option) => option.id === "stripe") && (
                         <p className="checkout-payment-tip sm:col-span-2">
-                          Cardurile din{" "}
-                          <Link to="/cont" hash="portofel" className="underline">
-                            Portofel
-                          </Link>{" "}
-                          apar în pagina securizată când folosești adresa {account.data.email} la
-                          comandă.
+                          <CreditCard size={16} aria-hidden />
+                          <span>
+                            Cardurile salvate în{" "}
+                            <Link to="/cont" hash="portofel" className="font-semibold underline">
+                              Portofel
+                            </Link>{" "}
+                            sunt disponibile la plată când folosești e-mailul contului.
+                          </span>
                         </p>
                       )}
                       <Choice

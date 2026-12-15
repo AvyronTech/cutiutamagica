@@ -1,5 +1,13 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Curieri, tarife și Portofel în checkout — 15 decembrie 2026
+
+Lot local peste `b2f8846`, ramura `codex/storefront-detail-refinement`. Checkoutul SmartShip pentru livrare la adresă oferă FAN Courier, Cargus, DPD și SAMEDAY, condiționat de ofertele furnizorului. Se păstrează oferta cu tariful cel mai mic pe marcă și se verifică din nou curierul unei oferte neconsumate la plasarea comenzii. Tariful fix rămâne distinct și rezolvarea automată a AWB-ului fără un curier ales folosește aceeași listă. Comenzile istorice cu ofertă deja alocată își păstrează curierul.
+
+API-ul `/api/v1/shipping/quotes` returnează `rate` pentru tariful curierului și `price` pentru costul după regula de gratuitate. Prețul final și beneficiul primei comenzi folosesc regulile existente. „Transport inclus” apare numai lângă oferta selectată când comanda achită zero pentru livrare. Cardul Portofel folosește o singură frază, cu link integrat și fără adresă afișată.
+
+Previzualizare izolată pe `http://127.0.0.1:8095/comanda`. Verificări Chromium 320/390/1440 px și WebKit iPhone emulat, cu tarife de test și scenarii plătit, prima comandă și prag de gratuitate. Capturi în `.local-artifacts/checkout-courier-rates/`. Typecheck, lint, build și dry run final trecute. Rularea completă a dat 790/792. Două teste AWB foloseau un curier fictiv, acum respins corect de validarea checkoutului. Actualizate la Cargus, suitele vizate de schimbare au trecut 6/6 la reluare. Citirea configurației publice a confirmat pragul de 300 lei. Fără migrare, emitere reală de AWB, configurare externă sau publicare în acest lot.
+
 ## Coșul mobil și checkoutul — 15 decembrie 2026
 
 Lot local peste `a4554f0`, ramura `codex/storefront-detail-refinement`. `styles.css` centrează acțiunile din mini-coș și crește sumarul mobil al comenzii la 14 px. `comanda.tsx` elimină mesajul despre prima livrare gratuită, păstrează calculul beneficiului și adaugă identificatori stabili și instrucțiuni de autocompletare nativă câmpurilor existente. `GiftMode.tsx` permite bifarea în timpul încărcării sesiunii și păstrează ultima editare. `cart-session-client.ts` și `use-checkout-progress.ts` recuperează în aceeași filă opțiunea de cadou nesalvată când API-ul este temporar indisponibil. `EasyboxPicker.tsx` centrează și apropie harta la alegere, afișează eticheta punctului selectat și restabilește perspectiva la redeschidere.

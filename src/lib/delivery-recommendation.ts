@@ -1,5 +1,11 @@
 export function recommendedDelivery<
-  T extends { price: number; expiresAt: string; estimate?: string | null; fixedFallback?: boolean },
+  T extends {
+    price: number;
+    rate?: number;
+    expiresAt: string;
+    estimate?: string | null;
+    fixedFallback?: boolean;
+  },
 >(offers: T[], now = Date.now()): T | null {
   return (
     offers
@@ -8,6 +14,7 @@ export function recommendedDelivery<
         (a, b) =>
           a.price - b.price ||
           Number(!!a.fixedFallback) - Number(!!b.fixedFallback) ||
+          (a.rate ?? a.price) - (b.rate ?? b.price) ||
           (Date.parse(a.estimate ?? "") || Infinity) - (Date.parse(b.estimate ?? "") || Infinity),
       )[0] ?? null
   );

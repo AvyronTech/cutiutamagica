@@ -1060,7 +1060,12 @@ describe("delivery quote integrity", () => {
               ? { cities: [{ id: 256212, city: "Cluj-Napoca" }] }
               : {
                   costs: [
-                    { courier_id: 1, courier_name: "Curier test", cost: 17.55, own_contract: true },
+                    {
+                      courier_id: 1,
+                      courier_name: "Cargus propriu",
+                      cost: 17.55,
+                      own_contract: true,
+                    },
                     { courier_id: 2, courier_name: "Invalid", cost: -1 },
                   ],
                 },
@@ -1071,7 +1076,7 @@ describe("delivery quote integrity", () => {
     expect(response!.status).toBe(200);
     const data = ((await response!.json()) as { data: Array<{ price: number }> }).data;
     expect(data).toHaveLength(1);
-    expect(data[0].price).toBe(17.55);
+    expect(data[0]).toMatchObject({ courier: "Cargus", price: 17.55, rate: 17.55 });
     expect(data[0]).not.toHaveProperty("ownContract");
   });
   it("keeps a selected Bucharest sector from the quote through the order and AWB", async () => {
@@ -1173,43 +1178,74 @@ describe("delivery quote integrity", () => {
     expect(ready?.status).toBe(200);
     expect(fetcher.mock.calls.filter(([url]) => url.includes("/cost"))).toHaveLength(1);
   });
-  it("shows every eligible home courier without requiring a printed label", async () => {
-    env.SMARTSHIP_API_KEY = "private";
-    sqlite.exec(
-      "UPDATE shipping_policy_configs SET use_live_quotes=1,sender_name='Atelier',sender_address='Strada Test 2',sender_phone='0712345678',sender_city_id=1",
-    );
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (url: string) =>
-        Response.json(
-          url.includes("/counties")
-            ? { counties: [{ id: 13, county: "Cluj" }] }
-            : url.includes("/cities")
-              ? { cities: [{ id: 256212, city: "Cluj-Napoca" }] }
-              : {
-                  costs: [
-                    { courier_id: 5, courier_name: "DragonStar", cost: 17 },
-                    { courier_id: 1, courier_name: "Cargus", cost: 21 },
-                    { courier_id: 2, courier_name: "SameDay", cost: 18 },
-                    { courier_id: 1, courier_name: "Cargus propriu", cost: 19, own_contract: true },
-                    { courier_id: 8, courier_name: "PTT", cost: 20 },
-                    { courier_id: 6, courier_name: "DPD", cost: 21.5 },
-                    { courier_id: 19, courier_name: "FedEx", cost: 22 },
-                  ],
-                },
+  it.each([false, true])(
+    "quotes only the four storefront couriers and preserves their rates when shipping is free: %s",
+    async (free) => {
+      env.SMARTSHIP_API_KEY = "private";
+      sqlite.exec(
+        "UPDATE shipping_policy_configs SET use_live_quotes=1,sender_name='Atelier',sender_address='Strada Test 2',sender_phone='0712345678',sender_city_id=1",
+      );
+      sqlite.prepare("UPDATE shipping_policy_configs SET free_over_bani=?").run(free ? 0 : 30000);
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (url: string) =>
+          Response.json(
+            url.includes("/counties")
+              ? { counties: [{ id: 13, county: "Cluj" }] }
+              : url.includes("/cities")
+                ? { cities: [{ id: 256212, city: "Cluj-Napoca" }] }
+                : {
+                    costs: [
+                      { courier_id: 5, courier_name: "DragonStar", cost: 17 },
+                      { courier_id: 1, courier_name: "Cargus", cost: 21 },
+                      { courier_id: 2, courier_name: "SameDay", cost: 18 },
+                      {
+                        courier_id: 1,
+                        courier_name: "Cargus propriu",
+                        cost: 19,
+                        own_contract: true,
+                      },
+                      { courier_id: 8, courier_name: "PTT Express", cost: 12 },
+                      { courier_id: 6, courier_name: "DPD", cost: 21.5 },
+                      { courier_id: 4, courier_name: "FAN Courier", cost: 22 },
+                      { courier_id: 12, courier_name: "Sameday Easybox", cost: 11 },
+                      { courier_id: 19, courier_name: "FedEx", cost: 22 },
+                    ],
+                  },
+          ),
         ),
-      ),
+      );
+      const response = await handleShippingCheckout(
+        request("/api/v1/shipping/quotes", input()),
+        env,
+      );
+      expect(response?.status).toBe(200);
+      const offers = (
+        (await response!.json()) as {
+          data: Array<{ id: string; courier: string; price: number; rate: number }>;
+        }
+      ).data;
+      expect(offers.map(({ courier, price, rate }) => [courier, price, rate])).toEqual([
+        ["SAMEDAY", free ? 0 : 18, 18],
+        ["Cargus", free ? 0 : 19, 19],
+        ["DPD", free ? 0 : 21.5, 21.5],
+        ["FAN Courier", free ? 0 : 22, 22],
+      ]);
+      expect(
+        sqlite
+          .prepare("SELECT courier_id, amount_bani, own_contract FROM shipping_quotes WHERE id=?")
+          .get(offers[1].id),
+      ).toMatchObject({ courier_id: 1, amount_bani: free ? 0 : 1900, own_contract: 1 });
+    },
+  );
+  it("requires a fresh quote if an earlier PTT offer is used to place a new order", async () => {
+    const { id, body } = await savedQuote();
+    sqlite
+      .prepare("UPDATE shipping_quotes SET courier_id=8,courier_name='PTT Express' WHERE id=?")
+      .run(id);
+    await expect(createWebsiteOrder(env.DB, { ...body, shippingQuoteId: id })).rejects.toThrow(
+      "Oferta de livrare",
     );
-    const response = await handleShippingCheckout(request("/api/v1/shipping/quotes", input()), env);
-    expect(response?.status).toBe(200);
-    const offers = ((await response!.json()) as { data: Array<{ courier: string; price: number }> })
-      .data;
-    expect(offers.map(({ courier, price }) => [courier, price])).toEqual([
-      ["SameDay", 18],
-      ["Cargus propriu", 19],
-      ["PTT", 20],
-      ["DPD", 21.5],
-    ]);
   });
   it("uses calibrated prices only when SmartShip quotes fail and later resolves the home AWB", async () => {
     env.SMARTSHIP_API_KEY = "private";
@@ -1440,7 +1476,7 @@ describe("delivery quote integrity", () => {
     );
     const { id, body } = await savedQuote();
     sqlite
-      .prepare("UPDATE shipping_quotes SET courier_id=1,courier_name='Curier test' WHERE id=?")
+      .prepare("UPDATE shipping_quotes SET courier_id=1,courier_name='Cargus' WHERE id=?")
       .run(id);
     const created = await createWebsiteOrder(env.DB, { ...body, shippingQuoteId: id });
     sqlite
@@ -1580,6 +1616,7 @@ describe("delivery quote integrity", () => {
           status: 200,
           costs: [
             { courier_id: 5, courier_name: "Fără etichetă automată", cost: 12 },
+            { courier_id: 8, courier_name: "PTT Express", cost: 13 },
             { courier_id: 6, courier_name: "DPD", cost: 27.49 },
             { courier_id: 1, courier_name: "Cargus", cost: 25.74 },
           ],
@@ -1623,7 +1660,7 @@ describe("delivery quote integrity", () => {
     );
     const { id, body } = await savedQuote();
     sqlite
-      .prepare("UPDATE shipping_quotes SET courier_id=1,courier_name='Curier test' WHERE id=?")
+      .prepare("UPDATE shipping_quotes SET courier_id=1,courier_name='Cargus' WHERE id=?")
       .run(id);
     const created = await createWebsiteOrder(env.DB, { ...body, shippingQuoteId: id });
     sqlite

@@ -19034,18 +19034,6 @@ body.product-lightbox-open
   --courier-accent: #b63835;
   --courier-tint: #fff0ef;
 }
-.checkout-courier-card[data-brand="gls"] {
-  --courier-accent: #174e8a;
-  --courier-tint: #edf5ff;
-}
-.checkout-courier-card[data-brand="fedex"] {
-  --courier-accent: #613493;
-  --courier-tint: #f6f0fc;
-}
-.checkout-courier-card[data-brand="ptt"] {
-  --courier-accent: #205d92;
-  --courier-tint: #eef6fc;
-}
 .checkout-courier-card[data-selected="true"] {
   border-color: var(--courier-accent);
   box-shadow: 0 8px 24px color-mix(in srgb, var(--courier-accent) 17%, transparent);
@@ -19095,6 +19083,12 @@ body.product-lightbox-open
   font-weight: 750;
   text-align: right;
   white-space: nowrap;
+}
+.checkout-courier-card__price del {
+  display: block;
+  color: #66594c;
+  font-size: 11px;
+  font-weight: 500;
 }
 .checkout-courier-card:has(input:disabled) {
   cursor: not-allowed;
@@ -19159,6 +19153,10 @@ body.product-lightbox-open
 }
 .checkout-payment-tip svg {
   flex: none;
+}
+.checkout-payment-tip > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .checkout-account-invite {
   display: flex;
