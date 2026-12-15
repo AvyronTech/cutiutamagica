@@ -22,6 +22,7 @@ export function FloatingCartButton({
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   if (!mounted || !showFloatingCart(pathname, totalQty)) return null;
+  const PlaybackIcon = music?.playing ? Pause : Play;
   return createPortal(
     <>
       {music?.showFloating && (
@@ -35,7 +36,7 @@ export function FloatingCartButton({
           aria-pressed={music.playing}
           onClick={music.toggle}
         >
-          {music.playing ? <Pause size={18} aria-hidden /> : <Play size={18} aria-hidden />}
+          <PlaybackIcon size={22} strokeWidth={1.75} fill="currentColor" aria-hidden />
         </button>
       )}
       <button

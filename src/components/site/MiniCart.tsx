@@ -1,6 +1,5 @@
 import { CartExtraMagic } from "@/components/site/ProductExtraMagic";
-import { useDisplayMoney, useStorePreferences } from "@/store/store-preferences-context";
-import { formatDisplayMoney } from "@/lib/display-currency";
+import { useDisplayMoney } from "@/store/store-preferences-context";
 import { isEnglishStore, storeText, storeFormat } from "@/i18n/storefront";
 import { Link } from "@tanstack/react-router";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -27,7 +26,6 @@ export function MiniCart({
 }) {
   const { itemsDetailed, setQty, removeFromCart, totalQty, totals, promotion } = useShop();
   const money = useDisplayMoney();
-  const display = useStorePreferences();
   const [contentReady, setContentReady] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   const swipe = useRef<{ id: number; x: number; y: number } | null>(null);
@@ -281,20 +279,6 @@ export function MiniCart({
                     "Preț final pentru produse. Livrarea este afișată înainte să trimiți comanda.",
                   )}
                 </p>
-                {display?.currency === "EUR" && (
-                  <p className="mt-2 text-xs text-muted-foreground" role="note">
-                    {isEnglishStore()
-                      ? "EUR prices are indicative. Payment in RON: "
-                      : "Prețurile în EUR sunt orientative. Plata în RON: "}
-                    {formatDisplayMoney(
-                      Math.round(totals.total * 100),
-                      "RON",
-                      null,
-                      isEnglishStore(),
-                    )}
-                    .
-                  </p>
-                )}
                 <Link
                   hrefLang={isEnglishStore() ? "ro" : undefined}
                   to="/comanda"

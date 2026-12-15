@@ -48,12 +48,12 @@ describe("indicative storefront currency", () => {
     expect(formatDisplayMoney(11900, "EUR", rate, true)).toBe("€22.25");
     expect(formatDisplayMoney(11900, "EUR", null, false)).toBe("119 lei");
   });
-  it("sanitizes stored preferences and never accepts arbitrary CSS", () => {
+  it("ignores saved currencies and sanitizes accessibility preferences", () => {
     expect(
       readStorePreferences({ currency: "USD", text: 900, contrast: "true", links: "<script>" }),
     ).toEqual(defaultStorePreferences);
     expect(readStorePreferences({ currency: "EUR", text: 2, contrast: true, links: true })).toEqual(
-      { currency: "EUR", text: 2, contrast: true, links: true },
+      { text: 2, contrast: true, links: true },
     );
     expect(readStorePreferences(null)).toEqual(defaultStorePreferences);
   });

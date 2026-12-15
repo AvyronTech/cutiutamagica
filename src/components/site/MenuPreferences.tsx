@@ -1,7 +1,6 @@
 import {
   Accessibility,
   Check,
-  Coins,
   Contrast,
   Languages,
   Link2,
@@ -17,7 +16,7 @@ export function MenuPreferences({ pathname, ro }: { pathname: string; ro: boolea
   const display = useStorePreferences();
   const [expanded, setExpanded] = useState<"accessibility" | "language" | null>(null);
   if (!display) return null;
-  const { preferences: p, update, rate, rateState, resetAccessibility } = display;
+  const { preferences: p, update, resetAccessibility } = display;
   const text = ro ? "Mărimea textului" : "Text size";
   return (
     <div className="atelier-menu-settings">
@@ -35,23 +34,6 @@ export function MenuPreferences({ pathname, ro }: { pathname: string; ro: boolea
         >
           <Accessibility size={16} aria-hidden />
           <span>{ro ? "Acces" : "Access"}</span>
-        </button>
-        <button
-          type="button"
-          aria-label={
-            ro
-              ? "Moneda afișată: " + display.currency + ". Schimbă RON / EUR"
-              : "Display currency: " + display.currency + ". Switch RON / EUR"
-          }
-          aria-busy={rateState === "loading"}
-          onClick={() =>
-            update({
-              currency: p.currency === "RON" ? "EUR" : "RON",
-            })
-          }
-        >
-          <Coins size={15} aria-hidden />
-          <span>{display.currency}</span>
         </button>
         <button
           type="button"
@@ -134,27 +116,6 @@ export function MenuPreferences({ pathname, ro }: { pathname: string; ro: boolea
             </>
           )}
         </div>
-      )}
-      {p.currency === "EUR" && (
-        <p className="atelier-menu-rate" role="status">
-          {rateState === "loading"
-            ? ro
-              ? "Se verifică cursul oficial…"
-              : "Checking the official rate…"
-            : rateState === "unavailable"
-              ? ro
-                ? "Curs indisponibil. Afișăm RON; selectează din nou EUR pentru a reîncerca."
-                : "Rate unavailable. Showing RON; select EUR again to retry."
-              : rate && (
-                  <>
-                    {ro ? "Curs orientativ BCE" : "Indicative ECB rate"}: 1 EUR ={" "}
-                    {rate.ronPerEuro.toLocaleString(ro ? "ro-RO" : "en-GB", {
-                      minimumFractionDigits: 4,
-                    })}{" "}
-                    RON · {rate.date}. {ro ? "Plata rămâne în RON." : "Payment remains in RON."}
-                  </>
-                )}
-        </p>
       )}
     </div>
   );

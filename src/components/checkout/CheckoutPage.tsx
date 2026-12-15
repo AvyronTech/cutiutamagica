@@ -5,7 +5,6 @@ import { CartExtraMagic } from "@/components/site/ProductExtraMagic";
 import { RECOVERY_CONSENT_TEXT } from "@/lib/cart-recovery-contracts";
 import { useCheckoutProgress } from "@/lib/use-checkout-progress";
 import { completeCartProgress, flushCartSession } from "@/lib/cart-session-client";
-import { useStorePreferences } from "@/store/store-preferences-context";
 import { googleShopEvent } from "@/lib/google-analytics";
 import { ReturnBenefit } from "@/components/workshop/ReturnBenefit";
 import { storefrontRequest } from "@/lib/storefront-request";
@@ -127,7 +126,6 @@ export type WorkshopCheckout = {
 };
 
 export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {}) {
-  const displayPreferences = useStorePreferences();
   const queryClient = useQueryClient();
   const account = useQuery({
     queryKey: ["reviewer"],
@@ -1532,12 +1530,6 @@ export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {})
               <p role="status" className="mt-2 text-xs text-muted-foreground">
                 Salvarea temporară nu este disponibilă acum. Poți continua comanda; păstrează
                 această pagină deschisă.
-              </p>
-            )}
-            {displayPreferences?.preferences.currency === "EUR" && (
-              <p className="mt-2 text-xs text-muted-foreground" role="note">
-                Prețurile în EUR din magazin sunt orientative. Comanda și plata se finalizează în
-                RON, la sumele afișate aici.
               </p>
             )}
 
