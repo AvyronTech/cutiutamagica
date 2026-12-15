@@ -1,5 +1,13 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Calculator Brut în Financiar — 15 decembrie 2026
+
+„Calculator Brut” deschide din Financiar un plan de achiziție, import și livrare. Introdu toate sumele în moneda planului și completează manual TVA-ul la import și taxele vamale estimate. Calculatorul repartizează costul întregului lot pe numărul de comenzi estimat. Costurile adăugate manual pot fi aplicate pe lot, pe bucată, pe lună sau pe comandă. Pentru fiecare opțiune de livrare introdu separat costul curierului și suma încasată de la client. Selectarea unei opțiuni actualizează costul total, costul pe comandă, rezultatul, marja și prețul de prag. Slider-ele de volum și câmpurile numerice folosesc aceleași valori.
+
+Planurile denumite se salvează în D1 prin funcțiile server din `src/lib/order-cost-plan.functions.ts`. Accesul cere `reports.read`, iar listarea, redeschiderea și actualizarea sunt limitate la titularul planului. Numele sunt unice în cont, iar versiunea previne suprascrierea unei editări mai recente. Calculele folosesc subunități monetare. Migrarea `0128_admin_order_cost_plans.sql` adaugă tabelul și indexul și a fost verificată doar pe baza locală sintetică. Aplic-o prin fluxul D1 obișnuit înainte de publicare. Calculatorul lucrează cu estimări și planuri, separat de comenzile, facturile și prețurile reale.
+
+Previzualizarea locală folosește portul `8142`, cu capturi desktop și mobil în `.local-artifacts/calculator-brut/`. Au trecut 807 teste, typecheck, verificarea surselor de securitate, buildul și simularea de deploy. Lint a raportat doar avertismentul existent din `CarrierMark.tsx`. Probele desktop Chromium, iPhone WebKit, tabletă Android și Firefox la 320 px au verificat calculul pentru trei opțiuni de livrare, ajustarea volumului, salvarea și redeschiderea planului, separarea conturilor și accesul fără sesiune.
+
 ## Facturare și livrare — 15 decembrie 2026
 
 Facturare începe cu activitatea separată pe magazin, eMAG, Trendyol și alte canale care au comenzi în perioada selectată. Filtrele folosesc 7, 30 sau 90 de zile. Comenzile, valoarea netă și încasările înregistrate sunt indicatori separați. Monedele nu se însumează. Cât timp arhiva este restrânsă se citesc numai cele trei intrări afișate și încă una pentru detectarea istoricului. Restul se încarcă la cerere, în pagini de 20, după data și identificatorul ultimei intrări.
