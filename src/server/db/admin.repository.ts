@@ -28,7 +28,26 @@ import { getAdminShippingSummary } from "@/server/services/shipping-insights";
 type DbValue = string | number | null;
 type DbRow = Record<string, DbValue>;
 
-const ORDER_SELECT = `
+const ORDER_DETAIL_FIELDS = `,
+    o.payment_provider_requested,
+    (SELECT provider FROM payment_attempts WHERE order_id=o.id
+      ORDER BY (status='captured') DESC, created_at DESC, id LIMIT 1) AS payment_provider_actual,
+    COALESCE(
+      (SELECT MIN(created_at) FROM order_events WHERE order_id=o.id AND event_type='payment.captured'),
+      (SELECT updated_at FROM payment_attempts WHERE order_id=o.id AND status='captured'
+        ORDER BY updated_at DESC,id LIMIT 1)
+    ) AS payment_confirmed_at,
+    oa.pickup_point_provider,
+    es.carrier AS emag_carrier, es.payment_status AS emag_payment_status,
+    (SELECT group_concat(DISTINCT NULLIF(cargo_provider,'')) FROM marketplace_packages
+      WHERE order_id=o.id AND provider='trendyol') AS trendyol_carriers,
+    (SELECT json_extract(log.metadata_json,'$.courier') FROM audit_log log
+      WHERE log.action='shipping.awb.issue' AND log.entity_type='shipment'
+        AND log.entity_id=(SELECT s.id FROM shipments s WHERE s.order_id=o.id
+          AND s.provider='smartship' AND s.awb IS NOT NULL ORDER BY s.created_at DESC,s.id LIMIT 1)
+      ORDER BY log.created_at DESC LIMIT 1) AS awb_courier`;
+
+const orderSelect = (details = false) => `
   SELECT
     vo.*,
     o.version,
@@ -51,10 +70,10 @@ const ORDER_SELECT = `
       AND awb IS NOT NULL ORDER BY created_at DESC LIMIT 1) AS smartship_tracking_url,
     (SELECT id FROM shipments WHERE order_id=vo.id AND provider='smartship'
       AND awb IS NOT NULL ORDER BY created_at DESC LIMIT 1) AS smartship_shipment_id,
-    (SELECT status FROM shipments WHERE order_id=vo.id AND provider='smartship'
-      AND awb IS NOT NULL ORDER BY created_at DESC LIMIT 1) AS smartship_shipment_status,
-    (SELECT updated_at FROM shipments WHERE order_id=vo.id AND provider='smartship'
-      AND awb IS NOT NULL ORDER BY created_at DESC LIMIT 1) AS smartship_shipment_updated_at,
+    (SELECT status FROM shipments WHERE order_id=vo.id AND provider IN ('smartship','sameday_eawb')
+      AND awb IS NOT NULL ORDER BY created_at DESC,id LIMIT 1) AS shipment_status,
+    (SELECT updated_at FROM shipments WHERE order_id=vo.id AND provider IN ('smartship','sameday_eawb')
+      AND awb IS NOT NULL ORDER BY created_at DESC,id LIMIT 1) AS shipment_updated_at,
     (
       SELECT sm.name
       FROM shipments sh
@@ -63,11 +82,15 @@ const ORDER_SELECT = `
       ORDER BY sh.created_at DESC
       LIMIT 1
     ) AS shipping_method_name
+    ${details ? ORDER_DETAIL_FIELDS : ""}
   FROM v_admin_order_list vo
   JOIN orders o ON o.id = vo.id
   LEFT JOIN order_addresses oa
     ON oa.order_id = vo.id AND oa.address_type = 'shipping'
+  ${details ? "LEFT JOIN emag_order_sources es ON es.order_id=o.id" : ""}
 `;
+
+const ORDER_SELECT = orderSelect();
 
 const PLATFORM_LABELS: Record<string, string> = {
   website: "Cutiuța Magică",
@@ -129,6 +152,13 @@ function mapOrder(row: DbRow): AdminOrder {
     }),
     paymentStatus: stringValue(row.payment_status),
     paymentMethod: stringValue(row.payment_method),
+    paymentProvider:
+      stringValue(row.payment_provider_actual) ||
+      stringValue(row.payment_provider_requested) ||
+      undefined,
+    paymentConfirmedAt: nullableString(row.payment_confirmed_at) ?? undefined,
+    marketplacePaymentConfirmed:
+      row.emag_payment_status == null ? undefined : numberValue(row.emag_payment_status) > 0,
     fulfillmentStatus: stringValue(row.fulfillment_status),
     date: stringValue(row.placed_at).slice(0, 10),
     deliveryMethod:
@@ -143,15 +173,22 @@ function mapOrder(row: DbRow): AdminOrder {
               ? "Curier la adresă · AWB neemis"
               : "Nealocată"),
     shippingOption: stringValue(row.shipping_option_requested),
+    courierName:
+      stringValue(row.awb_courier) ||
+      stringValue(row.emag_carrier) ||
+      stringValue(row.trendyol_carriers).split(",").join(", ") ||
+      stringValue(row.quoted_courier_name) ||
+      undefined,
+    pickupPointProvider: nullableString(row.pickup_point_provider) ?? undefined,
     shipmentProvider: nullableString(row.shipment_provider) ?? undefined,
     lockerName: nullableString(row.locker_name) ?? undefined,
     recipientName: nullableString(row.recipient_name) ?? undefined,
     recipientPhone: nullableString(row.recipient_phone) ?? undefined,
     awb: nullableString(row.awb) ?? undefined,
     shipmentId: nullableString(row.smartship_shipment_id) ?? undefined,
-    shipmentStatus: nullableString(row.smartship_shipment_status) ?? undefined,
+    shipmentStatus: nullableString(row.shipment_status) ?? undefined,
     deliveryRefused: numberValue(row.delivery_refused) === 1,
-    shipmentUpdatedAt: nullableString(row.smartship_shipment_updated_at) ?? undefined,
+    shipmentUpdatedAt: nullableString(row.shipment_updated_at) ?? undefined,
     trackingUrl: (() => {
       if (row.shipment_provider === SAMEDAY_EAWB_PROVIDER) return SAMEDAY_TRACKING_URL;
       const value = nullableString(row.smartship_tracking_url);
@@ -228,7 +265,7 @@ export async function listAdminOrders(db: D1Database, limit = 200): Promise<Admi
 
 export async function findAdminOrder(db: D1Database, orderId: string): Promise<AdminOrder | null> {
   const row = await db
-    .prepare(`${ORDER_SELECT} WHERE vo.id = ?1 LIMIT 1`)
+    .prepare(`${orderSelect(true)} WHERE vo.id = ?1 LIMIT 1`)
     .bind(orderId)
     .first<DbRow>();
   return row ? mapOrder(row) : null;

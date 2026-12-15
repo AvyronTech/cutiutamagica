@@ -22,10 +22,15 @@ export interface AdminOrder {
   status: AdminOrderStatus;
   paymentStatus: string;
   paymentMethod: string;
+  paymentProvider?: string;
+  paymentConfirmedAt?: string;
+  marketplacePaymentConfirmed?: boolean;
   fulfillmentStatus: string;
   date: string;
   deliveryMethod: string;
   shippingOption?: string;
+  courierName?: string;
+  pickupPointProvider?: string;
   shipmentProvider?: string;
   lockerName?: string;
   recipientName?: string;

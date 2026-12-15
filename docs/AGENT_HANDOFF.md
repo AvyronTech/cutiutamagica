@@ -1,5 +1,15 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Fișa comenzii în dashboard — 15 decembrie 2026
+
+Pe `codex/workshop-order-studio`, după `05fcbb8`. Fișa din Comenzi afișează numele, telefonul, adresa de e-mail și adresa de livrare în secțiunea Client. Acțiunile de contact apar pentru date utilizabile. Comenzile gestionate de eMAG și Trendyol își păstrează comunicarea din platformă.
+
+În `src/admin/pages/Orders.tsx` și `src/admin/pages/OrderDetailSummary.tsx`, sumarul folosește curierul sau lockerul efectiv salvat, metoda de plată, procesatorul cunoscut și confirmarea înregistrată. `findAdminOrder` adaugă aceste date doar la deschiderea fișei. Sursele de plată sunt încercările și evenimentele comerciale din D1, respectiv starea sincronizată pentru eMAG. Statusul expediției are culori distincte. Acțiunile de copiere, urmărire și actualizare SmartShip ocupă un singur rând.
+
+În `src/admin/pages/MarketplaceFiscal.tsx`, cardurile Factură și Livrare sunt alăturate. Descărcarea folosește rutele autorizate existente pentru SmartShip, eMAG și Trendyol. Pentru o expediere înregistrată direct în SAMEDAY eAWB, cardul deschide portalul de unde este disponibilă eticheta. Fără migrare, integrare sau publicare nouă.
+
+Previzualizare locală pe `http://127.0.0.1:8119/admin/orders`. Capturi cu date fictive în `.local-artifacts/order-detail-sheet/`. Chromium desktop și WebKit iPhone au verificat comanda SmartShip achitată, Easybox SAMEDAY cu ramburs, FAN Courier prin eMAG și o plată online încă neconfirmată. Proba la 320 px a verificat rândul de tracking și cele două carduri. Au trecut 800 de teste, typecheck, lint, build, verificarea de securitate și simularea de deploy.
+
 ## Expediere Easybox prin SAMEDAY eAWB — 15 decembrie 2026
 
 Pe `codex/workshop-order-studio`, după `dad01fc`. Checkoutul standard și cel din atelier folosesc tariful Easybox configurat în magazin. Ofertele validează împreună metoda de plată, lockerul SAMEDAY și coșul; transportul acasă păstrează traseul SmartShip. Comenzile istorice își păstrează AWB-ul existent, iar ofertele Easybox SmartShip neutilizate trebuie recalculate. Comenzile marketplace rămân pe fluxurile platformelor.

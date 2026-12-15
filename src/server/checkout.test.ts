@@ -13,7 +13,7 @@ import { createWebsiteOrder, checkoutSubtotal } from "./db/order.repository";
 import { websiteOrderInputSchema } from "@/lib/order-contracts";
 import { handlePayments, safeCheckoutUrl } from "./api/payments";
 import { handleApiRequest } from "./api/router";
-import { updateOrderStatus } from "./db/admin.repository";
+import { findAdminOrder, updateOrderStatus } from "./db/admin.repository";
 import { digest } from "./review-accounts";
 import { handleCommerceApi } from "./api/commerce";
 import { handleCheckoutAdmin } from "./api/checkout-admin";
@@ -1629,6 +1629,12 @@ describe("delivery quote integrity", () => {
         destinationLockerId: "7123",
         rambursBani: paymentMethod === "card" ? 0 : Math.round(created.total * 100),
       });
+      expect(await findAdminOrder(env.DB, created.orderId)).toMatchObject({
+        courierName: "SAMEDAY Easybox",
+        pickupPointProvider: "sameday",
+        paymentMethod,
+        shipmentStatus: "label_created",
+      });
       const trackingEnv = { ...env, INTEGRATION_ENCRYPTION_KEY: "disposable-test-key" };
       const trackingLink = await orderTrackingLink(trackingEnv, created.orderId);
       const trackingToken = trackingLink?.split("/").at(-1);
@@ -1687,6 +1693,20 @@ describe("delivery quote integrity", () => {
     vi.stubGlobal("fetch", fetcher);
     const result = await issueSmartShipAwb(env, created.orderId, "test-admin");
     expect(result.awb).toBe("874156063265");
+    sqlite
+      .prepare(
+        `INSERT INTO payment_attempts(id,order_id,provider,payment_method,idempotency_key,status,amount_bani,updated_at)
+       SELECT 'attempt-sheet',id,'stripe','card','admin-sheet-test','captured',total_bani,'2026-12-01T10:00:00Z' FROM orders WHERE id=?`,
+      )
+      .run(created.orderId);
+    expect(await findAdminOrder(env.DB, created.orderId)).toMatchObject({
+      courierName: "Cargus",
+      paymentProvider: "stripe",
+      paymentStatus: "paid",
+      paymentConfirmedAt: "2026-12-01T10:00:00Z",
+      shipmentProvider: "smartship",
+      shipmentStatus: "label_created",
+    });
     expect(
       sqlite.prepare("SELECT awb FROM shipments WHERE order_id=?").get(created.orderId)?.awb,
     ).toBe(result.awb);
