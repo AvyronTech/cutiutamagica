@@ -1,5 +1,11 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Publicare storefront și emitere Oblio din Comenzi — 15 decembrie 2026
+
+Ramura `codex/dec15-storefront-billing-release` reunește cele cinci loturi locale documentate mai jos, de la caruselele de pe landing la retur și Magic Stars. În detaliile unei comenzi din magazin, administratorii autorizați pot emite factura Oblio cu serviciul fiscal existent. Comenzile anulate, returnate și cele care așteaptă plata cu cardul păstrează traseul către Facturare. Pentru o factură existentă se afișează seria, numărul și linkul PDF. Numărul de telefon al clientului apare sub „Sună”, exclusiv în interfața internă.
+
+Schema de producție rămâne la `125`, fără migrare. Versiunea Worker verificată înainte de publicare a fost `0da5f6ed-8098-4bc6-af3f-b6531ceaedf8`, disponibilă pentru rollback. Emiterea sau pregătirea unei comenzi se verifică separat de versiunea Worker.
+
 ## Retur și cardurile Magic Stars — 15 decembrie 2026
 
 Ramura `codex/return-rewards-compact` pornește din `31dee68`. Paginile `/retur` și `/en/returns` au trei paragrafe vizibile înaintea condițiilor extensibile. Ele descriu identificarea comenzii, pașii de predare și confirmarea descărcabilă. Formularul în trei pași rămâne ultimul bloc, la ancora `#formular-retur`. Fluxul și condițiile de retur rămân cele existente.

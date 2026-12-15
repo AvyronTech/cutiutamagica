@@ -176,6 +176,11 @@ function OrderDetailPanel({
     order.paymentMethod === "card" &&
     order.paymentStatus !== "paid" &&
     order.status !== "Anulată";
+  const canIssueDirectInvoice =
+    order.channelCode === "website" &&
+    !awaitingOnlinePayment &&
+    order.status !== "Anulată" &&
+    order.status !== "Returnată";
 
   async function handleAwb(mode: "issue" | "reconcile" | "retry") {
     if (
@@ -261,12 +266,16 @@ function OrderDetailPanel({
             <div className="flex items-center justify-between gap-2">
               <span className="text-sm font-medium text-white">{order.customer}</span>
               {order.phone && (
-                <a
-                  href={`tel:${order.phone}`}
-                  className="flex items-center gap-1.5 rounded-md bg-emerald-500/20 px-2 py-1 text-xs text-emerald-300"
-                >
-                  <Phone className="h-3 w-3" /> Sună
-                </a>
+                <div className="flex shrink-0 flex-col items-center gap-1">
+                  <a
+                    href={`tel:${order.phone}`}
+                    aria-label={`Sună la ${order.phone}`}
+                    className="inline-flex min-h-8 items-center gap-1.5 rounded-md bg-emerald-500/20 px-2 text-xs text-emerald-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
+                  >
+                    <Phone className="h-3 w-3" aria-hidden /> Sună
+                  </a>
+                  <span className="text-[11px] text-slate-400 tabular-nums">{order.phone}</span>
+                </div>
               )}
             </div>
             <OrderGiftPanel orderId={order.id} />
@@ -455,7 +464,12 @@ function OrderDetailPanel({
             )}
           </section>
 
-          <OrderFiscalActions key={order.id} id={order.id} channel={order.channelCode} />
+          <OrderFiscalActions
+            key={order.id}
+            id={order.id}
+            channel={order.channelCode}
+            canIssueDirectInvoice={canIssueDirectInvoice}
+          />
 
           {marketplaceManaged ? (
             <p className="mb-3 text-xs text-slate-300">

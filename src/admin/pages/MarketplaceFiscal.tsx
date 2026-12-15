@@ -72,7 +72,15 @@ type OrderData = {
   } | null;
 };
 
-export function OrderFiscalActions({ id, channel }: { id: string; channel: string }) {
+export function OrderFiscalActions({
+  id,
+  channel,
+  canIssueDirectInvoice,
+}: {
+  id: string;
+  channel: string;
+  canIssueDirectInvoice: boolean;
+}) {
   const queryClient = useQueryClient();
   const [awbId, setAwbId] = useState("");
   const path = "/orders/" + encodeURIComponent(id);
@@ -102,7 +110,7 @@ export function OrderFiscalActions({ id, channel }: { id: string; channel: strin
   if (!data.canFinance && !marketplace) return null;
   return (
     <section
-      aria-label="Documente și expediere marketplace"
+      aria-label={marketplace ? "Documente și expediere marketplace" : "Documentele comenzii"}
       className="mb-4 space-y-3 rounded-xl border border-slate-700 bg-slate-900 p-3"
     >
       {data.canFinance && (
@@ -156,7 +164,7 @@ export function OrderFiscalActions({ id, channel }: { id: string; channel: strin
             <p className="text-xs text-slate-300">
               Factura există deja în eMAG. Deschide documentul din comanda din portal.
             </p>
-          ) : marketplace && data.canSend && !emag?.review_code ? (
+          ) : data.canSend && (canIssueDirectInvoice || (marketplace && !emag?.review_code)) ? (
             <button
               type="button"
               className={button}
@@ -164,7 +172,9 @@ export function OrderFiscalActions({ id, channel }: { id: string; channel: strin
               onClick={() => {
                 if (
                   window.confirm(
-                    "Emiți în Oblio factura fiscală pentru această comandă? Dacă transmiterea automată este activă, factura va fi trimisă în marketplace.",
+                    marketplace
+                      ? "Emiți în Oblio factura fiscală pentru această comandă? Dacă transmiterea automată este activă, factura va fi trimisă în marketplace."
+                      : "Emiți în Oblio factura fiscală pentru această comandă?",
                   )
                 )
                   mutation.mutate({ action: "issue-invoice", orderId: id });
