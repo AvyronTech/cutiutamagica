@@ -83,15 +83,10 @@ async function main() {
     if (response.status !== 200) problems.push(`${path}: HTTP ${response.status}`);
   }
 
-  const index = locs(resources.get("/sitemap.xml"));
-  const expectedChildren = sitemapPaths.map((path) => new URL(path, site).href);
-  if (
-    index.length !== expectedChildren.length ||
-    expectedChildren.some((url) => !index.includes(url))
-  ) {
-    problems.push("Indexul XML nu conține exact cele trei sitemapuri copil.");
-  }
-
+  const primary = resources.get("/sitemap.xml");
+  if (!primary.includes("<urlset ") || !primary.trimEnd().endsWith("</urlset>"))
+    problems.push("Sitemapul principal nu este un urlset XML.");
+  const primaryUrls = locs(primary);
   const xmlUrls = sitemapPaths.flatMap((path) => locs(resources.get(path)));
   const textUrls = resources.get("/sitemap.txt").trim().split(/\s+/).filter(Boolean);
   const uniqueUrls = [...new Set(xmlUrls)];
@@ -105,9 +100,19 @@ async function main() {
     problems.push("Lista text diferă de sitemapurile XML.");
   }
 
-  for (const path of ["/personalizeaza", "/livrare", "/retur"]) {
-    if (!resources.get("/llms.txt").includes(new URL(path, site).href))
-      problems.push("llms.txt: lipsește " + path);
+  if (
+    primaryUrls.length !== uniqueUrls.length ||
+    new Set(primaryUrls).size !== primaryUrls.length ||
+    primaryUrls.some((url) => !uniqueUrls.includes(url))
+  )
+    problems.push("Sitemapul principal diferă de reuniunea sitemapurilor componente.");
+  const llmsLinks = [
+    ...resources.get("/llms.txt").matchAll(/^\s*- \[.*?\]\((https?:\/\/[^)]+)\)/gm),
+  ].map(([, url]) => url);
+  const llmsSet = new Set(llmsLinks);
+  if (llmsSet.size !== llmsLinks.length) problems.push("llms.txt conține adrese duplicate.");
+  for (const url of uniqueUrls) {
+    if (!llmsSet.has(url)) problems.push(`llms.txt nu include ${url}.`);
   }
   const legacyReturn = await request(new URL("/retragere", site), { redirect: "manual" });
   if (
@@ -117,7 +122,7 @@ async function main() {
   )
     problems.push("/retragere: destinație incorectă.");
   const robots = resources.get("/robots.txt");
-  for (const path of [...sitemapPaths, "/sitemap.txt"]) {
+  for (const path of ["/sitemap.xml", ...sitemapPaths, "/sitemap.txt"]) {
     if (!robots.includes(`Sitemap: ${new URL(path, site).href}`)) {
       problems.push(`robots.txt nu declară ${path}.`);
     }
@@ -263,11 +268,58 @@ async function main() {
     }
     if (title) titles.set(title, (titles.get(title) || 0) + 1);
     if (description) descriptions.set(description, (descriptions.get(description) || 0) + 1);
-    return { url, body, productData, socialImage: image };
+    const alternateTags = [...body.matchAll(/<link\b[^>]*>/gi)]
+      .map(([tag]) => tag)
+      .filter((tag) => attribute(tag, "rel") === "alternate" && attribute(tag, "hreflang"));
+    const alternates = Object.fromEntries(
+      alternateTags.map((tag) => [attribute(tag, "hreflang"), attribute(tag, "href")]),
+    );
+    if (alternateTags.length !== Object.keys(alternates).length)
+      problems.push(`${url}: hreflang duplicat.`);
+    const h1 = body
+      .match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1]
+      ?.replace(/<[^>]*>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    return {
+      url,
+      canonical,
+      status: response.status,
+      title,
+      description,
+      h1,
+      language: expectedLanguage,
+      body,
+      productData,
+      socialImage: image,
+      alternates,
+      schema: [...new Set(nodes.map((node) => node?.["@type"]).filter(Boolean))],
+    };
   });
   if ([...titles.values()].some((count) => count > 1)) problems.push("Titluri SEO duplicate.");
   if ([...descriptions.values()].some((count) => count > 1))
     problems.push("Descrieri SEO duplicate.");
+
+  const pagesByUrl = new Map(pages.map((page) => [page.url, page]));
+  for (const { url, language, alternates } of pages) {
+    if (!Object.keys(alternates).length && language === "ro") continue;
+    const { ro, en, "x-default": fallback } = alternates;
+    const roPage = pagesByUrl.get(ro);
+    const enPage = pagesByUrl.get(en);
+    if (
+      Object.keys(alternates).length !== 3 ||
+      !roPage ||
+      !enPage ||
+      roPage.language !== "ro" ||
+      enPage.language !== "en" ||
+      fallback !== ro ||
+      alternates[language] !== url ||
+      [roPage, enPage].some((page) =>
+        Object.entries(alternates).some(([lang, href]) => page.alternates[lang] !== href),
+      )
+    )
+      problems.push(`${url}: hreflang incomplet, fără reciprocare sau cu adresă necanonică.`);
+  }
 
   const images = [
     ...new Set([
@@ -333,6 +385,8 @@ async function main() {
     "/cont",
     "/comanda",
     "/personalizeaza?model=kitten",
+    "/cos",
+    "/en/cart",
     "/auth",
     "/termeni-de-utilizare",
     "/politica-de-confidentialitate",
@@ -374,6 +428,11 @@ async function main() {
         excludedPages: excludedPaths.length,
         missingPages: missingPaths.length,
         optionalReviewNotices,
+        ...(process.env.SEO_AUDIT_INVENTORY === "1"
+          ? {
+              pages: pages.map(({ body, productData, ...record }) => record),
+            }
+          : {}),
         problems,
       },
       null,

@@ -13,7 +13,7 @@ export const Route = createFileRoute("/despre-cutiuta")({
     const seo = seoHead({
       title: "Cum funcționează o cutiuță muzicală cu manivelă | Cutiuța Magică",
       description:
-        "Descoperă cutiuța muzicală din lemn, de la capacul decorat la mecanismul cu manivelă. O poveste despre gesturi mici și emoții care rămân.",
+        "Cum cântă o cutiuță muzicală fără baterii? Urmărește construcția în 3D și descoperă cum manivela, cilindrul și lamelele metalice produc melodia.",
       path: "/despre-cutiuta",
       image: "/partajare/despre-cutiuta.jpg",
       imageAlt: "Detaliu al unei cutiuțe muzicale din lemn cu manivelă",

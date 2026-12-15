@@ -31,11 +31,7 @@ describe("product discovery and search metadata", () => {
         `<loc>https://cutiutamagica.eu/cadouri/${guide.slug}</loc><lastmod>${DISCOVERY_UPDATED}</lastmod>`,
       );
     expect(renderSitemap([])).toContain(`https://cutiutamagica.eu${GIFT_HUB_IMAGE}`);
-    const index = readFileSync(resolve("public/sitemap.xml"), "utf8");
     const core = readFileSync(resolve("public/sitemap-core.xml"), "utf8");
-    expect(index).toContain("<sitemapindex");
-    for (const path of ["sitemap-core.xml", "sitemap-products.xml", "sitemap-guides.xml"])
-      expect(index).toContain(`<loc>https://cutiutamagica.eu/${path}</loc>`);
     const coreUrls = [...core.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
     const allStaticUrls = [...renderSitemap([]).matchAll(/<url><loc>([^<]+)<\/loc>/g)].map(
       (match) => match[1],

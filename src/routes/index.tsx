@@ -38,9 +38,9 @@ export const Route = createFileRoute("/")({
   },
   head: () =>
     seoHead({
-      title: "Cutiuțe muzicale din lemn, cadouri cu poveste | Cutiuța Magică",
+      title: "Cutiuțe muzicale din lemn și idei de cadouri | Cutiuța Magică",
       description:
-        "Descoperă cutiuțe muzicale din lemn, cu manivelă și melodii îndrăgite. Alege povestea potrivită pentru un cadou cu sens.",
+        "Cutiuțe muzicale din lemn, cu manivelă și fără baterii. Ascultă melodiile și găsește un cadou muzical pentru o aniversare sau pentru cineva drag.",
       path: "/",
       image: "/partajare/acasa.jpg",
       imageAlt: "Cutiuță muzicală din lemn cu manivelă, pregătită pentru un cadou",

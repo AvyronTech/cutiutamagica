@@ -181,7 +181,7 @@ export const giftGuides = [
     ],
     question: "Pot cere altă melodie sau o gravură personalizată?",
     answer:
-      "Modelele disponibile au melodia și ilustrația prezentate în pagina fiecărui produs. Atelierul pentru opțiuni alese de tine este în pregătire; compară modelele actuale pentru melodia și tema dorite.",
+      "Pentru un cadou de Crăciun cu fotografie, deschide configuratorul Personalizează Cutiuța, alege imaginea și ascultă melodiile disponibile. Verifică prețul și estimarea de livrare înainte de comandă.",
   },
   {
     slug: "zi-de-nastere",
@@ -241,7 +241,7 @@ export const giftGuides = [
     ],
     question: "Pot personaliza imaginea de pe capac pentru aniversare?",
     answer:
-      "Atelierul pentru imagini și finisaje la alegere este în pregătire. Modelele disponibile acum au ilustrația și melodia prezentate în pagina fiecărui produs; un mesaj scris de tine poate completa cadoul.",
+      "Da. În Personalizează Cutiuța poți folosi o fotografie dintr-o călătorie sau din ziua în care v-ați cunoscut. Alege melodia, apoi verifică în 3D cum arată fotografia pe interiorul capacului.",
   },
   {
     slug: "valentines-day",
@@ -388,7 +388,7 @@ export const giftGuides = [
     },
     question: "Cum fac cadoul mai personal?",
     answer:
-      "Alege un model cu o melodie ori o temă care vă reprezintă și adaugă un mesaj despre amintirea voastră. Atelierul pentru imagini și finisaje la alegere este încă în pregătire.",
+      "Alege o melodie care vă reprezintă și adaugă un mesaj despre amintirea voastră. În Personalizează Cutiuța poți folosi o fotografie proprie și poți verifica imaginea pe capac înainte de comandă.",
   },
   {
     slug: "pentru-sora",
@@ -589,7 +589,7 @@ export const giftGuides = [
     },
     question: "Cum adaug un mesaj personal pentru mama?",
     answer:
-      "Scrie-i un bilețel despre motivul pentru care ai ales melodia sau ilustrația. Dacă vrei să-i dăruiești și o fotografie de familie, ofer-o alături de cutiuță; atelierul pentru imagini pe capac este încă în pregătire.",
+      "Scrie-i un bilețel despre motivul pentru care ai ales melodia. Dacă ai o fotografie de familie la care ține, o poți așeza pe interiorul capacului în Personalizează Cutiuța și poți verifica încadrarea înainte de comandă.",
   },
   {
     slug: "pentru-tata",
@@ -747,7 +747,7 @@ export const giftGuides = [
     title: "Cadou pentru un fan Harry Potter: cutiuțe muzicale cu manivelă",
     seoTitle: "Cadou fan Harry Potter: cutiuțe muzicale cu manivelă",
     description:
-      "Cadouri pentru fanii Harry Potter și Potterheads: cutiuțe muzicale din lemn, cu manivelă, ilustrații tematice și melodii cunoscute.",
+      "Idei de cadouri pentru fanii Harry Potter. Ascultă Hedwig’s Theme într-o cutiuță muzicală din lemn și compară modelele după capac, melodie și stoc.",
     intro:
       "Un fan Harry Potter observă repede diferența dintre o referință generică și un obiect ales cu atenție. Compară modelele după capac, culoare și melodia afișată. Unul poate deveni piesa mică de lângă seria de cărți, o hartă sau alte obiecte de colecție.",
     sections: [

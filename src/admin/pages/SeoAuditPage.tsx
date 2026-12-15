@@ -8,21 +8,22 @@ const endpointChecks = [
     label: "Robots",
     path: "/robots.txt",
     valid: (body: string) =>
+      body.includes("Sitemap: https://cutiutamagica.eu/sitemap.xml") &&
       body.includes("Sitemap: https://cutiutamagica.eu/sitemap-core.xml") &&
       body.includes("Sitemap: https://cutiutamagica.eu/sitemap-products.xml") &&
       body.includes("Sitemap: https://cutiutamagica.eu/sitemap-guides.xml") &&
       body.includes("Sitemap: https://cutiutamagica.eu/sitemap.txt"),
-    action: "Declară direct cele trei sitemapuri XML și lista text în robots.txt.",
+    action: "Declară sitemapul complet, cele trei componente XML și lista text în robots.txt.",
   },
   {
-    label: "Index sitemapuri",
+    label: "Sitemap complet",
     path: "/sitemap.xml",
     valid: (body: string) =>
-      body.includes("<sitemapindex") &&
-      body.includes("/sitemap-core.xml") &&
-      body.includes("/sitemap-products.xml") &&
-      body.includes("/sitemap-guides.xml"),
-    action: "Publică indexul XML cu cele trei sitemapuri.",
+      body.includes("<urlset") &&
+      body.includes("/personalizeaza</loc>") &&
+      body.includes("/produs-cutiuta-muzicala-") &&
+      body.includes("/cadouri/"),
+    action: "Publică URL-urile canonice din aceleași surse ca sitemapurile componente.",
   },
   {
     label: "Sitemap pagini esențiale",

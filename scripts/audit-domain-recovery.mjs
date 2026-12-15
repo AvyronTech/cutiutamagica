@@ -29,7 +29,7 @@ for (const path of ["/pagina-de-verificare-inexistenta", "/en/missing-recovery-c
 const robots = await fetch(origin + "/robots.txt");
 const text = await robots.text();
 assert.equal(robots.status, 200);
-assert.ok(text.includes("Content-Signal: search=yes,ai-train=no,use=reference"));
+assert.ok(text.includes("Content-Signal: search=yes,ai-input=yes,ai-train=no,use=reference"));
 assert.ok(text.includes("Sitemap: https://cutiutamagica.eu/sitemap.xml"));
 assert.ok(!text.includes("BEGIN Cloudflare Managed"), "a single repository-owned robots document");
 checks++;

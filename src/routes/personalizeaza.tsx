@@ -38,9 +38,9 @@ export const Route = createFileRoute("/personalizeaza")({
   component: WorkshopPage,
   head: () =>
     seoHead({
-      title: "Cutiuță muzicală personalizată cu fotografie și melodie la alegere | Cutiuța Magică",
+      title: "Cutiuță muzicală personalizată cu poză | Cutiuța Magică",
       description:
-        "Alege corpul, ascultă melodia și încadrează fotografia pe capacul unei cutiuțe muzicale personalizate în atelierul 3D Cutiuța Magică.",
+        "Creează un cadou cu fotografia ta și o melodie la alegere. Alege o cutiuță muzicală bej sau neagră și verifică imaginea de pe capac în 3D.",
       path: "/personalizeaza",
       image: "/partajare/personalizeaza.jpg",
       imageAlt: "Cutiuță muzicală personalizată în atelierul Cutiuța Magică",
