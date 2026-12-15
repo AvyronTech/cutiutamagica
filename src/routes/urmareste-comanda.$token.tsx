@@ -20,6 +20,7 @@ type Tracking = {
   status: string;
   fulfillment: string;
   trackingUrl: string | null;
+  awb?: string | null;
   items: { product_name: string; quantity: number }[];
 };
 function OrderTracking() {
@@ -60,6 +61,11 @@ function OrderTracking() {
                 </li>
               ))}
             </ul>
+            {order.awb && (
+              <p>
+                AWB SAMEDAY <strong>{order.awb}</strong>
+              </p>
+            )}
             {order.trackingUrl && (
               <a href={order.trackingUrl} target="_blank" rel="noopener noreferrer">
                 Urmărește coletul la curier

@@ -1,3 +1,4 @@
+import { SAMEDAY_EAWB_PROVIDER } from "@/lib/sameday-eawb";
 import { giftStatement } from "../services/gift-mode";
 import type { CommerceEnv } from "../integrations/provider-runtime";
 import { giftShippingCustomer } from "@/lib/gift-mode";
@@ -537,13 +538,14 @@ export async function createWebsiteOrder(
   if (input.shippingQuoteId) {
     const quote = await db
       .prepare(
-        `SELECT amount_bani,request_hash,method_code,courier_id,courier_name,locker_id,locker_name,
+        `SELECT provider,amount_bani,request_hash,method_code,courier_id,courier_name,locker_id,locker_name,
                 locker_address,locker_city,locker_county,locker_postal_code,recipient_sector
          FROM shipping_quotes
          WHERE id=?1 AND order_id IS NULL AND expires_at>?2 AND currency='RON'`,
       )
       .bind(input.shippingQuoteId, new Date().toISOString())
       .first<{
+        provider: string;
         amount_bani: number;
         request_hash: string;
         method_code: string;
@@ -565,7 +567,8 @@ export async function createWebsiteOrder(
         quote.courier_id != null &&
         !checkoutHomeCourier(quote.courier_id, quote.courier_name ?? "")) ||
       (input.shippingOption === "easybox" &&
-        (Number(quote.locker_id) !== input.easyboxLockerId ||
+        (quote.provider !== SAMEDAY_EAWB_PROVIDER ||
+          Number(quote.locker_id) !== input.easyboxLockerId ||
           !quote.locker_name ||
           !quote.locker_address ||
           !quote.locker_city))

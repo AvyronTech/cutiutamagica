@@ -118,7 +118,7 @@ export default function Shipping() {
                 className={inputClass}
               />
             </Field>
-            <Field label="Easybox · tarif de rezervă (RON)">
+            <Field label="Easybox · tariful magazinului (RON)">
               <input
                 name="lockerPrice"
                 type="number"
@@ -253,11 +253,11 @@ export default function Shipping() {
               defaultChecked={policy.useLiveQuotes}
               disabled={!smartship?.secretConfigured}
             >
-              Afișează cotații SmartShip live în checkout
+              Afișează cotații SmartShip live pentru livrarea la adresă
             </Check>
             <p className="text-xs leading-5 text-slate-400">
-              Cu cotațiile live active, tarifele de rezervă apar clienților numai dacă serviciul de
-              estimare are o eroare. În celelalte cazuri se afișează ofertele SmartShip.
+              La adresă, tariful de rezervă se aplică dacă ofertele SmartShip nu pot fi calculate.
+              Pentru Easybox se aplică tariful magazinului și pragul de transport gratuit.
             </p>
             <Check name="markVerified" defaultChecked={policy.validationStatus === "verified"}>
               Confirm că prețurile, pragul și contractul au fost verificate
@@ -282,12 +282,12 @@ export default function Shipping() {
                 : "2. Afișează tariful fix clientului și verifică ofertele live în administrare la emiterea AWB."}
             </li>
             <li>
-              3. Pentru Easybox păstrează identificatorul lockerului și limita de greutate a
-              serviciului.
+              3. Pentru Easybox folosește ruta locker–locker din contul SAMEDAY eAWB. Alege lockerul
+              de predare și păstrează lockerul de destinație din comandă.
             </li>
             <li>
-              4. Emite AWB din detaliile comenzii numai după plata confirmată sau aprobarea
-              rambursului.
+              4. Verifică plata confirmată sau suma de ramburs înainte de emitere. Salvează în
+              Comenzi AWB-ul emis în SAMEDAY eAWB.
             </li>
             <li>
               5. Dacă răspunsul este incert, verifică AWB după numărul comenzii înainte de orice

@@ -101,7 +101,10 @@ export async function getCommercePublicConfig(
       liveQuotesEnabled:
         availability.smartship && shippingVerified && numberValue(shipping.use_live_quotes) === 1,
       easyboxEnabled:
-        availability.smartship && shippingVerified && numberValue(shipping.easybox_enabled) === 1,
+        availability.smartship &&
+        shippingVerified &&
+        numberValue(shipping.easybox_enabled) === 1 &&
+        shipping.locker_price_bani != null,
       standardPrice:
         shippingVerified && shipping.standard_price_bani != null
           ? numberValue(shipping.standard_price_bani) / 100

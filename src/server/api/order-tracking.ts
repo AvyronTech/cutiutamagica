@@ -1,3 +1,4 @@
+import { SAMEDAY_EAWB_PROVIDER, SAMEDAY_TRACKING_URL } from "@/lib/sameday-eawb";
 import { type CommerceEnv } from "../integrations/provider-runtime";
 import { smartShipTrackingUrl } from "../integrations/smartship";
 import { verifyOrderTrackingToken, type TrackingIdentity } from "../services/order-tracking";
@@ -50,10 +51,15 @@ export async function handleOrderTracking(
         .bind(order.id)
         .all<{ product_name: string; quantity: number }>(),
       env.DB.prepare(
-        "SELECT tracking_url,status FROM shipments WHERE order_id=?1 AND provider='smartship' AND status!='cancelled' ORDER BY updated_at DESC,id LIMIT 1",
+        "SELECT provider,awb,tracking_url,status FROM shipments WHERE order_id=?1 AND provider IN ('smartship',?2) AND status!='cancelled' ORDER BY updated_at DESC,id LIMIT 1",
       )
-        .bind(order.id)
-        .first<{ tracking_url: string | null; status: string }>(),
+        .bind(order.id, SAMEDAY_EAWB_PROVIDER)
+        .first<{
+          provider: string;
+          awb: string | null;
+          tracking_url: string | null;
+          status: string;
+        }>(),
     ]);
     return reply({
       data: {
@@ -62,7 +68,11 @@ export async function handleOrderTracking(
         status: order.order_status,
         fulfillment: order.fulfillment_status,
         shipmentStatus: shipment?.status ?? null,
-        trackingUrl: smartShipTrackingUrl(shipment?.tracking_url ?? null),
+        trackingUrl:
+          shipment?.provider === SAMEDAY_EAWB_PROVIDER && shipment.awb
+            ? SAMEDAY_TRACKING_URL
+            : smartShipTrackingUrl(shipment?.tracking_url ?? null),
+        ...(shipment?.provider === SAMEDAY_EAWB_PROVIDER ? { awb: shipment.awb } : {}),
         items: items.results,
       },
     });

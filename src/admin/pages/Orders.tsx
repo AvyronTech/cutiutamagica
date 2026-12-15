@@ -1,3 +1,5 @@
+import { SAMEDAY_EAWB_PROVIDER } from "@/lib/sameday-eawb";
+import { SamedayOrderFulfillment } from "./SamedayOrderFulfillment";
 import { OrderGiftPanel } from "./OrderGiftPanel";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useState, useEffect } from "react";
@@ -155,6 +157,7 @@ function OrderDetailPanel({
   onClose,
   onUpdateStatus,
   onAwbAction,
+  onSamedayAwbRegistered,
   onTrackingRefresh,
 }: {
   order: AdminOrder;
@@ -162,6 +165,7 @@ function OrderDetailPanel({
   onUpdateStatus: (status: AdminOrderStatus) => Promise<void>;
   onAwbAction: (mode: "issue" | "reconcile" | "retry") => Promise<void>;
   onTrackingRefresh: () => Promise<void>;
+  onSamedayAwbRegistered: (result: { awb: string; trackingUrl: string }) => void;
 }) {
   const [currentStatus, setCurrentStatus] = useState(order.status);
   const [isSaving, setIsSaving] = useState(false);
@@ -171,6 +175,7 @@ function OrderDetailPanel({
   const marketplaceManaged =
     order.channelCode === "trendyol" ||
     (order.channelCode === "emag" && order.id.startsWith("emag-"));
+  const directEasybox = order.channelCode === "website" && order.shippingOption === "easybox";
   const awaitingOnlinePayment =
     !marketplaceManaged &&
     order.paymentMethod === "card" &&
@@ -336,7 +341,9 @@ function OrderDetailPanel({
                     rel="noopener noreferrer"
                     className="mt-2 inline-flex min-h-10 items-center text-xs font-medium text-cyan-300 underline underline-offset-4"
                   >
-                    Urmărește coletul la SmartShip
+                    {order.shipmentProvider === SAMEDAY_EAWB_PROVIDER
+                      ? "Verifică AWB-ul la SAMEDAY"
+                      : "Urmărește coletul la SmartShip"}
                   </a>
                 )}
                 {order.deliveryRefused && (
@@ -410,7 +417,7 @@ function OrderDetailPanel({
                     {awbBusy ? "Verificăm…" : "Verifică AWB după numărul comenzii"}
                   </button>
                 )}
-                {!order.awb && order.awbRequestStatus === "needs_review" && (
+                {!directEasybox && !order.awb && order.awbRequestStatus === "needs_review" && (
                   <button
                     type="button"
                     disabled={awbBusy || awaitingOnlinePayment}
@@ -420,7 +427,15 @@ function OrderDetailPanel({
                     {awbBusy ? "Verificăm…" : "Verifică și reîncearcă emiterea AWB"}
                   </button>
                 )}
-                {!order.awb &&
+                {directEasybox && order.shipmentProvider !== "smartship" && (
+                  <SamedayOrderFulfillment
+                    key={order.id}
+                    order={order}
+                    onRegistered={onSamedayAwbRegistered}
+                  />
+                )}
+                {!directEasybox &&
+                  !order.awb &&
                   !order.awbRequestStatus &&
                   (Boolean(order.smartshipCourierId) ||
                     (order.channelCode === "website" &&
@@ -441,25 +456,6 @@ function OrderDetailPanel({
                           : "Alege curierul disponibil și emite AWB"}
                     </button>
                   )}
-                {!order.awb && !order.awbRequestStatus && order.smartshipCourierId === 0 && (
-                  <div className="mt-3 rounded-lg border border-amber-400/20 bg-amber-400/5 p-2.5 text-xs text-amber-200">
-                    <p>
-                      Pentru acest Easybox, creează AWB-ul în SmartShip cu numărul comenzii{" "}
-                      <strong>{order.orderNumber}</strong>, apoi sincronizează-l aici.
-                    </p>
-                    <button
-                      type="button"
-                      disabled={
-                        awbBusy ||
-                        (order.paymentMethod === "card" && order.paymentStatus !== "paid")
-                      }
-                      onClick={() => void handleAwb("reconcile")}
-                      className="mt-2 min-h-10 w-full rounded-lg border border-amber-400/30 px-3 font-medium disabled:opacity-50"
-                    >
-                      {awbBusy ? "Verificăm…" : "Sincronizează AWB-ul SmartShip"}
-                    </button>
-                  </div>
-                )}
               </>
             )}
           </section>
@@ -1073,6 +1069,14 @@ export default function Orders({
           onClose={closeOrder}
           onUpdateStatus={async (status) => {
             await statusMutation.mutateAsync({ order: selectedOrder, status });
+          }}
+          onSamedayAwbRegistered={(result) => {
+            setSelectedOrder({
+              ...selectedOrder,
+              ...result,
+              shipmentProvider: SAMEDAY_EAWB_PROVIDER,
+            });
+            void ordersQuery.refetch();
           }}
           onAwbAction={async (mode) => {
             try {

@@ -1,5 +1,13 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Expediere Easybox prin SAMEDAY eAWB — 15 decembrie 2026
+
+Pe `codex/workshop-order-studio`, după `dad01fc`. Checkoutul standard și cel din atelier folosesc tariful Easybox configurat în magazin. Ofertele validează împreună metoda de plată, lockerul SAMEDAY și coșul; transportul acasă păstrează traseul SmartShip. Comenzile istorice își păstrează AWB-ul existent, iar ofertele Easybox SmartShip neutilizate trebuie recalculate. Comenzile marketplace rămân pe fluxurile platformelor.
+
+În Admin → Comenzi, operatorul vede destinatarul, lockerul de destinație și rambursul exact. AWB-ul se emite în SAMEDAY eAWB după confirmarea plății online sau pentru card la locker, apoi se înregistrează o singură dată în comandă, cu lockerul de predare, audit și link de urmărire. Înregistrarea etichetei are status `label_created`. Urmărirea stării fizice se face în portal; actualizarea automată și e-mailurile dependente de statusul SAMEDAY cer confirmări autentice de la furnizor. Verificarea read-only în Opera a găsit portalul eAWB dedicat magazinului, iar la deschiderea listei de expedieri sesiunea a solicitat din nou autentificare. Disponibilitatea serviciului Locker2Locker pe contract rămâne de verificat.
+
+Fără migrare sau credențiale noi. Previzualizare locală la `http://127.0.0.1:8118/admin/orders`. Probele Chromium desktop și WebKit iPhone au păstrat același locker la schimbarea plății și au înregistrat AWB-uri sintetice din dashboard. Capturi în `.local-artifacts/sameday-eawb/`. Detalii și matricea plată–transport în `docs/integrations/COMMERCE_PROVIDERS.md`.
+
 ## Corespondența comenzilor și monitorizarea Resend — 15 decembrie 2026
 
 Pe `codex/workshop-order-studio`, după `7c11a53`. Migrarea `0127_order_email_lifecycle.sql` păstrează șabloanele editate de administratori și actualizează subiectul și introducerea celor trei șabloane implicite. Adaugă confirmarea în outbox odată cu admiterea comenzii cu ramburs sau cu plata integrală confirmată pentru card. Reluarea cozii recuperează trimiterile întrerupte, împreună cu cheia de idempotență existentă. Automatizarea nouă pornește cu comenzi acceptate după migrare.

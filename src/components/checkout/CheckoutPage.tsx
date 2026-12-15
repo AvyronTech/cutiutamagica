@@ -1208,7 +1208,11 @@ export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {})
               <Choice
                 key={option.id}
                 name="payment-method"
-                disabled={shippingCost == null && !config?.shipping.liveQuotesEnabled}
+                disabled={
+                  shippingCost == null &&
+                  !config?.shipping.liveQuotesEnabled &&
+                  !(shippingOption === "easybox" && easyboxLocker)
+                }
                 selected={paymentMethod === "card" && paymentProvider === option.id}
                 onChange={() => {
                   paymentChoiceTouched.current = true;
@@ -1219,9 +1223,11 @@ export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {})
                 title={option.id === "stripe" ? "Plata Online" : option.label}
                 note={
                   shippingCost == null
-                    ? config?.shipping.liveQuotesEnabled
-                      ? "Alege curierul pentru a confirma totalul"
-                      : "Disponibil după confirmarea costului de livrare"
+                    ? shippingOption === "easybox" && easyboxLocker
+                      ? "Confirmă tariful Easybox pentru a vedea totalul"
+                      : config?.shipping.liveQuotesEnabled
+                        ? "Alege curierul pentru a confirma totalul"
+                        : "Disponibil după confirmarea costului de livrare"
                     : option.id === "stripe"
                       ? "Card sau portofel digital, în pagina securizată de plată."
                       : option.description
@@ -1251,12 +1257,12 @@ export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {})
                 setPaymentMethod("cash_on_delivery");
               }}
               icon={<PackageCheck className="h-5 w-5" />}
-              title="Ramburs"
+              title={shippingOption === "easybox" ? "Card la ridicarea din Easybox" : "Ramburs"}
               note={
                 shippingOption === "easybox" && easyboxLocker?.supportsCashOnDelivery === false
                   ? "Indisponibil la Easybox-ul ales"
                   : shippingOption === "easybox"
-                    ? "Plătești la primire, cu cardul, dacă punctul Easybox acceptă ramburs."
+                    ? "Achită rambursul cu cardul la ridicare, conform instrucțiunilor SAMEDAY."
                     : "Plătești la primire, numerar sau cu cardul, în funcție de curier."
               }
             />

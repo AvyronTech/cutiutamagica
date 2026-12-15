@@ -1,3 +1,4 @@
+import { registerSamedayAwb, samedayAwbInput } from "@/server/services/sameday-eawb-fulfillment";
 import { safeErrorMetadata } from "@/server/security/logging";
 import { env } from "cloudflare:workers";
 import { createServerFn } from "@tanstack/react-start";
@@ -593,8 +594,10 @@ export const saveShippingPolicy = createServerFn({ method: "POST" })
     if (data.markVerified && !data.useLiveQuotes && data.standardPrice == null) {
       throw new Error("Completează costul standard sau activează cotațiile SmartShip.");
     }
-    if (data.easyboxEnabled && !data.useLiveQuotes && data.lockerPrice == null) {
-      throw new Error("Completează costul Easybox sau activează cotațiile SmartShip.");
+    if (data.easyboxEnabled && (data.lockerPrice == null || !smartshipCredential)) {
+      throw new Error(
+        "Configurează tariful magazinului pentru Easybox și cheia pentru lista de lockere.",
+      );
     }
     if (
       data.markVerified &&
@@ -845,6 +848,17 @@ export const updateAdminOrderStatus = createServerFn({ method: "POST" })
   });
 
 const smartShipOrderInput = z.object({ orderId: z.string().uuid() });
+
+export const registerAdminSamedayAwb = createServerFn({ method: "POST" })
+  .middleware([requireAdminAuth])
+  .validator(samedayAwbInput)
+  .handler(async ({ context, data }) => {
+    const request = getRequest();
+    if (request.headers.get("origin") !== new URL(request.url).origin)
+      throw new Error("Cerere de administrare nepermisă.");
+    assertPermission(context.admin, "orders.write");
+    return registerSamedayAwb(env.DB, data, context.admin.id);
+  });
 
 export const issueAdminSmartShipAwb = createServerFn({ method: "POST" })
   .middleware([requireAdminAuth])

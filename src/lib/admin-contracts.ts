@@ -26,6 +26,10 @@ export interface AdminOrder {
   date: string;
   deliveryMethod: string;
   shippingOption?: string;
+  shipmentProvider?: string;
+  lockerName?: string;
+  recipientName?: string;
+  recipientPhone?: string;
   awb?: string;
   trackingUrl?: string;
   shipmentId?: string;

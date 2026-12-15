@@ -1,3 +1,4 @@
+import { registerSamedayAwb } from "./services/sameday-eawb-fulfillment";
 import { getAdminCommerceOperations } from "@/server/db/commerce-operations.repository";
 import { handleOrderTracking } from "./api/order-tracking";
 import { orderTrackingLink } from "./services/order-tracking";
@@ -1486,12 +1487,12 @@ describe("delivery quote integrity", () => {
         data: Array<{ id: string; price: number; fixedFallback: boolean }>;
       }
     ).data[0];
-    expect(lockerOffer).toMatchObject({ price: 24, fixedFallback: true });
+    expect(lockerOffer).toMatchObject({ price: 24, fixedFallback: false });
     expect(
       sqlite
         .prepare("SELECT provider,courier_id FROM shipping_quotes WHERE id=?")
         .get(lockerOffer.id),
-    ).toMatchObject({ provider: "fixed_fallback", courier_id: 12 });
+    ).toMatchObject({ provider: "sameday_eawb", courier_id: null });
     expect(
       (await createWebsiteOrder(env.DB, { ...locker, shippingQuoteId: lockerOffer.id })).shipping,
     ).toBe(24);
@@ -1502,132 +1503,153 @@ describe("delivery quote integrity", () => {
     );
     expect(fetcher.mock.calls.filter(([url]) => url.includes("/awb/new"))).toHaveLength(1);
   });
-  it("selects an official Easybox, applies the fixed tariff and stores the canonical pickup address", async () => {
-    env.SMARTSHIP_API_KEY = "private";
-    env.SMARTSHIP_COD_IBAN = "RO76REVO0000303947103261";
-    sqlite.exec(
-      "UPDATE shipping_policy_configs SET easybox_enabled=1,sender_name='Atelier Magic',sender_address='Strada Test 2',sender_phone='0712345678',sender_city_id=1",
-    );
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (url: string) =>
-        Response.json(
-          url.includes("/geolocation/easybox")
-            ? {
-                lockers: [
-                  {
-                    locker_id: 7123,
-                    name: "easybox Piața Unirii",
-                    address: "Piața Unirii 1",
-                    city: "Cluj-Napoca",
-                    county: "Cluj",
-                    postal_code: "400015",
-                    lat: 46.77,
-                    long: 23.59,
-                    supportedPayment: true,
-                  },
-                ],
-              }
-            : url.includes("/counties")
-              ? { counties: [{ id: 13, county: "Cluj" }] }
-              : url.includes("/cities")
-                ? { cities: [{ id: 256212, city: "Cluj-Napoca" }] }
-                : {
-                    costs: [
-                      {
-                        courier_id: 12,
-                        courier_name: "SameDay EasyBox",
-                        cost: 13.49,
-                        own_contract: false,
-                      },
-                    ],
-                  },
-        ),
-      ),
-    );
-
-    const listResponse = await handleShippingCheckout(
-      new Request("https://shop.test/api/v1/shipping/easyboxes?q=Cluj", {
-        headers: { origin: "https://shop.test" },
-      }),
-      env,
-    );
-    expect(listResponse!.status).toBe(200);
-    const locker = ((await listResponse!.json()) as { data: Array<{ id: number }> }).data[0];
-    expect(locker.id).toBe(7123);
-
-    const easyboxInput = websiteOrderInputSchema.parse({
-      ...input(),
-      paymentMethod: "cash_on_delivery",
-      paymentProvider: undefined,
-      shippingOption: "easybox",
-      easyboxLockerId: 7123,
-    });
-    const quoteResponse = await handleShippingCheckout(
-      request("/api/v1/shipping/quotes", easyboxInput),
-      env,
-    );
-    expect(quoteResponse!.status).toBe(200);
-    const quote = ((await quoteResponse!.json()) as { data: Array<{ id: string; price: number }> })
-      .data[0];
-    expect(quote.price).toBe(15);
-
-    const created = await createWebsiteOrder(env.DB, {
-      ...easyboxInput,
-      shippingQuoteId: quote.id,
-    });
-    const address = sqlite
-      .prepare(
-        "SELECT line1,city,pickup_point_provider,pickup_point_id FROM order_addresses WHERE order_id=?",
-      )
-      .get(created.orderId)!;
-    expect(address).toMatchObject({
-      line1: "Piața Unirii 1",
-      city: "Cluj-Napoca",
-      pickup_point_provider: "sameday",
-      pickup_point_id: "7123",
-    });
-    expect(
-      sqlite
-        .prepare("SELECT courier_id,own_contract FROM shipping_quotes WHERE id=?")
-        .get(quote.id),
-    ).toMatchObject({ courier_id: 12, own_contract: 0 });
-    const issuance = vi.fn(async (url: string, options?: RequestInit) => {
-      if (url.includes("/counties"))
-        return Response.json({ counties: [{ id: 13, county: "Cluj" }] });
-      if (url.includes("/cities"))
-        return Response.json({ cities: [{ id: 256212, city: "Cluj-Napoca" }] });
-      if (url.includes("/awb/new")) {
-        const payload = JSON.parse(String(options?.body)) as {
-          courier_id: number;
-          use_own_contract: number;
-          content: { locker_id: number; order_id: string };
-        };
-        expect(payload.courier_id).toBe(12);
-        expect(payload.use_own_contract).toBe(0);
-        expect(payload.content.locker_id).toBe(7123);
-        expect(payload.content.order_id).toBe(created.orderNumber);
+  it.each(["card", "cash_on_delivery"] as const)(
+    "stores the same SAMEDAY eAWB locker route for %s and records the external AWB once",
+    async (paymentMethod) => {
+      env.SMARTSHIP_API_KEY = "local-directory-key";
+      sqlite.exec(
+        "UPDATE shipping_policy_configs SET easybox_enabled=1, use_live_quotes=1, locker_price_bani=1500",
+      );
+      const fetcher = vi.fn(async (url: string) => {
+        if (!url.includes("/geolocation/easybox"))
+          throw Error("Unexpected shipping network request");
         return Response.json({
-          status: 200,
-          awb: "874156063267",
-          tracking_link: "https://smartship.ro/t/easybox",
+          lockers: [
+            {
+              locker_id: 7123,
+              name: "easybox Piața Unirii",
+              address: "Piața Unirii 1",
+              city: "Cluj-Napoca",
+              county: "Cluj",
+              postal_code: "400015",
+              lat: 46.77,
+              long: 23.59,
+              supportedPayment: true,
+            },
+            {
+              locker_id: 7124,
+              name: "easybox Plata Online",
+              address: "Adresă de test 1",
+              city: "Cluj-Napoca",
+              county: "Cluj",
+              postal_code: "400015",
+              lat: 46.77,
+              long: 23.59,
+              supportedPayment: false,
+            },
+          ],
         });
+      });
+      vi.stubGlobal("fetch", fetcher);
+      const data = websiteOrderInputSchema.parse({
+        ...input(),
+        paymentMethod,
+        paymentProvider: paymentMethod === "card" ? "stripe" : undefined,
+        shippingOption: "easybox",
+        easyboxLockerId: 7123,
+      });
+      if (paymentMethod === "cash_on_delivery") {
+        const cardOnlyLocker = await handleShippingCheckout(
+          request("/api/v1/shipping/quotes", { ...data, easyboxLockerId: 7124 }),
+          env,
+        );
+        expect(cardOnlyLocker?.status).toBe(409);
       }
-      throw new Error(`Unexpected URL: ${url}`);
-    });
-    vi.stubGlobal("fetch", issuance);
-    const issued = await issueSmartShipAwb(env, created.orderId, "test-admin");
-    expect(issued.awb).toBe("874156063267");
-    expect(issuance.mock.calls.filter(([url]) => url.includes("/awb/new"))).toHaveLength(1);
-    expect(
-      sqlite
-        .prepare("SELECT status,awb FROM smartship_awb_requests WHERE order_id=?")
-        .get(created.orderId),
-    ).toMatchObject({ status: "issued", awb: issued.awb });
-    await expect(reconcileSmartShipAwb(env, created.orderId, "test-admin")).rejects.toThrow(
-      "există deja",
-    );
-  });
+      const quoteResponse = await handleShippingCheckout(
+        request("/api/v1/shipping/quotes", data),
+        env,
+      );
+      expect(quoteResponse?.status).toBe(200);
+      const {
+        data: [quote],
+      } = (await quoteResponse!.json()) as {
+        data: { id: string; price: number; courier: string }[];
+      };
+      expect(quote).toMatchObject({ price: 15, courier: "SAMEDAY Easybox" });
+      expect(
+        sqlite
+          .prepare("SELECT provider,courier_id,locker_id FROM shipping_quotes WHERE id=?")
+          .get(quote.id),
+      ).toEqual({ provider: "sameday_eawb", courier_id: null, locker_id: "7123" });
+      await expect(
+        createWebsiteOrder(env.DB, {
+          ...data,
+          paymentMethod: paymentMethod === "card" ? "cash_on_delivery" : "card",
+          shippingQuoteId: quote.id,
+        }),
+      ).rejects.toThrow("Oferta de livrare");
+      const created = await createWebsiteOrder(env.DB, { ...data, shippingQuoteId: quote.id });
+      expect(
+        sqlite
+          .prepare(
+            "SELECT line1,city,pickup_point_provider,pickup_point_id FROM order_addresses WHERE order_id=?",
+          )
+          .get(created.orderId),
+      ).toMatchObject({
+        line1: "Piața Unirii 1",
+        city: "Cluj-Napoca",
+        pickup_point_provider: "sameday",
+        pickup_point_id: "7123",
+      });
+      await expect(issueSmartShipAwb(env, created.orderId, "test-admin")).rejects.toThrow(
+        "SAMEDAY eAWB",
+      );
+
+      const registration = {
+        orderId: created.orderId,
+        awb: "1SM1234567",
+        originLocker: "easybox Atelier",
+        verifiedRouteAndAmount: true as const,
+      };
+      if (paymentMethod === "card") {
+        await expect(registerSamedayAwb(env.DB, registration, "test-admin")).rejects.toThrow(
+          "Verifică plata",
+        );
+        sqlite
+          .prepare("UPDATE orders SET payment_status='paid',paid_bani=total_bani WHERE id=?")
+          .run(created.orderId);
+      }
+      await Promise.all([
+        registerSamedayAwb(env.DB, registration, "test-admin"),
+        registerSamedayAwb(env.DB, registration, "test-admin"),
+      ]);
+      expect(
+        sqlite
+          .prepare("SELECT provider,awb,status FROM shipments WHERE order_id=?")
+          .all(created.orderId),
+      ).toEqual([{ provider: "sameday_eawb", awb: "1SM1234567", status: "label_created" }]);
+      const event = sqlite
+        .prepare(
+          "SELECT metadata_json FROM order_events WHERE order_id=? AND event_type='shipping.awb.recorded'",
+        )
+        .all(created.orderId);
+      expect(event).toHaveLength(1);
+      expect(JSON.parse(String(event[0].metadata_json))).toMatchObject({
+        originLocker: "easybox Atelier",
+        destinationLockerId: "7123",
+        rambursBani: paymentMethod === "card" ? 0 : Math.round(created.total * 100),
+      });
+      const trackingEnv = { ...env, INTEGRATION_ENCRYPTION_KEY: "disposable-test-key" };
+      const trackingLink = await orderTrackingLink(trackingEnv, created.orderId);
+      const trackingToken = trackingLink?.split("/").at(-1);
+      expect(trackingToken).toBeTruthy();
+      const tracked = await handleOrderTracking(
+        new Request("https://cutiutamagica.eu/api/v1/order-tracking/" + trackingToken),
+        trackingEnv,
+      );
+      expect(tracked?.status).toBe(200);
+      const trackingPayload = await tracked?.json();
+      expect(trackingPayload).toMatchObject({
+        data: {
+          awb: registration.awb,
+          shipmentStatus: "label_created",
+          trackingUrl: "https://sameday.ro/status-colet/",
+        },
+      });
+      expect(JSON.stringify(trackingPayload)).not.toContain("Piața Unirii 1");
+      expect(fetcher.mock.calls.every(([url]) => url.includes("/geolocation/easybox"))).toBe(true);
+    },
+  );
   it("issues one audited SmartShip AWB after payment and never sends a duplicate request", async () => {
     env.SMARTSHIP_API_KEY = "private";
     sqlite.exec(

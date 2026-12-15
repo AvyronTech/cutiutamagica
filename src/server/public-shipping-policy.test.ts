@@ -11,6 +11,7 @@ const verified = {
   currency: "RON",
   free_over_bani: 30_000,
   standard_price_bani: 2500,
+  locker_price_bani: 1500,
   easybox_enabled: 1,
   allowed_countries_json: '["RO"]',
   validation_status: "verified",

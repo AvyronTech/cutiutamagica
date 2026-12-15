@@ -1,3 +1,4 @@
+import { SAMEDAY_EAWB_PROVIDER, SAMEDAY_TRACKING_URL } from "@/lib/sameday-eawb";
 import type {
   AdminChannelMetric,
   AdminDashboardData,
@@ -38,7 +39,10 @@ const ORDER_SELECT = `
     oa.line2,
     oa.city,
     oa.county,
-    oa.sector,
+    oa.sector,oa.full_name AS recipient_name,oa.phone_e164 AS recipient_phone,
+    (SELECT q.locker_name FROM shipping_quotes q WHERE q.id=o.shipping_quote_id) AS locker_name,
+    (SELECT provider FROM shipments WHERE order_id=vo.id AND awb IS NOT NULL
+      ORDER BY created_at DESC,id LIMIT 1) AS shipment_provider,
     (SELECT status FROM smartship_awb_requests WHERE order_id=vo.id) AS awb_request_status,
     (SELECT last_error_code FROM smartship_awb_requests WHERE order_id=vo.id) AS awb_request_error_code,
     (SELECT q.courier_id FROM shipping_quotes q WHERE q.id=o.shipping_quote_id) AS smartship_courier_id,
@@ -128,21 +132,28 @@ function mapOrder(row: DbRow): AdminOrder {
     fulfillmentStatus: stringValue(row.fulfillment_status),
     date: stringValue(row.placed_at).slice(0, 10),
     deliveryMethod:
-      stringValue(row.shipping_method_name) ||
-      (stringValue(row.quoted_courier_name)
-        ? `${stringValue(row.quoted_courier_name)} · AWB neemis`
-        : stringValue(row.shipping_option_requested) === "easybox"
-          ? "Easybox · AWB neemis"
-          : stringValue(row.shipping_option_requested) === "home_delivery"
-            ? "Curier la adresă · AWB neemis"
-            : "Nealocată"),
+      channelCode === "website" &&
+      row.shipping_option_requested === "easybox" &&
+      row.shipment_provider !== "smartship"
+        ? "SAMEDAY Easybox · eAWB"
+        : stringValue(row.shipping_method_name) ||
+          (stringValue(row.quoted_courier_name)
+            ? `${stringValue(row.quoted_courier_name)} · AWB neemis`
+            : row.shipping_option_requested === "home_delivery"
+              ? "Curier la adresă · AWB neemis"
+              : "Nealocată"),
     shippingOption: stringValue(row.shipping_option_requested),
+    shipmentProvider: nullableString(row.shipment_provider) ?? undefined,
+    lockerName: nullableString(row.locker_name) ?? undefined,
+    recipientName: nullableString(row.recipient_name) ?? undefined,
+    recipientPhone: nullableString(row.recipient_phone) ?? undefined,
     awb: nullableString(row.awb) ?? undefined,
     shipmentId: nullableString(row.smartship_shipment_id) ?? undefined,
     shipmentStatus: nullableString(row.smartship_shipment_status) ?? undefined,
     deliveryRefused: numberValue(row.delivery_refused) === 1,
     shipmentUpdatedAt: nullableString(row.smartship_shipment_updated_at) ?? undefined,
     trackingUrl: (() => {
+      if (row.shipment_provider === SAMEDAY_EAWB_PROVIDER) return SAMEDAY_TRACKING_URL;
       const value = nullableString(row.smartship_tracking_url);
       if (!value) return undefined;
       try {
