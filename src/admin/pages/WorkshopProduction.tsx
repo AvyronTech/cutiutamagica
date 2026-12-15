@@ -13,14 +13,17 @@ const stages = {
   returned: "Returnată",
   blocked: "Blocată intern",
 };
-export function WorkshopProduction() {
+export function WorkshopProduction({ orderId }: { orderId?: string } = {}) {
   const [search, setSearch] = useState(""),
     [query, setQuery] = useState(""),
     [notice, setNotice] = useState(""),
     cache = useQueryClient();
   const list = useQuery({
-    queryKey: ["studio-production", query],
-    queryFn: () => workshopRequest<WorkshopUnit[]>("production?q=" + encodeURIComponent(query)),
+    queryKey: ["studio-production", orderId, query],
+    queryFn: () =>
+      workshopRequest<WorkshopUnit[]>(
+        `production?${new URLSearchParams(orderId ? { orderId } : { q: query })}`,
+      ),
   });
   async function stage(u: WorkshopUnit, value: string) {
     try {
@@ -71,7 +74,7 @@ export function WorkshopProduction() {
       );
       const a = document.createElement("a");
       a.href = url;
-      a.download = "lot-A4.zip";
+      a.download = orderId && list.data?.[0] ? list.data[0].order_number + "-A4.zip" : "lot-A4.zip";
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 30000);
     } catch (e) {
@@ -94,24 +97,26 @@ export function WorkshopProduction() {
     }
   }
   return (
-    <section className="space-y-3 rounded-2xl border border-white/15 bg-slate-900 p-5">
-      <h2 className="text-xl">Dosare de producție</h2>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          setQuery(search.trim().split("/").pop() ?? "");
-        }}
-      >
-        <label>
-          Comandă, Magic ID sau link QR{" "}
-          <input
-            className="rounded bg-slate-800 p-2"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </label>{" "}
-        <button className="rounded border p-2">Caută</button>
-      </form>
+    <section className="space-y-3 rounded-xl border border-white/10 bg-[#0c1625] p-3">
+      <h3 className="text-sm font-semibold">Exemplare și documente de producție</h3>
+      {!orderId && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            setQuery(search.trim().split("/").pop() ?? "");
+          }}
+        >
+          <label>
+            Comandă, Magic ID sau link QR{" "}
+            <input
+              className="rounded bg-slate-800 p-2"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </label>{" "}
+          <button className="rounded border p-2">Caută</button>
+        </form>
+      )}
       {list.data?.length ? (
         <div className="flex flex-wrap gap-3">
           <label>
@@ -132,10 +137,23 @@ export function WorkshopProduction() {
           )}
         </div>
       ) : null}
-      {list.isError ? (
-        <p role="alert">Coada nu a putut fi încărcată.</p>
+      {list.isPending ? (
+        <p role="status" className="text-sm text-slate-400">
+          Se încarcă exemplarele…
+        </p>
+      ) : list.isError ? (
+        <p role="alert">
+          Exemplarele nu au putut fi încărcate.{" "}
+          <button className="underline" onClick={() => void list.refetch()}>
+            Reîncearcă
+          </button>
+        </p>
       ) : list.data?.length === 0 ? (
-        <p>Nu sunt exemplare pentru această selecție.</p>
+        <p className="text-sm text-slate-400">
+          {orderId
+            ? "Exemplarele vor apărea aici când comanda intră în producție."
+            : "Nu sunt exemplare pentru această selecție."}
+        </p>
       ) : null}
       {list.data?.map((u) => {
         const s = JSON.parse(u.snapshot) as UnitSnapshot;
@@ -145,8 +163,12 @@ export function WorkshopProduction() {
               {Boolean(u.priority) && (
                 <strong className="mr-2 text-amber-300">Prioritate atelier</strong>
               )}
-              {s.standard ? "Standard" : "Personalizată"} · {u.order_number} · {u.serial_code} ·{" "}
-              {stages[u.stage as keyof typeof stages]}
+              {!orderId && (
+                <>
+                  {s.standard ? "Standard" : "Personalizată"} · {u.order_number} ·{" "}
+                </>
+              )}
+              {u.serial_code} · {stages[u.stage as keyof typeof stages]}
             </summary>
             <label>
               <input

@@ -8,7 +8,7 @@ import { getPublicShippingPolicy } from "@/lib/shipping-policy.functions";
 import { estimatedCourierBani, type PublicShippingPolicy } from "@/lib/shipping-seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { seoHead } from "@/lib/seo-head";
 import { useShop } from "@/store/shop";
 import {
@@ -23,6 +23,7 @@ import { DesignPicker } from "@/components/workshop/DesignPicker";
 import PhotoEditor from "@/components/workshop/PhotoEditor";
 import type { WorkshopPhotoPreview } from "@/lib/workshop-image";
 import type { WorkshopCrop } from "@/lib/workshop";
+import { reviewApi, type Reviewer } from "@/lib/reviews";
 import "@/components/workshop/workshop.css";
 
 const InlineCheckout = lazy(() =>
@@ -214,6 +215,12 @@ function Editor({
   const money = useDisplayMoney();
   const { addWorkshop, hydrated } = useShop();
   const queryClient = useQueryClient();
+  const account = useQuery({
+    queryKey: ["reviewer"],
+    queryFn: () => reviewApi<Reviewer | null>("/api/v1/reviewer"),
+    retry: false,
+    staleTime: 30_000,
+  });
   const [directCheckout, setDirectCheckout] = useState<WorkshopCheckout | null>(null);
   const confirming = useRef(false);
   const deliveryTrigger = useRef<HTMLButtonElement>(null);
@@ -288,6 +295,50 @@ function Editor({
       return ((await r.json()) as { data: { audio: { url: string } | null } }).data.audio;
     },
   });
+  const currentDraft = useMemo(
+    () => ({
+      body: body.slug,
+      version: body.version,
+      melody,
+      insideDesign,
+      outsideDesign,
+      edition,
+      brief,
+      outerBrief,
+      extraIds,
+      insidePhoto,
+      outsidePhoto,
+      savedInner,
+      savedOuter,
+      savedInnerCrop,
+      savedOuterCrop,
+      savedOriginal,
+      original,
+    }),
+    [
+      body.slug,
+      body.version,
+      melody,
+      insideDesign,
+      outsideDesign,
+      edition,
+      brief,
+      outerBrief,
+      extraIds,
+      insidePhoto,
+      outsidePhoto,
+      savedInner,
+      savedOuter,
+      savedInnerCrop,
+      savedOuterCrop,
+      savedOriginal,
+      original,
+    ],
+  );
+  const attemptedDraft = useRef(currentDraft);
+  const revisionConflict = useRef(false);
+  const autoSave = useRef<() => void>(() => undefined);
+
   async function submit(intent: "cart" | "draft" | WorkshopCheckout["initialPanel"] = "cart") {
     if (
       confirming.current ||
@@ -297,10 +348,11 @@ function Editor({
       return;
     confirming.current = true;
     const saveDraft = intent === "draft";
+    if (saveDraft) attemptedDraft.current = currentDraft;
     setNeedsAccount(false);
     setBusy(true);
     setStatus("");
-    setInCart(false);
+    if (!saveDraft) setInCart(false);
     try {
       const upload = async (blob: Blob) => {
         const previous = uploadedPhotos.current.get(blob);
@@ -383,12 +435,15 @@ function Editor({
         error?: string;
       };
       if (r.status === 401) setNeedsAccount(true);
+      if (saveDraft && r.status === 409) revisionConflict.current = true;
       if (!r.ok) throw Error(out.error);
       if (saveDraft) {
         setRevision(out.data.revision);
+        revisionConflict.current = false;
         setStatus("Ciorna a fost salvată în cont.");
         return;
       }
+      attemptedDraft.current = currentDraft;
       void queryClient.invalidateQueries({ queryKey: ["reviewer"] });
       if (intent === "cart") {
         addWorkshop(out.data.id, out.data.slug, out.data.total);
@@ -409,6 +464,35 @@ function Editor({
       setBusy(false);
     }
   }
+  useEffect(() => {
+    autoSave.current = () => {
+      if (!revisionConflict.current) void submit("draft");
+    };
+  });
+  useEffect(() => {
+    // Keep casual visits and guest previews out of the server-side draft registry.
+    if (
+      !account.data ||
+      busy ||
+      directCheckout ||
+      (!insideDesign && innerPending) ||
+      (hasExterior && !outsideDesign && outerPending) ||
+      attemptedDraft.current === currentDraft
+    )
+      return;
+    const timer = window.setTimeout(() => autoSave.current(), 2200);
+    return () => window.clearTimeout(timer);
+  }, [
+    account.data,
+    busy,
+    currentDraft,
+    directCheckout,
+    innerPending,
+    outerPending,
+    hasExterior,
+    insideDesign,
+    outsideDesign,
+  ]);
   function changeBody(next: string) {
     if (player.current) {
       player.current.pause();

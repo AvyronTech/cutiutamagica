@@ -85,6 +85,7 @@ export const getOrderPage = createServerFn({ method: "GET" })
       search: z.string().trim().max(160),
       status: z.enum([...ADMIN_ORDER_STATUSES, "Toate"]),
       productId: z.string().min(1).max(128).optional(),
+      personalized: z.boolean().optional(),
       cursor: z.object({ placedAt: z.string().max(60), id: z.string().min(1).max(200) }).optional(),
     }),
   )

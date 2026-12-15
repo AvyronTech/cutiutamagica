@@ -12,6 +12,11 @@ import {
   saveAdminBusinessSettingsData,
 } from "./admin.repository";
 import { listAdminReturns } from "./commerce-operations.repository";
+import {
+  getWorkshopOrderDetails,
+  listWorkshopOrders,
+  listWorkshopProjects,
+} from "./workshop-admin.repository";
 
 let sqlite: DatabaseSync;
 
@@ -271,5 +276,80 @@ describe("admin creation flows", () => {
         hasRequest: false,
       }),
     ]);
+  });
+
+  it("finds personalizations before production in both order lists and scopes materials to the order", async () => {
+    const manual = seedOrder("website", "product_hp_keeper");
+    const standard = seedOrder("emag", "product_kitten");
+    sqlite.prepare("UPDATE orders SET order_status='draft' WHERE id=?").run(manual);
+    sqlite.prepare("UPDATE order_items SET personalization_json=? WHERE order_id=?").run(
+      JSON.stringify({
+        source: "admin_manual",
+        finish: "Negru",
+        melody: "halloween",
+        manual: { photoStatus: "awaiting_upload" },
+      }),
+      manual,
+    );
+    sqlite
+      .prepare(
+        "INSERT INTO studio_materials(id,code,name,unit,on_hand) VALUES('qa-paper','QA-P','Hârtie test','coli',100)",
+      )
+      .run();
+    sqlite
+      .prepare(
+        "INSERT INTO studio_material_reservations(item_id,material_id,units) VALUES(?, 'qa-paper', 2), (?, 'qa-paper', 1)",
+      )
+      .run(manual, standard);
+    const result = await listWorkshopOrders(database(), manual);
+    expect(result.orders).toEqual([
+      expect.objectContaining({ id: manual, units: 1, producedUnits: 0, manual: true }),
+    ]);
+    const general = await searchAdminOrders(database(), {
+      section: "all",
+      search: "",
+      status: "Toate",
+      personalized: true,
+    });
+    expect(general.orders).toEqual([expect.objectContaining({ id: manual, personalized: true })]);
+    const detail = await getWorkshopOrderDetails(database(), manual);
+    expect(detail.lines).toEqual([
+      expect.objectContaining({ manualPhoto: "awaiting_upload", finish: "Negru" }),
+    ]);
+    expect(detail.materials).toEqual([
+      expect.objectContaining({ id: "qa-paper", state: "held", units: 2 }),
+    ]);
+  });
+
+  it("lists available drafts and their framing without granting access to the private photo", async () => {
+    sqlite.exec(`INSERT INTO review_accounts(id,email,display_name,password_hash,password_salt) VALUES
+      ('draft-test','draft@example.test','Client test','hash','salt'),
+      ('draft-old','old@example.test','Client vechi','hash','salt');`);
+    const data = JSON.stringify({
+      body: "kitten",
+      version: 1,
+      melody: "kitten",
+      inside: "7ece8306-3a64-4118-b138-38ddfe690f82",
+      insideBrief: "",
+      insideCrop: { sourceWidth: 1200, sourceHeight: 1000, x: 0, y: 0, zoom: 1, angle: 0 },
+      extras: ["studio-exterior"],
+    });
+    sqlite
+      .prepare("INSERT INTO studio_drafts(account_id,revision,details) VALUES('draft-test',2,?)")
+      .run(data);
+    sqlite
+      .prepare(
+        "INSERT INTO studio_drafts(account_id,revision,details,updated_at) VALUES('draft-old',1,?,'2000-01-01T10:00:00Z')",
+      )
+      .run(data);
+    const [draft, ...rest] = await listWorkshopProjects(database());
+    expect(rest).toEqual([]);
+    expect(draft).toMatchObject({
+      kind: "draft",
+      finish: "Bej",
+      revision: 2,
+      inside: { attached: true, crop: { sourceWidth: 1200 } },
+    });
+    expect(JSON.stringify(draft)).not.toContain("7ece8306-3a64-4118-b138-38ddfe690f82");
   });
 });

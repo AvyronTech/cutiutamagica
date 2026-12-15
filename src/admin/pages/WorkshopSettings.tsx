@@ -15,15 +15,6 @@ type Service = {
 };
 type Guide = { title: string; story: string; use: string; care: string; safety: string };
 type Settings = {
-  recent: {
-    id: string;
-    created_at: string;
-    total_bani: number;
-    finish: string;
-    melody: string;
-    ordered: number;
-  }[];
-  counts: { configurations: number; orders: number; drafts: number };
   returnPolicy?: { version: string; status: string; text: string };
   collections: { slug: string; title: string }[];
   designs: DesignRow[];
@@ -86,46 +77,7 @@ export function WorkshopSettings() {
   if (!data || !catalog.data) return <p role="status">Se încarcă atelierul…</p>;
 
   return (
-    <section className="space-y-4 rounded-2xl border border-white/15 bg-slate-900 p-5">
-      <h2 className="text-xl">Activitatea atelierului</h2>
-      <dl className="grid gap-3 sm:grid-cols-3">
-        {(
-          [
-            ["Configurații confirmate", data.counts.configurations],
-            ["Comenzi cu personalizare", data.counts.orders],
-            ["Ciorne în perioada de păstrare", data.counts.drafts],
-          ] as const
-        ).map(([label, count]) => (
-          <div className="rounded border border-white/15 p-3" key={label}>
-            <dt>{label}</dt>
-            <dd className="text-2xl">{count}</dd>
-          </div>
-        ))}
-      </dl>
-      <details className="rounded border p-3">
-        <summary>Ultimele 20 de configurații confirmate</summary>
-        {data.recent.length ? (
-          <ul className="divide-y divide-white/15">
-            {data.recent.map((config) => (
-              <li key={config.id} className="py-2">
-                <strong>
-                  {config.finish} · {config.melody}
-                </strong>{" "}
-                ·{" "}
-                {(config.total_bani / 100).toLocaleString("ro-RO", {
-                  style: "currency",
-                  currency: "RON",
-                })}
-                <small className="block">
-                  {config.created_at} UTC · {config.ordered ? "Inclusă în comandă" : "Fără comandă"}
-                </small>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p>Încă nu există configurații confirmate.</p>
-        )}
-      </details>
+    <div className="min-w-0 space-y-3">
       <WorkshopCollections
         collections={data.collections}
         designs={data.designs}
@@ -133,52 +85,56 @@ export function WorkshopSettings() {
         bodies={catalog.data?.bodies ?? []}
         save={save}
       />
-      <h2 className="text-xl">Conținut, servicii și compatibilități</h2>
-      {body ? (
-        <>
-          <label>
-            Corp pentru ghid și compatibilități
-            <select className={inputClass} value={slug} onChange={(e) => setSlug(e.target.value)}>
-              {catalog.data?.bodies.map((b) => (
-                <option key={b.slug} value={b.slug}>
-                  {b.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <fieldset>
-            <legend>Mecanisme verificate pentru acest corp</legend>
-            {catalog.data?.mechanisms
-              .filter((m) => m.body === slug)
-              .map((m) => (
-                <label key={m.slug} className="block">
-                  <input
-                    type="checkbox"
-                    checked={!!m.verified}
-                    onChange={(e) =>
-                      void save({
-                        action: "compatibility",
-                        body: slug,
-                        mechanism: m.slug,
-                        verified: e.target.checked,
-                      })
-                    }
-                  />{" "}
-                  {m.title}
-                </label>
-              ))}
-          </fieldset>
-          <GuideEditor
-            key={slug + guide?.version}
-            initial={guide ? JSON.parse(guide.content_json) : undefined}
-            save={(content) =>
-              save({ action: "guide", body: slug, version: guide?.version ?? 0, content })
-            }
-          />
-        </>
-      ) : (
-        <p>Adaugă un profil tehnic pentru a configura ghidul și mecanismele.</p>
-      )}
+      <details className="space-y-3 rounded-xl border border-slate-700/80 bg-[#101a2b] p-3 sm:p-4">
+        <summary className="cursor-pointer text-sm font-medium">
+          Melodii compatibile și ghiduri
+        </summary>
+        {body ? (
+          <>
+            <label>
+              Corp pentru ghid și compatibilități
+              <select className={inputClass} value={slug} onChange={(e) => setSlug(e.target.value)}>
+                {catalog.data?.bodies.map((b) => (
+                  <option key={b.slug} value={b.slug}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <fieldset>
+              <legend>Mecanisme verificate pentru acest corp</legend>
+              {catalog.data?.mechanisms
+                .filter((m) => m.body === slug)
+                .map((m) => (
+                  <label key={m.slug} className="block">
+                    <input
+                      type="checkbox"
+                      checked={!!m.verified}
+                      onChange={(e) =>
+                        void save({
+                          action: "compatibility",
+                          body: slug,
+                          mechanism: m.slug,
+                          verified: e.target.checked,
+                        })
+                      }
+                    />{" "}
+                    {m.title}
+                  </label>
+                ))}
+            </fieldset>
+            <GuideEditor
+              key={slug + guide?.version}
+              initial={guide ? JSON.parse(guide.content_json) : undefined}
+              save={(content) =>
+                save({ action: "guide", body: slug, version: guide?.version ?? 0, content })
+              }
+            />
+          </>
+        ) : (
+          <p>Adaugă un profil tehnic pentru a configura ghidul și mecanismele.</p>
+        )}
+      </details>
       {data.returnPolicy && (
         <details className="rounded border p-3">
           <summary>Retur comercial · validare administrator</summary>
@@ -223,54 +179,67 @@ export function WorkshopSettings() {
         ]}
         save={save}
       />
-      <h3>Extra Magie și servicii de atelier</h3>
-      <p className="text-sm text-slate-400">
-        Componentele separate folosesc stocul din „Materiale și consum pe exemplar”. Nu copia stocul
-        cutiuțelor complete.
-      </p>
-      {data.services.map((s) => (
-        <ServiceEditor key={s.id + JSON.stringify(s)} service={s} save={save} />
-      ))}
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          const f = new FormData(e.currentTarget);
-          void save({
-            action: "retention",
-            draft: Number(f.get("draft")),
-            photo: Number(f.get("photo")),
-          });
-        }}
-      >
-        <h3>Retenție fotografii</h3>
-        <label>
-          Configurații fără comandă (zile)
-          <input
-            className={inputClass}
-            name="draft"
-            type="number"
-            min={1}
-            max={90}
-            required
-            defaultValue={data.retention.draft_days}
-          />
-        </label>
-        <label>
-          După închiderea comenzii (zile)
-          <input
-            className={inputClass}
-            name="photo"
-            type="number"
-            min={7}
-            max={365}
-            required
-            defaultValue={data.retention.photo_days}
-          />
-        </label>
-        <button className="mt-2 rounded border p-2">Salvează retenția</button>
-      </form>
-      <p role="status">{message}</p>
-    </section>
+      <details className="space-y-3 rounded-xl border border-slate-700/80 bg-[#101a2b] p-3 sm:p-4">
+        <summary className="cursor-pointer text-sm font-medium">
+          Extra Magie și servicii de atelier
+        </summary>
+        <p className="text-sm text-slate-400">
+          Componentele separate folosesc stocul din „Materiale și consum pe exemplar”. Nu copia
+          stocul cutiuțelor complete.
+        </p>
+        {data.services.map((s) => (
+          <ServiceEditor key={s.id + JSON.stringify(s)} service={s} save={save} />
+        ))}
+      </details>
+      <details className="rounded-xl border border-slate-700/80 bg-[#101a2b] p-3 sm:p-4">
+        <summary className="cursor-pointer text-sm font-medium">
+          Păstrarea ciornelor și fotografiilor
+        </summary>
+        <form
+          className="mt-3 space-y-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const f = new FormData(e.currentTarget);
+            void save({
+              action: "retention",
+              draft: Number(f.get("draft")),
+              photo: Number(f.get("photo")),
+            });
+          }}
+        >
+          <label>
+            Configurații fără comandă (zile)
+            <input
+              className={inputClass}
+              name="draft"
+              type="number"
+              min={1}
+              max={90}
+              required
+              defaultValue={data.retention.draft_days}
+            />
+          </label>
+          <label>
+            După închiderea comenzii (zile)
+            <input
+              className={inputClass}
+              name="photo"
+              type="number"
+              min={7}
+              max={365}
+              required
+              defaultValue={data.retention.photo_days}
+            />
+          </label>
+          <button className="mt-2 rounded border p-2">Salvează retenția</button>
+        </form>
+      </details>
+      {message && (
+        <p role="status" className="text-sm text-slate-300">
+          {message}
+        </p>
+      )}
+    </div>
   );
 }
 function ServiceEditor({

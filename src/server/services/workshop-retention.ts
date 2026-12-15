@@ -3,12 +3,16 @@ import { manualWorkshopPhotoKey } from "./workshop-framing";
 // Claim expired content in D1 before deleting bytes. A repeated cleanup safely retries R2.
 export async function expireWorkshopImages(env: Env) {
   await env.DB.prepare(
-    "DELETE FROM studio_drafts WHERE updated_at<datetime('now','-'||(SELECT draft_days FROM studio_settings WHERE id=1)||' days')",
+    "DELETE FROM studio_drafts WHERE julianday(updated_at)<julianday('now','-'||(SELECT draft_days FROM studio_settings WHERE id=1)||' days')",
   ).run();
   await env.DB.prepare(
-    "DELETE FROM studio_configurations WHERE id IN (SELECT c.id FROM studio_configurations c WHERE NOT EXISTS(SELECT 1 FROM order_items oi WHERE oi.studio_configuration_id=c.id) AND c.created_at<datetime('now','-'||(SELECT draft_days FROM studio_settings WHERE id=1)||' days') LIMIT 40)",
+    "DELETE FROM studio_configurations WHERE id IN (SELECT c.id FROM studio_configurations c WHERE NOT EXISTS(SELECT 1 FROM order_items oi WHERE oi.studio_configuration_id=c.id) AND julianday(c.created_at)<julianday('now','-'||(SELECT draft_days FROM studio_settings WHERE id=1)||' days') LIMIT 40)",
   ).run();
-  const eligible = `NOT EXISTS(SELECT 1 FROM studio_drafts d WHERE studio_images.id IN(json_extract(d.details,'$.inside'),json_extract(d.details,'$.outside'),json_extract(d.details,'$.original'))) AND NOT EXISTS(SELECT 1 FROM studio_configurations c JOIN order_items oi ON oi.studio_configuration_id=c.id JOIN orders o ON o.id=oi.order_id
+  const eligible = `NOT EXISTS(SELECT 1 FROM studio_drafts d WHERE studio_images.id IN(json_extract(d.details,'$.inside'),json_extract(d.details,'$.outside'),json_extract(d.details,'$.original'))) AND
+ NOT EXISTS(SELECT 1 FROM studio_configurations c WHERE studio_images.id IN(c.inside_id,c.outside_id,c.original_id)
+  AND julianday(c.created_at)>=julianday('now','-'||(SELECT draft_days FROM studio_settings WHERE id=1)||' days')
+  AND NOT EXISTS(SELECT 1 FROM order_items oi WHERE oi.studio_configuration_id=c.id)) AND
+ NOT EXISTS(SELECT 1 FROM studio_configurations c JOIN order_items oi ON oi.studio_configuration_id=c.id JOIN orders o ON o.id=oi.order_id
  WHERE studio_images.id IN(c.inside_id,c.outside_id,c.original_id) AND NOT(
   (o.order_status IN('cancelled','completed') OR o.fulfillment_status IN ('delivered','returned')) AND julianday('now')-julianday(o.updated_at)>(SELECT photo_days FROM studio_settings WHERE id=1))) AND
  NOT EXISTS(SELECT 1 FROM studio_production_images pi JOIN product_serials ps ON ps.id=pi.serial_id JOIN order_items oi ON oi.id=ps.order_item_id JOIN orders o ON o.id=oi.order_id WHERE pi.image_id=studio_images.id AND NOT((o.order_status IN('cancelled','completed') OR o.fulfillment_status IN ('delivered','returned')) AND julianday('now')-julianday(o.updated_at)>(SELECT photo_days FROM studio_settings WHERE id=1))) AND

@@ -1,5 +1,15 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Comenzi și proiecte în atelier — 15 decembrie 2026
+
+În „Personalizează cutiuța”, lista superioară pornește din comenzile și liniile comerciale din D1, inclusiv din personalizările asistate. Dosarul rămâne vizibil înainte de crearea exemplarelor și se conectează în ambele sensuri cu fișa din Comenzi. Filtrul „Personalizate” din Comenzi folosește aceeași identificare server-side și se aplică și exportului CSV. Dosarul afișează configurația memorată, imaginile asociate comenzii, materialele rezervate pe liniile acelei comenzi și exemplarele cu fișierele lor de producție. Tiparul în lot pentru mai multe comenzi rămâne disponibil într-o secțiune extensibilă.
+
+„Ciorne și configurații fără comandă” se încarcă la deschidere și afișează proiectele păstrate conform perioadei configurate. Rezumatul ciornelor arată selecțiile, starea atașamentelor și încadrarea, fără a transmite identificatorii fotografiilor private. Configuratorul salvează automat, după 2,2 secunde de pauză, modificările clienților autentificați în ciorna activă existentă a contului. Scrierea validează proprietarul imaginilor și revizia, iar o ciornă activă din altă sesiune trebuie reluată din cont înainte de continuare. Configurațiile confirmate rămân independente și imuabile. Curățarea protejează fotografiile folosite de configurațiile fără comandă care se află încă în perioada de păstrare.
+
+Configurările urmează după dosare. „Imaginile Atelierului” folosește un rând cu derulare, swipe și controale săgeată, cu sursa originală sau fișierul de tipar acolo unde există. Setările tehnice și editarea conținutului rămân în secțiuni extensibile. Schimbările reutilizează tabelele existente și nu necesită o migrare nouă.
+
+Previzualizarea de verificare folosește date sintetice pe portul `8147`, cu capturi în `.local-artifacts/workshop-organized/`. Au trecut 811 teste, typecheck, verificarea surselor de securitate, buildul și simularea de deploy. Probele Chromium și iPhone WebKit au verificat legăturile dintre comenzi și atelier, materialele pe comandă, ciornele, caruselul, catalogul, coșul și checkoutul. Probele suplimentare au salvat și redeschis o fotografie cu încadrarea ei și au verificat protejarea reviziilor concurente și a fișierului din ciornă.
+
 ## Retururi, filtre de comenzi și revizia modelelor 360° — 15 decembrie 2026
 
 Retururi este sub Chat clienți. Interfața citește cererile și retururile din livrare prin `getAdminReturns`, cu permisiunile `orders.read` și `operations.read`. În registrul de livrare apare o intrare pe comandă cu retur confirmat sau cel puțin un colet returnat. Se folosește ultimul AWB returnat și se afișează distinct refuzul la primire. Statusul comercial și statusul cererii rămân cele înregistrate. Verificarea de citire din producție a numărat o comandă și o expediție marcate returnat, un refuz și zero cereri din formular.

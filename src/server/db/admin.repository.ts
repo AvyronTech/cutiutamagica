@@ -25,6 +25,8 @@ import { productPath } from "@/lib/product-url";
 import { formatSku, skuPrefix } from "@/lib/product-identification";
 import { getAdminShippingSummary } from "@/server/services/shipping-insights";
 
+import { workshopOrderLine } from "./workshop-admin.repository";
+
 type DbValue = string | number | null;
 type DbRow = Record<string, DbValue>;
 
@@ -55,6 +57,7 @@ const orderSelect = (details = false) => `
     vo.*,
     o.version,
     EXISTS(SELECT 1 FROM order_tags WHERE order_id=o.id AND tag='studio_manual') AS manual_workshop,
+    EXISTS(SELECT 1 FROM order_items oi WHERE oi.order_id=o.id AND ${workshopOrderLine}) AS personalized,
     EXISTS(SELECT 1 FROM order_tags WHERE order_id=o.id AND tag='delivery_refused') AS delivery_refused,
     CASE WHEN EXISTS(SELECT 1 FROM order_tags WHERE order_id=o.id AND tag='studio_payment_unconfirmed')
       THEN NULL ELSE o.payment_method_requested END AS payment_method,
@@ -158,6 +161,7 @@ function mapOrder(row: DbRow): AdminOrder {
     paymentStatus: stringValue(row.payment_status),
     paymentMethod: stringValue(row.payment_method),
     manualWorkshop: numberValue(row.manual_workshop) === 1,
+    personalized: numberValue(row.personalized) === 1,
     manualWorkshopPhotoPending:
       row.manual_photo_pending == null ? undefined : numberValue(row.manual_photo_pending) === 1,
     paymentProvider:
@@ -310,6 +314,7 @@ export async function searchAdminOrders(
     search: string;
     status: AdminOrderStatus | "Toate";
     productId?: string;
+    personalized?: boolean;
     cursor?: { placedAt: string; id: string };
   },
 ) {
@@ -328,6 +333,11 @@ export async function searchAdminOrders(
       "EXISTS (SELECT 1 FROM order_items oi WHERE oi.order_id=vo.id AND oi.product_id=?)",
     );
     params.push(input.productId);
+  }
+  if (input.personalized) {
+    clauses.push(
+      `EXISTS (SELECT 1 FROM order_items oi WHERE oi.order_id=vo.id AND ${workshopOrderLine})`,
+    );
   }
   if (input.search) {
     // SQLite lower() folds ASCII only. Preserve Romanian case-insensitive search.

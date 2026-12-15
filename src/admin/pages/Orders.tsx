@@ -5,6 +5,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { lazy, Suspense, useState, useEffect } from "react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
+import { Link } from "@tanstack/react-router";
 import {
   AlertCircle,
   CheckCircle2,
@@ -456,6 +457,15 @@ function OrderDetailPanel({
             )}
           </section>
 
+          {order.personalized && (
+            <Link
+              to="/admin/personalizations"
+              search={{ orderId: order.id }}
+              className="mb-4 inline-flex min-h-10 items-center rounded-lg border border-violet-300/30 px-3 text-xs font-medium text-violet-200 hover:bg-violet-400/10"
+            >
+              Vezi dosarul din atelier
+            </Link>
+          )}
           {order.manualWorkshop && (
             <Suspense
               fallback={
@@ -790,12 +800,19 @@ export default function Orders({
   }, [searchTerm]);
   const [selectedStatus, setSelectedStatus] = useState<AdminOrderStatus | "Toate">("Toate");
   const [productId, setProductId] = useState("");
+  const [personalized, setPersonalized] = useState(false);
   const [activeOrder, setSelectedOrder] = useState<AdminOrder | null>(null);
   const [showFilters, setShowFilters] = useState(false);
   const [operationsOpen, setOperationsOpen] = useState(false);
   const [showCreate, setShowCreate] = useState(false);
 
-  const filters = { section, search, status: selectedStatus, productId: productId || undefined };
+  const filters = {
+    section,
+    search,
+    status: selectedStatus,
+    productId: productId || undefined,
+    personalized: personalized || undefined,
+  };
   const sectionsQuery = useQuery({
     queryKey: ["admin", "orders", "sections"],
     queryFn: () => fetchSections(),
@@ -1023,7 +1040,7 @@ export default function Orders({
             </button>
           </div>
           <div
-            className={`grid-cols-1 gap-2 md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.3fr)] ${showFilters ? "grid" : "hidden"}`}
+            className={`grid-cols-1 gap-2 md:grid md:grid-cols-2 xl:grid-cols-4 ${showFilters ? "grid" : "hidden"}`}
           >
             <select
               aria-label="Starea comenzii"
@@ -1062,6 +1079,15 @@ export default function Orders({
                 </option>
               ))}
             </select>
+            <label className="flex min-h-10 items-center gap-2 rounded-lg border border-slate-700 px-3 text-sm text-slate-200">
+              <input
+                type="checkbox"
+                checked={personalized}
+                onChange={(event) => setPersonalized(event.target.checked)}
+                className="size-4 accent-violet-400"
+              />
+              Personalizate
+            </label>
           </div>
         </div>
       </div>
@@ -1088,6 +1114,11 @@ export default function Orders({
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="truncate text-sm font-medium text-white">{order.customer}</p>
                     <PlatformBadge platform={order.platform} />
+                    {order.personalized && (
+                      <span className="rounded bg-violet-400/15 px-1.5 py-0.5 text-[10px] text-violet-200">
+                        Personalizată
+                      </span>
+                    )}
                   </div>
                   <p className="mt-1 truncate text-[10px] text-slate-500 md:text-xs">
                     <span className="font-mono">{order.orderNumber}</span> · {order.products}
