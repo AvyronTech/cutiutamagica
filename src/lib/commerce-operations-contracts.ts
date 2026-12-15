@@ -4,6 +4,21 @@ import { z } from "zod";
 export const PAYMENT_METHODS = ["cash_on_delivery", "card", "bank_transfer"] as const;
 export const SHIPPING_OPTIONS = ["home_delivery", "easybox", "manual_confirmation"] as const;
 
+export const returnHandoffSchema = z.discriminatedUnion("method", [
+  z.object({ method: z.literal("self_ship") }).strict(),
+  z
+    .object({
+      method: z.literal("courier"),
+      address: z.string().trim().min(5).max(240),
+      city: z.string().trim().min(2).max(100),
+      county: z.string().trim().min(2).max(100),
+      availability: z.string().trim().max(160).optional().default(""),
+      instructions: z.string().trim().max(300).optional().default(""),
+    })
+    .strict(),
+]);
+export type ReturnHandoff = z.infer<typeof returnHandoffSchema>;
+
 export const returnRequestInputSchema = z
   .object({
     website: z.string().max(0).optional().default(""),
@@ -19,6 +34,7 @@ export const returnRequestInputSchema = z
     preferredResolution: z.enum(["refund", "replacement", "repair", "price_reduction"]),
     reason: z.string().trim().max(240).optional().default(""),
     details: z.string().trim().max(2_000).optional().default(""),
+    handoff: returnHandoffSchema.optional(),
     itemIds: z.array(z.string().trim().min(1).max(128)).max(40).optional().default([]),
     policyAccepted: z.literal(true),
   })
@@ -151,6 +167,9 @@ export interface AdminCommerceOperations {
     status: string;
     eligibilityStatus: string;
     submittedAt: string;
+    reason: string;
+    details: string | null;
+    handoff: ReturnHandoff | null;
   }>;
   shippingPolicy: {
     standardPriceBani: number | null;

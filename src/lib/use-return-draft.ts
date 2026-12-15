@@ -12,7 +12,7 @@ export function useReturnDraft() {
     details: "",
     website: "",
   });
-  const [review, setReview] = useState(false);
+  const [step, setStep] = useState<1 | 2 | 3>(1);
   const [result, setResult] = useState<ReturnRequestPublicResult | null>(null);
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
@@ -20,8 +20,8 @@ export function useReturnDraft() {
   return {
     values,
     setValues,
-    review,
-    setReview,
+    step,
+    setStep,
     result,
     setResult,
     busy,

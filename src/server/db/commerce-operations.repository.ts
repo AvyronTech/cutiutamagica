@@ -1,8 +1,9 @@
-import type {
-  AdminCommerceOperations,
-  CommercePublicConfig,
-  ReturnRequestInput,
-  ReturnRequestPublicResult,
+import {
+  returnHandoffSchema,
+  type AdminCommerceOperations,
+  type CommercePublicConfig,
+  type ReturnRequestInput,
+  type ReturnRequestPublicResult,
 } from "@/lib/commerce-operations-contracts";
 import { digestHex, ProviderError } from "@/server/integrations/provider-runtime";
 
@@ -224,10 +225,10 @@ export async function createReturnRequest(
           status, customer_name, customer_email, customer_phone_e164, reason, details,
           preferred_resolution, delivery_date, withdrawal_deadline, eligibility_status,
           personalized_items_present, return_shipping_payer, currency, submitted_at,
-          created_at, updated_at
+          created_at, updated_at, handoff_json
         ) VALUES (
           ?1, ?2, ?3, ?4, ?5, ?6, 'submitted', ?7, ?8, ?9, ?10, ?11,
-          ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?19, ?19
+          ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?19, ?19, ?20
         )
       `,
       )
@@ -251,6 +252,7 @@ export async function createReturnRequest(
         shippingPayer,
         stringValue(order.currency) || "RON",
         nowIso,
+        input.handoff ? JSON.stringify(input.handoff) : null,
       ),
     db
       .prepare(
@@ -465,6 +467,10 @@ export async function getAdminCommerceOperations(db: D1Database): Promise<AdminC
       status: stringValue(row.status),
       eligibilityStatus: stringValue(row.eligibility_status),
       submittedAt: stringValue(row.submitted_at),
+      reason: stringValue(row.reason),
+      details: nullableString(row.details),
+      handoff:
+        returnHandoffSchema.safeParse(parseJson<unknown>(row.handoff_json, null)).data ?? null,
     })),
     shippingPolicy: {
       standardPriceBani:

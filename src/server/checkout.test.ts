@@ -1,3 +1,4 @@
+import { getAdminCommerceOperations } from "@/server/db/commerce-operations.repository";
 import { handleOrderTracking } from "./api/order-tracking";
 import { orderTrackingLink } from "./services/order-tracking";
 import { handleCartSession, convertCartSession, expireCartSessions } from "./api/cart-session";
@@ -502,6 +503,48 @@ describe("secure checkout", () => {
     expect(
       sqlite.prepare("SELECT reason FROM return_requests WHERE order_id=?").all(created.orderId),
     ).toEqual([{ reason: "Retragere fără motiv" }]);
+  });
+
+  it("keeps optional return collection details in the private return record", async () => {
+    const created = await order();
+    const enqueue = vi.fn(async () => {});
+    env.COMMERCE_EVENTS = { send: enqueue } as unknown as Queue;
+    const send = vi.fn(async (_message: EmailMessageBuilder) => ({ messageId: "local-return" }));
+    env.EMAIL = { send } as unknown as SendEmail;
+    const declaration = {
+      submissionKey: crypto.randomUUID(),
+      orderNumber: created.orderNumber,
+      customerName: "Test Local",
+      email: "test@example.test",
+      requestType: "withdrawal",
+      preferredResolution: "refund",
+      policyAccepted: true,
+      handoff: {
+        method: "courier",
+        address: "Strada Colectare Test 31",
+        city: "Cluj-Napoca",
+        county: "Cluj",
+        availability: "Marți după 16:00",
+        instructions: "Intrarea laterală",
+      },
+    };
+    const submit = (body: object) =>
+      handleCommerceApi(request("/api/v1/returns", body), env, {} as ExecutionContext);
+
+    const invalid = await submit({ ...declaration, handoff: { method: "courier" } });
+    expect(invalid?.status).toBe(400);
+    const first = await submit(declaration);
+    const retry = await submit(declaration);
+    expect(first?.status).toBe(201);
+    expect(retry?.status).toBe(200);
+    expect(await first!.text()).not.toContain(declaration.handoff.address);
+    expect(enqueue).toHaveBeenCalledTimes(1);
+
+    const operations = await getAdminCommerceOperations(env.DB);
+    expect(operations.returnRequests).toHaveLength(1);
+    expect(operations.returnRequests[0].handoff).toEqual(declaration.handoff);
+    await sendReturnAcknowledgementForId(env, operations.returnRequests[0].id);
+    expect(send.mock.calls[0][0].text).not.toContain(declaration.handoff.address);
   });
 
   it("sends one idempotent internal order email to the configured owner inbox", async () => {

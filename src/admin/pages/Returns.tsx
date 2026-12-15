@@ -78,6 +78,45 @@ export default function Returns() {
                   <p className="mt-1 text-[11px] text-slate-600">
                     {new Date(request.submittedAt).toLocaleString("ro-RO")}
                   </p>
+                  {(request.requestType !== "withdrawal" || request.details || request.handoff) && (
+                    <details className="mt-2 text-sm text-slate-300">
+                      <summary className="min-h-8 cursor-pointer text-xs font-medium text-cyan-200">
+                        Detaliile cererii și ale predării
+                      </summary>
+                      {request.requestType !== "withdrawal" && <p>{request.reason}</p>}
+                      {request.details && (
+                        <p className="whitespace-pre-wrap break-words">{request.details}</p>
+                      )}
+                      {request.handoff?.method === "self_ship" && (
+                        <p className="mt-2">Clientul preferă să expedieze coletul.</p>
+                      )}
+                      {request.handoff?.method === "courier" && (
+                        <dl className="mt-2 space-y-1 break-words">
+                          <div>
+                            <dt className="text-xs text-slate-400">
+                              Adresă propusă pentru ridicare
+                            </dt>
+                            <dd>
+                              {request.handoff.address}, {request.handoff.city},{" "}
+                              {request.handoff.county}
+                            </dd>
+                          </div>
+                          {request.handoff.availability && (
+                            <div>
+                              <dt className="text-xs text-slate-400">Disponibilitate</dt>
+                              <dd>{request.handoff.availability}</dd>
+                            </div>
+                          )}
+                          {request.handoff.instructions && (
+                            <div>
+                              <dt className="text-xs text-slate-400">Indicații</dt>
+                              <dd>{request.handoff.instructions}</dd>
+                            </div>
+                          )}
+                        </dl>
+                      )}
+                    </details>
+                  )}
                 </div>
                 <select
                   aria-label={`Status ${request.returnNumber}`}

@@ -1,5 +1,13 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Estimarea livrării în coș și formularul de retur — 15 decembrie 2026
+
+Lot local peste `63c4b68`, ramura `codex/storefront-detail-refinement`. Coșul afișează media tarifelor de referință configurate pentru curier și Easybox, când ambele sunt active. Configurația publică verificată are 32 lei la adresă și 24 lei la Easybox, deci reperul este 28 lei. Dacă o singură metodă are tarif disponibil se folosește acel reper. Gratuitatea și totalul fără livrare rămân calculate separat.
+
+Pe `/retur` și `/en/returns`, scena existentă este adaptată paginii, informațiile aprobate sunt grupate în secțiuni extensibile și formularul parcurge Comandă, Solicitare, Confirmare. Predarea este opțională. Adresa, intervalul și indicațiile pentru curier apar în ultimul pas doar pentru solicitările de ridicare. Opțiunea de retur fără motiv rămâne disponibilă. API-ul validează datele, păstrează idempotentă trimiterea și expune datele de predare în Retururi și garanții din dashboardul autentificat. Aceste câmpuri sunt separate de confirmare și de e-mail.
+
+Migrarea **0123** adaugă `return_requests.handoff_json` și actualizează versiunea schemei. Aplicată în copia locală QA, necesară înainte de activarea Workerului cu noul formular. Verificat în Chromium la 320/390/1440 px și în WebKit pe iPhone emulat cu ruta EN, inclusiv trecerea între pași, retry, descărcarea confirmării, manual/curier, estimare și gratuitate. Typecheck, lint, build și dry run final trecute. Testele vizate pentru markerul schemei, retragerea fără motiv și păstrarea privată a datelor de ridicare au trecut 3/3 pe revizia finală. Capturi în `.local-artifacts/return-studio-flow/`. Previzualizare la `http://127.0.0.1:8095/retur`. Fără publicare sau activarea vreunui serviciu extern pentru acest lot.
+
 ## Curieri, tarife și Portofel în checkout — 15 decembrie 2026
 
 Lot local peste `b2f8846`, ramura `codex/storefront-detail-refinement`. Checkoutul SmartShip pentru livrare la adresă oferă FAN Courier, Cargus, DPD și SAMEDAY, condiționat de ofertele furnizorului. Se păstrează oferta cu tariful cel mai mic pe marcă și se verifică din nou curierul unei oferte neconsumate la plasarea comenzii. Tariful fix rămâne distinct și rezolvarea automată a AWB-ului fără un curier ales folosește aceeași listă. Comenzile istorice cu ofertă deja alocată își păstrează curierul.

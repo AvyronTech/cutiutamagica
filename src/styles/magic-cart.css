@@ -306,6 +306,13 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+.magic-cart-shipping-estimate small {
+  display: block;
+  max-width: 29ch;
+  margin-top: 2px;
+  color: #705b43;
+  font-size: 0.72rem;
+}
 .magic-cart-savings {
   color: #4d704c;
 }
