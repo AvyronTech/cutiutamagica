@@ -84,7 +84,6 @@ const navGroups: Array<{ label: string; items: NavItem[] }> = [
       { path: "/admin/chat", label: "Chat clienți", icon: MessageCircle },
       { path: "/admin/returns", label: "Retururi", icon: RotateCcw },
       { path: "/admin/personalizations", label: "Personalizează cutiuța", icon: WandSparkles },
-      { path: "/admin/landing-music", label: "Melodii fundal", icon: Music2 },
     ],
   },
   {
@@ -101,6 +100,7 @@ const navGroups: Array<{ label: string; items: NavItem[] }> = [
       { path: "/admin/reviews", label: "Recenzii", icon: MessageCircle },
       { path: "/admin/inventory", label: "Stocuri și aprovizionare", icon: Warehouse },
       { path: "/admin/platforms", label: "Canale de vânzare", icon: Store },
+      { path: "/admin/landing-music", label: "Melodii fundal", icon: Music2 },
       { path: "/admin/promotions", label: "Promoții", icon: Target },
       { path: "/admin/newsletter", label: "Newsletter", icon: Mail },
       { path: "/admin/email", label: "E-mail și rapoarte", icon: Mail },

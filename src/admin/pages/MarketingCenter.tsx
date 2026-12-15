@@ -509,6 +509,11 @@ export default function MarketingCenter({
             </p>
           </form>
           <div className="space-y-3">
+            {!data.posts.length && (
+              <p className="rounded-lg border border-slate-700 p-4 text-sm text-slate-400">
+                Nu există postări în fluxul activ.
+              </p>
+            )}
             {data.posts.map((post) => (
               <article
                 key={String(post.id)}
@@ -563,6 +568,25 @@ export default function MarketingCenter({
                 )}
               </article>
             ))}
+            {data.archivedPosts.length > 0 && (
+              <details className="space-y-2 rounded-lg border border-slate-700 bg-slate-900/40 p-3">
+                <summary className="cursor-pointer text-sm font-medium text-slate-200">
+                  Arhiva editorială · {data.archivedPosts.length}
+                </summary>
+                {data.archivedPosts.map((post) => (
+                  <details key={post.id} className="rounded-lg border border-white/10 p-2.5">
+                    <summary className="cursor-pointer text-xs text-slate-200">
+                      {post.provider ?? "Canal neatribuit"} · {post.postType} ·{" "}
+                      {new Date(post.archivedAt).toLocaleDateString("ro-RO")}
+                    </summary>
+                    <p className="mt-2 text-xs text-slate-400">{post.reason}</p>
+                    <p className="mt-2 whitespace-pre-wrap text-sm text-slate-200">
+                      {post.caption.replaceAll("\\n", "\n")}
+                    </p>
+                  </details>
+                ))}
+              </details>
+            )}
           </div>
         </div>
       )}

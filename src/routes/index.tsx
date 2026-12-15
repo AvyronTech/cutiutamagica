@@ -4,6 +4,7 @@ import { storeSchema } from "@/i18n/store-schema";
 import { storeText } from "@/i18n/storefront";
 import { ReviewCarousel } from "@/components/site/ReviewCarousel";
 import { getLandingMusic } from "@/lib/landing-music.functions";
+import { DEFAULT_LANDING_MUSIC } from "@/lib/landing-music";
 import { getPublicReviews } from "@/lib/reviews.functions";
 import { HeroWorld, HeroStoryBridge } from "@/components/site/HeroWorld";
 import { SceneAtmosphere } from "@/components/site/SceneAtmosphere";
@@ -32,7 +33,7 @@ export const Route = createFileRoute("/")({
     const [reviews, rewards, backgroundMusic] = await Promise.all([
       getPublicReviews({ data: { slug: null } }),
       getPublicMagicRewards(),
-      getLandingMusic().catch(() => null),
+      getLandingMusic().catch(() => DEFAULT_LANDING_MUSIC),
     ]);
     return { reviews, rewards, backgroundMusic };
   },

@@ -8,6 +8,8 @@ export const GROWTH_EVENT_NAMES = [
   "gift_finder_completed",
   "audio_play",
   "audio_75",
+  "landing_music_start",
+  "landing_music_listen",
   "gallery_open",
   "personalization_start",
   "add_to_cart",
@@ -28,6 +30,7 @@ type GrowthEventOptions = {
   properties?: Record<string, PropertyValue>;
   once?: string;
   beacon?: boolean;
+  landingPath?: "/" | "/en";
 };
 
 const SESSION_KEY = "cm_growth_session_v1";
@@ -78,7 +81,7 @@ export function trackGrowthEvent(name: GrowthEventName, options: GrowthEventOpti
     name,
     sessionId: sessionId(),
     productSlug: options.productSlug,
-    path: window.location.pathname,
+    path: options.landingPath ?? window.location.pathname,
     value: options.value,
     quantity: options.quantity,
     properties: options.properties,

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useWorkspaceActive } from "@/admin/workspace-activity";
 import { workspaceHref } from "@/lib/admin-workspaces";
 import { useQuery } from "@tanstack/react-query";
@@ -42,13 +42,28 @@ export default function Inventory({
   const Heading = embedded ? "h2" : "h1";
   const fetchProducts = useServerFn(getAdminInventoryProducts);
   const productsQuery = useQuery({
-    queryKey: ["admin", "products"],
+    queryKey: ["admin", "inventory-products"],
     queryFn: () => fetchProducts(),
     staleTime: 20_000,
     enabled: active,
   });
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [exhausted, setExhausted] = useState(false);
+  const editor = useRef<HTMLElement>(null);
+  function openEditor(id: string, empty: boolean) {
+    setExhausted(empty);
+    setSelectedId(id);
+    onProductChange?.(id);
+  }
+  useEffect(() => {
+    if (!selectedId) return;
+    const frame = requestAnimationFrame(() => {
+      editor.current?.focus({ preventScroll: true });
+      editor.current?.scrollIntoView({ block: "nearest" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [selectedId, exhausted]);
   useEffect(() => {
     if (selectedProductId !== undefined) setSelectedId(selectedProductId);
   }, [selectedProductId]);
@@ -68,7 +83,7 @@ export default function Inventory({
         product.catalogCategory,
       ].some((value) => value.toLocaleLowerCase("ro-RO").includes(normalizedSearch)),
   );
-  const selected = products.find((product) => product.id === selectedId) ?? null;
+  const locations = productsQuery.data?.locations ?? [];
   const tracked = products.filter((product) => product.inventoryTracked);
   const stats = {
     available: tracked.reduce((total, product) => total + (product.stock ?? 0), 0),
@@ -164,53 +179,122 @@ export default function Inventory({
               product.imageUrl || localProductPhoto(product.slug) || "",
             );
             return (
-              <article
-                key={product.id}
-                className="grid gap-3 border-b border-slate-800 p-4 last:border-0 md:grid-cols-[minmax(0,1fr)_130px_120px] md:items-center"
-              >
-                <div className="flex min-w-0 items-center gap-3">
-                  <div className="grid h-11 w-11 flex-none place-items-center overflow-hidden rounded-lg border border-slate-700 bg-slate-900">
-                    {imageSrc ? (
-                      <ProductImage
-                        src={imageSrc}
-                        alt=""
-                        width={44}
-                        height={44}
-                        thumbnail
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <PackageCheck className="h-5 w-5 text-slate-500" />
-                    )}
+              <article key={product.id} className="border-b border-slate-800 last:border-0">
+                <div className="grid gap-3 p-4 md:grid-cols-[minmax(0,1fr)_minmax(160px,.55fr)_minmax(120px,auto)] md:items-center">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="grid h-11 w-11 flex-none place-items-center overflow-hidden rounded-lg border border-slate-700 bg-slate-900">
+                      {imageSrc ? (
+                        <ProductImage
+                          src={imageSrc}
+                          alt=""
+                          width={44}
+                          height={44}
+                          thumbnail
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <PackageCheck className="h-5 w-5 text-slate-500" />
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <h2 className="truncate text-sm font-semibold text-slate-100">
+                        {product.name}
+                      </h2>
+                      <p className="mt-1 truncate font-mono text-[10px] text-slate-500">
+                        {product.sku} · {product.internalCode}
+                      </p>
+                    </div>
                   </div>
-                  <div className="min-w-0">
-                    <h2 className="truncate text-sm font-semibold text-slate-100">
-                      {product.name}
-                    </h2>
-                    <p className="mt-1 truncate font-mono text-[10px] text-slate-500">
-                      {product.sku} · {product.internalCode}
-                    </p>
+                  <div>
+                    <span
+                      className={`inline-flex rounded-lg border px-2.5 py-1.5 text-xs font-semibold tabular-nums ${stockTone(product)}`}
+                    >
+                      {product.inventoryTracked
+                        ? `${product.stock ?? 0} disponibile`
+                        : "Neconfigurat"}
+                    </span>
+                    <ul className="mt-1 grid gap-1 text-[11px] text-slate-300">
+                      {locations
+                        .filter((location) => location.productId === product.id)
+                        .map((location) => (
+                          <li key={location.id}>
+                            {location.stockGroup === "store" ? "Magazin" : "Depozit"} ·{" "}
+                            {location.name}:{" "}
+                            <strong className="tabular-nums">
+                              {location.available ?? <span aria-label="Neconfigurat">—</span>}
+                            </strong>
+                          </li>
+                        ))}
+                    </ul>
+                  </div>
+                  <div className="flex flex-wrap gap-2 md:justify-end">
+                    <button
+                      type="button"
+                      aria-expanded={selectedId === product.id && !exhausted}
+                      onClick={() => openEditor(product.id, false)}
+                      className="rounded-lg bg-cyan-300 px-3 py-2 text-xs font-semibold text-slate-950 hover:bg-cyan-200"
+                    >
+                      Setează stocul
+                    </button>
+                    <button
+                      type="button"
+                      aria-expanded={selectedId === product.id && exhausted}
+                      onClick={() => openEditor(product.id, true)}
+                      className="rounded-lg border border-rose-300/30 px-3 py-2 text-xs font-medium text-rose-200 hover:bg-rose-300/10"
+                    >
+                      Stoc epuizat
+                    </button>
                   </div>
                 </div>
-                <div>
-                  <span
-                    className={`inline-flex rounded-lg border px-2.5 py-1.5 text-xs font-semibold tabular-nums ${stockTone(product)}`}
+                {selectedId === product.id && (
+                  <section
+                    ref={editor}
+                    tabIndex={-1}
+                    aria-label={`Editor stoc ${product.name}`}
+                    className="glass-card mx-3 mb-3 rounded-xl border border-cyan-400/20 p-3 outline-none md:p-4"
                   >
-                    {product.inventoryTracked
-                      ? `${product.stock ?? 0} disponibile`
-                      : "Neconfigurat"}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedId(product.id);
-                    onProductChange?.(product.id);
-                  }}
-                  className="rounded-lg bg-cyan-300 px-3 py-2 text-xs font-semibold text-slate-950 transition hover:bg-cyan-200 md:justify-self-end"
-                >
-                  Setează stocul
-                </button>
+                    <div className="flex items-start justify-between gap-4">
+                      <div>
+                        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-cyan-300">
+                          Ajustare internă
+                        </p>
+                        <h2 className="mt-1 text-lg font-semibold text-white">{product.name}</h2>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedId(null);
+                          onProductChange?.(null);
+                        }}
+                        className="rounded-lg border border-slate-700 p-2 text-slate-400 hover:text-white"
+                        aria-label="Închide editorul de stoc"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                    <div className="mt-4 flex flex-wrap gap-3 text-sm">
+                      <button
+                        type="button"
+                        onClick={() => onSupply?.(product.id)}
+                        className="rounded-lg border border-cyan-300/30 px-3 py-2 text-cyan-200"
+                      >
+                        Caută furnizori pentru acest produs
+                      </button>
+                      <a
+                        href={workspaceHref("identification", { product: product.id })}
+                        className="rounded-lg border border-slate-600 px-3 py-2 text-slate-200"
+                      >
+                        Recepții, loturi și etichete →
+                      </a>
+                    </div>
+                    <ProductInventory
+                      key={`${product.id}:${exhausted}`}
+                      productId={product.id}
+                      exhausted={exhausted}
+                      defaultTracked
+                    />
+                  </section>
+                )}
               </article>
             );
           })}
@@ -220,46 +304,6 @@ export default function Inventory({
             </p>
           )}
         </div>
-      )}
-
-      {selected && (
-        <section className="glass-card rounded-xl border border-cyan-400/20 p-4 md:p-6">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-cyan-300">
-                Ajustare internă
-              </p>
-              <h2 className="mt-1 text-lg font-semibold text-white">{selected.name}</h2>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedId(null);
-                onProductChange?.(null);
-              }}
-              className="rounded-lg border border-slate-700 p-2 text-slate-400 hover:text-white"
-              aria-label="Închide editorul de stoc"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-          <div className="mt-4 flex flex-wrap gap-3 text-sm">
-            <button
-              type="button"
-              onClick={() => onSupply?.(selected.id)}
-              className="rounded-lg border border-cyan-300/30 px-3 py-2 text-cyan-200"
-            >
-              Caută furnizori pentru acest produs
-            </button>
-            <a
-              href={workspaceHref("identification", { product: selected.id })}
-              className="rounded-lg border border-slate-600 px-3 py-2 text-slate-200"
-            >
-              Recepții, loturi și etichete →
-            </a>
-          </div>
-          <ProductInventory productId={selected.id} />
-        </section>
       )}
     </div>
   );

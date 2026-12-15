@@ -38,7 +38,7 @@ export async function handleAdminInventory(request: Request, env: Env): Promise<
         .first();
       if (!variant) return json({ error: { message: "Produsul nu are o variantă activă." } }, 404);
       const levels = await env.DB.prepare(
-        "SELECT sl.id AS locationId,sl.name,COALESCE(il.version,0) AS version,COALESCE(il.on_hand_quantity,0) AS onHand,COALESCE(il.reserved_quantity,0) AS reserved,COALESCE(il.safety_stock_quantity,0) AS safety FROM stock_locations sl LEFT JOIN inventory_levels il ON il.location_id=sl.id AND il.variant_id=?1 WHERE sl.active=1 ORDER BY sl.name",
+        "SELECT sl.id AS locationId,sl.name,sl.stock_group AS stockGroup,COALESCE(il.version,0) AS version,COALESCE(il.on_hand_quantity,0) AS onHand,COALESCE(il.reserved_quantity,0) AS reserved,COALESCE(il.safety_stock_quantity,0) AS safety FROM stock_locations sl LEFT JOIN inventory_levels il ON il.location_id=sl.id AND il.variant_id=?1 WHERE sl.active=1 ORDER BY sl.stock_group DESC,sl.name",
       )
         .bind(variant.id)
         .all();
@@ -89,7 +89,28 @@ export async function handleAdminInventory(request: Request, env: Env): Promise<
         },
         409,
       );
-    return json({ data: { saved: true } });
+    const sync =
+      d.policy === "deny" &&
+      Boolean(
+        await env.DB.prepare(
+          `SELECT v.sku FROM product_variants v WHERE v.id=?1
+        AND EXISTS(SELECT 1 FROM trendyol_sync_state WHERE id=1 AND enabled=1)
+        AND EXISTS(SELECT 1 FROM marketplace_inventory_snapshots m WHERE m.sku=v.sku AND m.provider='trendyol')`,
+        )
+          .bind(d.variantId)
+          .first<{ sku: string }>()
+          .then(async (variant) => {
+            if (!variant) return false;
+            await env.COMMERCE_EVENTS.send({
+              version: 5,
+              type: "trendyol.stock",
+              sku: variant.sku,
+            });
+            return true;
+          })
+          .catch(() => false),
+      );
+    return json({ data: { saved: true, trendyolQueued: sync } });
   } catch (e) {
     const status = e && typeof e === "object" && "statusCode" in e ? Number(e.statusCode) : 500;
     return json({ error: { message: "Stocul nu a putut fi salvat." } }, status);

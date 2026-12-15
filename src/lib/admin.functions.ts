@@ -105,7 +105,25 @@ export const getAdminInventoryProducts = createServerFn({ method: "GET" })
   .middleware([requireAdminAuth])
   .handler(async ({ context }) => {
     assertPermission(context.admin, "inventory.read");
-    return { products: await listAdminProducts(env.DB, env.PUBLIC_SITE_URL) };
+    const [products, locations] = await Promise.all([
+      listAdminProducts(env.DB, env.PUBLIC_SITE_URL),
+      env.DB.prepare(
+        `SELECT v.product_id AS productId, l.id, l.name, l.stock_group AS stockGroup,
+        SUM(CASE WHEN v.inventory_policy='deny'
+          THEN MAX(0,COALESCE(i.on_hand_quantity-i.reserved_quantity-i.safety_stock_quantity,0)) END) AS available
+        FROM product_variants v CROSS JOIN stock_locations l
+        LEFT JOIN inventory_levels i ON i.variant_id=v.id AND i.location_id=l.id
+        WHERE l.active=1 AND v.status='active'
+        GROUP BY v.product_id,l.id ORDER BY l.stock_group,l.name,l.id`,
+      ).all<{
+        productId: string;
+        id: string;
+        name: string;
+        stockGroup: "warehouse" | "store";
+        available: number | null;
+      }>(),
+    ]);
+    return { products, locations: locations.results };
   });
 
 export const getAdminDashboard = createServerFn({ method: "GET" })
