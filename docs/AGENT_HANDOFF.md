@@ -1,5 +1,13 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Alinierea prețurilor și stocului în fișa produsului — 15 decembrie 2026
+
+`codex/product-purchase-inline` continuă lotul local `d21acff`. În `src/styles.css`, fișa folosește un rând flexibil pentru prețul de referință, prețul final, economie și stoc. Dimensiunile răspund la lățimea coloanei de cumpărare, inclusiv în formatul pe două coloane al tabletelor. Textele pentru numărul de bucăți și oferta de cantitate au propriul spațiu. La ecrane foarte înguste, valorile lungi sau textul mărit se pot rearanja. Mesajul de livrare rămâne pe un singur rând, cu aceleași interacțiuni de mouse, atingere și tastatură. În caruselul „Și acestea îți pot plăcea”, fundalul etichetei de economie urmărește lățimea textului, cu margini laterale reduse. Fără migrare, configurare externă sau schimbări de preț.
+
+Typecheck, lint, build, dry run de deploy și 795 de teste au trecut. Verificarea vizuală a acoperit Chromium 320/390/1440 px, iPhone și iPad în WebKit, cantități 1 și 5, afișarea RO/EN în RON și EUR, text mărit, indicatorii verde și galben și eticheta de economie din recomandări. Fluxul local produs–coș–checkout și protejarea rutelor private au fost verificate pe desktop și iPhone.
+
+Previzualizare locală la `http://127.0.0.1:8101/produs-cutiuta-muzicala-halloween` și capturi în `.local-artifacts/product-purchase-inline/`. Lotul este local.
+
 ## Carusele, sunet, returnări și prag de livrare — 15 decembrie 2026
 
 Lot local pe `codex/storefront-carousel-shipping`, pornit din `31dee68`. Cloudflare a confirmat că Worker `0da5f6ed-8098-4bc6-af3f-b6531ceaedf8` servește producția de la 05:12 EET. Scurtătura către formular fusese publicată prin commitul `ff961aa`. Filtrul CSS al paginii de start elimina vechea clasă `.return-trigger` împreună cu stilurile paginii dedicate. `CompactReturn` stă acum sub cardul B2B, în `ConnectSection`, și păstrează ancora către formular pentru RO și EN.

@@ -20546,6 +20546,10 @@ body:has(.chat-widget[data-open="true"]) .floating-contacts {
 .product-related-section .product-card-themed__actions {
   padding: 0 12px 12px;
 }
+.product-related-section .product-price--card .product-price__saving {
+  flex-basis: auto;
+  padding-inline: 0.28rem;
+}
 @media (prefers-reduced-motion: reduce) {
   .product-main-visual > button {
     animation: none;
@@ -20760,33 +20764,33 @@ body:has(.chat-widget[data-open="true"]) .floating-contacts {
 }
 .product-world .product-detail-price {
   justify-content: flex-start;
+  container-type: inline-size;
 }
 .product-world .product-price--purchase {
-  display: grid;
   inline-size: min(100%, 470px);
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 4px 10px;
+  min-inline-size: 0;
+  justify-content: flex-start;
+  gap: 4px clamp(3px, 1.2cqi, 10px);
   text-align: start;
 }
 .product-price--purchase del {
-  font-size: clamp(0.9rem, 2.5vw, 1.02rem);
+  font-size: clamp(0.68rem, min(2.9vw, 3.7cqi), 1.02rem);
+  white-space: nowrap;
 }
-.product-price--purchase .product-price__current,
-.product-price--purchase .product-price__stock {
-  justify-self: end;
-}
-.product-price--purchase:not(:has(del)) .product-price__current {
-  justify-self: start;
+.product-world .product-price--purchase .product-price__current {
+  padding-inline: clamp(3px, 0.9vw, 0.36em);
+  font-size: clamp(1.05rem, min(5vw, 5.3cqi), 2rem);
 }
 .product-price--purchase .product-price__quantity,
 .product-price--purchase .product-price__volume {
-  grid-column: 1 / -1;
+  flex-basis: 100%;
 }
-.product-price--purchase .product-price__saving {
-  justify-self: start;
+.product-world .product-price--purchase .product-price__saving {
+  padding: 0.18rem clamp(0.25rem, 1vw, 0.55rem);
+  font-size: clamp(0.58rem, min(2.4vw, 2.7cqi), 0.72rem);
 }
 .product-price--purchase .product-price__stock {
-  grid-column: 2;
+  margin-inline-start: auto;
 }
 .product-stock-status {
   position: relative;
@@ -20798,11 +20802,11 @@ body:has(.chat-widget[data-open="true"]) .floating-contacts {
 .product-stock-status button {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: clamp(4px, 1.2vw, 7px);
   min-height: 44px;
-  padding-inline: 5px;
+  padding-inline: 2px;
   color: inherit;
-  font-size: 0.82rem;
+  font-size: clamp(0.66rem, min(2.8vw, 3.25cqi), 0.82rem);
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
@@ -20824,15 +20828,23 @@ body:has(.chat-widget[data-open="true"]) .floating-contacts {
   inset-block-start: calc(100% - 1px);
   inset-inline-end: 0;
   inline-size: max-content;
-  max-inline-size: min(230px, calc(100vw - 64px));
   margin: 0;
   padding: 7px 10px;
   border: 1px solid currentColor;
   border-radius: 9px;
   background: #23201b;
   box-shadow: 0 6px 20px #0005;
-  font: 650 0.75rem/1.35 var(--font-body);
-  overflow-wrap: anywhere;
+  font: 650 clamp(0.65rem, 3vw, 0.75rem) / 1.35 var(--font-body);
+  white-space: nowrap;
+}
+
+@media (max-width: 359px) {
+  .product-world .product-detail-price {
+    margin-inline: -6px;
+  }
+  .product-stock-status button {
+    padding-inline: 0;
+  }
 }
 
 .assembly-photo {
