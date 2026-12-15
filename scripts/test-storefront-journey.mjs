@@ -10,7 +10,12 @@ async function checkJourney() {
       engine === chromium ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE } : {},
     );
     try {
-      const p = await browser.newPage({ ...settings, locale: "ro-RO", reducedMotion: "reduce" });
+      const p = await browser.newPage({
+        ...settings,
+        locale: "ro-RO",
+        reducedMotion: "reduce",
+        serviceWorkers: "block",
+      });
       p.setDefaultTimeout(15000);
       const errors = [];
       p.on("pageerror", (e) => errors.push(p.url() + " " + e.message));
@@ -24,12 +29,14 @@ async function checkJourney() {
       assert.equal(await buyerName.inputValue(), "");
       assert.equal(await buyerName.getAttribute("autocomplete"), "section-buyer name");
       assert.equal(await checkout.evaluate((f) => f.checkValidity()), false);
+      await p.waitForLoadState("networkidle");
       await p.reload();
       await p.locator("#checkout-form").waitFor();
       assert.equal(
         await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1),
         false,
       );
+      await p.waitForLoadState("networkidle");
       await p.goto(origin + "/auth");
       await p.locator("input[type=email]").first().waitFor();
       assert.equal(
