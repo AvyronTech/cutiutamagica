@@ -1,4 +1,4 @@
-import type { FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -8,11 +8,57 @@ import { getCommerceOperations, saveShippingPolicy } from "@/lib/admin.functions
 import { CredentialPanel } from "@/admin/pages/GrowthSettings";
 import { ProviderSetupGuide } from "@/admin/pages/ProviderSetupGuide";
 import ShippingInsightsPanel from "@/admin/pages/ShippingInsightsPanel";
+import CourierActivity from "@/admin/pages/CourierActivity";
+import { CarrierMark } from "@/admin/CarrierMark";
+import { SAMEDAY_EAWB_URL } from "@/lib/sameday-eawb";
 
 const inputClass =
   "w-full rounded-lg border border-[#334155] bg-[#0b1526] px-3 py-2.5 text-sm text-slate-100 focus:border-cyan-400/60 focus:outline-none";
 
 export default function Shipping() {
+  const settings = useRef<HTMLDetailsElement>(null);
+  const [settingsLoaded, setSettingsLoaded] = useState(false);
+  return (
+    <div className="space-y-3 md:space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-xl font-semibold text-white sm:text-2xl">Livrare</h1>
+        <button
+          type="button"
+          className="inline-flex min-h-9 items-center rounded-lg border border-white/15 px-3 text-xs font-medium text-cyan-200 hover:border-cyan-300/40"
+          onClick={() => {
+            if (settings.current) {
+              settings.current.open = true;
+              settings.current.scrollIntoView({ block: "start" });
+            }
+          }}
+        >
+          Configurări de livrare
+        </button>
+      </div>
+      <CourierActivity />
+      <ShippingInsightsPanel />
+      <details
+        id="configurari-livrare"
+        ref={settings}
+        onToggle={(event) => {
+          if (event.currentTarget.open) setSettingsLoaded(true);
+        }}
+        className="glass-card scroll-mt-3 rounded-xl p-3 sm:p-4"
+      >
+        <summary className="cursor-pointer rounded text-sm font-semibold text-white">
+          Configurări de livrare
+        </summary>
+        {settingsLoaded && (
+          <div className="mt-3">
+            <ShippingSettings />
+          </div>
+        )}
+      </details>
+    </div>
+  );
+}
+
+function ShippingSettings() {
   const client = useQueryClient();
   const load = useServerFn(getCommerceOperations);
   const save = useServerFn(saveShippingPolicy);
@@ -76,13 +122,24 @@ export default function Shipping() {
   }
 
   return (
-    <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-semibold text-white">Livrare și SmartShip</h1>
-        <p className="mt-1 text-sm text-slate-400">
-          Tarifele afișate clienților, ofertele curierilor și AWB-urile dintr-o singură politică.
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-white/10 bg-[#0d1727] p-2.5">
+        <CarrierMark name="SAMEDAY Easybox" />
+        <p className="min-w-0 flex-1 text-xs text-slate-300">
+          SAMEDAY eAWB ·{" "}
+          {policy.easyboxEnabled
+            ? "Easybox disponibil în politica magazinului"
+            : "Easybox dezactivat în politica magazinului"}
         </p>
-      </header>
+        <a
+          href={SAMEDAY_EAWB_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-9 items-center rounded-lg border border-white/15 px-3 text-xs font-medium text-cyan-200"
+        >
+          Portalul SAMEDAY
+        </a>
+      </div>
       <CredentialPanel providers={["smartship", "smartship_cod_iban"]} />
       <ProviderSetupGuide provider="smartship" />
       <div
@@ -99,9 +156,11 @@ export default function Shipping() {
             : "Secretul SMARTSHIP_API_KEY lipsește. Cotațiile live și AWB-urile rămân dezactivate."}
         </span>
       </div>
-      <ShippingInsightsPanel />
-      <div className="grid gap-5 xl:grid-cols-[1fr_.8fr]">
-        <form onSubmit={submit} className="rounded-lg border border-[#28364d] bg-[#111c2e] p-5">
+      <div className="grid gap-3 xl:grid-cols-[1fr_.8fr]">
+        <form
+          onSubmit={submit}
+          className="rounded-lg border border-[#28364d] bg-[#111c2e] p-3 sm:p-4"
+        >
           <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
             <Truck className="h-4 w-4 text-cyan-300" /> Politica România
           </h2>
@@ -270,7 +329,7 @@ export default function Shipping() {
             <Save className="h-4 w-4" /> Salvează politica
           </button>
         </form>
-        <section className="rounded-lg border border-[#28364d] bg-[#111c2e] p-5">
+        <section className="rounded-lg border border-[#28364d] bg-[#111c2e] p-3 sm:p-4">
           <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
             <MapPin className="h-4 w-4 text-cyan-300" /> Flux operațional
           </h2>

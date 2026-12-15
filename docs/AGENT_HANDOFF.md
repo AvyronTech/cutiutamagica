@@ -1,5 +1,17 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Facturare și livrare — 15 decembrie 2026
+
+Facturare începe cu activitatea separată pe magazin, eMAG, Trendyol și alte canale care au comenzi în perioada selectată. Filtrele folosesc 7, 30 sau 90 de zile. Comenzile, valoarea netă și încasările înregistrate sunt indicatori separați. Monedele nu se însumează. Cât timp arhiva este restrânsă se citesc numai cele trei intrări afișate și încă una pentru detectarea istoricului. Restul se încarcă la cerere, în pagini de 20, după data și identificatorul ultimei intrări.
+
+Cardul de curierat agregă AWB-urile locale și AWB-urile importate din eMAG și Trendyol. Un AWB identic din aceeași comandă se numără o singură dată. Costul comunicat de SmartShip la emitere se păstrează în metadatele auditului existent pentru AWB-urile noi. Cotațiile istorice auditate rămân estimări. Tariful clientului și costul AWB-ului sunt distincte. Facturile de transport și deconturile recente din contul SmartShip se citesc la cerere, cu permisiunile integrării existente. Un AWB istoric sau emis într-un portal fără cost înregistrat în magazin nu primește o valoare presupusă.
+
+În Livrare apar întâi indicatorii de curierat și trackingul SmartShip, apoi configurările extensibile. Emblemele sunt afișate în interfața internă și provin de la [FAN Courier](https://www.fancourier.ro/), [Cargus](https://www.cargus.ro/en/entrepreneurs/digital-logistics-kit-for-clients/), [DPD România](https://www.dpd.com/ro/ro/) și [SmartShip](https://smartship.ro/), inclusiv pictogramele SAMEDAY și Easybox din lista sa de curieri. Nu există migrare, integrare sau publicare nouă.
+
+Previzualizarea locală la portul `8141` folosește exclusiv date sintetice. Capturile sunt în `.local-artifacts/billing-shipping-insights/`. Probele Chromium, WebKit și Firefox la 320–1440 px au verificat graficul cu tastatură și atingere, accesul fără sesiune, diferența dintre sumă și cotație, configurările extensibile și istoricul de 27 de facturi.
+
+
+
 ## Prezentare generală și antet administrativ — 15 decembrie 2026
 
 Ramura `codex/admin-overview-refinement` pornește din `ff9d130`. Antetul arată sigla fără chenar, „Control Manager Admin” și numele contului obținut din sesiunea existentă. Pe telefon și tabletă în orientare portret, meniul lateral se deschide la cerere. Cardurile cu indicatori urmează imediat după grafic. „Livrări și AWB-uri” este ultima secțiune.

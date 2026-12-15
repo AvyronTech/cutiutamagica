@@ -1841,7 +1841,7 @@ describe("delivery quote integrity", () => {
         expect(payload.courier_id).toBe(1);
         expect(payload.content.cash_on_delivery).toBe(created.total);
         expect(payload.content.order_id).toBe(created.orderNumber);
-        return Response.json({ status: 200, awb: "874156063268" });
+        return Response.json({ status: 200, awb: "874156063268", cost: 26.15 });
       }
       throw new Error(`Unexpected URL: ${url}`);
     });
@@ -1858,6 +1858,7 @@ describe("delivery quote integrity", () => {
         courierId: 1,
         courier: "Cargus",
         quotedProviderCostBani: 2574,
+        providerCostBani: 2615,
       }),
     });
     await expect(issueSmartShipAwb(env, created.orderId, "test-admin")).rejects.toThrow(
