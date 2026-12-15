@@ -1,555 +1,606 @@
-import { lazy, Suspense, type ReactNode } from "react";
-import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Activity, BarChart3, Link2, RefreshCw, ShoppingBag } from "lucide-react";
-import { toast } from "sonner";
-import { Workspace } from "@/admin/Workspace";
-import { FeatureBoundary } from "@/components/FeatureBoundary";
-import { getAnalyticsOverview } from "@/lib/analytics.functions";
-import { useWorkspaceActive } from "@/admin/workspace-activity";
-import { getGrowthSettings, importTrafficMetrics } from "@/lib/growth.functions";
+import { Activity, CircleDollarSign, PackageCheck, ShoppingBag } from "lucide-react";
 import {
-  eventLabels,
-  eventRatio,
+  Area,
+  AreaChart,
+  CartesianGrid,
+  Cell,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { useWorkspaceActive } from "@/admin/workspace-activity";
+import { getStatisticsBoard } from "@/lib/analytics.functions";
+import {
   formatCount,
   formatDay,
   formatMoney,
   type AnalyticsDays,
   type AnalyticsTab,
 } from "@/lib/analytics-report";
-import { GROWTH_EVENT_NAMES, type GrowthEventName } from "@/lib/growth-events";
-const Settings = lazy(() => import("./GrowthSettings"));
-const SalesChart = lazy(() => import("./AnalyticsSalesChart"));
-type Report = Awaited<ReturnType<typeof getAnalyticsOverview>>;
-const card = "min-w-0 rounded-xl border border-slate-700/80 bg-slate-950/30 p-4 md:p-5";
-const action =
-  "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-slate-600 px-3 py-2 text-sm text-slate-200 transition hover:border-amber-200/50 focus-visible:outline-2 focus-visible:outline-amber-200 disabled:opacity-50";
+
+type Report = Awaited<ReturnType<typeof getStatisticsBoard>>;
+type Metric = { key: string; label: string; color: string };
+type Rank = { label: string; value: number; color?: string };
+type Point = { day: string; [key: string]: string | number | null };
+const cyan = "#67e8f9",
+  gold = "#f6c982",
+  violet = "#c6a9ff",
+  green = "#7ee2bd",
+  rose = "#f9a8b7";
+const palette = [cyan, gold, violet, green, rose];
+const card = "min-w-0 rounded-2xl border border-slate-700/80 bg-slate-900/70 p-3.5 sm:p-5";
+const select =
+  "mt-1 block min-h-10 rounded-lg border border-slate-600 bg-slate-950/60 px-3 text-sm text-white";
+const tooltipStyle = {
+  background: "#101a2d",
+  border: "1px solid #475569",
+  borderRadius: 10,
+  color: "#f8fafc",
+  fontSize: 12,
+};
+const shortDate = new Intl.DateTimeFormat("ro-RO", {
+  day: "numeric",
+  month: "short",
+  timeZone: "UTC",
+});
+const compact = new Intl.NumberFormat("ro-RO", { notation: "compact", maximumFractionDigits: 1 });
+const status: Record<string, string> = {
+  unfulfilled: "De procesat",
+  reserved: "Rezervate",
+  picking: "În pregătire",
+  packed: "Ambalate",
+  shipped: "Expediate",
+  delivered: "Livrate",
+  returned: "Returnate",
+};
+const stages: Record<string, string> = {
+  cart: "Coș",
+  contact: "Date de contact",
+  delivery: "Livrare",
+  payment: "Plată",
+};
+const cartSteps = [
+  { key: "add_to_cart", label: "Adăugări în coș", color: gold },
+  { key: "checkout_start", label: "Checkout început", color: violet },
+];
+const trafficSteps = [
+  { key: "page_view", label: "Afișări de pagină", color: cyan },
+  { key: "product_view", label: "Vizualizări de produs", color: gold },
+];
+const moneySteps = [
+  { key: "ordered", label: "Valoarea netă a comenzilor", color: gold },
+  { key: "collected", label: "Încasări nete", color: cyan },
+  { key: "refunded", label: "Rambursări", color: rose },
+];
+
+const motionQuery = "(prefers-reduced-motion: reduce)";
+function subscribeMotion(listener: () => void) {
+  const query = window.matchMedia(motionQuery);
+  query.addEventListener("change", listener);
+  return () => query.removeEventListener("change", listener);
+}
+function useChartMotion() {
+  const reduced = useSyncExternalStore(
+    subscribeMotion,
+    () => window.matchMedia(motionQuery).matches,
+    () => true,
+  );
+  return !reduced;
+}
+
 function Panel({
   title,
-  description,
+  note,
   children,
+  className = "",
 }: {
   title: string;
-  description?: string;
+  note?: string;
   children: ReactNode;
+  className?: string;
 }) {
+  const id = useId();
   return (
-    <section className={card}>
-      <h2 className="text-base font-semibold text-white">{title}</h2>
-      {description && <p className="mt-1 text-sm leading-6 text-slate-400">{description}</p>}
-      <div className="mt-4">{children}</div>
+    <section aria-labelledby={id} className={`${card} ${className}`}>
+      <h3 id={id} className="text-base font-semibold text-slate-50">
+        {title}
+      </h3>
+      {note && <p className="mt-1 text-xs leading-5 text-slate-400">{note}</p>}
+      <div className="mt-3">{children}</div>
     </section>
   );
 }
-function Metric({ label, value, note }: { label: string; value: string; note?: string }) {
-  return (
-    <article className={card}>
-      <p className="text-xs font-medium text-slate-300">{label}</p>
-      <p className="mt-2 break-words text-2xl font-semibold tabular-nums text-white">{value}</p>
-      {note && <p className="mt-1 text-xs leading-5 text-slate-400">{note}</p>}
-    </article>
-  );
-}
+
 function Empty({ children }: { children: ReactNode }) {
   return (
-    <p className="rounded-lg border border-dashed border-slate-700 p-4 text-sm leading-6 text-slate-400">
+    <p className="grid min-h-28 place-items-center rounded-xl border border-dashed border-slate-700 p-3 text-center text-xs text-slate-400">
       {children}
     </p>
   );
 }
-const count = (r: Report, event: GrowthEventName) =>
-  r.traffic.events.find((e) => e.event === event)?.count ?? 0;
-function MoneyCards({ report }: { report: Report }) {
-  return report.commerce.money.length ? (
-    <div className="space-y-3">
-      {report.commerce.money.map((row) => (
-        <div key={row.currency} className="grid gap-3 sm:grid-cols-2">
-          <Metric
-            label={`Valoarea netă a comenzilor · ${row.currency}`}
-            value={formatMoney(row.ordered, row.currency)}
-            note="Comenzi neanulate, după rambursări; include transportul."
-          />
-          <Metric
-            label={`Încasări nete · ${row.currency}`}
-            value={formatMoney(row.collected, row.currency)}
-            note="Sume încasate minus rambursări, pentru comenzile din perioadă."
-          />
-        </div>
-      ))}
-    </div>
-  ) : (
-    <Empty>
-      Nu există comenzi în această perioadă. Încasările și valorile se vor afișa separat pentru
-      fiecare monedă.
-    </Empty>
-  );
-}
-const pipeline = [
-  ["openOrders", "Comenzi de procesat", "/admin/orders"],
-  ["failedPayments", "Plăți eșuate de verificat", "/admin/orders"],
-  ["openReturns", "Retururi în lucru", "/admin/returns"],
-  ["syncFailures", "Erori de sincronizare deschise", "/admin/integrations"],
-  ["approvals", "Aprobări în așteptare", "/admin/ai"],
-  ["socialReview", "Postări de revizuit", "/admin/social?tab=posts"],
-  ["failedEvents", "Operații automate cu eroare", "/admin/integrations"],
-  ["subscribers", "Abonați activi la newsletter", "/admin/newsletter"],
-] as const;
-function Overview({ report }: { report: Report }) {
-  const s = report.commerce.summary;
+
+function Trend({
+  rows,
+  metrics,
+  label,
+  currency,
+  observed,
+  empty,
+}: {
+  rows: Point[];
+  metrics: Metric[];
+  label: string;
+  currency?: string;
+  observed: boolean;
+  empty?: string;
+}) {
+  const animated = useChartMotion();
+  const id = useId().replace(/[^a-zA-Z0-9]/g, "");
+  const show = (value: number) => (currency ? formatMoney(value, currency) : formatCount(value));
+  if (!observed) return <Empty>{empty ?? "Nu există date pentru perioada aleasă."}</Empty>;
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <Metric label="Comenzi neanulate" value={formatCount(s.orders)} />
-        <Metric label="Clienți cu comenzi" value={formatCount(s.customers)} />
-        <Metric
-          label="Afișări în magazin"
-          value={formatCount(count(report, "page_view"))}
-          note="Acțiuni înregistrate, nu vizitatori unici."
-        />
-        <Metric label="Adăugări în coș" value={formatCount(count(report, "add_to_cart"))} />
-      </div>
-      <MoneyCards report={report} />
-      <Panel
-        title="De urmărit acum"
-        description="Starea curentă a fluxurilor, indiferent de perioada raportului. Deschide indicatorul pentru următorul pas."
-      >
-        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-          {pipeline.map(([key, label, href]) => (
-            <a
-              key={key}
-              href={href}
-              className="rounded-lg border border-slate-700 p-3 transition hover:border-amber-200/50"
-            >
-              <span className="text-xl font-semibold tabular-nums text-white">
-                {formatCount(Number(report.commerce.operations[key] ?? 0))}
-              </span>
-              <span className="mt-1 block text-xs leading-5 text-slate-300">{label} ↗</span>
-            </a>
-          ))}
-        </div>
-      </Panel>
-      <Panel
-        title="Stoc disponibil acum"
-        description="Doar produsele cu urmărirea stocului activă. Produsele fără urmărire nu sunt considerate epuizate."
-      >
-        {Number(report.commerce.inventory.tracked ?? 0) > 0 ? (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {[
-              ["tracked", "Produse urmărite"],
-              ["physical", "Bucăți fizice"],
-              ["reserved", "Bucăți rezervate"],
-              ["safety", "Stoc de siguranță"],
-              ["available", "Bucăți disponibile"],
-              ["low", "Produse cu stoc redus"],
-              ["empty", "Produse epuizate"],
-            ].map(([key, label]) => (
-              <div key={key}>
-                <p className="text-lg font-semibold tabular-nums text-white">
-                  {formatCount(Number(report.commerce.inventory[key] ?? 0))}
-                </p>
-                <p className="text-xs text-slate-400">{label}</p>
-              </div>
+    <figure aria-label={label} className="space-y-2">
+      <div className="h-48 min-w-0 sm:h-60">
+        <ResponsiveContainer width="100%" height="100%" debounce={70}>
+          <AreaChart
+            data={rows}
+            margin={{ left: 0, right: 8, top: 8, bottom: 0 }}
+            accessibilityLayer
+          >
+            <defs>
+              {metrics.map((metric) => (
+                <linearGradient
+                  key={metric.key}
+                  id={`${id}-${metric.key}`}
+                  x1="0"
+                  y1="0"
+                  x2="0"
+                  y2="1"
+                >
+                  <stop offset="0%" stopColor={metric.color} stopOpacity={0.28} />
+                  <stop offset="100%" stopColor={metric.color} stopOpacity={0.02} />
+                </linearGradient>
+              ))}
+            </defs>
+            <CartesianGrid vertical={false} stroke="#334155" strokeDasharray="3 4" />
+            <XAxis
+              dataKey="day"
+              axisLine={false}
+              tickLine={false}
+              minTickGap={23}
+              tick={{ fill: "#a5b4c7", fontSize: 10 }}
+              tickFormatter={(day: string) => shortDate.format(new Date(`${day}T12:00:00Z`))}
+            />
+            <YAxis
+              width={42}
+              allowDecimals={Boolean(currency)}
+              axisLine={false}
+              tickLine={false}
+              tick={{ fill: "#a5b4c7", fontSize: 10 }}
+              tickFormatter={(value: number) => compact.format(value)}
+            />
+            <Tooltip
+              contentStyle={tooltipStyle}
+              itemStyle={{ color: "#e2e8f0" }}
+              labelFormatter={(day) => formatDay(String(day))}
+              formatter={(value: number) => show(value)}
+            />
+            {metrics.map((metric) => (
+              <Area
+                key={metric.key}
+                name={metric.label}
+                type="monotone"
+                dataKey={metric.key}
+                stroke={metric.color}
+                strokeWidth={2}
+                fill={`url(#${id}-${metric.key})`}
+                dot={rows.filter((row) => row[metric.key] !== null).length === 1 ? { r: 3 } : false}
+                activeDot={{ r: 4 }}
+                connectNulls={false}
+                isAnimationActive={animated}
+                animationDuration={400}
+              />
             ))}
-          </div>
-        ) : (
-          <Empty>
-            Urmărirea cantitativă a stocului nu este activă. Disponibilitatea produselor se
-            gestionează în Stocuri și aprovizionare.
-          </Empty>
-        )}
-        <a className={`${action} mt-4`} href="/admin/inventory">
-          Deschide stocurile și aprovizionarea ↗
-        </a>
-      </Panel>
-    </div>
+          </AreaChart>
+        </ResponsiveContainer>
+      </div>
+      <figcaption className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-300">
+        {metrics.map((metric) => (
+          <span key={metric.key} className="inline-flex items-center gap-1.5">
+            <span
+              className="size-2 rounded-full"
+              aria-hidden
+              style={{ backgroundColor: metric.color }}
+            />
+            {metric.label}
+          </span>
+        ))}
+      </figcaption>
+    </figure>
   );
 }
-function Sales({ report }: { report: Report }) {
-  const c = report.commerce;
+
+function Ranking({
+  rows,
+  title,
+  unit,
+  empty,
+}: {
+  rows: Rank[];
+  title: string;
+  unit: string;
+  empty?: string;
+}) {
+  if (!rows.length) return <Empty>{empty ?? "Nu există date pentru perioada aleasă."}</Empty>;
+  const max = Math.max(1, ...rows.map(({ value }) => value));
   return (
-    <div className="space-y-4">
-      <MoneyCards report={report} />
-      <Panel
-        title="Evoluția comenzilor"
-        description="Valoarea netă a comenzilor neanulate, grupată după data comenzii. Monedele rămân separate."
-      >
-        {c.daily.length ? (
-          c.money
-            .filter((m) => m.orders > 0)
-            .map((m) => {
-              const rows = [];
-              for (
-                let day = new Date(`${c.period.startDay}T12:00:00Z`);
-                day.toISOString().slice(0, 10) <= c.period.endDay;
-                day.setUTCDate(day.getUTCDate() + 1)
-              ) {
-                const key = day.toISOString().slice(0, 10);
-                rows.push({
-                  label: formatDay(key).replace(/\s\d{4}$/, ""),
-                  value:
-                    c.daily.find((r) => r.day === key && r.currency === m.currency)?.ordered ?? 0,
-                });
-              }
-              return (
-                <div key={m.currency}>
-                  <h3 className="mt-3 text-sm text-amber-100">{m.currency}</h3>
-                  <FeatureBoundary name="Graficul vânzărilor">
-                    <Suspense fallback={<p role="status">Se încarcă graficul…</p>}>
-                      <SalesChart rows={rows} currency={m.currency} />
-                    </Suspense>
-                  </FeatureBoundary>
-                </div>
-              );
-            })
-        ) : (
-          <Empty>Graficul apare după primele comenzi din perioada aleasă.</Empty>
-        )}
-      </Panel>
-      <div className="grid gap-4 xl:grid-cols-2">
-        <Panel
-          title="Canale de vânzare"
-          description="Comenzile și valoarea lor netă, pe canal și monedă."
-        >
-          {c.channels.length ? (
-            <ul className="space-y-3">
-              {c.channels.map((r) => (
-                <li
-                  key={`${r.id}:${r.currency}`}
-                  className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 pb-3"
-                >
-                  <span className="text-sm text-slate-200">
-                    {r.name}
-                    <small className="block text-xs text-slate-400">
-                      {formatCount(r.orders)} {r.orders === 1 ? "comandă" : "comenzi"}
-                    </small>
-                  </span>
-                  <strong className="text-sm text-white">
-                    {formatMoney(r.ordered, r.currency)}
-                  </strong>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <Empty>Nu există comenzi de repartizat pe canale.</Empty>
-          )}
-        </Panel>
-        <Panel
-          title="Produsele cele mai comandate"
-          description="Cantități și valoarea liniilor de comandă; transportul și rambursările generale nu sunt repartizate produselor."
-        >
-          {c.products.length ? (
-            <ol className="space-y-3">
-              {c.products.map((r, i) => (
-                <li
-                  key={`${r.id}:${r.currency}`}
-                  className="flex items-start justify-between gap-3 border-b border-slate-700 pb-3"
-                >
-                  <span className="min-w-0 text-sm text-slate-200">
-                    {i + 1}. {r.name}
-                    <small className="block text-xs text-slate-400">
-                      {formatCount(r.units)} {r.units === 1 ? "bucată" : "bucăți"}
-                    </small>
-                  </span>
-                  <strong className="shrink-0 text-sm text-white">
-                    {formatMoney(r.value, r.currency)}
-                  </strong>
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <Empty>Topul se calculează după primele produse comandate.</Empty>
-          )}
-        </Panel>
-      </div>
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title="Anulări și retururi">
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <strong className="text-xl text-white">{formatCount(c.summary.cancelled)}</strong>
-              <p className="text-sm text-slate-400">Comenzi anulate</p>
-            </div>
-            <div>
-              <strong className="text-xl text-white">{formatCount(c.summary.returned)}</strong>
-              <p className="text-sm text-slate-400">Comenzi marcate returnate</p>
-            </div>
+    <ol aria-label={title} className="space-y-3">
+      {rows.map(({ label, value, color }, index) => (
+        <li key={label} className="space-y-1.5">
+          <div className="flex items-baseline justify-between gap-2 text-xs">
+            <span className="min-w-0 break-words text-slate-200">{label}</span>
+            <strong
+              className="shrink-0 tabular-nums text-slate-50"
+              aria-label={`${formatCount(value)} ${unit}`}
+            >
+              {formatCount(value)}
+            </strong>
           </div>
-          <p className="mt-3 text-xs leading-5 text-slate-400">
-            Starea actuală a comenzilor plasate în perioada selectată. Cererile de retur în curs
-            sunt în Sinteză.
-          </p>
-        </Panel>
-        <Panel title="Livrarea comenzilor">
-          {c.delivery.length ? (
-            <ul className="space-y-2">
-              {c.delivery.map((r) => (
-                <li key={r.name} className="flex justify-between gap-3 text-sm">
-                  <span className="text-slate-300">{r.name}</span>
-                  <strong className="text-white">{formatCount(r.orders)}</strong>
-                </li>
+          <div aria-hidden className="h-2 overflow-hidden rounded-full bg-slate-800">
+            <div
+              className="h-full rounded-full"
+              style={{
+                width: `${(value / max) * 100}%`,
+                backgroundColor: color ?? palette[index % palette.length],
+              }}
+            />
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function DeliveryChart({ rows }: { rows: Rank[] }) {
+  const animated = useChartMotion();
+  const total = rows.reduce((sum, row) => sum + row.value, 0);
+  if (!total) return <Empty>Nu sunt comenzi pentru această perioadă.</Empty>;
+  return (
+    <figure
+      aria-label="Distribuția comenzilor după starea livrării"
+      className="grid min-w-0 items-center gap-2 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]"
+    >
+      <div className="relative h-40 min-w-0">
+        <ResponsiveContainer height="100%" width="100%" debounce={70}>
+          <PieChart accessibilityLayer>
+            <Pie
+              data={rows}
+              dataKey="value"
+              nameKey="label"
+              innerRadius="60%"
+              outerRadius="88%"
+              stroke="none"
+              paddingAngle={rows.length > 1 ? 3 : 0}
+              isAnimationActive={animated}
+              animationDuration={400}
+            >
+              {rows.map((row, i) => (
+                <Cell key={row.label} fill={row.color ?? palette[i % palette.length]} />
               ))}
-            </ul>
-          ) : (
-            <Empty>Nu există comenzi cu o livrare de raportat.</Empty>
-          )}
-        </Panel>
-      </div>
-      <details className={card}>
-        <summary className="cursor-pointer text-sm font-semibold text-white">
-          Reduceri, rambursări și transport
-        </summary>
-        <div className="mt-3 space-y-3">
-          {c.money.map((r) => (
-            <p key={r.currency} className="text-sm leading-6 text-slate-300">
-              {r.currency} · Reduceri {formatMoney(r.discounts, r.currency)} · Rambursări{" "}
-              {formatMoney(r.refunded, r.currency)} · Transport comandat{" "}
-              {formatMoney(r.shipping, r.currency)}
-            </p>
-          ))}
-          <p className="text-xs leading-5 text-slate-400">
-            Comenzile provizorii cu card neplătit și ciornele sunt excluse. Valoarea comenzilor și
-            încasările nu reprezintă profit. Costurile incomplete nu sunt estimate.
-          </p>
+            </Pie>
+            <Tooltip contentStyle={tooltipStyle} itemStyle={{ color: "#e2e8f0" }} />
+          </PieChart>
+        </ResponsiveContainer>
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 grid place-content-center text-center"
+        >
+          <strong className="text-xl text-white">{formatCount(total)}</strong>
+          <span className="text-[10px] text-slate-400">comenzi</span>
         </div>
-      </details>
-    </div>
-  );
-}
-function Traffic({ report }: { report: Report }) {
-  const steps = ["page_view", "product_view", "add_to_cart", "checkout_start", "purchase"] as const;
-  return (
-    <div className="space-y-4">
-      <Panel
-        title="Drumul către comandă"
-        description="Acțiuni înregistrate în magazin în perioada aleasă. Pot include reveniri, administratori și teste; nu reprezintă persoane unice sau o rată de conversie pe vizitatori."
-      >
-        <ol className="grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
-          {steps.map((event, i) => (
-            <li key={event} className="rounded-lg border border-slate-700 p-3">
-              <p className="text-xs text-amber-100">
-                {i + 1}.{" "}
-                {event === "purchase" ? "Comenzi înregistrate pe site" : eventLabels[event]}
-              </p>
-              <p className="mt-3 text-2xl font-semibold text-white">
-                {formatCount(
-                  event === "purchase"
-                    ? report.commerce.summary.websiteOrders
-                    : count(report, event),
-                )}
-              </p>
+      </div>
+      <figcaption>
+        <ul className="space-y-2 text-xs">
+          {rows.map((row, i) => (
+            <li key={row.label} className="flex items-center justify-between gap-2 text-slate-300">
+              <span>
+                <span
+                  className="mr-1.5 inline-block size-2 rounded-full"
+                  style={{ background: row.color ?? palette[i % palette.length] }}
+                  aria-hidden
+                />
+                {row.label}
+              </span>
+              <strong className="font-semibold tabular-nums text-white">
+                {formatCount(row.value)}
+              </strong>
             </li>
           ))}
-        </ol>
-        <p className="mt-3 text-xs leading-5 text-slate-400">
-          Ultimul pas folosește comenzile înregistrate pe site, nu evenimentele trimise de browser.
-          Poate diferi de totalul comercial: alte canale, perioade de confirmare sau urmărire
-          incompletă. Nu calculăm abandonul din simpla diferență a acestor numere.
-        </p>
-      </Panel>
-      <GoogleResults report={report} />
-      <div className="grid gap-4 xl:grid-cols-2">
-        <Panel title="Interes pentru produse și cadouri">
-          <dl className="space-y-3">
-            {GROWTH_EVENT_NAMES.filter((e) => !steps.includes(e as (typeof steps)[number])).map(
-              (event) => (
-                <div
-                  key={event}
-                  className="flex justify-between gap-4 border-b border-slate-700/60 pb-2 text-sm"
-                >
-                  <dt className="text-slate-300">{eventLabels[event]}</dt>
-                  <dd className="font-semibold tabular-nums text-white">
-                    {formatCount(count(report, event))}
-                  </dd>
-                </div>
-              ),
-            )}
-          </dl>
-        </Panel>
-        <Panel
-          title="Pagini cu activitate"
-          description="Primele 10 pagini după afișările înregistrate în magazin."
-        >
-          {report.traffic.pages.length ? (
-            <ol className="space-y-3">
-              {report.traffic.pages.map((p) => (
-                <li key={p.path} className="flex items-start justify-between gap-3">
-                  <span className="min-w-0 break-words text-sm text-slate-300">{p.path}</span>
-                  <strong className="text-sm text-white">{formatCount(p.views)}</strong>
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <Empty>Încă nu există afișări înregistrate în această perioadă.</Empty>
-          )}
-        </Panel>
-      </div>
+        </ul>
+      </figcaption>
+    </figure>
+  );
+}
+
+function LabelledValue({ label, value }: { label: string; value: ReactNode }) {
+  return (
+    <div className="min-w-0 rounded-xl bg-slate-950/55 px-3 py-2">
+      <dt className="text-xs text-slate-400">{label}</dt>
+      <dd className="mt-1 break-words text-base font-semibold tabular-nums text-white">{value}</dd>
     </div>
   );
 }
-function GoogleResults({ report }: { report: Report }) {
+
+function calendar(from: string, days: number) {
+  const start = Date.parse(from);
+  return Array.from({ length: days }, (_, i) =>
+    new Date(start + i * 86400000).toISOString().slice(0, 10),
+  );
+}
+
+function dailySeries(
+  days: string[],
+  rows: Array<{ day: string; key: string; value: number }>,
+  metrics: Metric[],
+  missing: number | null,
+): Point[] {
+  const values = new Map(rows.map(({ day, key, value }) => [`${day}:${key}`, value]));
+  return days.map((day) =>
+    Object.assign(
+      { day },
+      Object.fromEntries(metrics.map(({ key }) => [key, values.get(`${day}:${key}`) ?? missing])),
+    ),
+  );
+}
+
+function Imports({
+  report,
+  days,
+  source,
+}: {
+  report: Report;
+  days: string[];
+  source: "gsc" | "ga4";
+}) {
+  const rows = report.imports.filter((row) => row.source === source);
+  const plans =
+    source === "gsc"
+      ? [
+          { key: "impressions", label: "Afișări în căutare", color: cyan },
+          { key: "clicks", label: "Clicuri", color: violet },
+        ]
+      : [
+          { key: "sessions", label: "Sesiuni", color: cyan },
+          { key: "page_views", label: "Afișări de pagină", color: gold },
+        ];
+  const title = source === "gsc" ? "Google Search Console" : "Google Analytics 4";
+  const metrics = plans.filter((metric) => rows.some((row) => row.metric === metric.key));
   return (
-    <Panel
-      title="Vizibilitate în Google"
-      description="Search Console măsoară căutările, iar Google Analytics măsoară sesiunile urmărite. Importurile au întârziere și nu se adună cu evenimentele magazinului."
-    >
-      <div className="grid gap-3 lg:grid-cols-2">
-        {(["gsc", "ga4"] as const).map((source) => {
-          const rows = report.traffic.imported.filter((r) => r.source === source);
-          const get = (metric: string) => rows.find((r) => r.metric === metric);
-          const clicks = get("clicks"),
-            impressions = get("impressions");
-          const ctr =
-            clicks &&
-            impressions &&
-            clicks.first_day === impressions.first_day &&
-            clicks.last_day === impressions.last_day
-              ? eventRatio(clicks.value, impressions.value)
-              : null;
-          return (
-            <article key={source} className="min-w-0 rounded-lg border border-slate-700 p-4">
-              <h3 className="text-sm font-semibold text-white">
-                {source === "gsc" ? "Google Search Console" : "Google Analytics 4"}
-              </h3>
-              <p className="mt-1 break-all text-xs text-slate-400">
-                {report.properties[source] || "Proprietate neconfigurată"}
-              </p>
-              {rows.length ? (
-                <>
-                  <dl className="mt-4 grid grid-cols-2 gap-3">
-                    {rows.map((r) => (
-                      <div key={r.metric}>
-                        <dt className="text-xs text-slate-300">
-                          {(
-                            {
-                              clicks: "Clicuri",
-                              impressions: "Afișări în căutare",
-                              sessions: "Sesiuni",
-                              page_views: "Afișări de pagină",
-                            } as Record<string, string>
-                          )[r.metric] ?? "Indicator importat"}
-                        </dt>
-                        <dd className="mt-1 text-xl text-white">{formatCount(r.value)}</dd>
-                        <p className="mt-1 text-[11px] text-slate-400">
-                          {formatDay(r.first_day)} – {formatDay(r.last_day)}
-                        </p>
-                      </div>
-                    ))}
-                  </dl>
-                  {ctr !== null && (
-                    <p className="mt-3 text-sm text-slate-300">
-                      Rata de clic în căutare:{" "}
-                      {ctr.toLocaleString("ro-RO", { maximumFractionDigits: 2 })}%
-                    </p>
-                  )}
-                  <p className="mt-3 text-xs text-slate-400">
-                    Ultimul import:{" "}
-                    {new Date(
-                      rows
-                        .map((r) => r.updated_at)
-                        .sort()
-                        .at(-1)!,
-                    ).toLocaleString("ro-RO")}
-                  </p>
-                </>
-              ) : (
-                <p className="mt-3 text-sm leading-6 text-slate-400">
-                  Niciun import disponibil pentru proprietatea și perioada selectate. Lipsa datelor
-                  nu înseamnă zero trafic.
-                </p>
-              )}
-              <a
-                className={`${action} mt-4`}
-                href={`/admin/statistics?tab=sources&days=${report.days}`}
-              >
-                {rows.length ? "Gestionează sursa" : "Configurează sau importă datele"} ↗
-              </a>
-            </article>
-          );
-        })}
-      </div>
+    <Panel title={title} note="Intervalele fără import rămân necompletate pe grafic.">
+      <Trend
+        label={title}
+        observed={rows.length > 0}
+        empty={
+          report.properties[source]
+            ? "Nu există importuri în perioada aleasă."
+            : "Proprietatea nu este configurată."
+        }
+        rows={dailySeries(
+          days,
+          rows.map((row) => ({ day: row.day, key: row.metric, value: row.value })),
+          metrics,
+          null,
+        )}
+        metrics={metrics}
+      />
     </Panel>
   );
 }
-function Sources({ report }: { report?: Report }) {
-  const client = useQueryClient();
-  const active = useWorkspaceActive();
-  const loadSettings = useServerFn(getGrowthSettings);
-  const settings = useQuery({
-    queryKey: ["admin", "growth"],
-    queryFn: () => loadSettings(),
-    staleTime: 30000,
-    enabled: active,
-  });
-  const googleReady = Boolean(
-    settings.data?.credentials.find((c) => c.provider === "google")?.configured,
+
+function Board({ report, currency }: { report: Report; currency?: string }) {
+  const days = calendar(report.period.from, report.days);
+  const money = report.money.find((entry) => entry.currency === currency);
+  const dailyMoney = new Map(
+    report.finance.filter((row) => row.currency === currency).map((row) => [row.day, row]),
   );
-  const sync = useServerFn(importTrafficMetrics);
-  const mutation = useMutation({
-    mutationFn: sync,
-    onSuccess: async () => {
-      await Promise.all([client.invalidateQueries({ queryKey: ["admin", "traffic"] })]);
-      toast.success("Importul a fost finalizat. Rapoartele au fost actualizate.");
-    },
-    onError: () =>
-      toast.error("Importul nu a reușit. Verifică accesul Google și proprietatea salvată."),
-  });
+  const moneyRows = days.map(
+    (day) => dailyMoney.get(day) ?? { day, ordered: 0, collected: 0, refunded: 0 },
+  );
+  const sums = (rows: Rank[]) => {
+    const values = new Map<string, number>();
+    for (const { label, value } of rows) values.set(label, (values.get(label) ?? 0) + value);
+    return [...values]
+      .map(([label, value]) => ({ label, value }))
+      .sort((a, b) => b.value - a.value);
+  };
+  const channels = sums(
+    report.channels.map((row) => ({ label: row.name, value: row.orders })),
+  ).slice(0, 8);
+  const products = sums(
+    report.products.map((row) => ({ label: row.name, value: row.units })),
+  ).slice(0, 6);
+  const selectedViews = (metrics: Metric[]) =>
+    report.events.filter((row) => metrics.some((metric) => metric.key === row.event));
+  const traffic = selectedViews(trafficSteps);
+  const cart = selectedViews(cartSteps);
+  const fulfillment = report.fulfillment.map((row) => ({
+    label: status[row.status] ?? row.status,
+    value: row.count,
+    color:
+      row.status === "delivered"
+        ? green
+        : row.status === "returned"
+          ? rose
+          : row.status === "shipped"
+            ? cyan
+            : undefined,
+  }));
+  const pageCount = (event: string) =>
+    formatCount(
+      report.events.filter((row) => row.event === event).reduce((sum, row) => sum + row.count, 0),
+    );
   return (
-    <div className="space-y-4">
-      <Panel
-        title="Actualizează datele din Google"
-        description="Importă după salvarea proprietății și a accesului Google. O sesiune deschisă în browser nu conectează automat rapoartele."
-      >
-        <div className="flex flex-wrap gap-3">
-          {(["gsc", "ga4"] as const).map((source) => (
-            <button
-              key={source}
-              type="button"
-              disabled={mutation.isPending || !report?.properties[source] || !googleReady}
-              className={action}
-              onClick={() => mutation.mutate({ data: { source } })}
-            >
-              <RefreshCw size={15} />
-              {mutation.isPending && mutation.variables?.data.source === source
-                ? "Se importă…"
-                : `Importă din ${source === "gsc" ? "Search Console" : "Google Analytics"}`}
-            </button>
-          ))}
+    <div className="space-y-5">
+      <div id="statistici-financiare" className="scroll-mt-3 space-y-3">
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-200">
+          <CircleDollarSign size={17} className="text-amber-200" aria-hidden /> Financiar și vânzări
+        </h2>
+        <div className="grid gap-3 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+          <Panel
+            title={currency ? `Valoare și încasări · ${currency}` : "Valoare și încasări"}
+            note="Comenzi din perioada aleasă, după rambursări. Monedele sunt afișate separat."
+          >
+            {money && currency && (
+              <dl className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                <LabelledValue label="Valoare netă" value={formatMoney(money.ordered, currency)} />
+                <LabelledValue label="Încasat net" value={formatMoney(money.collected, currency)} />
+                <LabelledValue label="Rambursat" value={formatMoney(money.refunded, currency)} />
+              </dl>
+            )}
+            <Trend
+              label="Evoluția financiară zilnică"
+              rows={moneyRows}
+              currency={currency}
+              metrics={moneySteps}
+              observed={dailyMoney.size > 0}
+            />
+          </Panel>
+          <Panel
+            title="Comenzi pe platformă"
+            note={`Comenzi neanulate · ${formatCount(report.summary.orders)} în total.`}
+          >
+            <Ranking rows={channels} title="Comenzi pe platformă" unit="comenzi" />
+          </Panel>
         </div>
-        {!googleReady && (
-          <p className="mt-3 text-sm text-amber-200">
-            Importul necesită o proprietate salvată și acces Google configurat mai jos.
-          </p>
-        )}
-        {mutation.isError && (
-          <p role="alert" className="mt-3 text-sm text-rose-200">
-            Importul nu a reușit. Datele ultimului import reușit sunt păstrate. Verifică
-            proprietatea și tokenul Google cu acces de citire.
-          </p>
-        )}
-        <p className="mt-3 text-xs leading-5 text-slate-400">
-          Importul disponibil preia datele recente, până acum trei zile. Pentru 90 de zile sunt
-          necesare importuri istorice; intervalul efectiv este afișat lângă fiecare indicator.
-        </p>
-      </Panel>
-      <Settings section="traffic" embedded />
-      <Panel title="Alte surse și rapoarte">
-        <div className="flex flex-wrap gap-2">
-          <a className={action} href="/admin/social">
-            Rezultate sociale ↗
-          </a>
-          <a className={action} href="/admin/seo">
-            Audit SEO ↗
-          </a>
-          <a className={action} href="/admin/email">
-            E-mail și rapoarte ↗
-          </a>
-          <a className={action} href={`/admin/financiar?days=${report?.days ?? 30}`}>
-            Financiar ↗
-          </a>
+      </div>
+      <div className="space-y-3">
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-200">
+          <PackageCheck size={17} className="text-teal-200" aria-hidden /> Livrare și produse
+        </h2>
+        <div className="grid gap-3 lg:grid-cols-2 2xl:grid-cols-3">
+          <Panel title="Starea livrărilor" note="Starea curentă a comenzilor din interval.">
+            <DeliveryChart rows={fulfillment} />
+          </Panel>
+          <Panel title="Transport alocat" note="Comenzi după ultima expediere înregistrată.">
+            <Ranking
+              rows={report.carriers
+                .slice(0, 6)
+                .map((row) => ({ label: row.name, value: row.orders }))}
+              title="Comenzi după transport"
+              unit="comenzi"
+            />
+          </Panel>
+          <Panel
+            title="Produse comandate"
+            note="Cele mai comandate modele, după numărul de bucăți."
+            className="lg:col-span-2 2xl:col-span-1"
+          >
+            <Ranking rows={products} title="Produse comandate" unit="bucăți" />
+          </Panel>
         </div>
-      </Panel>
+      </div>
+      <div id="statistici-trafic" className="scroll-mt-3 space-y-3">
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-200">
+          <Activity size={17} className="text-cyan-200" aria-hidden /> Trafic și vizibilitate
+        </h2>
+        <div className="grid gap-3 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+          <Panel
+            title="Activitate în magazin"
+            note="Afișări înregistrate de magazin, inclusiv reveniri pe aceeași pagină."
+          >
+            <dl className="mb-3 grid grid-cols-2 gap-2">
+              <LabelledValue label="Afișări de pagină" value={pageCount("page_view")} />
+              <LabelledValue label="Vizualizări de produs" value={pageCount("product_view")} />
+              <LabelledValue label="Audiții pornite" value={pageCount("audio_play")} />
+              <LabelledValue
+                label="Personalizări începute"
+                value={pageCount("personalization_start")}
+              />
+            </dl>
+            <Trend
+              label="Traficul înregistrat, pe zile"
+              rows={dailySeries(
+                days,
+                traffic.map((row) => ({ day: row.day, key: row.event, value: row.count })),
+                trafficSteps,
+                0,
+              )}
+              metrics={trafficSteps}
+              observed={traffic.length > 0}
+            />
+          </Panel>
+          <Panel title="Cele mai vizitate pagini">
+            <Ranking
+              rows={report.pages.slice(0, 6).map((row) => ({
+                label: row.path === "/" ? "Pagina de start" : row.path,
+                value: row.views,
+              }))}
+              title="Afișări pe pagină"
+              unit="afișări"
+            />
+          </Panel>
+        </div>
+        <div className="grid gap-3 lg:grid-cols-2">
+          <Imports report={report} days={days} source="gsc" />
+          <Imports report={report} days={days} source="ga4" />
+        </div>
+      </div>
+      <div className="space-y-3">
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-200">
+          <ShoppingBag size={17} className="text-violet-200" aria-hidden /> Coș și finalizarea
+          comenzii
+        </h2>
+        <div className="grid gap-3 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+          <Panel
+            title="Activitate în coș"
+            note="Fiecare adăugare și fiecare deschidere a checkoutului reprezintă o acțiune înregistrată."
+          >
+            <dl className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+              <LabelledValue label="Adăugări în coș" value={pageCount("add_to_cart")} />
+              <LabelledValue label="Checkout început" value={pageCount("checkout_start")} />
+              <LabelledValue
+                label="Comenzi pe site"
+                value={formatCount(report.summary.websiteOrders)}
+              />
+            </dl>
+            <Trend
+              label="Adăugări în coș și checkout, pe zile"
+              rows={dailySeries(
+                days,
+                cart.map((row) => ({ day: row.day, key: row.event, value: row.count })),
+                cartSteps,
+                0,
+              )}
+              metrics={cartSteps}
+              observed={cart.length > 0}
+            />
+          </Panel>
+          <Panel
+            title="Coșuri abandonate observate"
+            note="Coșuri înregistrate de Magic Recovery Cart, grupate după ultima etapă atinsă."
+          >
+            <Ranking
+              rows={report.abandons.map((row) => ({
+                label: stages[row.stage] ?? row.stage,
+                value: row.count,
+              }))}
+              title="Abandonuri după etapă"
+              unit="coșuri"
+              empty="Nu au fost înregistrate abandonuri în acest interval."
+            />
+          </Panel>
+        </div>
+      </div>
     </div>
   );
 }
+
 export default function Statistics({
   search,
   onChange,
@@ -557,114 +608,86 @@ export default function Statistics({
   search: { tab: AnalyticsTab; days: AnalyticsDays };
   onChange: (search: { tab: AnalyticsTab; days: AnalyticsDays }) => void;
 }) {
-  const load = useServerFn(getAnalyticsOverview);
+  const load = useServerFn(getStatisticsBoard);
+  const active = useWorkspaceActive();
+  const [pickedCurrency, setPickedCurrency] = useState("RON");
   const query = useQuery({
-    queryKey: ["admin", "analytics", search.days],
+    queryKey: ["admin", "statistics-board", search.days],
     queryFn: () => load({ data: { days: search.days } }),
-    staleTime: 30000,
-    refetchOnWindowFocus: true,
+    enabled: active,
+    staleTime: 30_000,
   });
-  const r = query.data;
-  const content = (children: ReactNode) =>
-    query.isPending ? (
-      <p role="status" className={card}>
-        Se încarcă raportul…
-      </p>
-    ) : r ? (
-      children
-    ) : (
-      <div role="alert" className={card}>
-        <p>Raportul nu a putut fi încărcat.</p>
-        <button type="button" className={`${action} mt-3`} onClick={() => query.refetch()}>
-          Reîncearcă
-        </button>
-      </div>
-    );
+  const report = query.data;
+  const ready = Boolean(report);
+  const initialSection = useRef<string | null>(null);
+  useEffect(() => {
+    if (!ready || !active || initialSection.current === search.tab) return;
+    initialSection.current = search.tab;
+    if (search.tab === "sales" || search.tab === "traffic")
+      document
+        .getElementById(search.tab === "sales" ? "statistici-financiare" : "statistici-trafic")
+        ?.scrollIntoView({ block: "start" });
+  }, [ready, active, search.tab]);
+  const currencies = report?.money.map((entry) => entry.currency) ?? [];
+  const currency = currencies.includes(pickedCurrency) ? pickedCurrency : currencies[0];
   return (
-    <Workspace
-      compactTabs
-      title="Statistici și trafic"
-      description="Vizibilitate, comenzi și încasări, într-un singur loc."
-      active={search.tab}
-      onSelect={(tab) => onChange({ ...search, tab: tab as AnalyticsTab })}
-      toolbar={
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <label className="text-xs text-slate-300">
-              Perioada raportului
-              <select
-                className="mt-1 block min-h-10 rounded-lg border border-slate-600 bg-slate-900 px-3 text-sm text-white"
-                value={search.days}
-                onChange={(e) =>
-                  onChange({ ...search, days: Number(e.target.value) as AnalyticsDays })
-                }
-              >
-                {[7, 30, 90].map((d) => (
-                  <option key={d} value={d}>
-                    Ultimele {d} {d === 7 ? "" : "de "}zile
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div className="flex flex-wrap items-center gap-3">
-              <p className="text-xs text-slate-400">
-                {r
-                  ? `${formatDay(r.traffic.startDay)} – ${formatDay(r.traffic.endDay)} · UTC`
-                  : "Perioadă comună pentru vânzări și trafic"}
-              </p>
-              <button
-                type="button"
-                className={action}
-                disabled={query.isFetching}
-                onClick={() => query.refetch()}
-              >
-                <RefreshCw size={15} className={query.isFetching ? "animate-spin" : ""} />
-                {query.isFetching ? "Se actualizează…" : "Actualizează raportul"}
-              </button>
-            </div>
-          </div>
-          {r && (
-            <p role="status" className="text-xs text-slate-400">
-              Actualizat: {new Date(r.generatedAt).toLocaleString("ro-RO")}.
-            </p>
-          )}
-          {query.isError && r && (
-            <p role="alert" className="text-sm text-amber-200">
-              Actualizarea nu a reușit. Afișăm ultimul raport încărcat; poți reîncerca.
+    <div className="space-y-5 pb-8">
+      <header className="flex flex-wrap items-end justify-between gap-3 rounded-2xl border border-white/10 bg-[radial-gradient(ellipse_at_85%_0%,#24445a,transparent_60%),linear-gradient(135deg,#162435,#111a2b)] p-4 sm:p-6">
+        <div>
+          <h1 className="text-xl font-semibold text-white sm:text-2xl">Statistici și trafic</h1>
+          <p className="mt-1 text-sm text-slate-300">
+            Vânzări, livrări și parcursul cumpărătorilor.
+          </p>
+          {report && (
+            <p className="mt-2 text-xs text-slate-400">
+              {formatDay(report.period.startDay)} – {formatDay(report.period.endDay)} · UTC
             </p>
           )}
         </div>
-      }
-      tabs={[
-        {
-          id: "overview",
-          label: "Sinteză",
-          description: "Indicatori esențiali · următorii pași",
-          icon: BarChart3,
-          content: content(r && <Overview report={r} />),
-        },
-        {
-          id: "sales",
-          label: "Vânzări și produse",
-          description: "Comenzi · încasări · livrări",
-          icon: ShoppingBag,
-          content: content(r && <Sales report={r} />),
-        },
-        {
-          id: "traffic",
-          label: "Trafic și conversii",
-          description: "Google · interes · comenzi",
-          icon: Activity,
-          content: content(r && <Traffic report={r} />),
-        },
-        {
-          id: "sources",
-          label: "Surse și conexiuni",
-          description: "Configurare · importuri · rapoarte",
-          icon: Link2,
-          content: <Sources report={r} />,
-        },
-      ]}
-    />
+        <div className="flex flex-wrap gap-2">
+          <label className="text-xs text-slate-300">
+            Perioada raportului
+            <select
+              className={select}
+              value={search.days}
+              onChange={(event) =>
+                onChange({ ...search, days: Number(event.target.value) as AnalyticsDays })
+              }
+            >
+              <option value={7}>Ultimele 7 zile</option>
+              <option value={30}>Ultimele 30 de zile</option>
+              <option value={90}>Ultimele 90 de zile</option>
+            </select>
+          </label>
+          {currency && currencies.length > 1 && (
+            <label className="text-xs text-slate-300">
+              Monedă
+              <select
+                className={select}
+                value={currency}
+                onChange={(event) => setPickedCurrency(event.target.value)}
+              >
+                {currencies.map((code) => (
+                  <option key={code}>{code}</option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
+      </header>
+      {query.isPending && (
+        <p role="status" className={card}>
+          Se încarcă graficele…
+        </p>
+      )}
+      {query.isError && (
+        <p role="alert" className={`${card} text-sm text-rose-200`}>
+          {report
+            ? "Actualizarea este indisponibilă. Sunt afișate ultimele date încărcate."
+            : "Datele raportului nu sunt disponibile momentan."}
+        </p>
+      )}
+      {report && active && <Board report={report} currency={currency} />}
+    </div>
   );
 }

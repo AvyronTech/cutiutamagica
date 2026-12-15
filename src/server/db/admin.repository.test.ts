@@ -11,6 +11,11 @@ import {
   listOrderFilterProducts,
   saveAdminBusinessSettingsData,
 } from "./admin.repository";
+import {
+  listAdminCustomerDirectory,
+  readAdminCustomerDirectoryDetail,
+  saveAdminCustomerAccount,
+} from "./customer-admin.repository";
 import { listAdminReturns } from "./commerce-operations.repository";
 import {
   getWorkshopOrderDetails,
@@ -351,5 +356,94 @@ describe("admin creation flows", () => {
       inside: { attached: true, crop: { sourceWidth: 1200 } },
     });
     expect(JSON.stringify(draft)).not.toContain("7ece8306-3a64-4118-b138-38ddfe690f82");
+  });
+});
+
+describe("admin customer directory", () => {
+  it("includes accounts without orders and keeps orders and totals bound to the linked customer", async () => {
+    sqlite.exec(`INSERT INTO customers(id,email,full_name) VALUES('buyer','buyer@example.test','Client cu comandă'),('member','member@example.test','Membru'),('anon','anon@example.test','Client anonim');
+      UPDATE customers SET status='anonymized' WHERE id='anon';
+      INSERT INTO review_accounts(id,customer_id,email,display_name,password_hash,password_salt,status) VALUES
+      ('member-account','member','member@example.test','Membru','hash','salt','active'),
+      ('new-account',NULL,'new@example.test','Cont fără comenzi','hash','salt','blocked'),
+      ('anon-account','anon','anon@example.test','Client anonim','hash','salt','active');
+      INSERT INTO orders(id,order_number,public_token,idempotency_key,channel_id,customer_id,order_status,payment_status,currency,subtotal_bani,total_bani,paid_bani,customer_name,customer_phone_e164)
+      VALUES ('buyer-order','BUY','buyer-order','buyer-order','channel_website','buyer','confirmed','paid','RON',10000,10000,10000,'Client','+40711111111'),
+      ('member-order','MEM','member-order','member-order','channel_website','member','confirmed','paid','EUR',1000,1000,1000,'Membru','+40711111111');`);
+    const db = database();
+    const accounts = await listAdminCustomerDirectory(db, {
+      scope: "registered",
+      page: 0,
+      search: "",
+    });
+    expect(accounts.summary).toMatchObject({
+      registered: 2,
+      blocked: 1,
+      registeredWithOrders: 1,
+      orderClients: 2,
+    });
+    expect(accounts.customers.map((row) => row.id)).toEqual(
+      expect.arrayContaining(["member-account", "new-account"]),
+    );
+    expect(accounts.customers).toHaveLength(2);
+    const customers = await listAdminCustomerDirectory(db, {
+      scope: "orders",
+      page: 0,
+      search: "buyer@",
+    });
+    expect(customers.customers.map((row) => row.id)).toEqual(["buyer"]);
+    const detail = await readAdminCustomerDirectoryDetail(db, {
+      scope: "registered",
+      id: "member-account",
+    });
+    expect(detail.orders.map((row) => row.orderNumber)).toEqual(["MEM"]);
+    expect(detail.totals).toEqual([
+      expect.objectContaining({ currency: "EUR", paid: 1000, orders: 1 }),
+    ]);
+    expect(
+      (await readAdminCustomerDirectoryDetail(db, { scope: "registered", id: "new-account" }))
+        .totals,
+    ).toEqual([]);
+    expect(JSON.stringify(accounts)).not.toContain('"password_hash"');
+  });
+
+  it("updates customer access atomically, expires existing sessions and audits the actor", async () => {
+    sqlite.exec(`INSERT INTO review_accounts(id,email,display_name,password_hash,password_salt) VALUES('account','customer@example.test','Client test','hash','salt');
+      INSERT INTO review_sessions(token_hash,account_id,expires_at) VALUES('test-hash','account',4102444800);`);
+    const db = database();
+    const change = {
+      id: "account",
+      displayName: "Nume corectat",
+      status: "blocked",
+      expectedName: "Client test",
+      expectedStatus: "active",
+    } as const;
+    await saveAdminCustomerAccount(db, "admin-test", change);
+    await expect(saveAdminCustomerAccount(db, "admin-test", change)).rejects.toThrow("între timp");
+    expect(
+      sqlite
+        .prepare("SELECT status,display_name,email FROM review_accounts WHERE id='account'")
+        .get(),
+    ).toMatchObject({
+      status: "blocked",
+      display_name: "Nume corectat",
+      email: "customer@example.test",
+    });
+    expect(
+      sqlite.prepare("SELECT expires_at FROM review_sessions WHERE account_id='account'").get()
+        ?.expires_at,
+    ).toBe(0);
+    expect(
+      sqlite
+        .prepare("SELECT actor_id,action FROM business_activity WHERE entity_id='account'")
+        .all(),
+    ).toEqual([{ actor_id: "admin-test", action: "customer.account.blocked" }]);
+    expect(
+      sqlite
+        .prepare(
+          "SELECT COUNT(*) AS count FROM role_permissions WHERE permission_id='perm_customers_write'",
+        )
+        .get()?.count,
+    ).toBe(2);
   });
 });

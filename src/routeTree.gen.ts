@@ -77,6 +77,7 @@ import { Route as AuthenticatedAdminSocialRouteImport } from './routes/_authenti
 import { Route as AuthenticatedAdminStatisticsRouteImport } from './routes/_authenticated/admin/statistics'
 import { Route as AuthenticatedAdminSuppliersRouteImport } from './routes/_authenticated/admin/suppliers'
 import { Route as AuthenticatedAdminTrafficRouteImport } from './routes/_authenticated/admin/traffic'
+import { Route as AuthenticatedAdminTrafficSourcesRouteImport } from './routes/_authenticated/admin/traffic-sources'
 import { Route as AuthenticatedAdminProductsIndexRouteImport } from './routes/_authenticated/admin/products.index'
 import { Route as AuthenticatedAdminProductsIdRouteImport } from './routes/_authenticated/admin/products.$id'
 import { Route as AuthenticatedAdminProductsIdentificationRouteImport } from './routes/_authenticated/admin/products.identification'
@@ -454,6 +455,12 @@ const AuthenticatedAdminTrafficRoute =
     path: '/traffic',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
+const AuthenticatedAdminTrafficSourcesRoute =
+  AuthenticatedAdminTrafficSourcesRouteImport.update({
+    id: '/traffic-sources',
+    path: '/traffic-sources',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
 const AuthenticatedAdminProductsIndexRoute =
   AuthenticatedAdminProductsIndexRouteImport.update({
     id: '/',
@@ -540,6 +547,7 @@ export interface FileRoutesByFullPath {
   '/admin/statistics': typeof AuthenticatedAdminStatisticsRoute
   '/admin/suppliers': typeof AuthenticatedAdminSuppliersRoute
   '/admin/traffic': typeof AuthenticatedAdminTrafficRoute
+  '/admin/traffic-sources': typeof AuthenticatedAdminTrafficSourcesRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/admin/products/$id': typeof AuthenticatedAdminProductsIdRoute
   '/admin/products/identification': typeof AuthenticatedAdminProductsIdentificationRoute
@@ -610,6 +618,7 @@ export interface FileRoutesByTo {
   '/admin/statistics': typeof AuthenticatedAdminStatisticsRoute
   '/admin/suppliers': typeof AuthenticatedAdminSuppliersRoute
   '/admin/traffic': typeof AuthenticatedAdminTrafficRoute
+  '/admin/traffic-sources': typeof AuthenticatedAdminTrafficSourcesRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/admin/products/$id': typeof AuthenticatedAdminProductsIdRoute
   '/admin/products/identification': typeof AuthenticatedAdminProductsIdentificationRoute
@@ -684,6 +693,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/statistics': typeof AuthenticatedAdminStatisticsRoute
   '/_authenticated/admin/suppliers': typeof AuthenticatedAdminSuppliersRoute
   '/_authenticated/admin/traffic': typeof AuthenticatedAdminTrafficRoute
+  '/_authenticated/admin/traffic-sources': typeof AuthenticatedAdminTrafficSourcesRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/admin/products/$id': typeof AuthenticatedAdminProductsIdRoute
   '/_authenticated/admin/products/identification': typeof AuthenticatedAdminProductsIdentificationRoute
@@ -758,6 +768,7 @@ export interface FileRouteTypes {
     | '/admin/statistics'
     | '/admin/suppliers'
     | '/admin/traffic'
+    | '/admin/traffic-sources'
     | '/admin/'
     | '/admin/products/$id'
     | '/admin/products/identification'
@@ -828,6 +839,7 @@ export interface FileRouteTypes {
     | '/admin/statistics'
     | '/admin/suppliers'
     | '/admin/traffic'
+    | '/admin/traffic-sources'
     | '/admin'
     | '/admin/products/$id'
     | '/admin/products/identification'
@@ -901,6 +913,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/statistics'
     | '/_authenticated/admin/suppliers'
     | '/_authenticated/admin/traffic'
+    | '/_authenticated/admin/traffic-sources'
     | '/_authenticated/admin/'
     | '/_authenticated/admin/products/$id'
     | '/_authenticated/admin/products/identification'
@@ -1418,6 +1431,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminTrafficRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
+    '/_authenticated/admin/traffic-sources': {
+      id: '/_authenticated/admin/traffic-sources'
+      path: '/traffic-sources'
+      fullPath: '/admin/traffic-sources'
+      preLoaderRoute: typeof AuthenticatedAdminTrafficSourcesRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
     '/_authenticated/admin/products/': {
       id: '/_authenticated/admin/products/'
       path: '/'
@@ -1498,6 +1518,7 @@ interface AuthenticatedAdminRouteRouteChildren {
   AuthenticatedAdminStatisticsRoute: typeof AuthenticatedAdminStatisticsRoute
   AuthenticatedAdminSuppliersRoute: typeof AuthenticatedAdminSuppliersRoute
   AuthenticatedAdminTrafficRoute: typeof AuthenticatedAdminTrafficRoute
+  AuthenticatedAdminTrafficSourcesRoute: typeof AuthenticatedAdminTrafficSourcesRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
 }
 
@@ -1541,6 +1562,8 @@ const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren
     AuthenticatedAdminStatisticsRoute: AuthenticatedAdminStatisticsRoute,
     AuthenticatedAdminSuppliersRoute: AuthenticatedAdminSuppliersRoute,
     AuthenticatedAdminTrafficRoute: AuthenticatedAdminTrafficRoute,
+    AuthenticatedAdminTrafficSourcesRoute:
+      AuthenticatedAdminTrafficSourcesRoute,
     AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
   }
 

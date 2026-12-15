@@ -16,6 +16,7 @@ import {
   readAnalyticsOverview,
   readCommerceOverview,
   readDashboardOrderTrend,
+  readStatisticsBoard,
 } from "./services/analytics-overview";
 import { readBillingOrderActivity, readCourierActivity } from "./services/commerce-admin-insights";
 import {
@@ -999,6 +1000,14 @@ describe("growth and commerce integration", () => {
     );
     expect(r.traffic.imported).toEqual([expect.objectContaining({ property_id: "123", value: 0 })]);
     expect(JSON.stringify(r)).not.toContain("+407");
+    sql.exec(`INSERT INTO cart_abandonments(id,abandoned_at,checkout_stage,value_bani,products_json) VALUES
+      ('recent','2026-11-05T10:00:00Z','delivery',3200,'[]'),('old','2026-10-10T10:00:00Z','contact',9000,'[]');`);
+    const board = await readStatisticsBoard(db, 7, new Date("2026-11-05T18:00:00Z"));
+    expect(board.events).toEqual([{ day: "2026-11-05", event: "audio_play", count: 4 }]);
+    expect(board.imports).toEqual([
+      { source: "ga4", metric: "sessions", day: "2026-11-01", value: 0 },
+    ]);
+    expect(board.abandons).toEqual([{ stage: "delivery", count: 1 }]);
   });
   it("replays all migrations and returns one public row per product", async () => {
     const { db, sql } = database();

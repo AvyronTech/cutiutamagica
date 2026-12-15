@@ -1,3 +1,4 @@
+import { AdminLink } from "@/admin/access";
 import { CredentialPanel } from "./GrowthSettings";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -289,12 +290,20 @@ export default function Integrations() {
         </div>
       </section>
 
-      <Link
-        to="/admin/platforms"
-        className="inline-flex rounded-lg border border-slate-600 px-4 py-2 text-sm text-cyan-100"
-      >
-        Vezi canalele de vânzare
-      </Link>
+      <div className="flex flex-wrap gap-2">
+        <Link
+          to="/admin/platforms"
+          className="inline-flex rounded-lg border border-slate-600 px-4 py-2 text-sm text-cyan-100"
+        >
+          Vezi canalele de vânzare
+        </Link>
+        <AdminLink
+          to="/admin/traffic-sources"
+          className="inline-flex rounded-lg border border-slate-600 px-4 py-2 text-sm text-cyan-100"
+        >
+          Configurează sursele de trafic
+        </AdminLink>
+      </div>
       <details className="rounded-2xl border border-white/10 bg-white/[.035] p-4 md:p-5">
         <summary className="cursor-pointer text-sm font-semibold text-white">
           Conexiune CRM intern

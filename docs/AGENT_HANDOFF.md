@@ -1,5 +1,15 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Registrul clienților și grafice comerciale — 15 decembrie 2026
+
+În `/admin/customers`, selectorul separă „Clienți cu comenzi” de „Clienți înregistrați”. Prima vedere cere existența unei comenzi comerciale. A doua pornește din registrul conturilor și include conturile fără comenzi și pe cele blocate. Un cont cu comenzi poate apărea în ambele liste. Fișa arată datele de contact, metoda de autentificare, data înregistrării, soldul Magic Stars, activitatea și istoricul comercial. Comenzile sunt legate prin `customer_id`, iar încasările sunt grupate pe monedă.
+
+Migrarea aditivă `0130_admin_customer_account_access.sql` introduce `customers.write` pentru rolurile owner și manager. Citirea folosește `customers.read`. Editarea se limitează la numele afișat și starea accesului, cu verificarea valorilor citite înainte de salvare și audit. Blocarea expiră sesiunile existente. Reactivarea permite o autentificare nouă. E-mailul, parola și datele de plată nu intră în formular.
+
+În `/admin/statistics`, alege perioada de 7, 30 sau 90 de zile. Graficele afișează valoarea comenzilor, încasările nete și rambursările în moneda aleasă, comenzile pe platforme, starea livrărilor și transportul alocat, produsele comandate, traficul măsurat și activitatea din coș. Abandonurile provin din observațiile Magic Recovery Cart. Datele GA4 și Search Console au serii separate, cu pauze pentru zilele fără import. Configurarea și importurile au ruta `/admin/traffic-sources`, accesibilă în Integrări. Destinațiile istorice de configurare redirecționează către această pagină. Animațiile respectă preferința pentru mișcare redusă.
+
+Previzualizarea de pe portul `8151` folosește date sintetice, inclusiv conturi cu și fără comenzi, valori în RON și EUR, expedieri, trafic și abandonuri. Migrarea a păstrat comenzile existente și integritatea referențială în baza sintetică. Probele Chromium și iPhone WebKit au verificat conturile fără comenzi, istoricul asociat, setările de acces, filtrele, graficele și redirecționarea surselor. Capturile sunt în `.local-artifacts/customer-analytics/`.
+
 ## Canale comerciale, promoții și e-mail — 15 decembrie 2026
 
 În „Canale de vânzare” (`/admin/platforms`), fiecare platformă are o singură intrare. Meta grupează Facebook, Instagram și Meta Commerce. eMAG grupează mediile de producție și test. Deschide un canal pentru comenzi, listări, erori, cont și chei, în funcție de integrație și permisiuni. Esteto, Pinterest și canalele comerciale dezactivate precum Vinted lipsesc din listă. Setările CRM și serviciile operaționale rămân în „Integrări”. Datele istorice ale canalelor sunt păstrate.
