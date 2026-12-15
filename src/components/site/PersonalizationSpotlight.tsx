@@ -42,19 +42,21 @@ export function PersonalizationSpotlight() {
               {storeText(" Melodie la alegere")}
             </span>
           </div>
-          {!isWorkshopOrderingEnabled() && (
-            <p className="personalization-coming-soon">
-              {storeText("Comenzi personalizate · În curând")}
-            </p>
-          )}
-          <Link to="/personalizeaza" className="magic-button">
-            {storeText("Personalizează Cutiuța")}
-          </Link>
         </div>
         <div className="personalization-compact-visual" aria-hidden>
           <span className="personalization-compact-orbit" />
           <BrandMark className="personalization-compact-mark" sizes="180px" lazy />
           <span className="personalization-compact-spark">✦</span>
+        </div>
+        <div className="personalization-compact-actions">
+          <Link to="/personalizeaza" className="magic-button">
+            {storeText("Personalizează Cutiuța")}
+          </Link>
+          {!isWorkshopOrderingEnabled() && (
+            <p className="personalization-coming-soon">
+              {storeText("Comenzi personalizate · În curând")}
+            </p>
+          )}
         </div>
       </div>
     </section>

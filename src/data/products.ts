@@ -242,8 +242,8 @@ export const products: Product[] = [
   {
     id: "halloween",
     sku: "CM-HALLOWEEN",
-    price: 139,
-    originalPrice: 169,
+    price: 95,
+    originalPrice: 124,
     availability: "available",
     source: { platform: "vinted", url: "https://www.vinted.ro/items/10039375629" },
     updatedAt: "2026-09-22",

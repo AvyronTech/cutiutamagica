@@ -1,5 +1,13 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Rafinări carusele, Calendar și catalog — 15 decembrie 2026
+
+Pregătit local pe `codex/storefront-detail-refinement`, bază `85ca805`. Caruselele 01–03 reutilizează `MelodySample` în stânga linkului „Vezi cutiuța”, sub acțiunea de coș. Controalele sunt egale, iar cardurile măsurate sunt cu circa 36 px mai joase la 390 și 1440 px, cu aceeași zonă foto. Încadrarea Winter Is Coming este ajustată în hero și caruselul 01. În `PersonalizationSpotlight` CTA-ul este sub imagine, cu starea atelierului dedesubt. `GiftCalendarSpotlight` rulează șapte exemple RO/EN la cinci secunde pe exemplu, cu pauză și opțiune statică pentru mișcare redusă. Capturi locale în `.local-artifacts/refinement/`.
+
+Migrarea D1 **0122** elimină „Intro” din titlul Harry Potter WB, păstrează slugul și schimbă tariful website Halloween de la 124 la **95 lei**. Referința folosește minimul din 30 de zile, după regula editorului existent. Citirea D1 din producție a confirmat tariful anterior 124 lei și lipsa unei modificări mai mici în acel interval. Migrarea înregistrează schimbarea în istoric și include condiția pe prețul de pornire. În copia QA cu un preț mai mic recent, referința a fost 119 lei. Cazul fără acel istoric a produs 95/124 lei, verificat în API, feed, fișa produsului, coș și checkout. Previzualizare locală la `http://127.0.0.1:8095/`. Lotul și migrarea sunt în așteptarea publicării.
+
+Verificări locale: 788 teste, typecheck, lint, build și deploy dry run. Teste desktop, Chromium mobil 320/390 px și WebKit 390 px, trecere între exemple fără modificarea înălțimii în timpul rotației. Redarea și pauza au fost verificate cu fragmentul public aprobat de 15 secunde în previzualizare. Autentificare și catalog admin verificate local la 390/1440 px. Fluxul comercial s-a oprit în checkout înainte de plasarea comenzii.
+
 ## PageSpeed, Bing și stabilitate — 15 decembrie 2026
 
 Lot `codex/pagespeed-bing-20261215`, bază `550dfaa`: alegere RO/EN devreme, CSS home critic/deferred cu fallback, imagini de capitol fără descărcări duplicate și derivate AVIF, resize de carusel grupat, ALT și trei titluri SEO ajustate. Loadingul cinematic și titlurile personalizării sunt păstrate; no-JS nu mai rămâne blocat sub overlay. Fără migrare sau modificări comerciale/DNS. [Diagnostic, implementare, probe și rollback](qa/2026-12-15-pagespeed-bing.md). **Publicat prin PR #168**, merge `0d68f7e`, Worker `c3f5699b-8f65-4818-b472-a67c7d97026e` 100%, schema 121. CI 788/788; PSI acces inițial 98 mobil/99 desktop, EN direct 99/100. Bing nou încă în coada furnizorului la ultima citire. Receipt-ul legat consemnează rezultatele și limitele.

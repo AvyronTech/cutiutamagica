@@ -10,9 +10,11 @@ export function MelodySample({
   slug,
   melody,
   onPlayingChange,
+  placement = "inline",
 }: {
   slug: string;
   melody: string;
+  placement?: "inline" | "card-action";
   onPlayingChange?: (playing: boolean) => void;
 }) {
   const title = workshopMelodyTitle(slug, melody);
@@ -60,55 +62,68 @@ export function MelodySample({
       }
     };
   }, [audio?.url, onPlayingChange]);
+  const cardAction = placement === "card-action";
+  const label = storeText(playing ? "Pauză melodie" : "Ascultă Piesa");
   return (
-    <span ref={box}>
-      {audio ? (
-        <>
-          <button
-            type="button"
-            className="melody-sample"
-            aria-label={`${storeText(playing ? "Pune pe pauză:" : "Ascultă:")} ${storeText(title)}`}
-            aria-pressed={playing}
-            onClick={() => {
-              const el = player.current;
-              if (!el) return;
-              if (!el.paused) {
-                el.pause();
-                return;
-              }
-              window.dispatchEvent(new CustomEvent("cutiuta:sample", { detail: el }));
-              setFailed(false);
-              void el.play().catch(() => setFailed(true));
-            }}
-          >
-            {playing ? <Pause /> : <Play />}
-          </button>
-          <audio
-            ref={player}
-            src={audio.url}
-            preload="none"
-            onPlaying={() => {
-              setPlaying(true);
-              onPlayingChange?.(true);
-              trackGrowthEvent("audio_play", { productSlug: slug });
-              setProductAudioPlaying(true);
-            }}
-            onPause={() => {
-              setPlaying(false);
-              onPlayingChange?.(false);
-              setProductAudioPlaying(false);
-            }}
-            onEnded={() => {
-              setPlaying(false);
-              onPlayingChange?.(false);
-              setProductAudioPlaying(false);
-            }}
-          />
-        </>
+    <span ref={box} className={cardAction ? "spotlight-card__listen" : undefined}>
+      {audio || cardAction ? (
+        <button
+          type="button"
+          className={cardAction ? "spotlight-card__link spotlight-card__play" : "melody-sample"}
+          aria-label={
+            cardAction
+              ? `${label} · ${storeText(title)}`
+              : `${storeText(playing ? "Pune pe pauză:" : "Ascultă:")} ${storeText(title)}`
+          }
+          aria-pressed={playing}
+          disabled={!audio}
+          onClick={() => {
+            const el = player.current;
+            if (!el) return;
+            if (!el.paused) {
+              el.pause();
+              return;
+            }
+            window.dispatchEvent(new CustomEvent("cutiuta:sample", { detail: el }));
+            setFailed(false);
+            void el.play().catch(() => setFailed(true));
+          }}
+        >
+          {playing ? <Pause aria-hidden /> : <Play aria-hidden />}
+          {cardAction && (
+            <span>
+              {label}
+              <small title={storeText(title)}>{storeText(title)}</small>
+            </span>
+          )}
+        </button>
       ) : (
         <Music2 aria-hidden />
       )}
-      {storeText(title)}
+      {audio && (
+        <audio
+          ref={player}
+          src={audio.url}
+          preload="none"
+          onPlaying={() => {
+            setPlaying(true);
+            onPlayingChange?.(true);
+            trackGrowthEvent("audio_play", { productSlug: slug });
+            setProductAudioPlaying(true);
+          }}
+          onPause={() => {
+            setPlaying(false);
+            onPlayingChange?.(false);
+            setProductAudioPlaying(false);
+          }}
+          onEnded={() => {
+            setPlaying(false);
+            onPlayingChange?.(false);
+            setProductAudioPlaying(false);
+          }}
+        />
+      )}
+      {!cardAction && storeText(title)}
       {failed && <small role="status">{storeText("Audiția nu a pornit. Încearcă din nou.")}</small>}
     </span>
   );

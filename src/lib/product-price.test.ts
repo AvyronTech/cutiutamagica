@@ -7,7 +7,7 @@ import {
 } from "@/lib/product-price";
 
 describe("product discounts", () => {
-  it("keeps the initial current prices and compares them with higher reference prices", () => {
+  it("compares the fallback catalog prices with higher reference prices", () => {
     const available = products.filter(isAvailable);
 
     expect(available).toHaveLength(5);
@@ -16,11 +16,11 @@ describe("product discounts", () => {
         { id: "hp-keeper", price: 149, originalPrice: 189 },
         { id: "got-winter", price: 149, originalPrice: 189 },
         { id: "kitten", price: 129, originalPrice: 159 },
-        { id: "halloween", price: 139, originalPrice: 169 },
+        { id: "halloween", price: 95, originalPrice: 124 },
         { id: "sunshine", price: 129, originalPrice: 149 },
       ],
     );
-    expect(available.map(productSavingsBani)).toEqual([4000, 4000, 3000, 3000, 2000]);
+    expect(available.map(productSavingsBani)).toEqual([4000, 4000, 3000, 2900, 2000]);
   });
 
   it("calculates product savings without subtracting them twice from the cart total", () => {
