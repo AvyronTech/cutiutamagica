@@ -1,5 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { Rotate3D, RotateCcw, ZoomIn, ZoomOut, ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  Rotate3D,
+  RotateCcw,
+  ZoomIn,
+  ZoomOut,
+  ChevronLeft,
+  ChevronRight,
+  MoveDown,
+} from "lucide-react";
 import { storeText } from "@/i18n/storefront";
 import type { createProductModelEngine } from "./engine";
 export default function ProductModelViewer({
@@ -130,6 +138,13 @@ export default function ProductModelViewer({
             }}
           >
             {storeText(open ? "Închide capacul" : "Deschide capacul")}
+          </button>
+          <button
+            type="button"
+            aria-label={storeText("Vezi partea de jos")}
+            onClick={() => engine.current?.underside()}
+          >
+            <MoveDown size={17} />
           </button>
           <button
             type="button"

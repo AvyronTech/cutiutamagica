@@ -1,5 +1,17 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Retururi, filtre de comenzi și revizia modelelor 360° — 15 decembrie 2026
+
+Retururi este sub Chat clienți. Interfața citește cererile și retururile din livrare prin `getAdminReturns`, cu permisiunile `orders.read` și `operations.read`. În registrul de livrare apare o intrare pe comandă cu retur confirmat sau cel puțin un colet returnat. Se folosește ultimul AWB returnat și se afișează distinct refuzul la primire. Statusul comercial și statusul cererii rămân cele înregistrate. Verificarea de citire din producție a numărat o comandă și o expediție marcate returnat, un refuz și zero cereri din formular.
+
+Comenzi afișează „Toate comenzile” separat și deschide canalele într-un singur rând orizontal. Esteto și Vinted sunt scoase din navigația pe platforme și din opțiunile de introducere manuală. Comenzile istorice rămân disponibile în lista generală. Platforma, statusul, produsul și termenul de căutare se combină în aceeași interogare D1 și pentru CSV. Nu există migrare pentru acest lot.
+
+Revizia `2026-12-15-r2` pregătește Pisicuța și Luna, You Are My Sunshine, Halloween, Harry Potter WB și Winter Is Coming. Texturile laterale provin din fotografii redresate și retușate local pentru a îndepărta manivela fotografiată din zona în care apare manivela 3D. Reconstrucția fețelor fără referințe este identificată în manifestul și metadatele GLB. Modelele păstrează o textură de lemn pe aceste fețe. Seturile tematice sunt geometrie 3D și lumină locală în viewer, separate de modelul care se rotește. Pentru inspecția bazei, decorul se retrage din câmpul vizual. Rendererul pornește la cerere și își eliberează resursele când se închide previzualizarea.
+
+Pentru regenerare, execută `python3 scripts/product-models/rectify.py` într-un mediu cu Pillow și NumPy, apoi `node scripts/product-models/export.mjs` cu Chromium Playwright sau Chrome indicat prin `CM_CHROMIUM_PATH`. GLB-urile și manifestul sunt în `.local-artifacts/product-models/`. În previzualizarea locală, fișa produsului → 360° listează ciornele reviziei R2. Pentru publicare, folosește fișa produsului și fluxul de aprobare existent după confirmarea vizuală și verificarea drepturilor. Un model public eligibil apare ca ultimul element al galeriei. Aprobarea vizuală a unei alte versiuni păstrează configurația publică existentă.
+
+Previzualizarea sintetică folosește portul `8145`. Capturile și planșa sunt în `.local-artifacts/returns-orders-360/`. Probele Chromium și iPhone WebKit au verificat navigația, retururile și legătura către comandă, filtrele, rotația, capacul și baza în toate cele cinci fișe, precum și accesul privat la fișiere. Catalogul, coșul și pagina de checkout au răspuns în probele fără autentificare.
+
 ## Calculator Brut în Financiar — 15 decembrie 2026
 
 „Calculator Brut” deschide din Financiar un plan de achiziție, import și livrare. Introdu toate sumele în moneda planului și completează manual TVA-ul la import și taxele vamale estimate. Calculatorul repartizează costul întregului lot pe numărul de comenzi estimat. Costurile adăugate manual pot fi aplicate pe lot, pe bucată, pe lună sau pe comandă. Pentru fiecare opțiune de livrare introdu separat costul curierului și suma încasată de la client. Selectarea unei opțiuni actualizează costul total, costul pe comandă, rezultatul, marja și prețul de prag. Slider-ele de volum și câmpurile numerice folosesc aceleași valori.
