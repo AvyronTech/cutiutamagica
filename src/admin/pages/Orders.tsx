@@ -2,7 +2,7 @@ import { SAMEDAY_EAWB_PROVIDER, SAMEDAY_EAWB_URL } from "@/lib/sameday-eawb";
 import { SamedayOrderFulfillment } from "./SamedayOrderFulfillment";
 import { OrderContact, OrderDelivery, OrderPayment } from "./OrderDetailSummary";
 import * as Dialog from "@radix-ui/react-dialog";
-import { useState, useEffect } from "react";
+import { lazy, Suspense, useState, useEffect } from "react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
@@ -47,6 +47,12 @@ import {
 import { TrendyolOperations } from "./TrendyolOperations";
 import { MarketplaceFiscalOperations, OrderFiscalActions } from "./MarketplaceFiscal";
 import { canTransitionOrderStatus } from "@/lib/order-status";
+
+const OrderWorkshopPhoto = lazy(() =>
+  import("./OrderWorkshopPhoto").then(({ OrderWorkshopPhoto }) => ({
+    default: OrderWorkshopPhoto,
+  })),
+);
 
 const localDateTime = (value: string) => {
   const date = new Date(value);
@@ -169,12 +175,14 @@ function OrderDetailPanel({
   onAwbAction,
   onSamedayAwbRegistered,
   onTrackingRefresh,
+  onWorkshopPhotoSaved,
 }: {
   order: AdminOrder;
   onClose: () => void;
   onUpdateStatus: (status: AdminOrderStatus) => Promise<void>;
   onAwbAction: (mode: "issue" | "reconcile" | "retry") => Promise<void>;
   onTrackingRefresh: () => Promise<void>;
+  onWorkshopPhotoSaved: () => void;
   onSamedayAwbRegistered: (result: { awb: string; trackingUrl: string }) => void;
 }) {
   const [statusChoice, setStatusChoice] = useState<AdminOrderStatus | null>(null);
@@ -455,6 +463,17 @@ function OrderDetailPanel({
             )}
           </section>
 
+          {order.manualWorkshop && (
+            <Suspense
+              fallback={
+                <p role="status" className="mb-4 text-xs text-slate-400">
+                  Verificăm personalizarea…
+                </p>
+              }
+            >
+              <OrderWorkshopPhoto orderId={order.id} onSaved={onWorkshopPhotoSaved} />
+            </Suspense>
+          )}
           <OrderFiscalActions
             key={order.id}
             id={order.id}
@@ -496,6 +515,9 @@ function OrderDetailPanel({
                 {ADMIN_ORDER_STATUSES.map((status) => {
                   const allowed =
                     canTransitionOrderStatus(order.status, status) &&
+                    (!order.manualWorkshopPhotoPending ||
+                      status === "Anulată" ||
+                      status === order.status) &&
                     (!awaitingOnlinePayment || status === "Anulată" || status === order.status);
                   return (
                     <button
@@ -1087,6 +1109,9 @@ export default function Orders({
           key={selectedOrder.id}
           order={selectedOrder}
           onClose={closeOrder}
+          onWorkshopPhotoSaved={() => {
+            void orderDetail.refetch();
+          }}
           onUpdateStatus={async (status) => {
             await statusMutation.mutateAsync({ order: selectedOrder, status });
           }}

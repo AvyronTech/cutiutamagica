@@ -25,6 +25,8 @@ export interface AdminOrder {
   paymentProvider?: string;
   paymentConfirmedAt?: string;
   marketplacePaymentConfirmed?: boolean;
+  manualWorkshop?: boolean;
+  manualWorkshopPhotoPending?: boolean;
   fulfillmentStatus: string;
   date: string;
   deliveryMethod: string;

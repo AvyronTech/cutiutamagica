@@ -1,5 +1,15 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Fotografii și comenzi personalizate introduse manual — 15 decembrie 2026
+
+Pe `codex/workshop-order-studio`, după `3393176`. Editorul trimite același PNG fără pierderi care este folosit pentru textura 3D. Așteaptă rasterizarea ultimei modificări înainte de salvare și păstrează rotația, zoomul, poziția și dimensiunea sursei în ciornă și în snapshot. Dimensiunea exportată păstrează pixeli din fotografia sursă, până la limitele de afișare și procesare. Serverul verifică geometria, rezoluția, apartenența fișierului și existența obiectului privat în R2. Ciornele istorice cu fișier randat se încarcă în continuare. Originalul integral continuă să fie cerut separat pentru restaurare.
+
+În Admin → Comenzi, o comandă marcată `studio_manual` afișează „Personalizare manuală”. Operatorul cu drept de editare încarcă fotografia din fișier, o încadrează după profilul fizic salvat și confirmă atașarea în ciornă. PNG-ul validat și parametrii de încadrare sunt salvați cu acces privat și audit. După atașare, fotografia poate fi deschisă în fișă și este disponibilă dosarului când comanda devine eligibilă pentru producție. Retenția folosește regulile atelierului pentru ciorne și fotografii. Compensația imprimantei și verificarea fizică a profilului rămân condiții pentru exportul final.
+
+Comenzile manuale păstrează liniile comerciale din momentul înregistrării. Pentru o expediere manuală în locker, emiterea locală a facturii cere o adresă separată de facturare. Eticheta `studio_payment_unconfirmed` identifică o comandă manuală fără metodă confirmată, chiar dacă versiunea veche a schemei are o valoare implicită. Fișa SAMEDAY și înregistrarea AWB-ului țin cont de acest marcaj. Fără migrare sau integrare nouă. Modificările de cod sunt locale.
+
+Previzualizare la `http://127.0.0.1:8121`, cu date și fotografii de test. Capturi în `.local-artifacts/workshop-photo-flow/`. Probe în Chromium și WebKit iPhone pentru ultima rotație și valoare de zoom, imaginea privată și reluarea ciornei. Atașarea din dashboard a fost verificată cu autentificare, descărcare autorizată și respingerea unei a doua atașări.
+
 ## Fișa comenzii în dashboard — 15 decembrie 2026
 
 Pe `codex/workshop-order-studio`, după `05fcbb8`. Fișa din Comenzi afișează numele, telefonul, adresa de e-mail și adresa de livrare în secțiunea Client. Acțiunile de contact apar pentru date utilizabile. Comenzile gestionate de eMAG și Trendyol își păstrează comunicarea din platformă.

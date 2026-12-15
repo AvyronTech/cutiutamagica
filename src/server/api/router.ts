@@ -251,6 +251,11 @@ export async function handleApiRequest(
   const reviewsResponse = await handleReviews(request, env);
   if (reviewsResponse) return reviewsResponse;
 
+  if (url.pathname.startsWith("/api/v1/admin/workshop/orders/")) {
+    const { handleAdminWorkshopOrderPhoto } = await import("./admin-workshop-order-photo");
+    const orderPhotoResponse = await handleAdminWorkshopOrderPhoto(request, env);
+    if (orderPhotoResponse) return orderPhotoResponse;
+  }
   const productionResponse = await handleWorkshopProduction(request, env);
   if (productionResponse) return productionResponse;
   const fileResponse = await handleWorkshopFiles(request, env);

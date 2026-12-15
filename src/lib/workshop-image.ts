@@ -1,3 +1,7 @@
+import type { WorkshopCrop } from "./workshop";
+
+export type WorkshopPhotoPreview = { blob: Blob; url: string; crop: WorkshopCrop };
+
 export function imageDimensions(bytes: Uint8Array, mime: string) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let width = 0,

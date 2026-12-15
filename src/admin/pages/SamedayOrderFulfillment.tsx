@@ -50,7 +50,11 @@ export function SamedayOrderFulfillment({
         <div>
           <dt className="text-slate-400">Ramburs de trecut pe AWB</dt>
           <dd className="font-semibold">
-            {amount} · {cashAtLocker ? "Card la ridicare" : "Plată online pe site"}
+            {cashAtLocker
+              ? `${amount} · Card la ridicare`
+              : order.paymentMethod === "card"
+                ? `${amount} · Plată online pe site`
+                : "Metodă de plată neconfirmată"}
           </dd>
         </div>
       </dl>

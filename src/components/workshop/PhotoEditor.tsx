@@ -1,8 +1,8 @@
 import { Upload } from "lucide-react";
 import { storeText } from "@/i18n/storefront";
 import { useState, useRef, useEffect, useId } from "react";
-import { cropGeometry, effectivePpi, initialCrop } from "@/lib/workshop";
-import { imageDimensions } from "@/lib/workshop-image";
+import { cropGeometry, effectivePpi, initialCrop, workshopCropSize } from "@/lib/workshop";
+import { imageDimensions, type WorkshopPhotoPreview } from "@/lib/workshop-image";
 
 type Props = {
   width: number;
@@ -12,13 +12,15 @@ type Props = {
   inactive?: boolean;
   onSelect?: () => void;
   onOriginal?: (image: ImageBitmap | null) => void;
-  onChange: (url: string | null) => void;
+  onChange: (preview: WorkshopPhotoPreview | null) => void;
+  onPending?: (pending: boolean) => void;
 };
 export default function PhotoEditor({
   width,
   height,
   label,
   onChange,
+  onPending,
   onOriginal,
   onRemove,
   onSelect,
@@ -26,6 +28,7 @@ export default function PhotoEditor({
 }: Props) {
   const id = useId(),
     sequence = useRef(0),
+    pendingDecode = useRef(false),
     canvas = useRef<HTMLCanvasElement>(null);
   const [photo, setPhoto] = useState<ImageBitmap | null>(null),
     [fileName, setFileName] = useState(""),
@@ -46,30 +49,29 @@ export default function PhotoEditor({
   useEffect(() => {
     onOriginal?.(photo);
   }, [onOriginal, photo]);
-  const callback = useRef(onChange);
-  callback.current = onChange;
+  const callbacks = useRef({ onChange, onPending });
+  callbacks.current = { onChange, onPending };
   useEffect(() => {
     const c = canvas.current;
-    if (!photo || !c) {
-      callback.current(null);
+    if (!photo || !c || inactive) {
+      callbacks.current.onChange(null);
+      callbacks.current.onPending?.(pendingDecode.current);
       return;
     }
-    const source = photo,
-      ctx = c.getContext("2d");
-    if (!ctx) return;
-    const px = Math.max(
-      1,
-      Math.min(
-        1800,
-        Math.round(
-          (width / 25.4) *
-            Math.min(300, effectivePpi(source.width, source.height, width, height, crop)),
-        ),
-      ),
-    );
-    c.width = px;
-    c.height = Math.max(1, Math.round((px * height) / width));
-    const { scale, dx, dy } = cropGeometry(source.width, source.height, c.width, c.height, crop);
+    const source = photo;
+    const framing = { ...crop, sourceWidth: source.width, sourceHeight: source.height };
+    const size = workshopCropSize(framing, width, height);
+    c.width = size.width;
+    c.height = size.height;
+    const ctx = c.getContext("2d", { alpha: false });
+    if (!ctx) {
+      callbacks.current.onChange(null);
+      callbacks.current.onPending?.(pendingDecode.current);
+      return;
+    }
+    callbacks.current.onPending?.(true);
+    const { scale, dx, dy } = cropGeometry(source.width, source.height, c.width, c.height, framing);
+    ctx.imageSmoothingQuality = "high";
     ctx.fillStyle = "#fff";
     ctx.fillRect(0, 0, c.width, c.height);
     ctx.save();
@@ -80,10 +82,16 @@ export default function PhotoEditor({
     ctx.restore();
     let active = true;
     let url: string | undefined;
-    c.toBlob((b) => {
-      if (!active || !b) return;
-      url = URL.createObjectURL(b);
-      callback.current(url);
+    c.toBlob((blob) => {
+      if (!active) return;
+      if (blob) {
+        url = URL.createObjectURL(blob);
+        callbacks.current.onChange({ blob, url, crop: framing });
+      } else {
+        callbacks.current.onChange(null);
+        setError("Imaginea nu a putut fi pregătită.");
+      }
+      callbacks.current.onPending?.(pendingDecode.current);
     }, "image/png");
     return () => {
       active = false;
@@ -93,6 +101,8 @@ export default function PhotoEditor({
   async function accept(file?: File) {
     if (!file) return;
     const seq = ++sequence.current;
+    pendingDecode.current = true;
+    callbacks.current.onPending?.(true);
     try {
       if (file.size > 8 * 1024 * 1024) throw new Error("Fișierul depășește 8 MB.");
       imageDimensions(new Uint8Array(await file.arrayBuffer()), file.type);
@@ -101,24 +111,30 @@ export default function PhotoEditor({
         decoded.close();
         return;
       }
+      pendingDecode.current = false;
       onSelect?.();
       setPhoto(decoded);
       setFileName(file.name);
       setCrop(initialCrop);
       setError("");
     } catch (e) {
-      if (seq === sequence.current)
+      if (seq === sequence.current) {
+        pendingDecode.current = false;
+        callbacks.current.onPending?.(pendingDecode.current);
         setError(e instanceof Error ? e.message : "Imaginea nu poate fi deschisă.");
+      }
     }
   }
   const inputRef = useRef<HTMLInputElement>(null);
   function clear() {
     sequence.current++;
+    pendingDecode.current = false;
     onRemove?.();
     if (inputRef.current) inputRef.current.value = "";
     setPhoto(null);
     setFileName("");
-    callback.current(null);
+    callbacks.current.onChange(null);
+    callbacks.current.onPending?.(pendingDecode.current);
     setCrop(initialCrop);
     setError("");
   }
@@ -170,14 +186,20 @@ export default function PhotoEditor({
                   max={field === "zoom" ? 4 : 1}
                   step=".01"
                   value={crop[field]}
-                  onChange={(e) => setCrop({ ...crop, [field]: Number(e.target.value) })}
+                  onChange={(e) => {
+                    callbacks.current.onPending?.(true);
+                    setCrop({ ...crop, [field]: Number(e.target.value) });
+                  }}
                 />
               </label>
             ))}
           </div>
           <button
             type="button"
-            onClick={() => setCrop({ ...crop, angle: (crop.angle + 90) % 360 })}
+            onClick={() => {
+              callbacks.current.onPending?.(true);
+              setCrop({ ...crop, angle: (crop.angle + 90) % 360 });
+            }}
           >
             {storeText("Rotește 90°")}
           </button>

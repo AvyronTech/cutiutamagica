@@ -1609,6 +1609,16 @@ describe("delivery quote integrity", () => {
           .prepare("UPDATE orders SET payment_status='paid',paid_bani=total_bani WHERE id=?")
           .run(created.orderId);
       }
+      sqlite
+        .prepare("INSERT INTO order_tags(order_id,tag) VALUES(?,'studio_payment_unconfirmed')")
+        .run(created.orderId);
+      expect(await findAdminOrder(env.DB, created.orderId)).toMatchObject({ paymentMethod: "" });
+      await expect(registerSamedayAwb(env.DB, registration, "test-admin")).rejects.toThrow(
+        "Verifică plata",
+      );
+      sqlite
+        .prepare("DELETE FROM order_tags WHERE order_id=? AND tag='studio_payment_unconfirmed'")
+        .run(created.orderId);
       await Promise.all([
         registerSamedayAwb(env.DB, registration, "test-admin"),
         registerSamedayAwb(env.DB, registration, "test-admin"),
@@ -2718,6 +2728,9 @@ describe("atelierul comercial", () => {
             "INSERT INTO studio_images(id,account_id,storage_key,width,height,bytes,state) VALUES(?,?,?,?,?,500,'ready')",
           )
           .run(id, uid, id, width, height);
+      const storedPhoto = vi.fn(async (): Promise<R2Object | null> => ({ size: 500 }) as R2Object);
+      env.MEDIA.head = storedPhoto;
+      const framing = { sourceWidth: 410, sourceHeight: 550, x: 0.75, y: -0.5, zoom: 1, angle: 90 };
       const post = async (extra: Record<string, unknown>) => {
         const r = request("/api/v1/workshop/configurations", {
           body: "kitten",
@@ -2739,10 +2752,17 @@ describe("atelierul comercial", () => {
       expect((await post({ total: 1 })).status).toBe(422);
       expect((await post({ melody: "got-winter" })).status).toBe(409);
       expect((await post({ inside: crypto.randomUUID() })).status).toBe(422);
-      const saved = await post({});
+      storedPhoto.mockResolvedValueOnce(null);
+      expect((await post({})).status).toBe(422);
+      expect((await post({ insideCrop: { ...framing, zoom: 3 } })).status).toBe(422);
+      const saved = await post({ insideCrop: framing });
       expect(saved.status).toBe(201);
       const conf = ((await saved.json()) as { data: { id: string; total: number } }).data;
       expect(conf.total).toBe(25900);
+      const row = sqlite
+        .prepare("SELECT snapshot_json FROM studio_configurations WHERE id=?")
+        .get(conf.id);
+      expect(JSON.parse(String(row?.snapshot_json)).insideCrop).toEqual(framing);
       sqlite.exec(
         "UPDATE studio_designs SET tier='limited' WHERE id='atelier-universe'; INSERT INTO studio_editions VALUES('limited-qa','Lunar QA','Colecție locală de verificare','product_kitten','atelier-universe',2,'2000-01-01','2099-12-31',1)",
       );

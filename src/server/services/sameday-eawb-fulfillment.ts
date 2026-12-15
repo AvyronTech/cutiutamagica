@@ -28,6 +28,7 @@ export async function registerSamedayAwb(
       WHERE o.id=?5 AND o.channel_id='channel_website' AND o.shipping_option_requested='easybox'
        AND a.pickup_point_provider='sameday' AND a.pickup_point_id IS NOT NULL
        AND o.order_status IN ('pending','confirmed','processing')
+       AND NOT EXISTS(SELECT 1 FROM order_tags t WHERE t.order_id=o.id AND t.tag='studio_payment_unconfirmed')
        AND ((o.payment_method_requested='card' AND o.payment_status='paid' AND o.paid_bani=o.total_bani)
         OR (o.payment_method_requested='cash_on_delivery' AND o.payment_status='unpaid' AND o.paid_bani=0))
        AND NOT EXISTS(SELECT 1 FROM shipments s WHERE

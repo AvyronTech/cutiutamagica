@@ -1,6 +1,13 @@
 import { describe, it, expect } from "vitest";
 import { PDFDocument } from "pdf-lib";
-import { cropGeometry, effectivePpi, initialCrop, profileShape, workshopTotal } from "./workshop";
+import {
+  cropGeometry,
+  effectivePpi,
+  initialCrop,
+  profileShape,
+  workshopCropSize,
+  workshopTotal,
+} from "./workshop";
 import { printSheets, calibrationPdf, mm, qrModules } from "./workshop-print";
 import { guideText } from "./workshop-dossier";
 import { imageDimensions } from "./workshop-image";
@@ -15,6 +22,17 @@ describe("atelier · imprimare și imagini", () => {
     });
     expect(effectivePpi(300, 300, 25.4, 25.4, initialCrop)).toBeCloseTo(300);
     expect(effectivePpi(300, 300, 25.4, 25.4, { ...initialCrop, zoom: 2 })).toBeCloseTo(150);
+  });
+  it("păstrează detaliul fotografiei fără a depăși rezoluția sursei încadrate", () => {
+    const high = workshopCropSize(
+      { ...initialCrop, sourceWidth: 6000, sourceHeight: 4000 },
+      55,
+      41,
+    );
+    expect(high.width).toBeGreaterThan(1200);
+    expect(high.width * high.height).toBeLessThan(2_001_000);
+    const small = { ...initialCrop, sourceWidth: 410, sourceHeight: 550, angle: 90, zoom: 2 };
+    expect(workshopCropSize(small, 55, 41)).toEqual({ width: 275, height: 205 });
   });
   it("respinge o suprafață mai mare decât capacul și dubla taxare", () => {
     expect(

@@ -50,6 +50,8 @@ export async function issueInvoiceForOrder(
   const [orderResult, lineResult, seriesResult, entityResult] = await env.DB.batch<DbRow>([
     env.DB.prepare(
       `SELECT o.*, COALESCE(ba.full_name,o.customer_name) AS billing_full_name,
+              ba.line1 AS billing_street,ba.city AS billing_city,
+              EXISTS(SELECT 1 FROM order_tags WHERE order_id=o.id AND tag='studio_manual') AS manual_workshop,
               COALESCE(ba.line1,oa.line1) AS line1,COALESCE(ba.line2,oa.line2) AS line2,
               COALESCE(ba.city,oa.city) AS city,COALESCE(ba.county,oa.county) AS county,
               COALESCE(ba.country_code,oa.country_code) AS country_code,
@@ -74,6 +76,17 @@ export async function issueInvoiceForOrder(
   const entity = entityResult.results[0];
   if (!order)
     throw new ProviderError("Comanda nu există sau este anulată.", "ORDER_NOT_INVOICEABLE", 404);
+  if (
+    amount(order, "manual_workshop") === 1 &&
+    order.shipping_option_requested === "easybox" &&
+    (!value(order, "billing_street").trim() || !value(order, "billing_city").trim())
+  ) {
+    throw new ProviderError(
+      "Completează adresa de facturare a cumpărătorului înainte de emitere. Lockerul este adresa de livrare.",
+      "WORKSHOP_BILLING_ADDRESS_REQUIRED",
+      409,
+    );
+  }
   const marketplace = ["channel_trendyol", "channel_emag"].includes(String(order.channel_id));
   if (marketplace) {
     if (env.APP_ENV !== "production")

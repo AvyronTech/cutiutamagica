@@ -37,6 +37,9 @@ const ORDER_DETAIL_FIELDS = `,
       (SELECT updated_at FROM payment_attempts WHERE order_id=o.id AND status='captured'
         ORDER BY updated_at DESC,id LIMIT 1)
     ) AS payment_confirmed_at,
+    EXISTS(SELECT 1 FROM order_items i WHERE i.order_id=o.id
+      AND json_extract(i.personalization_json,'$.source')='admin_manual'
+      AND json_extract(i.personalization_json,'$.manual.photoStatus') IS NOT 'ready') AS manual_photo_pending,
     oa.pickup_point_provider,
     es.carrier AS emag_carrier, es.payment_status AS emag_payment_status,
     (SELECT group_concat(DISTINCT NULLIF(cargo_provider,'')) FROM marketplace_packages
@@ -51,8 +54,10 @@ const orderSelect = (details = false) => `
   SELECT
     vo.*,
     o.version,
+    EXISTS(SELECT 1 FROM order_tags WHERE order_id=o.id AND tag='studio_manual') AS manual_workshop,
     EXISTS(SELECT 1 FROM order_tags WHERE order_id=o.id AND tag='delivery_refused') AS delivery_refused,
-    o.payment_method_requested AS payment_method,
+    CASE WHEN EXISTS(SELECT 1 FROM order_tags WHERE order_id=o.id AND tag='studio_payment_unconfirmed')
+      THEN NULL ELSE o.payment_method_requested END AS payment_method,
     o.shipping_option_requested,
     oa.line1,
     oa.line2,
@@ -152,6 +157,9 @@ function mapOrder(row: DbRow): AdminOrder {
     }),
     paymentStatus: stringValue(row.payment_status),
     paymentMethod: stringValue(row.payment_method),
+    manualWorkshop: numberValue(row.manual_workshop) === 1,
+    manualWorkshopPhotoPending:
+      row.manual_photo_pending == null ? undefined : numberValue(row.manual_photo_pending) === 1,
     paymentProvider:
       stringValue(row.payment_provider_actual) ||
       stringValue(row.payment_provider_requested) ||
@@ -1230,7 +1238,11 @@ export async function updateOrderStatus(
     .prepare(
       `
     SELECT channel_id, order_status, fulfillment_status, payment_method_requested, payment_status, paid_bani, total_bani, version,
-      EXISTS(SELECT 1 FROM emag_order_sources e WHERE e.order_id=orders.id) AS managed_emag
+      EXISTS(SELECT 1 FROM emag_order_sources e WHERE e.order_id=orders.id) AS managed_emag,
+      EXISTS(SELECT 1 FROM order_tags WHERE order_id=orders.id AND tag='studio_payment_unconfirmed') AS manual_payment_pending,
+      EXISTS(SELECT 1 FROM order_items i WHERE i.order_id=orders.id
+        AND json_extract(i.personalization_json,'$.source')='admin_manual'
+        AND json_extract(i.personalization_json,'$.manual.photoStatus') IS NOT 'ready') AS manual_photo_pending
     FROM orders
     WHERE id = ?1
   `,
@@ -1275,6 +1287,12 @@ export async function updateOrderStatus(
     if (!existing) throw new Error("ORDER_NOT_FOUND");
     return mapOrder(existing);
   }
+
+  if (input.status !== "Anulată" && numberValue(current.manual_photo_pending) === 1)
+    throw new Error("Atașează fotografia înainte de a trimite personalizarea în lucru.");
+
+  if (input.status === "Expediată" && numberValue(current.manual_payment_pending) === 1)
+    throw new Error("Confirmă metoda de plată înainte de expediere.");
 
   const nextState = toStoredOrderState(input.status, currentState);
   const mutationMarker = new Date().toISOString();

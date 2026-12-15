@@ -21,6 +21,8 @@ import Preview from "@/components/workshop/Preview";
 import type { WorkshopCheckout } from "@/components/checkout/CheckoutPage";
 import { DesignPicker } from "@/components/workshop/DesignPicker";
 import PhotoEditor from "@/components/workshop/PhotoEditor";
+import type { WorkshopPhotoPreview } from "@/lib/workshop-image";
+import type { WorkshopCrop } from "@/lib/workshop";
 import "@/components/workshop/workshop.css";
 
 const InlineCheckout = lazy(() =>
@@ -51,6 +53,8 @@ type Draft = {
   inside: string | null;
   outside: string | null;
   original: string | null;
+  insideCrop?: WorkshopCrop | null;
+  outsideCrop?: WorkshopCrop | null;
   insideBrief: string;
   outsideBrief: string;
   insideDesign: string | null;
@@ -245,20 +249,30 @@ function Editor({
   const designs = data.designs.filter((d) =>
     (JSON.parse(d.body_slugs) as string[]).includes(body.slug),
   );
-  const [insidePhoto, setInside] = useState<string | null>(null),
-    [outsidePhoto, setOutside] = useState<string | null>(null),
+  const [insidePhoto, setInside] = useState<WorkshopPhotoPreview | null>(null),
+    [outsidePhoto, setOutside] = useState<WorkshopPhotoPreview | null>(null),
+    [innerPending, setInnerPending] = useState(false),
+    [outerPending, setOuterPending] = useState(false),
     [extraIds, setExtras] = useState<string[]>(() =>
       (draft?.extras ?? []).filter((id) => extras.some((e) => e.id === id)),
     ),
     [playing, setPlaying] = useState(false),
     [compact, setCompact] = useState(false);
+  const uploadedPhotos = useRef(new WeakMap<Blob, string>());
+  const uploadedOriginals = useRef(new WeakMap<ImageBitmap, string>());
   const [savedOriginal, keepOriginal] = useState(draft?.original ?? null);
   const [savedInner, keepInner] = useState(draft?.inside ?? null),
     [savedOuter, keepOuter] = useState(draft?.outside ?? null),
+    [savedInnerCrop, keepInnerCrop] = useState(draft?.insideCrop ?? null),
+    [savedOuterCrop, keepOuterCrop] = useState(draft?.outsideCrop ?? null),
     [revision, setRevision] = useState(draft?.revision ?? 0);
   const own = (id: string) => "/api/v1/workshop/images/" + id;
-  const inside = insideDesign ? innerArt : (insidePhoto ?? (savedInner ? own(savedInner) : null)),
-    outside = outsideDesign ? outerArt : (outsidePhoto ?? (savedOuter ? own(savedOuter) : null));
+  const inside = insideDesign
+      ? innerArt
+      : (insidePhoto?.url ?? (savedInner ? own(savedInner) : null)),
+    outside = outsideDesign
+      ? outerArt
+      : (outsidePhoto?.url ?? (savedOuter ? own(savedOuter) : null));
   const configurationTotal = workshopTotal(data.base, data.extras, extraIds);
   const shippingEstimate = estimatedCourierBani(shipping, data.base);
   const hasExterior = extraIds.includes("studio-exterior"),
@@ -275,7 +289,12 @@ function Editor({
     },
   });
   async function submit(intent: "cart" | "draft" | WorkshopCheckout["initialPanel"] = "cart") {
-    if (confirming.current) return;
+    if (
+      confirming.current ||
+      (!insideDesign && innerPending) ||
+      (hasExterior && !outsideDesign && outerPending)
+    )
+      return;
     confirming.current = true;
     const saveDraft = intent === "draft";
     setNeedsAccount(false);
@@ -284,6 +303,8 @@ function Editor({
     setInCart(false);
     try {
       const upload = async (blob: Blob) => {
+        const previous = uploadedPhotos.current.get(blob);
+        if (previous) return previous;
         const r = await fetch("/api/v1/workshop/images", {
           method: "POST",
           headers: { "content-type": "image/png" },
@@ -292,31 +313,46 @@ function Editor({
         const out = (await r.json()) as { data: { id: string }; error?: string };
         if (r.status === 401) setNeedsAccount(true);
         if (!r.ok) throw Error(out.error);
+        uploadedPhotos.current.set(blob, out.data.id);
         return out.data.id;
       };
-      const read = async (url: string | null) =>
-        url?.startsWith("/api/v1/workshop/images/")
-          ? url.split("/").pop()!
-          : url
-            ? await upload(await (await fetch(url)).blob())
-            : null;
-      let originalId: string | null = savedOriginal;
-      if (extraIds.includes("studio-restore") && (original || (!saveDraft && !originalId))) {
-        if (!original) throw Error("Alege fotografia originală pentru restaurare.");
-        const c = document.createElement("canvas");
-        if (original.width * original.height > 6_000_000)
-          throw Error(
-            "Restaurarea acceptă un original de maximum 6 megapixeli. Alege o versiune potrivită înainte de confirmare.",
+      const restore = extraIds.includes("studio-restore");
+      let originalId = restore ? savedOriginal : null;
+      if (restore && original) {
+        originalId = uploadedOriginals.current.get(original) ?? null;
+        if (!originalId) {
+          const c = document.createElement("canvas");
+          if (original.width * original.height > 6_000_000)
+            throw Error(
+              "Restaurarea acceptă un original de maximum 6 megapixeli. Alege o versiune potrivită înainte de confirmare.",
+            );
+          c.width = original.width;
+          c.height = original.height;
+          c.getContext("2d")!.drawImage(original, 0, 0, c.width, c.height);
+          originalId = await upload(
+            await new Promise<Blob>((ok, no) =>
+              c.toBlob(
+                (b) => (b ? ok(b) : no(Error("Imaginea nu poate fi salvată."))),
+                "image/png",
+              ),
+            ),
           );
-        c.width = original.width;
-        c.height = original.height;
-        c.getContext("2d")!.drawImage(original, 0, 0, c.width, c.height);
-        originalId = await upload(
-          await new Promise<Blob>((ok, no) =>
-            c.toBlob((b) => (b ? ok(b) : no(Error("Imaginea nu poate fi salvată."))), "image/png"),
-          ),
-        );
+          uploadedOriginals.current.set(original, originalId);
+        }
       }
+      if (restore && !saveDraft && !originalId)
+        throw Error("Alege fotografia originală pentru restaurare.");
+      const insideId = insideDesign
+        ? null
+        : insidePhoto
+          ? await upload(insidePhoto.blob)
+          : savedInner;
+      const outsideId =
+        !hasExterior || outsideDesign
+          ? null
+          : outsidePhoto
+            ? await upload(outsidePhoto.blob)
+            : savedOuter;
       const payload = {
         body: body.slug,
         version: body.version,
@@ -324,8 +360,10 @@ function Editor({
         insideDesign: insideDesign || null,
         outsideDesign: hasExterior && outsideDesign ? outsideDesign : null,
         edition: edition || null,
-        inside: insideDesign ? null : await read(inside),
-        outside: hasExterior && !outsideDesign ? await read(outside) : null,
+        inside: insideId,
+        outside: outsideId,
+        insideCrop: insideId ? (insidePhoto?.crop ?? savedInnerCrop) : null,
+        outsideCrop: outsideId ? (outsidePhoto?.crop ?? savedOuterCrop) : null,
         original: originalId,
         insideBrief: brief,
         outsideBrief: hasExterior ? outerBrief : "",
@@ -388,6 +426,22 @@ function Editor({
     if (!allowedArt.some((d) => d.id === insideDesign)) setInsideDesign("");
     if (!allowedArt.some((d) => d.id === outsideDesign)) setOutsideDesign("");
     if (!data.editions.some((e) => e.id === edition && e.body === next)) setEdition("");
+    const nextProfile = data.bodies.find((entry) => entry.slug === next)?.profile;
+    if (
+      nextProfile &&
+      (nextProfile.innerWidth !== p.innerWidth || nextProfile.innerDepth !== p.innerDepth)
+    ) {
+      keepInner(null);
+      keepInnerCrop(null);
+      if (!insidePhoto) keepOriginal(null);
+    }
+    if (
+      nextProfile &&
+      (nextProfile.outerWidth !== p.outerWidth || nextProfile.outerDepth !== p.outerDepth)
+    ) {
+      keepOuter(null);
+      keepOuterCrop(null);
+    }
     setExtras((existing) =>
       existing.filter((id) =>
         data.extras.some(
@@ -408,6 +462,8 @@ function Editor({
     availableToBuy &&
     hydrated &&
     !busy &&
+    !(!insideDesign && innerPending) &&
+    !(hasExterior && !outsideDesign && outerPending) &&
     Boolean(inside || insideDesign || brief.trim().length >= 12) &&
     (!hasExterior || Boolean(outside || outsideDesign || outerBrief.trim().length >= 12));
   const [progress, setProgress] = useState(0);
@@ -562,6 +618,7 @@ function Editor({
             <button
               onClick={() => {
                 keepInner(null);
+                keepInnerCrop(null);
                 keepOriginal(null);
               }}
             >
@@ -600,19 +657,21 @@ function Editor({
             width={p.innerWidth}
             height={p.innerDepth}
             inactive={!!insideDesign}
-            onSelect={() => setInsideDesign("")}
+            onSelect={() => {
+              setInsideDesign("");
+              setEdition("");
+              keepInner(null);
+              keepInnerCrop(null);
+              keepOriginal(null);
+            }}
             onOriginal={setOriginal}
+            onPending={setInnerPending}
             onRemove={() => {
               keepOriginal(null);
               keepInner(null);
+              keepInnerCrop(null);
             }}
-            onChange={(url) => {
-              if (url) {
-                keepInner(null);
-                keepOriginal(null);
-              }
-              setInside(url);
-            }}
+            onChange={setInside}
           />
         </section>
         <section className="work-finishing">
@@ -642,7 +701,12 @@ function Editor({
               </label>
             ))}
             {hasExterior && savedOuter && (
-              <button onClick={() => keepOuter(null)}>
+              <button
+                onClick={() => {
+                  keepOuter(null);
+                  keepOuterCrop(null);
+                }}
+              >
                 {storeText("Elimină imaginea exterioară salvată")}
               </button>
             )}
@@ -661,10 +725,12 @@ function Editor({
                 label={storeText("Fotografia de pe exterior")}
                 width={p.outerWidth}
                 height={p.outerDepth}
-                onChange={(url) => {
-                  if (url) keepOuter(null);
-                  setOutside(url);
+                onSelect={() => {
+                  keepOuter(null);
+                  keepOuterCrop(null);
                 }}
+                onPending={setOuterPending}
+                onChange={setOutside}
               />
             )}
           </details>
@@ -695,7 +761,14 @@ function Editor({
         </section>
         <section className="work-total">
           <h2>{storeText("Configurația ta")}</h2>
-          <button disabled={busy} onClick={() => void submit("draft")}>
+          <button
+            disabled={
+              busy ||
+              (!insideDesign && innerPending) ||
+              (hasExterior && !outsideDesign && outerPending)
+            }
+            onClick={() => void submit("draft")}
+          >
             {storeText("Salvează ciorna în cont")}
           </button>
           {status && <p role="status">{storeText(status)}</p>}

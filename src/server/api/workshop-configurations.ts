@@ -11,6 +11,7 @@ import {
 } from "../review-accounts";
 import { boundedBytes, boundedJson } from "./bounded-json";
 import { sanitizeWorkshopPng } from "../services/workshop-png";
+import { matchesWorkshopFraming, workshopFramingSchema } from "../services/workshop-framing";
 import { PERSONALIZATION_BASE_PRICE_BANI } from "@/lib/personalization";
 import { profileShape, type WorkshopExtra } from "@/lib/workshop";
 const photo = z.string().uuid().nullable();
@@ -22,6 +23,8 @@ const schema = z
     inside: photo,
     outside: photo,
     original: photo,
+    insideCrop: workshopFramingSchema.nullable().optional(),
+    outsideCrop: workshopFramingSchema.nullable().optional(),
     insideBrief: z.string().trim().max(1000),
     outsideBrief: z.string().trim().max(1000),
     extras: z
@@ -224,23 +227,25 @@ export async function handleWorkshopFiles(request: Request, env: Env) {
       throw reviewFailure("Ediție indisponibilă.", 409);
     const ids = [d.inside, d.outside, d.original].filter((x) => x != null);
     const images = await env.DB.prepare(
-      "SELECT id,width,height FROM studio_images WHERE account_id=?1 AND state='ready' AND erased_at IS NULL AND id IN(SELECT value FROM json_each(?2))",
+      "SELECT id,width,height,storage_key,bytes FROM studio_images WHERE account_id=?1 AND state='ready' AND erased_at IS NULL AND id IN(SELECT value FROM json_each(?2))",
     )
       .bind(user.id, JSON.stringify(ids))
-      .all<{ id: string; width: number; height: number }>();
+      .all<{ id: string; width: number; height: number; storage_key: string; bytes: number }>();
     if (images.results.length !== new Set(ids).size)
       throw reviewFailure("Fotografie indisponibilă.", 422);
-    for (const [id, w, h] of [
-      [d.inside, profile.innerWidth, profile.innerDepth],
-      [d.outside, profile.outerWidth, profile.outerDepth],
+    const stored = await Promise.all(
+      images.results.map((image) => env.MEDIA.head(image.storage_key)),
+    );
+    if (stored.some((asset, index) => !asset || asset.size !== images.results[index].bytes))
+      throw reviewFailure("Fotografia nu mai este disponibilă. Încarc-o din nou.", 422);
+    for (const [id, w, h, framing] of [
+      [d.inside, profile.innerWidth, profile.innerDepth, d.insideCrop],
+      [d.outside, profile.outerWidth, profile.outerDepth, d.outsideCrop],
     ] as const) {
       if (!id) continue;
       const img = images.results.find((i) => i.id === id)!;
-      if (
-        Math.abs(img.width / img.height / (w / h) - 1) > 0.012 ||
-        Math.min(img.width / w, img.height / h) * 25.4 < 80
-      )
-        throw reviewFailure("Rezoluția sau proporția fotografiei nu permite imprimarea.", 422);
+      if (!matchesWorkshopFraming(img, w, h, framing))
+        throw reviewFailure("Încadrarea sau rezoluția fotografiei nu permite imprimarea.", 422);
     }
     const id = crypto.randomUUID(),
       total = PERSONALIZATION_BASE_PRICE_BANI + rows.results.reduce((n, e) => n + e.price, 0);
@@ -280,6 +285,8 @@ export async function handleWorkshopFiles(request: Request, env: Env) {
       inside: d.inside,
       outside: d.outside,
       original: restore ? d.original : null,
+      insideCrop: d.inside ? (d.insideCrop ?? null) : null,
+      outsideCrop: d.outside ? (d.outsideCrop ?? null) : null,
       insideBrief: d.insideBrief,
       outsideBrief: d.outsideBrief,
       extras: rows.results.map((extra) => ({ ...extra, sku: extra.code, internalCode: extra.id })),
