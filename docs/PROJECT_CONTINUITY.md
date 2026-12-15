@@ -1,5 +1,7 @@
 # Continuitatea proiectului Cutiuța Magică
 
+16 decembrie 2026, producție: [PR #174](https://github.com/AvyronTech/cutiutamagica/pull/174) a publicat lotul administrativ din `c3ee549`. Workerul `eb125f83-d8eb-4a10-b21a-602a499be6bd` servește 100% din trafic, cu D1 la schema **132**. Au trecut 819 teste, CI, probele interfeței la 390 și 1440 px, 21 de redirecturi, 16 verificări de sitemap și auditul celor 53 de URL-uri canonice, fără probleme obligatorii. Starea conectorilor externi se verifică separat de versiunea site-ului.
+
 Publicat și verificat: PR #165/#166, runtime `92d9f8f`, Worker `ef0cd5f2-46b5-4093-8b9b-b34a6a7707b3`, D1 121, backup privat și zero erori FK. Referral: 30 stele în locul voucherului recomandantului, snapshot imuabil și fără cumul; Gift/Vote și informarea aprobată publicate; tracking privat, PWA administrativă și SEO active. Audit live 53 pagini fără probleme obligatorii; inspecție GSC individuală 53/53: 42 pe Google, 11 EN în așteptare. [Receipt și limite](qa/gsc-referral-production-release.md). Documentația ulterioară nu schimbă runtime-ul.
 
 
