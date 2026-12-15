@@ -4484,7 +4484,8 @@ body:has(.magic-rewards-page) .magic-scroll-rail {
     font-weight: 700;
   }
   .checkout-mobile-order-review summary > strong {
-    font: 650 11px/1.2 var(--font-display);
+    font: 650 14px/1.2 var(--font-display);
+    text-align: right;
   }
   .checkout-mobile-order-review ul {
     display: grid;
@@ -17393,7 +17394,11 @@ body.product-lightbox-open
   flex: none;
 }
 .cart-continue-action {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding-inline: 10px;
   min-height: 44px;
   width: 100%;
   border: 1px solid rgb(127 88 52 / 0.38);

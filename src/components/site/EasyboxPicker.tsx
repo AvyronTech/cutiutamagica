@@ -34,7 +34,7 @@ export function EasyboxPicker({
   const [draft, setDraft] = useState<EasyboxLocker | null>(selected);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const mapNode = useRef<HTMLDivElement | null>(null);
+  const [mapNode, setMapNode] = useState<HTMLDivElement | null>(null);
   const map = useRef<LeafletMap | null>(null);
   const markers = useRef<LayerGroup | null>(null);
 
@@ -43,8 +43,11 @@ export function EasyboxPicker({
   useEffect(() => {
     if (!open) return;
     setDraft(selected);
-    if (!search.trim() && normalizedHint) setSearch(normalizedHint);
-  }, [normalizedHint, open, search, selected]);
+  }, [open, selected]);
+
+  useEffect(() => {
+    if (open && normalizedHint) setSearch((current) => (current.trim() ? current : normalizedHint));
+  }, [normalizedHint, open]);
 
   useEffect(() => {
     if (!open) return;
@@ -52,6 +55,7 @@ export function EasyboxPicker({
     if (query.length < 2) {
       setLockers([]);
       setError("");
+      setBusy(false);
       return;
     }
     const controller = new AbortController();
@@ -91,12 +95,12 @@ export function EasyboxPicker({
   }, [open, search]);
 
   useEffect(() => {
-    if (!open || !mapNode.current) return;
+    if (!open || !mapNode) return;
     let cancelled = false;
     void import("leaflet").then((leaflet) => {
-      if (cancelled || !mapNode.current) return;
+      if (cancelled) return;
       if (!map.current) {
-        map.current = leaflet.map(mapNode.current, {
+        map.current = leaflet.map(mapNode, {
           zoomControl: true,
           attributionControl: true,
           preferCanvas: true,
@@ -111,10 +115,17 @@ export function EasyboxPicker({
         markers.current = leaflet.layerGroup().addTo(map.current);
         map.current.setView([45.9432, 24.9668], 6);
       }
+      const currentMap = map.current;
+      currentMap.invalidateSize({ pan: false });
       markers.current?.clearLayers();
       const bounds: Array<[number, number]> = [];
-      for (const locker of lockers) {
+      const visibleLockers =
+        draft && !lockers.some((locker) => locker.id === draft.id) ? [...lockers, draft] : lockers;
+      let selectedMarker: ReturnType<typeof leaflet.circleMarker> | undefined;
+      for (const locker of visibleLockers) {
         const active = draft?.id === locker.id;
+        const tooltip = document.createElement("span");
+        tooltip.textContent = locker.name;
         const marker = leaflet
           .circleMarker([locker.latitude, locker.longitude], {
             radius: active ? 10 : 7,
@@ -123,18 +134,32 @@ export function EasyboxPicker({
             fillColor: active ? "#b98a38" : "#efc85a",
             fillOpacity: 0.95,
           })
-          .bindTooltip(locker.name, { direction: "top" })
+          .bindTooltip(tooltip, { direction: "top", permanent: active })
           .on("click", () => setDraft(locker));
         markers.current?.addLayer(marker);
         bounds.push([locker.latitude, locker.longitude]);
+        if (active) selectedMarker = marker;
       }
-      if (bounds.length) map.current.fitBounds(bounds, { padding: [28, 28], maxZoom: 15 });
-      window.setTimeout(() => map.current?.invalidateSize(), 80);
+      if (draft) {
+        currentMap.setView([draft.latitude, draft.longitude], Math.max(16, currentMap.getZoom()), {
+          animate: false,
+        });
+        selectedMarker?.bringToFront();
+      } else if (bounds.length) {
+        currentMap.fitBounds(bounds, { padding: [28, 28], maxZoom: 15, animate: false });
+      }
     });
     return () => {
       cancelled = true;
     };
-  }, [draft?.id, lockers, open]);
+  }, [draft, lockers, mapNode, open]);
+
+  useEffect(() => {
+    if (!open || !mapNode) return;
+    const observer = new ResizeObserver(() => map.current?.invalidateSize());
+    observer.observe(mapNode);
+    return () => observer.disconnect();
+  }, [open, mapNode]);
 
   useEffect(
     () => () => {
@@ -227,6 +252,7 @@ export function EasyboxPicker({
                   <button
                     key={locker.id}
                     type="button"
+                    aria-pressed={draft?.id === locker.id}
                     onClick={() => setDraft(locker)}
                     className={`flex w-full items-start gap-3 rounded-xl border p-3 text-left transition ${draft?.id === locker.id ? "border-amber-600 bg-amber-100/80 shadow-sm dark:bg-amber-900/25" : "border-amber-900/10 bg-white/60 hover:border-amber-600/45 dark:bg-white/5"}`}
                   >
@@ -251,11 +277,11 @@ export function EasyboxPicker({
             </div>
             <div className="relative min-h-[190px] overflow-hidden bg-[#e9e0cb] md:min-h-0">
               <div
-                ref={mapNode}
+                ref={setMapNode}
                 className="absolute inset-0 z-0"
                 aria-label="Harta punctelor Easybox"
               />
-              {!lockers.length && (
+              {!lockers.length && !draft && (
                 <div className="pointer-events-none absolute inset-0 z-[1] grid place-items-center bg-[radial-gradient(circle_at_center,rgba(255,250,240,.55),rgba(233,224,203,.85))] p-8 text-center">
                   <div>
                     <MapPin className="mx-auto h-8 w-8 text-amber-800/70" />

@@ -1,5 +1,11 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Coșul mobil și checkoutul — 15 decembrie 2026
+
+Lot local peste `a4554f0`, ramura `codex/storefront-detail-refinement`. `styles.css` centrează acțiunile din mini-coș și crește sumarul mobil al comenzii la 14 px. `comanda.tsx` elimină mesajul despre prima livrare gratuită, păstrează calculul beneficiului și adaugă identificatori stabili și instrucțiuni de autocompletare nativă câmpurilor existente. `GiftMode.tsx` permite bifarea în timpul încărcării sesiunii și păstrează ultima editare. `cart-session-client.ts` și `use-checkout-progress.ts` recuperează în aceeași filă opțiunea de cadou nesalvată când API-ul este temporar indisponibil. `EasyboxPicker.tsx` centrează și apropie harta la alegere, afișează eticheta punctului selectat și restabilește perspectiva la redeschidere.
+
+Verificări: 789 de teste, typecheck, lint, build și dry run. Chromium la 320/390/1440 px și WebKit iPhone emulat au confirmat centrare, câmpuri, bifă cu sesiune lentă sau salvare 503 și harta cu două locații de test. API-ul local a confirmat salvarea și restaurarea după reîncărcare. Previzualizare izolată pe `http://127.0.0.1:8095/`, capturi în `.local-artifacts/checkout-refinement/`. Probele s-au oprit înainte de plasarea comenzii. Fără migrare sau configurare externă. Lotul rămâne local.
+
 ## Cardurile editoriale și scena configuratorului — 15 decembrie 2026
 
 Lot local peste `c1e2fad`, în ramura `codex/storefront-detail-refinement`. Cele trei carduri de pe Despre cutiuță folosesc decupaje din catalog: capacul gravat și mecanismul modelului Pisicuța și luna, plus fotografia de colecție Harry Potter. Imaginile de 420/840 px în AVIF, cu WebP de rezervă, se încarcă la apropierea de secțiune.

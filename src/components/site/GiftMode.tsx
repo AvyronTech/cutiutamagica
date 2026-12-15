@@ -1,10 +1,26 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Gift, QrCode } from "lucide-react";
 import { emptyGift, type GiftDraft } from "@/lib/gift-mode";
-import { loadCartSession, scheduleCartSession } from "@/lib/cart-session-client";
+import {
+  cartSessionSnapshot,
+  loadCartSession,
+  pendingCartGift,
+  scheduleCartSession,
+  serverCartSessionSnapshot,
+  subscribeCartSession,
+} from "@/lib/cart-session-client";
 import { isEnglishStore } from "@/i18n/storefront";
 import { googleShopEvent } from "@/lib/google-analytics";
 import "@/styles/gift-vote.css";
+
+const recipientAutocomplete = {
+  name: "name",
+  phone: "tel",
+  address: "street-address",
+  city: "address-level2",
+  county: "address-level1",
+  postalCode: "postal-code",
+} as const;
 export function GiftModeFields({
   value,
   onChange,
@@ -79,7 +95,11 @@ export function GiftModeFields({
                               : 120
                       }
                       type={key === "phone" ? "tel" : "text"}
-                      autoComplete={"off"}
+                      name={`recipient-${key}`}
+                      autoComplete={`section-recipient shipping ${recipientAutocomplete[key]}`}
+                      inputMode={key === "postalCode" ? "numeric" : undefined}
+                      autoCapitalize={key === "phone" || key === "postalCode" ? "off" : "words"}
+                      enterKeyHint={key === "postalCode" ? "done" : "next"}
                       value={value.recipient[key]}
                       onChange={(e) =>
                         onChange({
@@ -146,46 +166,53 @@ export function GiftModeFields({
   );
 }
 export function CartGiftMode({ accountId }: { accountId?: string }) {
-  const [value, setValue] = useState(emptyGift),
-    [ready, setReady] = useState(false),
-    [error, setError] = useState(false);
+  const [value, setValue] = useState(emptyGift);
+  const [error, setError] = useState(false);
+  const edited = useRef(false);
+  const session = useSyncExternalStore(
+    subscribeCartSession,
+    cartSessionSnapshot,
+    serverCartSessionSnapshot,
+  );
+
   useEffect(() => {
     let active = true;
-    setReady(false);
+    edited.current = false;
+    const saved = cartSessionSnapshot();
+    setValue(
+      pendingCartGift() ??
+        (saved.accountId === (accountId ?? null) ? saved.checkout?.gift : undefined) ??
+        emptyGift(),
+    );
     void loadCartSession(true)
       .then((data) => {
-        if (active) {
-          setValue(data.checkout?.gift ?? emptyGift());
-          setReady(true);
-          setError(false);
-        }
+        if (!active) return;
+        if (!edited.current) setValue(pendingCartGift() ?? data.checkout?.gift ?? emptyGift());
+        setError(false);
       })
       .catch(() => {
-        if (active) {
-          setReady(true);
-          setError(true);
-        }
+        if (active) setError(true);
       });
     return () => {
       active = false;
     };
   }, [accountId]);
+
   return (
-    <div aria-busy={!ready}>
-      <fieldset disabled={!ready}>
-        <GiftModeFields
-          value={value}
-          onChange={(gift) => {
-            setValue(gift);
-            scheduleCartSession({ checkout: { gift } });
-          }}
-        />
-      </fieldset>
-      {error && (
+    <div>
+      <GiftModeFields
+        value={value}
+        onChange={(gift) => {
+          edited.current = true;
+          setValue(gift);
+          scheduleCartSession({ checkout: { gift } });
+        }}
+      />
+      {(error || session.saveUnavailable) && (
         <p role="status">
           {isEnglishStore()
-            ? "Your gift details can be completed again at checkout if saving is unavailable."
-            : "Dacă salvarea nu este disponibilă, completează din nou datele cadoului în checkout."}
+            ? "Saving for later is temporarily unavailable. You can continue in this tab."
+            : "Salvarea pentru mai târziu este momentan indisponibilă. Poți continua în această filă."}
         </p>
       )}
     </div>

@@ -11,6 +11,7 @@ let snapshot: ClientSnapshot = initial;
 let loading: Promise<CartSessionSnapshot> | null = null;
 let loaded = false;
 let saving: Promise<void> | null = null;
+let savingGift: CheckoutDraft["gift"];
 let paused = false;
 let generation = 0;
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -25,6 +26,7 @@ export const subscribeCartSession = (fn: () => void) => {
   };
 };
 export const cartSessionSnapshot = () => snapshot;
+export const pendingCartGift = () => pending.checkout?.gift ?? savingGift;
 export const serverCartSessionSnapshot = () => initial;
 function publish(next: CartSessionSnapshot & { saveUnavailable?: boolean }) {
   snapshot = next;
@@ -35,6 +37,7 @@ export function clearPrivateCommerceMemory() {
   loaded = false;
   loading = null;
   pending = {};
+  savingGift = undefined;
   clearTimeout(timer);
   publish(initial);
 }
@@ -139,11 +142,15 @@ export async function flushCartSession(keepalive = false): Promise<void> {
       throw error;
     }
   })();
+  savingGift = patch.checkout?.gift;
   saving = operation;
   try {
     await operation;
   } finally {
-    if (saving === operation) saving = null;
+    if (saving === operation) {
+      saving = null;
+      savingGift = undefined;
+    }
   }
 }
 if (typeof window !== "undefined") {
