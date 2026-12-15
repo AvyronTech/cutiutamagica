@@ -203,7 +203,9 @@ function Editor({
   const selected =
     options.find((m) => m.slug === chosenMelody) ??
     options.find((m) => m.slug === draft?.melody) ??
-    options.find((m) => m.slug === initialMelody && (m.available || !isWorkshopOrderingEnabled())) ??
+    options.find(
+      (m) => m.slug === initialMelody && (m.available || !isWorkshopOrderingEnabled()),
+    ) ??
     options.find((m) => m.slug === body.slug) ??
     options[0];
   const melody = selected?.slug ?? "";
