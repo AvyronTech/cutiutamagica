@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import type { StoryScenePublic } from "@/lib/story-scene";
-import { setProductAudioPlaying } from "@/lib/sound";
+import { playStoreAudio, stopStoreAudio } from "@/lib/store-audio";
 
 export function useStoryPlayback() {
   const audio = useRef<HTMLAudioElement>(null);
@@ -33,20 +33,18 @@ export function useStoryPlayback() {
     wanted.current = false;
     moving.current = false;
     clearTimeout(timer.current);
-    audio.current?.pause();
-    setProductAudioPlaying(false);
+    stopStoreAudio(audio.current);
     setPhase("idle");
     wake.current();
   }, []);
   const playing = () => {
     if (!wanted.current) {
-      audio.current?.pause();
+      stopStoreAudio(audio.current);
       return;
     }
     clearTimeout(timer.current);
     moving.current = true;
     setPhase("playing");
-    setProductAudioPlaying(true);
     wake.current();
   };
   const failed = () => {
@@ -78,7 +76,7 @@ export function useStoryPlayback() {
     else if (player.error) player.load();
     player.currentTime = 0;
     waiting();
-    void player.play().catch(() => {
+    void playStoreAudio(player).catch(() => {
       if (wanted.current && generation.current === attempt) failed();
     });
   };
@@ -93,7 +91,7 @@ export function useStoryPlayback() {
     const attempt = generation.current;
     player.src = nextTrack.url;
     waiting();
-    void player.play().catch(() => {
+    void playStoreAudio(player).catch(() => {
       if (wanted.current && generation.current === attempt) failed();
     });
   };
@@ -114,8 +112,7 @@ export function useStoryPlayback() {
       wanted.current = false;
       moving.current = false;
       clearTimeout(timer.current);
-      player?.pause();
-      setProductAudioPlaying(false);
+      stopStoreAudio(player);
     };
   }, [stop]);
   useEffect(() => {

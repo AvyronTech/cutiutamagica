@@ -45,6 +45,7 @@ import {
   BellRing,
   Bot,
   Volume2,
+  Music2,
   VolumeX,
   MessageCircle,
   Megaphone,
@@ -83,6 +84,7 @@ const navGroups: Array<{ label: string; items: NavItem[] }> = [
       },
       { path: "/admin/chat", label: "Chat clienți", icon: MessageCircle },
       { path: "/admin/personalizations", label: "Personalizează cutiuța", icon: WandSparkles },
+      { path: "/admin/landing-music", label: "Melodii fundal", icon: Music2 },
     ],
   },
   {

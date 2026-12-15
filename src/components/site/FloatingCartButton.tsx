@@ -1,7 +1,8 @@
 import { storeFormat, storeText } from "@/i18n/storefront";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { ShoppingBag } from "lucide-react";
+import { Pause, Play, ShoppingBag } from "lucide-react";
+import type { LandingMusicControl } from "./useLandingMusic";
 import { useShop } from "@/store/shop";
 import { showFloatingCart, useChatPlacement, type WidgetSide } from "@/lib/floating-widgets";
 
@@ -9,9 +10,11 @@ export function FloatingCartButton({
   pathname,
   open,
   onOpen,
+  music,
 }: {
   pathname: string;
   open: boolean;
+  music?: LandingMusicControl | null;
   onOpen: (trigger: HTMLButtonElement, side: WidgetSide) => void;
 }) {
   const { totalQty } = useShop();
@@ -21,6 +24,20 @@ export function FloatingCartButton({
   if (!mounted || !showFloatingCart(pathname, totalQty)) return null;
   return createPortal(
     <>
+      {music?.showFloating && (
+        <button
+          type="button"
+          className="store-music-bubble store-widget-trigger"
+          hidden={open || chat.open}
+          aria-label={storeText(
+            music.playing ? "Pauză muzică de fundal" : "Pornește muzica de fundal",
+          )}
+          aria-pressed={music.playing}
+          onClick={music.toggle}
+        >
+          {music.playing ? <Pause size={18} aria-hidden /> : <Play size={18} aria-hidden />}
+        </button>
+      )}
       <button
         type="button"
         hidden={open || chat.open}

@@ -4,7 +4,7 @@ import { trackGrowthEvent } from "@/lib/growth-events";
 import { useEffect, useRef, useState } from "react";
 import { Music2, Play, Pause, Square } from "lucide-react";
 import { useProductExperience } from "@/lib/use-product-experience";
-import { setProductAudioPlaying } from "@/lib/sound";
+import { playStoreAudio, stopStoreAudio } from "@/lib/store-audio";
 
 export function MelodySample({
   slug,
@@ -33,7 +33,7 @@ export function MelodySample({
         if (entry.isIntersecting) {
           setNear(true);
         } else {
-          player.current?.pause();
+          stopStoreAudio(player.current);
         }
       },
       { rootMargin: "160px" },
@@ -45,19 +45,13 @@ export function MelodySample({
   useEffect(() => {
     const el = player.current;
     const hide = () => {
-      if (document.hidden) el?.pause();
+      if (document.hidden) stopStoreAudio(el);
     };
     document.addEventListener("visibilitychange", hide);
-    const stop = (event: Event) => {
-      if ((event as CustomEvent).detail !== el) el?.pause();
-    };
-    window.addEventListener("cutiuta:sample", stop);
     return () => {
-      window.removeEventListener("cutiuta:sample", stop);
       document.removeEventListener("visibilitychange", hide);
       if (el && !el.paused) {
-        el.pause();
-        setProductAudioPlaying(false);
+        stopStoreAudio(el);
         onPlayingChange?.(false);
       }
     };
@@ -85,13 +79,14 @@ export function MelodySample({
             const el = player.current;
             if (!el) return;
             if (!el.paused) {
-              el.pause();
+              stopStoreAudio(el);
               if (photo) el.currentTime = 0;
               return;
             }
-            window.dispatchEvent(new CustomEvent("cutiuta:sample", { detail: el }));
             setFailed(false);
-            void el.play().catch(() => setFailed(true));
+            void playStoreAudio(el).catch((error) => {
+              if (error?.name !== "AbortError") setFailed(true);
+            });
           }}
         >
           {playing ? photo ? <Square aria-hidden /> : <Pause aria-hidden /> : <Play aria-hidden />}
@@ -114,17 +109,14 @@ export function MelodySample({
             setPlaying(true);
             onPlayingChange?.(true);
             trackGrowthEvent("audio_play", { productSlug: slug });
-            setProductAudioPlaying(true);
           }}
           onPause={() => {
             setPlaying(false);
             onPlayingChange?.(false);
-            setProductAudioPlaying(false);
           }}
           onEnded={() => {
             setPlaying(false);
             onPlayingChange?.(false);
-            setProductAudioPlaying(false);
           }}
         />
       )}

@@ -108,3 +108,38 @@ export async function handlePublicMediaRequest(
     headers,
   });
 }
+
+export async function servePrivateWav(
+  request: Request,
+  env: Env,
+  asset: { r2_key: string; byte_size: number },
+) {
+  const rangeHeader = request.headers.get("range");
+  const range = parseMediaRangeHeader(rangeHeader, asset.byte_size);
+  const headers = new Headers({
+    "cache-control": "private, no-store",
+    "content-type": "audio/wav",
+    "x-content-type-options": "nosniff",
+    "accept-ranges": "bytes",
+  });
+  if (rangeHeader && !range) {
+    headers.set("content-range", `bytes */${asset.byte_size}`);
+    return new Response(null, { status: 416, headers });
+  }
+  const object = await env.MEDIA.get(
+    asset.r2_key,
+    range ? { range: { offset: range.start, length: range.length } } : undefined,
+  );
+  if (!object || !("body" in object))
+    return Response.json(
+      { error: { message: "Fragment indisponibil." } },
+      { status: 404, headers: { "cache-control": "no-store" } },
+    );
+  headers.set("content-length", String(range?.length ?? asset.byte_size));
+  if (range) headers.set("content-range", `bytes ${range.start}-${range.end}/${asset.byte_size}`);
+  if (request.method === "HEAD") await object.body.cancel();
+  return new Response(request.method === "HEAD" ? null : object.body, {
+    status: range ? 206 : 200,
+    headers,
+  });
+}

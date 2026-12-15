@@ -1,7 +1,8 @@
 import { storeText, storeFormat } from "@/i18n/storefront";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Film, Pause, Play, Rotate3D } from "lucide-react";
-import { playTick, setProductAudioPlaying } from "@/lib/sound";
+import { playTick } from "@/lib/sound";
+import { playStoreAudio, stopStoreAudio } from "@/lib/store-audio";
 import {
   decayVelocity,
   easeInOutCubic,
@@ -32,20 +33,14 @@ export function ProductAudioOverlay({
   const [duration, setDuration] = useState(audio.duration_seconds ?? 0);
   useEffect(() => {
     const element = audioRef.current;
-    const pauseOthers = (e: Event) => {
-      if ((e as CustomEvent).detail !== element) element?.pause();
-    };
     const hide = () => {
-      if (document.hidden) element?.pause();
+      if (document.hidden) stopStoreAudio(element);
     };
-    window.addEventListener("cm:product-audio", pauseOthers);
     const playPrimary = () => void togglePlayback();
     window.addEventListener("cm:primary-audio-request", playPrimary);
     document.addEventListener("visibilitychange", hide);
     return () => {
-      element?.pause();
-      setProductAudioPlaying(false);
-      window.removeEventListener("cm:product-audio", pauseOthers);
+      stopStoreAudio(element);
       window.removeEventListener("cm:primary-audio-request", playPrimary);
       document.removeEventListener("visibilitychange", hide);
     };
@@ -54,20 +49,19 @@ export function ProductAudioOverlay({
     const element = audioRef.current;
     if (!element) return;
     if (!element.paused) {
-      element.pause();
+      stopStoreAudio(element);
       return;
     }
     setError("");
-    window.dispatchEvent(new CustomEvent("cm:product-audio", { detail: element }));
     try {
-      await element.play();
-    } catch {
+      await playStoreAudio(element);
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
       setError("Melodia nu s-a putut reda. Încearcă din nou.");
     }
   }
   const stop = () => {
     setPlaying(false);
-    setProductAudioPlaying(false);
   };
   return (
     <div className="product-melody-player" id="product-primary-audio">
@@ -77,7 +71,6 @@ export function ProductAudioOverlay({
         preload="none"
         onPlay={() => {
           setPlaying(true);
-          setProductAudioPlaying(true);
           trackGrowthEvent("audio_play", { productSlug });
         }}
         onPause={stop}
@@ -94,7 +87,7 @@ export function ProductAudioOverlay({
             tracked75.current = true;
             trackGrowthEvent("audio_75", { productSlug });
           }
-          if (e.currentTarget.currentTime >= previewDuration) e.currentTarget.pause();
+          if (e.currentTarget.currentTime >= previewDuration) stopStoreAudio(e.currentTarget);
         }}
         onLoadedMetadata={(e) => {
           if (Number.isFinite(e.currentTarget.duration))

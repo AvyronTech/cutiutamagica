@@ -629,7 +629,9 @@ export default function AssemblyStory() {
         preload="none"
         onPlaying={playback.playing}
         onWaiting={playback.waiting}
-
+        onPause={(event) => {
+          if (!event.currentTarget.ended) playback.stop();
+        }}
         onEnded={playback.next}
         onError={playback.failed}
       />

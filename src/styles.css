@@ -21083,13 +21083,13 @@ body[data-store-widget-mode="cart"] {
   bottom: var(--store-float-base);
 }
 .floating-contact-surface,
-.store-cart-bubble,
+:is(.store-cart-bubble, .store-music-bubble),
 .chat-widget .chat-bubble {
   width: var(--store-float-size);
   height: var(--store-float-size);
   border-radius: 50%;
 }
-.store-cart-bubble,
+:is(.store-cart-bubble, .store-music-bubble),
 .chat-widget[data-side="right"] .chat-bubble {
   position: fixed;
   top: auto;
@@ -21102,7 +21102,7 @@ body[data-store-widget-mode="cart"] {
       (var(--store-float-size) + var(--store-float-gap))
   );
 }
-.store-cart-bubble {
+:is(.store-cart-bubble, .store-music-bubble) {
   z-index: 45;
   bottom: calc(
     var(--store-float-base) + var(--store-float-lanes) *
@@ -21122,13 +21122,21 @@ body[data-store-widget-mode="cart"] {
     transform 220ms ease,
     box-shadow 220ms ease;
 }
-.store-cart-bubble[hidden] {
+.store-music-bubble {
+  bottom: calc(
+    var(--store-float-base) + (var(--store-float-lanes) + 1) *
+      (var(--store-float-size) + var(--store-float-gap))
+  );
+  border-color: rgb(245 210 148 / 0.48);
+  background: linear-gradient(145deg, #70553edb, #342720e8);
+}
+:is(.store-cart-bubble, .store-music-bubble)[hidden] {
   display: none;
 }
-.store-cart-bubble:hover {
+:is(.store-cart-bubble, .store-music-bubble):hover {
   transform: translateY(-2px);
 }
-.store-cart-bubble:focus-visible {
+:is(.store-cart-bubble, .store-music-bubble):focus-visible {
   outline: 2px solid #e8c27d;
   outline-offset: 4px;
 }
@@ -21159,7 +21167,7 @@ body[data-store-widget-mode="cart"] {
 }
 body:has([data-slot="dialog-overlay"]),
 body:has([aria-modal="true"]) {
-  .store-cart-bubble {
+  :is(.store-cart-bubble, .store-music-bubble) {
     visibility: hidden;
   }
 }
@@ -21172,7 +21180,7 @@ body:has([aria-modal="true"]) {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .store-cart-bubble,
+  :is(.store-cart-bubble, .store-music-bubble),
   .store-cart-count {
     animation: none;
     transition: none;

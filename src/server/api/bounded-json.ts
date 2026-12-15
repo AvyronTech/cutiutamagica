@@ -77,3 +77,32 @@ export function boundedUploadStream(body: ReadableStream<Uint8Array>, limit: num
 export function r2UploadStream(body: ReadableStream<Uint8Array>, declaredSize: number) {
   return boundedUploadStream(body, declaredSize).pipeThrough(new FixedLengthStream(declaredSize));
 }
+
+export async function firstBytes(
+  stream: ReadableStream<Uint8Array>,
+  count: number,
+): Promise<Uint8Array> {
+  const reader = stream.getReader();
+  const chunks: Uint8Array[] = [];
+  let received = 0;
+  try {
+    while (received < count) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      received += value.byteLength;
+    }
+  } finally {
+    void reader.cancel().catch(() => undefined);
+  }
+  const output = new Uint8Array(Math.min(received, count));
+  let offset = 0;
+  for (const chunk of chunks) {
+    const remaining = output.length - offset;
+    if (remaining <= 0) break;
+    const slice = chunk.subarray(0, remaining);
+    output.set(slice, offset);
+    offset += slice.length;
+  }
+  return output;
+}

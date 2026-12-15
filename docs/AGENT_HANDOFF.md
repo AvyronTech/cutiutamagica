@@ -1,5 +1,15 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Melodii de fundal pe pagina de start — 15 decembrie 2026
+
+Lot local `codex/landing-background-music` peste `ee19b23`. Dashboardul `/admin/landing-music` folosește permisiunile `integrations.read` și `integrations.write`, editorul audio existent și R2. Încărcarea salvează privat fragmentul WAV PCM 24-bit, cu canalele originalului, la 44,1 kHz. Activarea necesită confirmarea drepturilor, alege atomic o singură melodie și se înregistrează în jurnalul de activitate. Migrarea **0124** adaugă metadatele și trebuie aplicată înainte de activare. Fluxul public de bază revine la controlul obișnuit de sunet când lipsește o melodie activă.
+
+Presetul „Carol of the Bells” setează 20–165 secunde, pentru un fragment de 145 secunde. Fragmentul selectat este decupat efectiv înainte de upload, apoi se repetă nativ. Sursa YouTube este o referință. Înregistrarea artistei necesită fișier autorizat pentru difuzarea pe magazin. Presetul este disponibil, iar piesa nu este încărcată sau activată.
+
+Paginile de start RO/EN includ metadatele melodiei active. Fișierul se cere doar după apăsarea controlului de volum. Comanda plutitoare de pauză/redare apare deasupra coșului după prima audiție și ieșirea din hero. `store-audio.ts` coordonează fundalul, mostrele, playerul de produs, configuratorul și scena Despre. Întreruperea sau părăsirea paginii oprește redarea, iar revenirea cere un nou gest. Capturi QA în `.local-artifacts/landing-background-music/`.
+
+Verificat local cu schema 124: typecheck, lint, build, deploy dry run, 796 teste și 18 verificări focalizate pe audio. Probele Chromium și WebKit au folosit un ton stereo generat pentru QA: 145 secunde după decupare, activarea unei singure piese din bibliotecă, răspunsuri HTTP Range, pornire manuală, buclă, pauză, redare exclusivă și retragerea accesului. Au trecut și progresia playlistului Despre, verificarea autentificării, catalogul, coșul și checkoutul la 390 și 1440 px. Fișierele audio de test au fost scoase din previzualizare. Previzualizare admin la `http://127.0.0.1:8095/admin/landing-music`.
+
 ## Landing, clopoțel și spațiu lângă caruselul 02 — 15 decembrie 2026
 
 Lot local `codex/landing-rail-and-carousel` peste `9f31df0`. Emblema `SideScrollMagic` redă clopoțelul Web Audio existent la activare și duce la pagina de start. Redarea respectă preferința de sunet și audițiile produselor. Cele trei carduri `HeroFeatures` au iconurile, etichetele, titlurile și textele centrate. Au fost comparate traseele firului de progres și verificată evoluția lui la derulare. Titlul din `PersonalizationSpotlight` reutilizează traducerea existentă pentru „Personalizează Cutiuța”.

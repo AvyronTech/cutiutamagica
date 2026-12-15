@@ -17,6 +17,7 @@ import { handleCustomerBilling } from "./customer-billing";
 import { localMediaPreview } from "@/server/media-policy";
 import { handleCheckoutAdmin } from "./checkout-admin";
 import { handleStoryScene } from "./story-scene";
+import { handleLandingMusic } from "./landing-music";
 import { handleShippingCheckout } from "./shipping-checkout";
 import { handlePayments } from "./payments";
 import { checkoutReadiness } from "../services/checkout-readiness";
@@ -262,6 +263,9 @@ export async function handleApiRequest(
 
   const storyResponse = await handleStoryScene(request, env);
   if (storyResponse) return storyResponse;
+
+  const landingMusicResponse = await handleLandingMusic(request, env);
+  if (landingMusicResponse) return landingMusicResponse;
 
   const checkoutAdminResponse = await handleCheckoutAdmin(request, env as CommerceEnv);
   if (checkoutAdminResponse) return checkoutAdminResponse;
