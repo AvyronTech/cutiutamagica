@@ -877,11 +877,6 @@ function OrderPage() {
                 </Link>
               </div>
             )}
-            {firstOrderShipping && (
-              <p className="checkout-first-order-benefit" role="status">
-                Prima ta comandă are transport gratuit în România.
-              </p>
-            )}
             {totalQty > 0 && (
               <div className="checkout-assurances" aria-label="Avantajele comenzii">
                 <span>{account.data ? "✓ conectat în contul tău" : "✓ finalizare fără cont"}</span>
@@ -1195,10 +1190,15 @@ function OrderPage() {
                             required
                             minLength={2}
                             maxLength={120}
-                            autoComplete="name"
+                            name="name"
+                            autoComplete="section-buyer name"
+                            autoCapitalize="words"
+                            enterKeyHint="next"
                             aria-label="Nume complet"
                             value={form.name}
-                            onChange={(e) => setForm({ ...form, name: e.target.value })}
+                            onChange={(e) =>
+                              setForm((current) => ({ ...current, name: e.target.value }))
+                            }
                             placeholder="Nume complet"
                             className={inputClass}
                           />
@@ -1208,12 +1208,16 @@ function OrderPage() {
                           <input
                             required
                             type="email"
-                            autoComplete="email"
+                            name="email"
+                            autoComplete="section-buyer email"
+                            autoCapitalize="none"
+                            spellCheck={false}
+                            enterKeyHint="next"
                             aria-label="E-mail"
                             value={form.email}
                             onChange={(e) => {
                               setRecoveryConsent(false);
-                              setForm({ ...form, email: e.target.value });
+                              setForm((current) => ({ ...current, email: e.target.value }));
                             }}
                             placeholder="E-mail"
                             className={inputClass}
@@ -1226,11 +1230,15 @@ function OrderPage() {
                             type="tel"
                             minLength={8}
                             maxLength={30}
-                            autoComplete="tel"
+                            name="phone"
+                            autoComplete="section-buyer tel"
+                            enterKeyHint="next"
                             inputMode="tel"
                             aria-label="Telefon"
                             value={form.phone}
-                            onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                            onChange={(e) =>
+                              setForm((current) => ({ ...current, phone: e.target.value }))
+                            }
                             placeholder="Telefon"
                             className={inputClass}
                           />
@@ -1239,10 +1247,15 @@ function OrderPage() {
                           Județ
                           <input
                             required
-                            autoComplete="address-level1"
+                            name="county"
+                            autoComplete="section-buyer address-level1"
+                            autoCapitalize="words"
+                            enterKeyHint="next"
                             aria-label="Județ"
                             value={form.county}
-                            onChange={(e) => setForm({ ...form, county: e.target.value })}
+                            onChange={(e) =>
+                              setForm((current) => ({ ...current, county: e.target.value }))
+                            }
                             placeholder="Județ"
                             className={inputClass}
                           />
@@ -1251,10 +1264,15 @@ function OrderPage() {
                           Localitate
                           <input
                             required
-                            autoComplete="address-level2"
+                            name="city"
+                            autoComplete="section-buyer address-level2"
+                            autoCapitalize="words"
+                            enterKeyHint="next"
                             aria-label="Localitate"
                             value={form.city}
-                            onChange={(e) => setForm({ ...form, city: e.target.value })}
+                            onChange={(e) =>
+                              setForm((current) => ({ ...current, city: e.target.value }))
+                            }
                             placeholder="Localitate"
                             className={inputClass}
                           />
@@ -1264,6 +1282,7 @@ function OrderPage() {
                             Sectorul livrării
                             <select
                               required={!sectorFromPostalCode(sectorLocation.postalCode ?? "")}
+                              name="delivery-sector"
                               aria-label="Sectorul livrării"
                               value={
                                 gift.enabled && gift.directDelivery
@@ -1298,10 +1317,14 @@ function OrderPage() {
                             required
                             minLength={5}
                             maxLength={300}
-                            autoComplete="street-address"
+                            name="address"
+                            autoComplete="section-buyer street-address"
+                            enterKeyHint="next"
                             aria-label="Adresă"
                             value={form.address}
-                            onChange={(e) => setForm({ ...form, address: e.target.value })}
+                            onChange={(e) =>
+                              setForm((current) => ({ ...current, address: e.target.value }))
+                            }
                             placeholder="Adresă (stradă, nr, bl, ap)"
                             className={inputClass}
                           />
@@ -1327,10 +1350,14 @@ function OrderPage() {
                                 pattern="[0-9]{6}"
                                 maxLength={6}
                                 inputMode="numeric"
-                                autoComplete="postal-code"
+                                name="postal-code"
+                                autoComplete="section-buyer postal-code"
+                                enterKeyHint="done"
                                 aria-label="Cod poștal"
                                 value={form.postalCode}
-                                onChange={(e) => setForm({ ...form, postalCode: e.target.value })}
+                                onChange={(e) =>
+                                  setForm((current) => ({ ...current, postalCode: e.target.value }))
+                                }
                                 placeholder="Cod poștal"
                                 className={inputClass}
                               />
@@ -1340,7 +1367,9 @@ function OrderPage() {
                               <textarea
                                 aria-label="Mesaj cadou sau observații"
                                 value={form.notes}
-                                onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                                onChange={(e) =>
+                                  setForm((current) => ({ ...current, notes: e.target.value }))
+                                }
                                 placeholder="Mesaj cadou sau observații"
                                 rows={2}
                                 className={inputClass}
@@ -1408,7 +1437,7 @@ function OrderPage() {
                               ? "Vezi curierii și tarifele disponibile"
                               : "Îți confirmăm costul înainte de expediere"
                             : activeQuote && shippingOption === "home_delivery"
-                              ? `${activeQuote.courier} · ${money(activeQuote.price)}`
+                              ? `${activeQuote.courier} · ${homeDeliveryPreview === 0 ? "transport inclus" : money(homeDeliveryPreview)}`
                               : homeDeliveryPreview === 0
                                 ? "Transport inclus"
                                 : money(homeDeliveryPreview)
@@ -1428,7 +1457,7 @@ function OrderPage() {
                           !config?.shipping.easyboxEnabled
                             ? "Momentan indisponibil"
                             : activeQuote && shippingOption === "easybox"
-                              ? activeQuote.price === 0
+                              ? shippingCost === 0
                                 ? "Transport inclus"
                                 : money(activeQuote.price)
                               : easyboxLocker
@@ -1499,12 +1528,14 @@ function OrderPage() {
                       ))}
                       {account.data && onlineOptions.some((option) => option.id === "stripe") && (
                         <p className="checkout-payment-tip sm:col-span-2">
-                          Cardurile din{" "}
-                          <Link to="/cont" hash="portofel" className="underline">
-                            Portofel
-                          </Link>{" "}
-                          apar în pagina securizată când folosești adresa {account.data.email} la
-                          comandă.
+                          <CreditCard size={16} aria-hidden />
+                          <span>
+                            Cardurile salvate în{" "}
+                            <Link to="/cont" hash="portofel" className="font-semibold underline">
+                              Portofel
+                            </Link>{" "}
+                            sunt disponibile la plată când folosești e-mailul contului.
+                          </span>
                         </p>
                       )}
                       <Choice

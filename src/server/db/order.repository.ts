@@ -10,6 +10,7 @@ import {
 import { readCartFragrance } from "../services/cart-fragrance";
 import { isWorkshopOrderingEnabled, workshopComingSoon } from "@/lib/workshop-availability";
 import { firstOrderShippingEligible } from "../services/first-order-shipping";
+import { checkoutHomeCourier } from "../services/smartship-couriers";
 import { shippingFingerprint } from "../services/shipping-fingerprint";
 import { MAX_CART_QUANTITY, MAX_ITEM_QUANTITY, STORE_CURRENCY } from "@/lib/pricing";
 import type { WebsiteOrderInput, WebsiteOrderPublicResult } from "@/lib/order-contracts";
@@ -538,8 +539,8 @@ export async function createWebsiteOrder(
   if (input.shippingQuoteId) {
     const quote = await db
       .prepare(
-        `SELECT amount_bani,request_hash,method_code,locker_id,locker_name,locker_address,
-                locker_city,locker_county,locker_postal_code,recipient_sector
+        `SELECT amount_bani,request_hash,method_code,courier_id,courier_name,locker_id,locker_name,
+                locker_address,locker_city,locker_county,locker_postal_code,recipient_sector
          FROM shipping_quotes
          WHERE id=?1 AND order_id IS NULL AND expires_at>?2 AND currency='RON'`,
       )
@@ -548,6 +549,8 @@ export async function createWebsiteOrder(
         amount_bani: number;
         request_hash: string;
         method_code: string;
+        courier_id: number | null;
+        courier_name: string | null;
         locker_id: string | null;
         locker_name: string | null;
         locker_address: string | null;
@@ -560,6 +563,9 @@ export async function createWebsiteOrder(
       !quote ||
       quote.method_code !== input.shippingOption ||
       quote.request_hash !== (await shippingFingerprint(input, productsTotalBani)) ||
+      (input.shippingOption === "home_delivery" &&
+        quote.courier_id != null &&
+        !checkoutHomeCourier(quote.courier_id, quote.courier_name ?? "")) ||
       (input.shippingOption === "easybox" &&
         (Number(quote.locker_id) !== input.easyboxLockerId ||
           !quote.locker_name ||

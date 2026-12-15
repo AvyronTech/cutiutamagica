@@ -1,5 +1,111 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Verificare finală de release — 15 decembrie 2026
+
+[Inventarul, fluxurile, monitorizarea, porțile de publicare și revenirea](qa/2026-12-15-final-release.md) reunesc schimbările de după PR #169. Validarea CI include dry run Wrangler, iar `npm run release:verify-live` verifică read-only magazinul, sitemapurile și contractele HTTP după publicare.
+
+## Galeria produsului Harry Potter — 15 decembrie 2026
+
+Lot local `codex/harry-potter-product-gallery` peste `c3dc3b9`. Migrarea **0125** adaugă cele trei imagini furnizate în `product_media` pentru `hp-keeper`. Galeria publică începe cu fotografia principală `card.webp`, urmată de biblioteca cu felinare, fotografia existentă `1.webp`, coridorul cu torțe, fotografia existentă `2.webp`, pădurea la lumina lunii și fotografia existentă `3.webp`. Fișierele și marcajul imaginii principale sunt păstrate. Imaginile noi au texte alternative în română și engleză. Sitemapul de produse și Product JSON-LD le preiau din galeria existentă, iar Open Graph folosește în continuare fotografia principală.
+
+În `public/produse/hp-keeper/`, imaginile noi au lățimea originală de 1206 px, în sRGB, în format AVIF (89–106 KiB) și WebP (183–232 KiB). Miniaturile WebP de 288 × 288 px au 16–21 KiB. Încadrarea din afișarea mărită păstrează proporțiile sursei.
+
+Verificate ordinea, reaplicarea migrației, datele celorlalte produse și integritatea referențială pe o copie locală D1. Au trecut typecheck, lint, build, deploy dry run și 797 de teste. Galeria și vizualizarea mărită au fost verificate în Chromium la 320, 390 și 1440 px, precum și în WebKit cu profiluri iPhone și iPad. Verificări de catalog, cont, acces administrativ fără sesiune, coș și checkout la 390 și 1440 px. Capturi în `.local-artifacts/harry-potter-product-gallery/`.
+
+Previzualizare la `http://127.0.0.1:8095/produs-cutiuta-muzicala-harry-potter-hedwig`. Migrarea 0125 și fișierele sunt disponibile local. La publicarea autorizată, aplică migrarea numai cu fișierele aferente gata de servire. Previzualizarea locală poate afișa și o imagine suplimentară de atelier deja prezentă, exclusă din galeria publică.
+
+## Preț, stoc și estimarea de livrare în fișa produsului — 15 decembrie 2026
+
+Lot local `codex/product-purchase-delivery` peste `2124774`. În fișa unui produs disponibil, `ProductPrice` afișează prețul de referință în stânga, prețul redus în dreapta și economiile pe al doilea rând. Opțiunea de afișare este specifică fișei și reutilizează calculul existent pentru cantitate, promoții, extraopțiuni și monedă. `ProductStockStatus` afișează alături informația de livrare prin hover, clic sau tastatură. Indicatorul „În stoc” este verde, iar la `kitten` este galben și descrie intervalul orientativ 2–5 zile. `ProductDeliveryEstimate` calculează patru zile lucrătoare pentru estimarea standard a acestui model, două pentru celelalte modele și una în cazul serviciului prioritar selectat.
+
+Butonul „Comandă acum” păstrează destinația `/comanda` și momentul afișării, după adăugarea modelului în coș. Aspectul din `src/styles.css` folosește un fond închis, contur auriu, iconuri echilibrate și focus vizibil. Fără migrare sau modificări la prețuri, stoc ori calculul livrării în checkout. Capturi în `.local-artifacts/product-purchase-delivery/`.
+
+Verificări locale: 797 teste, typecheck, lint, build și deploy dry run. Probe la 320/390/1440 px în Chromium și pe profiluri WebKit iPhone/iPad. Verificate cele două rânduri de preț, indicatorii verde și galben, deschiderea cu mouse, tastatură și atingere, estimarea la două și la patru zile, afișarea RO/EN și intrarea în checkout cu două bucăți. Include și verificarea pentru un produs indisponibil, catalog, cont și accesul administrativ fără sesiune. Previzualizare la `http://127.0.0.1:8095/produs-cutiuta-muzicala-pisicuta-si-luna`.
+
+## Melodii de fundal pe pagina de start — 15 decembrie 2026
+
+Lot local `codex/landing-background-music` peste `ee19b23`. Dashboardul `/admin/landing-music` folosește permisiunile `integrations.read` și `integrations.write`, editorul audio existent și R2. Încărcarea salvează privat fragmentul WAV PCM 24-bit, cu canalele originalului, la 44,1 kHz. Activarea necesită confirmarea drepturilor, alege atomic o singură melodie și se înregistrează în jurnalul de activitate. Migrarea **0124** adaugă metadatele și trebuie aplicată înainte de activare. Fluxul public de bază revine la controlul obișnuit de sunet când lipsește o melodie activă.
+
+Presetul „Carol of the Bells” setează 20–165 secunde, pentru un fragment de 145 secunde. Fragmentul selectat este decupat efectiv înainte de upload, apoi se repetă nativ. Sursa YouTube este o referință. Înregistrarea artistei necesită fișier autorizat pentru difuzarea pe magazin. Presetul este disponibil, iar piesa nu este încărcată sau activată.
+
+Paginile de start RO/EN includ metadatele melodiei active. Fișierul se cere doar după apăsarea controlului de volum. Comanda plutitoare de pauză/redare apare deasupra coșului după prima audiție și ieșirea din hero. `store-audio.ts` coordonează fundalul, mostrele, playerul de produs, configuratorul și scena Despre. Întreruperea sau părăsirea paginii oprește redarea, iar revenirea cere un nou gest. Capturi QA în `.local-artifacts/landing-background-music/`.
+
+Verificat local cu schema 124: typecheck, lint, build, deploy dry run, 796 teste și 18 verificări focalizate pe audio. Probele Chromium și WebKit au folosit un ton stereo generat pentru QA: 145 secunde după decupare, activarea unei singure piese din bibliotecă, răspunsuri HTTP Range, pornire manuală, buclă, pauză, redare exclusivă și retragerea accesului. Au trecut și progresia playlistului Despre, verificarea autentificării, catalogul, coșul și checkoutul la 390 și 1440 px. Fișierele audio de test au fost scoase din previzualizare. Previzualizare admin la `http://127.0.0.1:8095/admin/landing-music`.
+
+## Landing, clopoțel și spațiu lângă caruselul 02 — 15 decembrie 2026
+
+Lot local `codex/landing-rail-and-carousel` peste `9f31df0`. Emblema `SideScrollMagic` redă clopoțelul Web Audio existent la activare și duce la pagina de start. Redarea respectă preferința de sunet și audițiile produselor. Cele trei carduri `HeroFeatures` au iconurile, etichetele, titlurile și textele centrate. Au fost comparate traseele firului de progres și verificată evoluția lui la derulare. Titlul din `PersonalizationSpotlight` reutilizează traducerea existentă pentru „Personalizează Cutiuța”.
+
+În `src/styles.css`, caruselul 02 primește pe mobil același spațiu pentru butoanele plutitoare ca în celelalte secțiuni și este deplasat cu încă 12 px spre stânga. La 320/390 px rămân 12/13 px liberi lângă comenzi, cu fundalul pe lățimea ferestrei. La 390 px, cardul rămâne de 300 px. Geometria 01 și 03 și poziția caruselului desktop au fost verificate comparativ.
+
+Verificări locale: 793 teste, typecheck, lint, build și deploy dry run. Probe în Chromium desktop și mobil și WebKit cu profiluri iPhone/iPad. Testate navigarea din Livrare, clopoțelul cu sunet activ și silențios, comenzile caruselului, titlul RO/EN, accesul la cont, restricția administrării fără sesiune, catalogul, coșul și checkoutul la 390 și 1440 px. Capturi în `.local-artifacts/landing-rail-and-carousel/`. Previzualizare la `http://127.0.0.1:8095/`. Fără migrare sau configurare externă.
+
+## Termeni de utilizare și confidențialitate — 15 decembrie 2026
+
+Lot local `codex/legal-storefront-refinement` peste `239e11b`. Paginile `/termeni-de-utilizare` și `/politica-de-confidentialitate` reutilizează componenta `LegalPage`, cu scene distincte AVIF/WebP, cuprins în lateral pe desktop și extensibil pe mobil, acces rapid la secțiunile importante, focus vizibil și aspect potrivit pentru tipărire. Pe ecranele înguste, declanșatoarele plutitoare nu acoperă textul. Textele juridice, metadatele și URL-urile canonice existente au fost comparate cu baza locală. Nu este necesară o migrare.
+
+[Ciorna de aprobare pentru administrator](handoff/2026-12-15-revizie-termeni-confidentialitate.md) conține noua formulare pentru comenzi, retragere, schimb comercial, neconformitate și informarea despre date. Documentează decizia privind schimbul punctual după 14 zile, evidențele utile și verificarea informațiilor despre comerciant înainte de publicare. Lotul nu extinde colectarea datelor și nu activează politici noi.
+
+Verificări locale: typecheck, lint, build, deploy dry run, 793 teste. Probe Chromium desktop și mobil la 320/390 px și WebKit cu profiluri iPhone/iPad pentru cuprins, navigare, cookie-uri și linkul din subsol. Cuprinsul și trimiterile funcționează și fără JavaScript. Verificate în plus intrarea în cont, administrarea fără sesiune, catalogul, coșul și legăturile de informare precontractuală din checkout la 390 și 1440 px, până înainte de plasarea comenzii. Capturi în `.local-artifacts/legal-pages/`. Previzualizare la `http://127.0.0.1:8095/termeni-de-utilizare` și `http://127.0.0.1:8095/politica-de-confidentialitate`.
+
+## Ghiduri de cadouri și acces la termeni — 15 decembrie 2026
+
+Lot local peste `ff961aa`, pe `codex/storefront-detail-refinement`. `/cadouri` are o deschidere cu o fotografie de produs, filtre după ocazie, destinatar și pasiune, căutare fără diacritice obligatorii și acces direct la buget, emoție și cadouri personalizate. Toate cele 22 de ghiduri și legăturile lor rămân în HTML la prima încărcare. Ghidurile individuale folosesc aceeași prezentare, cu legături rapide către sfaturi, produse și întrebări când secțiunile sunt disponibile.
+
+Rutele și stilul sunt în `src/routes/cadouri.*.tsx` și `src/components/site/gift-guide-refresh.css`, iar derivatele foto AVIF/WebP sunt în `public/scenes/cadouri/`. Metadescrierea hubului, imaginea din datele structurate, `sitemap-guides.xml` și `llms.txt` reflectă organizarea actuală. Canonicalele, titlurile, adresele ghidurilor, textele editoriale și previzualizările sociale au fost verificate comparativ cu baza locală. Nu este necesară o migrare.
+
+În `Footer.tsx`, linkul este „Termeni de utilizare”, cu echivalentul englezesc în interfața EN. În `src/styles.css`, linkul are minimum 44 px înălțime pentru atingere. Bara fixă din checkout se retrage când subsolul intră în câmpul vizual.
+
+Verificări locale trecute: 793 teste, typecheck, lint, build, deploy dry run, sitemap generat și comparație HTML a celor 23 de pagini Cadouri și a linkului din 65 de răspunsuri HTML. Probe cu tastatura și atingere în Chromium desktop și mobil la 320/390 px și WebKit cu profiluri iPhone/iPad. La 390 px au fost verificate 13 rute reprezentative, inclusiv încă o probă în checkout cu produs în coș. Capturi în `.local-artifacts/gift-guide-refresh/`, previzualizare la `http://127.0.0.1:8095/cadouri`. Verificările și commitul sunt locale.
+
+## Estimarea livrării în coș și formularul de retur — 15 decembrie 2026
+
+Lot local peste `63c4b68`, ramura `codex/storefront-detail-refinement`. Coșul afișează media tarifelor de referință configurate pentru curier și Easybox, când ambele sunt active. Configurația publică verificată are 32 lei la adresă și 24 lei la Easybox, deci reperul este 28 lei. Dacă o singură metodă are tarif disponibil se folosește acel reper. Gratuitatea și totalul fără livrare rămân calculate separat.
+
+Pe `/retur` și `/en/returns`, scena existentă este adaptată paginii, informațiile aprobate sunt grupate în secțiuni extensibile și formularul parcurge Comandă, Solicitare, Confirmare. Predarea este opțională. Adresa, intervalul și indicațiile pentru curier apar în ultimul pas doar pentru solicitările de ridicare. Opțiunea de retur fără motiv rămâne disponibilă. API-ul validează datele, păstrează idempotentă trimiterea și expune datele de predare în Retururi și garanții din dashboardul autentificat. Aceste câmpuri sunt separate de confirmare și de e-mail.
+
+Migrarea **0123** adaugă `return_requests.handoff_json` și actualizează versiunea schemei. Aplicată în copia locală QA, necesară înainte de activarea Workerului cu noul formular. Verificat în Chromium la 320/390/1440 px și în WebKit pe iPhone emulat cu ruta EN, inclusiv trecerea între pași, retry, descărcarea confirmării, manual/curier, estimare și gratuitate. Typecheck, lint, build și dry run final trecute. Testele vizate pentru markerul schemei, retragerea fără motiv și păstrarea privată a datelor de ridicare au trecut 3/3 pe revizia finală. Capturi în `.local-artifacts/return-studio-flow/`. Previzualizare la `http://127.0.0.1:8095/retur`. Fără publicare sau activarea vreunui serviciu extern pentru acest lot.
+
+## Curieri, tarife și Portofel în checkout — 15 decembrie 2026
+
+Lot local peste `b2f8846`, ramura `codex/storefront-detail-refinement`. Checkoutul SmartShip pentru livrare la adresă oferă FAN Courier, Cargus, DPD și SAMEDAY, condiționat de ofertele furnizorului. Se păstrează oferta cu tariful cel mai mic pe marcă și se verifică din nou curierul unei oferte neconsumate la plasarea comenzii. Tariful fix rămâne distinct și rezolvarea automată a AWB-ului fără un curier ales folosește aceeași listă. Comenzile istorice cu ofertă deja alocată își păstrează curierul.
+
+API-ul `/api/v1/shipping/quotes` returnează `rate` pentru tariful curierului și `price` pentru costul după regula de gratuitate. Prețul final și beneficiul primei comenzi folosesc regulile existente. „Transport inclus” apare numai lângă oferta selectată când comanda achită zero pentru livrare. Cardul Portofel folosește o singură frază, cu link integrat și fără adresă afișată.
+
+Previzualizare izolată pe `http://127.0.0.1:8095/comanda`. Verificări Chromium 320/390/1440 px și WebKit iPhone emulat, cu tarife de test și scenarii plătit, prima comandă și prag de gratuitate. Capturi în `.local-artifacts/checkout-courier-rates/`. Typecheck, lint, build și dry run final trecute. Rularea completă a dat 790/792. Două teste AWB foloseau un curier fictiv, acum respins corect de validarea checkoutului. Actualizate la Cargus, suitele vizate de schimbare au trecut 6/6 la reluare. Citirea configurației publice a confirmat pragul de 300 lei. Fără migrare, emitere reală de AWB, configurare externă sau publicare în acest lot.
+
+## Coșul mobil și checkoutul — 15 decembrie 2026
+
+Lot local peste `a4554f0`, ramura `codex/storefront-detail-refinement`. `styles.css` centrează acțiunile din mini-coș și crește sumarul mobil al comenzii la 14 px. `comanda.tsx` elimină mesajul despre prima livrare gratuită, păstrează calculul beneficiului și adaugă identificatori stabili și instrucțiuni de autocompletare nativă câmpurilor existente. `GiftMode.tsx` permite bifarea în timpul încărcării sesiunii și păstrează ultima editare. `cart-session-client.ts` și `use-checkout-progress.ts` recuperează în aceeași filă opțiunea de cadou nesalvată când API-ul este temporar indisponibil. `EasyboxPicker.tsx` centrează și apropie harta la alegere, afișează eticheta punctului selectat și restabilește perspectiva la redeschidere.
+
+Verificări: 789 de teste, typecheck, lint, build și dry run. Chromium la 320/390/1440 px și WebKit iPhone emulat au confirmat centrare, câmpuri, bifă cu sesiune lentă sau salvare 503 și harta cu două locații de test. API-ul local a confirmat salvarea și restaurarea după reîncărcare. Previzualizare izolată pe `http://127.0.0.1:8095/`, capturi în `.local-artifacts/checkout-refinement/`. Probele s-au oprit înainte de plasarea comenzii. Fără migrare sau configurare externă. Lotul rămâne local.
+
+## Cardurile editoriale și scena configuratorului — 15 decembrie 2026
+
+Lot local peste `c1e2fad`, în ramura `codex/storefront-detail-refinement`. Cele trei carduri de pe Despre cutiuță folosesc decupaje din catalog: capacul gravat și mecanismul modelului Pisicuța și luna, plus fotografia de colecție Harry Potter. Imaginile de 420/840 px în AVIF, cu WebP de rezervă, se încarcă la apropierea de secțiune.
+
+Pe Personalizează cutiuța, decorul fotografic generat este compus în spatele canvasului cu o deplasare discretă la orbitare. Cutiuța, masa de sticlă și umbra de contact rămân în Three.js. Au fost eliminate textura de panoramă și randarea suplimentară de transmisie a mesei. Umbrele se actualizează când se mișcă piesele, iar rotirea camerei reutilizează harta de umbre. Se folosește un singur decor în fiecare dimensiune de ecran, comun paginii și scenei. Dimensiunile AVIF sunt 34 KiB la 768 px, 115 KiB la 1672 px și 299 KiB la 3840 px. Varianta UHD este redimensionată din originalul de 1672 × 941 px. Preferința de mișcare redusă anulează paralaxa și inerția. Previzualizare foto disponibilă fără WebGL.
+
+Verificări locale în Chromium și WebKit, inclusiv tabletă, ecran de 320 px cu WebGL dezactivat, ecran de 2400 px, pagini EN, repausul randării, rotirea, capacul, audiția și schimbarea finisajului și a imaginii. Typecheck, lint, build și dry run trecute. Suita generală a dat 784/788 cu patru expirări la limita de 5 s. Reluarea celor patru suite și a verificărilor pentru atelier și localizare a trecut 73/73 cu limită de 20 s pentru testele reluate. Previzualizare izolată pe `http://127.0.0.1:8095/personalizeaza` și `/despre-cutiuta`. Capturi în `.local-artifacts/atelier-cinema/`. Fără migrare, costuri sau publicare în producție pentru acest lot.
+
+## Atelierul din Despre cutiuță — 15 decembrie 2026
+
+Lot local peste `4a32679`, în ramura `codex/storefront-detail-refinement`. Cinci reconstrucții bazate pe catalog, prinderi laterale, capac încadrat, banc de lucru real în Three.js și decor AVIF cu variante 768–4096 px. Etapele de scroll, închiderea controlată, audio, fallbackul și traducerea EN sunt verificate. Modelul și poziția axelor sunt aproximări vizuale. [Referințe, măsuri și verificări](qa/2026-12-15-assembly-workshop.md). Fără migrare sau publicare în producție.
+
+## Catalog pe mobil și accesul la retur — 15 decembrie 2026
+
+Continuă lotul local `codex/storefront-detail-refinement` peste `07e83a8`. `produse.tsx` și CSS-ul centrează pe mobil introducerea colecțiilor, redesenează bara de căutare și bifa nativă, centrează trimiterea la ghiduri și dezactivează săgețile și avansarea automată în caruselul „Magia care urmează”. În catalog, `ProductCard` reutilizează `MelodySample` pentru redare/oprire pe colțul dreapta jos al imaginii. Apar numai fragmentele publice din infrastructura existentă. Clickul pe player este separat de linkul produsului. Dimensiunile măsurate ale cardurilor și pozelor au rămas identice. Secțiunea de retur din landing și formularul din `/retur` au spațiere redusă pe mobil.
+
+QA local la 320/390/1440 px, Chromium și WebKit, inclusiv căutare, bifă, swipe manual, butoanele celor cinci mostre, oprire, comutare între mostre, verificarea cererii de retur înainte de confirmare și lipsa overflow-ului. La 390/1440 px au trecut și cantitatea din catalog, coșul, checkoutul, autentificarea și catalogul admin. Typecheck, lint, build, dry run și 788 teste trecute. La 390 px, accesul către retur a scăzut de la 110 la 80 px și formularul de la 869 la 747 px în Chromium. Capturi în `.local-artifacts/mobile-catalog/`. Previzualizare la `http://127.0.0.1:8095/produse`. Copia temporară QA are cele cinci fragmente publice de 15 secunde în D1/R2 locale. Fără migrare suplimentară. Lot pregătit pentru publicarea comună.
+
+## Rafinări carusele, Calendar și catalog — 15 decembrie 2026
+
+Pregătit local pe `codex/storefront-detail-refinement`, bază `85ca805`. Caruselele 01–03 reutilizează `MelodySample` în stânga linkului „Vezi cutiuța”, sub acțiunea de coș. Controalele sunt egale, iar cardurile măsurate sunt cu circa 36 px mai joase la 390 și 1440 px, cu aceeași zonă foto. Încadrarea Winter Is Coming este ajustată în hero și caruselul 01. În `PersonalizationSpotlight` CTA-ul este sub imagine, cu starea atelierului dedesubt. `GiftCalendarSpotlight` rulează șapte exemple RO/EN la cinci secunde pe exemplu, cu pauză și opțiune statică pentru mișcare redusă. Capturi locale în `.local-artifacts/refinement/`.
+
+Migrarea D1 **0122** elimină „Intro” din titlul Harry Potter WB, păstrează slugul și schimbă tariful website Halloween de la 124 la **95 lei**. Referința folosește minimul din 30 de zile, după regula editorului existent. Citirea D1 din producție a confirmat tariful anterior 124 lei și lipsa unei modificări mai mici în acel interval. Migrarea înregistrează schimbarea în istoric și include condiția pe prețul de pornire. În copia QA cu un preț mai mic recent, referința a fost 119 lei. Cazul fără acel istoric a produs 95/124 lei, verificat în API, feed, fișa produsului, coș și checkout. Previzualizare locală la `http://127.0.0.1:8095/`. Lotul și migrarea sunt în așteptarea publicării.
+
+Verificări locale: 788 teste, typecheck, lint, build și deploy dry run. Teste desktop, Chromium mobil 320/390 px și WebKit 390 px, trecere între exemple fără modificarea înălțimii în timpul rotației. Redarea și pauza au fost verificate cu fragmentul public aprobat de 15 secunde în previzualizare. Autentificare și catalog admin verificate local la 390/1440 px. Fluxul comercial s-a oprit în checkout înainte de plasarea comenzii.
+
 ## PageSpeed, Bing și stabilitate — 15 decembrie 2026
 
 Lot `codex/pagespeed-bing-20261215`, bază `550dfaa`: alegere RO/EN devreme, CSS home critic/deferred cu fallback, imagini de capitol fără descărcări duplicate și derivate AVIF, resize de carusel grupat, ALT și trei titluri SEO ajustate. Loadingul cinematic și titlurile personalizării sunt păstrate; no-JS nu mai rămâne blocat sub overlay. Fără migrare sau modificări comerciale/DNS. [Diagnostic, implementare, probe și rollback](qa/2026-12-15-pagespeed-bing.md). **Publicat prin PR #168**, merge `0d68f7e`, Worker `c3f5699b-8f65-4818-b472-a67c7d97026e` 100%, schema 121. CI 788/788; PSI acces inițial 98 mobil/99 desktop, EN direct 99/100. Bing nou încă în coada furnizorului la ultima citire. Receipt-ul legat consemnează rezultatele și limitele.

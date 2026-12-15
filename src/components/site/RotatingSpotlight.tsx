@@ -40,7 +40,11 @@ function SpotlightCard({
 
   return (
     <article className="spotlight-card" data-magic-card>
-      <Link {...productLink(product.id)} className="spotlight-card__media">
+      <Link
+        {...productLink(product.id)}
+        className="spotlight-card__media"
+        data-product-slug={product.id}
+      >
         <ProductImage
           src={product.image}
           alt={storeText(product.name)}
@@ -58,7 +62,6 @@ function SpotlightCard({
         </h3>
         <p>{storeText(product.tagline)}</p>
         <div className="spotlight-card__meta">
-          <MelodySample slug={product.id} melody={product.melody || "Melodie mecanică"} />
           {available ? (
             <div className="spotlight-quantity" role="group" aria-label={storeText("Cantitate")}>
               <button
@@ -121,10 +124,17 @@ function SpotlightCard({
               {storeText(" Adaugă în coș")}
             </button>
           )}
-          <Link className="spotlight-card__link" {...productLink(product.id)}>
-            {storeText("Vezi cutiuța ")}
-            <ArrowUpRight aria-hidden />
-          </Link>
+          <div className="spotlight-card__secondary">
+            <MelodySample
+              slug={product.id}
+              melody={product.melody || "Melodie mecanică"}
+              placement="card-action"
+            />
+            <Link className="spotlight-card__link" {...productLink(product.id)}>
+              {storeText("Vezi cutiuța ")}
+              <ArrowUpRight aria-hidden />
+            </Link>
+          </div>
         </div>
       </div>
     </article>

@@ -1,6 +1,6 @@
 import { inspectProductGlb, MAX_PRODUCT_GLB_BYTES } from "@/lib/glb-safety";
 import { boundedBytes } from "./bounded-json";
-import { r2UploadStream } from "./bounded-json";
+import { firstBytes, r2UploadStream } from "./bounded-json";
 import { safeErrorMetadata } from "@/server/security/logging";
 import { localMediaPreview } from "../media-policy";
 import { pcmWavDuration } from "@/lib/audio-clip";
@@ -159,32 +159,6 @@ function folder(metadata: z.infer<typeof uploadMetadataSchema>): string {
 function sameOrigin(request: Request): boolean {
   const origin = request.headers.get("origin");
   return !origin || origin === new URL(request.url).origin;
-}
-
-async function firstBytes(stream: ReadableStream<Uint8Array>, count: number): Promise<Uint8Array> {
-  const reader = stream.getReader();
-  const chunks: Uint8Array[] = [];
-  let received = 0;
-  try {
-    while (received < count) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      chunks.push(value);
-      received += value.byteLength;
-    }
-  } finally {
-    void reader.cancel().catch(() => undefined);
-  }
-  const output = new Uint8Array(Math.min(received, count));
-  let offset = 0;
-  for (const chunk of chunks) {
-    const remaining = output.length - offset;
-    if (remaining <= 0) break;
-    const slice = chunk.subarray(0, remaining);
-    output.set(slice, offset);
-    offset += slice.length;
-  }
-  return output;
 }
 
 async function listProductMedia(request: Request, env: Env, productId: string): Promise<Response> {

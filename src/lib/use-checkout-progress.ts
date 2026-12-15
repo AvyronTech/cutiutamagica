@@ -4,6 +4,7 @@ import {
   serverCartSessionSnapshot,
   subscribeCartSession,
   loadCartSession,
+  pendingCartGift,
   flushCartSession,
   scheduleCartSession,
 } from "./cart-session-client";
@@ -36,13 +37,17 @@ export function useCheckoutProgress(
       .then((data) => {
         if (!active) return;
         previous.current = data.checkout ?? {};
-        if (data.checkout) restoreRef.current(data.checkout);
+        const gift = pendingCartGift();
+        if (gift) restoreRef.current({ ...data.checkout, gift });
+        else if (data.checkout) restoreRef.current(data.checkout);
         setReady(true);
         setUnavailable(false);
       })
       .catch(() => {
         if (active) {
           previous.current = {};
+          const gift = pendingCartGift();
+          if (gift) restoreRef.current({ gift });
           setReady(true);
           setUnavailable(true);
         }

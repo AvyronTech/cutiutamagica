@@ -3,7 +3,18 @@ import { storeText } from "@/i18n/storefront";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { BookOpen, Heart, Gift, Search, X, ArrowRight, Music2, Sparkles } from "lucide-react";
+import {
+  BookOpen,
+  Heart,
+  Gift,
+  Search,
+  X,
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  Music2,
+  Sparkles,
+} from "lucide-react";
 import { isAvailable } from "@/data/products";
 import { loadStorefrontPricing } from "@/lib/storefront-pricing";
 import {
@@ -198,7 +209,7 @@ function ProductsPage() {
 
       <div className="catalog-content" id="catalog-alegere">
         <section aria-labelledby="catalog-collections-title">
-          <div className="catalog-section-heading">
+          <div className="catalog-section-heading catalog-section-heading--collections">
             <div>
               <span className="catalog-eyebrow">{storeText("Trei feluri de a dărui magie")}</span>
               <h2 id="catalog-collections-title">{storeText("Unde începe povestea ta?")}</h2>
@@ -299,12 +310,16 @@ function ProductsPage() {
             <label className="catalog-availability">
               <input
                 type="checkbox"
+                className="sr-only"
                 name="available"
                 checked={Boolean(search.available)}
                 onChange={(event) =>
                   update({ ...filters, available: event.target.checked ? true : undefined })
                 }
               />
+              <span className="catalog-availability-mark" aria-hidden="true">
+                <Check size={14} />
+              </span>
               <span>{storeText("Disponibile acum")}</span>
             </label>
             <button type="submit" className="catalog-search-submit">
@@ -360,9 +375,10 @@ function ProductsPage() {
             </div>
           )}
           <p className="catalog-guide-entry">
-            {storeText("Alegi pentru cineva drag?")}{" "}
+            <span>{storeText("Cauți un cadou pentru o ocazie specială?")}</span>
             <Link to="/cadouri">
-              {storeText("Explorează ideile de cadouri pentru sărbători ↗")}
+              {storeText("Descoperă ghidurile de cadouri")}
+              <ArrowUpRight size={15} aria-hidden />
             </Link>
           </p>
           {upcoming.length > 0 && (
@@ -384,6 +400,8 @@ function ProductsPage() {
               <ProductCardCarousel
                 products={upcoming}
                 ariaLabel="Produsele din Magia care urmează"
+                hideArrows
+                autoAdvance={false}
                 renderMeta={(product) => (
                   <span className="catalog-product-collection">
                     {storeText(

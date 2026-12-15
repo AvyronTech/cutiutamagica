@@ -6,22 +6,19 @@ export type DeliveryOffer = {
   id: string;
   courier: string;
   price: number;
+  rate?: number;
   estimate: string | null;
   expiresAt: string;
   fixedFallback?: boolean;
 };
 
-function courierBrand(name: string): string {
-  const normalized = name.toLocaleLowerCase("ro-RO");
-  if (normalized.includes("sameday")) return "sameday";
-  if (normalized.includes("fan courier") || normalized.includes("fancourier")) return "fan";
-  if (normalized.includes("cargus")) return "cargus";
-  if (normalized.includes("dpd")) return "dpd";
-  if (normalized.includes("gls")) return "gls";
-  if (normalized.includes("fedex")) return "fedex";
-  if (normalized.includes("ptt")) return "ptt";
-  return "standard";
-}
+const courierBrands: Record<string, string> = {
+  "FAN Courier": "fan",
+  Cargus: "cargus",
+  DPD: "dpd",
+  SAMEDAY: "sameday",
+};
+const ron = new Intl.NumberFormat("ro-RO", { style: "currency", currency: "RON" });
 
 function deliveryDate(estimate: string): string {
   return /^\d{4}-\d{2}-\d{2}$/.test(estimate)
@@ -119,7 +116,7 @@ export function CheckoutDelivery({
       <p className="text-sm text-muted-foreground">
         {request.shippingOption === "easybox"
           ? "Vezi prețul pentru punctul Easybox ales înainte de a plasa comanda."
-          : "Alege oferta care ți se potrivește. Vezi prețul final și termenul estimat înainte de comandă."}
+          : "Compară tarifele și termenele estimate. Costul livrării alese apare în sumarul comenzii."}
       </p>
       <button
         type="button"
@@ -157,57 +154,61 @@ export function CheckoutDelivery({
         <p className="checkout-courier-heading">
           {request.shippingOption === "easybox"
             ? "Confirmă livrarea la Easybox:"
-            : "Alege curierul potrivit:"}
+            : offers.every((offer) => offer.fixedFallback)
+              ? "Confirmă livrarea la adresă:"
+              : "Alege curierul potrivit:"}
         </p>
       )}
       <div className="mt-2 grid gap-2.5">
-        {offers.map((offer) => (
-          <label
-            key={offer.id}
-            className="checkout-courier-card"
-            data-brand={courierBrand(
-              request.shippingOption === "easybox" ? "SAMEDAY" : offer.courier,
-            )}
-            data-selected={selected === offer.id}
-          >
-            <input
-              type="radio"
-              name="shipping-offer"
-              checked={selected === offer.id}
-              onChange={() => onSelect(offer)}
-              disabled={Date.parse(offer.expiresAt) <= Date.now()}
-              className="checkout-courier-card__radio"
-            />
-            <span className="checkout-courier-card__body">
-              <strong className="checkout-courier-card__name">
-                {request.shippingOption === "easybox" ? "SAMEDAY Easybox" : offer.courier}
-                {recommended?.id === offer.id && (
-                  <small className="ml-2 text-xs font-normal">
-                    Recomandat · cel mai mic cost disponibil
-                  </small>
-                )}
-              </strong>
-              {offer.estimate && (
-                <span className="checkout-courier-card__estimate">
-                  <span>Transport estimat după predare:</span>
-                  <span>{deliveryDate(offer.estimate)}</span>
-                </span>
-              )}
-              {offer.fixedFallback && (
-                <span className="checkout-courier-card__fallback">
-                  Preț final · termenul se confirmă la expediere
-                </span>
-              )}
-            </span>
-            <span className="checkout-courier-card__price">
-              {freeShipping || offer.price === 0
-                ? "Transport inclus"
-                : new Intl.NumberFormat("ro-RO", { style: "currency", currency: "RON" }).format(
-                    offer.price,
+        {offers.map((offer) => {
+          const isSelected = selected === offer.id;
+          const included = isSelected && (freeShipping || offer.price === 0);
+          const rate = offer.rate ?? offer.price;
+          return (
+            <label
+              key={offer.id}
+              className="checkout-courier-card"
+              data-brand={
+                request.shippingOption === "easybox"
+                  ? "sameday"
+                  : (courierBrands[offer.courier] ?? "standard")
+              }
+              data-selected={isSelected}
+            >
+              <input
+                type="radio"
+                name="shipping-offer"
+                checked={isSelected}
+                onChange={() => onSelect(offer)}
+                disabled={Date.parse(offer.expiresAt) <= Date.now()}
+                className="checkout-courier-card__radio"
+              />
+              <span className="checkout-courier-card__body">
+                <strong className="checkout-courier-card__name">
+                  {request.shippingOption === "easybox" ? "SAMEDAY Easybox" : offer.courier}
+                  {recommended?.id === offer.id && (
+                    <small className="mt-1 block text-xs font-normal">Recomandat</small>
                   )}
-            </span>
-          </label>
-        ))}
+                </strong>
+                {offer.estimate && (
+                  <span className="checkout-courier-card__estimate">
+                    <span>Transport estimat după predare:</span>
+                    <span>{deliveryDate(offer.estimate)}</span>
+                  </span>
+                )}
+                {offer.fixedFallback && (
+                  <span className="checkout-courier-card__fallback">
+                    Preț final · termenul se confirmă la expediere
+                  </span>
+                )}
+              </span>
+              <span className="checkout-courier-card__price">
+                {included && rate > 0 && <del>{ron.format(rate)}</del>}
+                {included ? "Transport inclus" : ron.format(rate)}
+              </span>
+            </label>
+          );
+        })}
       </div>
       {offers.length > 0 && (
         <p className="mt-2 text-xs text-muted-foreground">

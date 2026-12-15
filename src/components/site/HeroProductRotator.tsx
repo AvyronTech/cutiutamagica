@@ -126,6 +126,7 @@ export function HeroProductRotator({ products }: { products: Product[] }) {
             {...productLink(active.id)}
             aria-label={storeFormat`Descoperă ${active.name}`}
             className="hero-product-link"
+            data-product-slug={active.id}
           >
             <ProductImage
               src={active.image}

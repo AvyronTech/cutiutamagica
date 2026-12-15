@@ -2,6 +2,7 @@ import { storeSchema } from "@/i18n/store-schema";
 import { storeText } from "@/i18n/storefront";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import AssemblyStory from "@/components/site/AssemblyStory";
+import { AtelierRoom } from "@/components/site/AtelierRoom";
 import { ArrowUpRight } from "lucide-react";
 
 import { seoHead } from "@/lib/seo-head";
@@ -42,6 +43,7 @@ function AboutBox() {
   return (
     <div className="about-box">
       <header className="about-opening">
+        <AtelierRoom priority />
         <p className="scene-eyebrow">{storeText("Despre cutiuță")}</p>
         <h1>
           {storeText("O cutiuță mică.")}
@@ -72,33 +74,53 @@ function AboutBox() {
           <em>{storeText("Rămâne în amintire.")}</em>
         </h2>
         <div className="about-detail-grid">
-          <article>
-            <span>01</span>
-            <h3>{storeText("Detalii care merită privite")}</h3>
-            <p>
-              {storeText(
+          {[
+            {
+              image: "wood",
+              title: storeText("Detalii care merită privite"),
+              text: storeText(
                 "Textura lemnului, liniile capacului, strălucirea discretă a mecanismului. O cutiuță se descoperă de aproape, cu răbdarea cu care ai privi piesele pe masa unui atelier. Materialele, dimensiunile și finisajele sunt prezentate pentru fiecare model.",
-              )}
-            </p>
-          </article>
-          <article>
-            <span>02</span>
-            <h3>{storeText("Cum funcționează manivela")}</h3>
-            <p>
-              {storeText(
+              ),
+            },
+            {
+              image: "mechanism",
+              title: storeText("Cum funcționează manivela"),
+              text: storeText(
                 "Deschizi capacul. Învârți manivela ușor, constant, fără să o forțezi. Cilindrul atinge lamelele metalice, iar ritmul mâinii devine ritmul melodiei. Fără baterii. Păstrează cutiuța ferită de umezeală și șterge lemnul cu o lavetă moale, uscată.",
-              )}
-            </p>
-          </article>
-          <article>
-            <span>03</span>
-            <h3>{storeText("Pentru fani și colecționari")}</h3>
-            <p>
-              {storeText(
+              ),
+            },
+            {
+              image: "collection",
+              title: storeText("Pentru fani și colecționari"),
+              text: storeText(
                 "Lângă cartea preferată, într-o colecție de lumi îndrăgite sau într-un cadou ales cu grijă. Caută tema în care te regăsești și ascultă fragmentul disponibil în pagina cutiuței. Povestea ei începe cu ceea ce înseamnă pentru tine.",
-              )}
-            </p>
-          </article>
+              ),
+            },
+          ].map(({ image, title, text }) => (
+            <article key={image} className={`about-detail-card about-detail-card--${image}`}>
+              <picture className="about-detail-card__photo">
+                <source
+                  type="image/avif"
+                  srcSet={`/atelier/details/${image}-420.avif 420w, /atelier/details/${image}-840.avif 840w`}
+                  sizes="(max-width: 767px) calc(100vw - 50px), (max-width: 1200px) 29vw, 360px"
+                />
+                <img
+                  src={`/atelier/details/${image}-420.webp`}
+                  srcSet={`/atelier/details/${image}-420.webp 420w, /atelier/details/${image}-840.webp 840w`}
+                  sizes="(max-width: 767px) calc(100vw - 50px), (max-width: 1200px) 29vw, 360px"
+                  alt=""
+                  width="420"
+                  height="252"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </picture>
+              <div className="about-detail-card__copy">
+                <h3>{title}</h3>
+                <p>{text}</p>
+              </div>
+            </article>
+          ))}
         </div>
         <Link className="magic-button" to="/produse">
           {storeText("Găsește povestea ta")}

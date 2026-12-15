@@ -16,10 +16,7 @@ export function PersonalizationSpotlight() {
       <div className="personalization-compact-card" data-reveal>
         <div className="personalization-compact-copy">
           <p className="scene-eyebrow">{storeText(" Fă-o numai a ta")}</p>
-          <h2 id="personalization-scene-title">
-            {storeText("Personalizează ")}
-            <em>{storeText("Cutiuța Magică.")}</em>
-          </h2>
+          <h2 id="personalization-scene-title">{storeText("Personalizează Cutiuța")}</h2>
           <p>
             {storeText(
               "Alege o cutiuță bej sau neagră, ascultă melodia și așază pe capac fotografia ta sau o imagine din atelier.",
@@ -42,19 +39,21 @@ export function PersonalizationSpotlight() {
               {storeText(" Melodie la alegere")}
             </span>
           </div>
-          {!isWorkshopOrderingEnabled() && (
-            <p className="personalization-coming-soon">
-              {storeText("Comenzi personalizate · În curând")}
-            </p>
-          )}
-          <Link to="/personalizeaza" className="magic-button">
-            {storeText("Personalizează Cutiuța")}
-          </Link>
         </div>
         <div className="personalization-compact-visual" aria-hidden>
           <span className="personalization-compact-orbit" />
           <BrandMark className="personalization-compact-mark" sizes="180px" lazy />
           <span className="personalization-compact-spark">✦</span>
+        </div>
+        <div className="personalization-compact-actions">
+          <Link to="/personalizeaza" className="magic-button">
+            {storeText("Personalizează Cutiuța")}
+          </Link>
+          {!isWorkshopOrderingEnabled() && (
+            <p className="personalization-coming-soon">
+              {storeText("Comenzi personalizate · În curând")}
+            </p>
+          )}
         </div>
       </div>
     </section>

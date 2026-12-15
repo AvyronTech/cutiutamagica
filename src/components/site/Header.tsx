@@ -1,7 +1,7 @@
 import { storeText } from "@/i18n/storefront";
 import { isEnglishStore } from "@/i18n/storefront";
 import { automaticStoreLanguagePath, englishPaths, languagePair } from "@/lib/store-languages";
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link, useMatch, useRouterState } from "@tanstack/react-router";
 import {
   Menu,
   ShoppingBag,
@@ -25,6 +25,7 @@ import { getStoreMenuAdmin, logoutAdminAccount } from "@/lib/admin-auth.function
 import { MenuPreferences } from "./MenuPreferences";
 import { BrandMark } from "./BrandMark";
 import { SoundToggle } from "./SoundToggle";
+import { useLandingMusic } from "./useLandingMusic";
 import { FloatingCartButton } from "./FloatingCartButton";
 import type { WidgetSide } from "@/lib/floating-widgets";
 import { isProductPath } from "@/lib/product-url";
@@ -40,6 +41,14 @@ export function Header() {
   const [panel, setPanel] = useState<"menu" | null>(null);
   const profileOpen = panel !== null;
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const landingMusic = useMatch({
+    from: "/",
+    shouldThrow: false,
+    select: (match) => match.loaderData?.backgroundMusic ?? null,
+  });
+  const music = useLandingMusic(
+    pathname === "/" || pathname === "/en" ? (landingMusic ?? null) : null,
+  );
   const menuLanguage = isEnglishStore() ? "en" : "ro";
   const profileRef = useRef<HTMLDivElement | null>(null);
   const profileMenuRef = useRef<HTMLElement | null>(null);
@@ -373,7 +382,7 @@ export function Header() {
             ref={profileRef}
             lang={menuLanguage}
           >
-            <SoundToggle compact={compact} language={menuLanguage} />
+            <SoundToggle compact={compact} language={menuLanguage} music={music} />
             <button
               ref={headerCartTrigger}
               type="button"
@@ -514,7 +523,7 @@ export function Header() {
         </Suspense>
       )}
       {pathname !== "/cont" && (
-        <FloatingCartButton pathname={pathname} open={cartOpen} onOpen={openCart} />
+        <FloatingCartButton pathname={pathname} open={cartOpen} onOpen={openCart} music={music} />
       )}
     </header>
   );

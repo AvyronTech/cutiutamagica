@@ -105,3 +105,37 @@ it("reports failed saves without blocking checkout and preserves the pending fie
   expect(client.cartSessionSnapshot().saveUnavailable).not.toBe(true);
   client.clearPrivateCommerceMemory();
 });
+
+it("keeps a gift edit available in this tab while its save is pending or unavailable", async () => {
+  const { emptyGift } = await import("./gift-mode");
+  const gift = { ...emptyGift(), enabled: true };
+  let completeSave: (response: Response) => void = () => {};
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (_url: string, options?: RequestInit) => {
+      if (options?.method !== "PUT") return Response.json({ data: blank() });
+      return new Promise<Response>((resolve) => {
+        completeSave = resolve;
+      });
+    }),
+  );
+
+  const client = await import("./cart-session-client");
+  await client.loadCartSession();
+  client.scheduleCartSession({ checkout: { gift } });
+  const firstSave = client.flushCartSession();
+  expect(client.pendingCartGift()).toEqual(gift);
+  completeSave(new Response(null, { status: 503 }));
+  await expect(firstSave).rejects.toThrow("Save unavailable");
+  expect(client.pendingCartGift()).toEqual(gift);
+
+  const retry = client.flushCartSession();
+  completeSave(Response.json({ data: { ...blank(), checkout: { gift }, revision: 1 } }));
+  await retry;
+  expect(client.pendingCartGift()).toBeUndefined();
+  expect(client.cartSessionSnapshot().checkout?.gift).toEqual(gift);
+
+  client.scheduleCartSession({ checkout: { gift } });
+  client.clearPrivateCommerceMemory();
+  expect(client.pendingCartGift()).toBeUndefined();
+});

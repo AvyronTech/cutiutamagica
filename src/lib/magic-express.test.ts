@@ -43,3 +43,7 @@ it("counts one working day for priority while retaining the standard two-day est
   expect(magicExpressDeliveryDay("2026-12-24", 1)).toBe("2026-12-28");
   expect(magicExpressDeliveryDay("2026-12-24")).toBe("2026-12-29");
 });
+
+it("counts four working days for the kitten estimate across Christmas and the weekend", () => {
+  expect(magicExpressDeliveryDay("2026-12-23", 4)).toBe("2026-12-30");
+});

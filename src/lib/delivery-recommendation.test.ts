@@ -25,4 +25,9 @@ describe("real shipping recommendation", () => {
       fallback = offer(0, { fixedFallback: true });
     expect(recommendedDelivery([fallback, live], now)).toBe(live);
   });
+  it("uses the lower carrier rate when the customer pays zero for both quotes", () => {
+    const cheaper = offer(0, { rate: 18, estimate: "2026-12-19" });
+    const dearer = offer(0, { rate: 25, estimate: "2026-12-18" });
+    expect(recommendedDelivery([dearer, cheaper], now)).toBe(cheaper);
+  });
 });

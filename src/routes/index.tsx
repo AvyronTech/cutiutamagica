@@ -4,6 +4,7 @@ import { LANDING_CHAPTER } from "@/lib/landing-chapters";
 import { storeSchema } from "@/i18n/store-schema";
 import { storeText } from "@/i18n/storefront";
 import { ReviewCarousel } from "@/components/site/ReviewCarousel";
+import { getLandingMusic } from "@/lib/landing-music.functions";
 import { getPublicReviews } from "@/lib/reviews.functions";
 import { HeroWorld, HeroStoryBridge } from "@/components/site/HeroWorld";
 import { SceneAtmosphere } from "@/components/site/SceneAtmosphere";
@@ -30,11 +31,12 @@ import { productPath } from "@/lib/product-url";
 export const Route = createFileRoute("/")({
   component: Index,
   loader: async () => {
-    const [reviews, rewards] = await Promise.all([
+    const [reviews, rewards, backgroundMusic] = await Promise.all([
       getPublicReviews({ data: { slug: null } }),
       getPublicMagicRewards(),
+      getLandingMusic().catch(() => null),
     ]);
-    return { reviews, rewards };
+    return { reviews, rewards, backgroundMusic };
   },
   head: () =>
     seoHead({

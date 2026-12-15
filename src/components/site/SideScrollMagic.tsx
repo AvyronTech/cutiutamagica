@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useReducedMotion, useScroll, motion } from "framer-motion";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Home, Info, Music2, PackageOpen, Truck } from "lucide-react";
+import { playNotify } from "@/lib/sound";
 import { BrandMark } from "./BrandMark";
 
 const chapters = [
@@ -85,7 +86,12 @@ export function SideScrollMagic() {
 
   return (
     <nav className="magic-scroll-rail" aria-label={storeText("Navigare rapidă")}>
-      <Link to="/" className="magic-rail-emblem" aria-label={storeText("Cutiuța Magică — Acasă")}>
+      <Link
+        to="/"
+        className="magic-rail-emblem"
+        aria-label={storeText("Cutiuța Magică — Acasă")}
+        onClick={playNotify}
+      >
         <span className="magic-rail-aura" aria-hidden />
         <BrandMark className="magic-rail-box" sizes="(max-width: 640px) 42px, 54px" />
         <Music2 className="magic-rail-note magic-rail-note--one" aria-hidden />

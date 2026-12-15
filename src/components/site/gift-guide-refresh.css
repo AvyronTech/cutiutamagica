@@ -1,0 +1,349 @@
+body:has(.gift-guide-page) .page-back-dock {
+  position: relative;
+  top: auto;
+  left: auto;
+  max-width: 1160px;
+  margin: clamp(0.65rem, 2vw, 1.4rem) auto 0;
+  padding-inline: clamp(0.85rem, 2.5vw, 1.5rem);
+}
+.gift-guide-page.gift-hub,
+.gift-guide-page[data-guide-slug] {
+  padding: clamp(0.55rem, 1.5vw, 1.2rem) clamp(0.85rem, 2.5vw, 1.5rem) 4rem;
+}
+.gift-guide-page > .gift-breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.6rem;
+  min-height: 2rem;
+  padding: 0;
+  margin-bottom: 0.65rem;
+  font-size: 0.82rem;
+}
+.gift-breadcrumbs a {
+  text-decoration: underline;
+}
+.gift-guide-page > header.gift-hub__hero {
+  display: grid;
+  max-width: none;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.76fr);
+  align-items: stretch;
+  min-width: 0;
+  padding: 0;
+  border: 1px solid #8e6e47;
+  border-radius: clamp(1.05rem, 3vw, 1.75rem);
+  background: linear-gradient(150deg, #342016 3%, #241b17 66%, #4b3426);
+  color: #fff3de;
+  box-shadow: 0 16px 44px #29171025;
+}
+.gift-guide-page > header.gift-hub__hero::after {
+  content: none;
+}
+.gift-guide-page > header.gift-hub__hero--text {
+  grid-template-columns: minmax(0, 1fr);
+}
+.gift-hub__hero-copy {
+  align-self: center;
+  padding: clamp(1.25rem, 4vw, 3.4rem);
+}
+.gift-guide-page .gift-hub__hero .catalog-eyebrow {
+  color: #efc991;
+}
+.gift-guide-page .gift-hub__hero h1 {
+  margin: 0.55rem 0 0.85rem;
+  color: #fff3de;
+  font-size: clamp(2.15rem, 5vw, 4.1rem);
+  line-height: 0.99;
+  font-weight: 650;
+}
+.gift-guide-page .gift-hub__hero p {
+  max-width: 52ch;
+  margin: 0 0 1.1rem;
+  color: #eedbc2;
+  font-size: clamp(0.91rem, 2vw, 1.05rem);
+  line-height: 1.62;
+}
+.gift-hub__primary {
+  display: inline-flex;
+  width: fit-content;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.56rem;
+  padding: 0.45rem 0.84rem;
+  border-radius: 0.7rem;
+  color: #331e11;
+  background: #f0d3a2;
+  font-size: 0.87rem;
+  font-weight: 750;
+}
+.gift-hub__primary:hover {
+  background: #ffe9c3;
+}
+.gift-hub__hero-art {
+  position: relative;
+  display: block;
+  min-height: 100%;
+  overflow: hidden;
+  background: #39281d;
+}
+.gift-hub__hero-art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 54% 54%;
+}
+.gift-hub__hero-art::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: linear-gradient(90deg, #241b1740, transparent 26%);
+  pointer-events: none;
+}
+.gift-hub__directory,
+.gift-guide-page [id="cutiute-pentru-ocazie"],
+.gift-guide-page [id="cum-alegi-cadoul"],
+.gift-guide-page [id="intrebari-cadou"] {
+  scroll-margin-top: 6rem;
+}
+.gift-hub .gift-hub__directory,
+.gift-hub .gift-hub__advice {
+  margin-block: clamp(1.55rem, 4.5vw, 3rem);
+}
+.gift-hub__directory h2,
+.gift-hub__advice h2 {
+  margin-block: 0 0.75rem;
+  font-weight: 650;
+}
+.gift-hub__suggestions {
+  max-width: 72ch;
+}
+.gift-hub__filters {
+  min-width: 0;
+  padding: clamp(0.65rem, 2.2vw, 1.2rem);
+  border: 1px solid #ad8b5655;
+  border-radius: 1rem;
+  background: linear-gradient(142deg, #fbf3e5, #eddbc3);
+  color: #3c291b;
+}
+.gift-hub__groups {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(0.38rem, 1.5vw, 0.8rem);
+}
+.gift-hub__groups button {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: clamp(72px, 12vw, 105px);
+  align-items: end;
+  justify-content: flex-start;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(0.4rem, 1.6vw, 0.85rem);
+  border: 1px solid #89653e;
+  border-radius: 0.72rem;
+  color: #fff7e7;
+  background: #3c2618;
+  text-align: left;
+  font:
+    700 clamp(0.95rem, 2.6vw, 1.45rem) / 1.14 var(--font-display),
+    Georgia,
+    serif;
+  cursor: pointer;
+}
+.gift-hub__groups button img {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 46%;
+}
+.gift-hub__groups button::after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  content: "";
+  background: linear-gradient(0deg, #28180ff2, #28180f80 43%, #28180f0d);
+}
+.gift-hub__groups [aria-pressed="true"] {
+  outline: 2px solid #734c26;
+  outline-offset: 2px;
+}
+.gift-hub__groups [aria-pressed="true"] > span {
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+.gift-hub__search-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.55rem;
+  margin-top: 0.75rem;
+}
+.gift-hub__search-row label {
+  display: flex;
+  min-width: min(100%, 16rem);
+  flex: 1;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid #9a764271;
+  border-radius: 0.68rem;
+  padding: 0 0.65rem;
+  background: #fffaf0;
+}
+.gift-hub__search-row label svg,
+.gift-hub__reset svg {
+  flex: none;
+}
+.gift-hub__search-row input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  color: #392518;
+  background: transparent;
+  font-size: 16px;
+}
+.gift-hub__search-row input::placeholder {
+  color: #685340;
+}
+.gift-hub__reset {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.32rem;
+  padding-inline: 0.7rem;
+  border-radius: 0.68rem;
+  color: #523518;
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+.gift-hub__reset:hover {
+  background: #fdf2de;
+}
+.gift-hub p.gift-hub__result-count {
+  margin-block: 0.5rem 0;
+  color: var(--muted-foreground);
+  font-size: 0.84rem;
+}
+.gift-hub__result-count:empty {
+  margin: 0;
+}
+.gift-hub p.gift-hub__empty {
+  margin-block: 0.65rem;
+}
+.gift-hub .gift-guide-group {
+  margin-top: 1.2rem;
+}
+.gift-hub .gift-guide-group__heading {
+  margin-bottom: 0.55rem;
+}
+.gift-hub .gift-guide-group__heading h3 {
+  margin: 0;
+  font:
+    650 clamp(1.45rem, 3vw, 2rem) / 1.1 var(--font-display),
+    Georgia,
+    serif;
+}
+.gift-hub .gift-guide-grid {
+  gap: clamp(0.55rem, 1.6vw, 0.95rem);
+}
+.gift-hub .gift-guide-grid > a {
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: clamp(0.72rem, 2vw, 1.2rem);
+  border-color: #b7976566;
+  border-radius: 0.88rem;
+  background: linear-gradient(138deg, #fffaf0, #f3e8d7);
+  color: #3d2c20;
+}
+.gift-hub .gift-guide-grid > a:hover {
+  border-color: #976b3d;
+  background: #fff4e2;
+}
+.gift-hub .gift-guide-grid h4 {
+  margin: 0;
+  font:
+    700 clamp(1.28rem, 2.4vw, 1.75rem) / 1.1 var(--font-display),
+    Georgia,
+    serif;
+}
+.gift-hub .gift-guide-grid p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.48;
+}
+.gift-hub .gift-guide-grid > a > span {
+  font-size: 0.74rem;
+}
+.gift-hub .gift-guide-grid strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  margin-top: 0.24rem;
+  color: #654120;
+  font-size: 0.81rem;
+}
+.gift-hub__advice {
+  padding: clamp(1rem, 3vw, 1.8rem);
+  border: 1px solid #ba996759;
+  border-radius: 1rem;
+  background: linear-gradient(135deg, #c59c5b14, transparent 70%), var(--card);
+  color: var(--card-foreground);
+}
+.gift-hub__advice-links,
+.gift-hub__advice-actions,
+.gift-guide-jump {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.8rem;
+}
+.gift-hub__advice-links a,
+.gift-hub__advice-actions > a:not(.catalog-gold-button),
+.gift-guide-jump a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.22rem;
+  font-size: 0.86rem;
+  text-decoration: underline;
+}
+.gift-hub__advice-actions {
+  margin-top: 1rem;
+}
+.gift-guide-page > .gift-guide-jump {
+  min-height: 0;
+  margin-block: 0.65rem 1rem;
+  padding: 0;
+}
+.gift-guide-page[data-guide-slug] .gift-product-grid {
+  width: 100%;
+  margin-inline: auto;
+}
+.gift-guide-page :is(a, button, input, summary):focus-visible {
+  outline: 2px solid #835b2d;
+  outline-offset: 3px;
+}
+@media (max-width: 700px) {
+  .gift-guide-page > header.gift-hub__hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gift-hub__hero-art {
+    min-height: 0;
+    aspect-ratio: 1.45;
+  }
+  .gift-hub__hero-art::after {
+    background: linear-gradient(180deg, #241b1740, transparent 32%);
+  }
+}
+@media (max-width: 539px) {
+  .gift-guide-page[data-guide-slug] .gift-product-grid {
+    max-width: 23rem;
+  }
+}

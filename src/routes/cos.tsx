@@ -213,6 +213,18 @@ function MagicCart() {
     benefit.data?.eligible === true &&
     account.data?.email.toLowerCase() === customerEmail.trim().toLowerCase();
   const freeShipping = remaining === 0 || firstShipping;
+  const shipping = config.data?.shipping;
+  const shippingReferences = [
+    shipping?.standardPrice,
+    shipping?.easyboxEnabled ? shipping.lockerPrice : null,
+  ].filter(
+    (rate): rate is number => typeof rate === "number" && Number.isFinite(rate) && rate >= 0,
+  );
+  const shippingEstimateBani = shippingReferences.length
+    ? Math.round(
+        (100 * shippingReferences.reduce((sum, rate) => sum + rate, 0)) / shippingReferences.length,
+      )
+    : null;
   const total = merchandise + Math.round((totals.fragrance + totals.extraMagic) * 100);
   const savings = Math.round(
     (totals.productDiscount + totals.discount + (discount?.discount ?? 0)) * 100,
@@ -581,8 +593,22 @@ function MagicCart() {
               )}
               <div>
                 <dt>{t("Livrare", "Delivery")}</dt>
-                <dd>
-                  {freeShipping ? t("Gratuită", "Free") : t("Calculată în checkout", "At checkout")}
+                <dd className="magic-cart-shipping-estimate">
+                  {freeShipping ? (
+                    t("Gratuită", "Free")
+                  ) : shippingEstimateBani != null ? (
+                    <>
+                      <strong>{money(shippingEstimateBani)}</strong>
+                      <small>
+                        {t(
+                          "Estimativ, în checkout vezi exact",
+                          "Estimate. See the exact cost at checkout",
+                        )}
+                      </small>
+                    </>
+                  ) : (
+                    t("Vezi costul în checkout", "See the cost at checkout")
+                  )}
                 </dd>
               </div>
               <div className="magic-cart-total">
@@ -608,8 +634,8 @@ function MagicCart() {
             </Link>
             <p className="magic-cart-summary-note">
               {t(
-                "Fără cont obligatoriu. Costul exact și opțiunile de livrare sunt confirmate înainte de plată.",
-                "No account required. Delivery and the final total are confirmed before payment. Checkout is in Romanian; payment is in RON.",
+                "Poți comanda și fără cont.",
+                "No account required. Checkout is in Romanian and payment is in RON.",
               )}
             </p>
             {preferences?.currency === "EUR" && (

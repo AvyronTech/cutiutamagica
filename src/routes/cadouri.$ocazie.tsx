@@ -5,6 +5,8 @@ import { loadStorefrontPricing } from "@/lib/storefront-pricing";
 import { safeJsonLd } from "@/lib/product-discovery";
 import { useShop } from "@/store/shop";
 import { ProductCard } from "@/components/site/ProductCard";
+import { ProductImage } from "@/components/site/ProductImage";
+import "@/components/site/gift-guide-refresh.css";
 import { useEffect } from "react";
 import { trackGrowthEvent } from "@/lib/growth-events";
 import { seoHead } from "@/lib/seo-head";
@@ -95,6 +97,7 @@ function GiftGuidePage() {
   const selection = products.filter((p) => giftGuideIncludesProduct(guide, p.id));
   const available = selection.filter(isAvailable);
   const upcoming = selection.filter((p) => !isAvailable(p));
+  const heroProduct = available[0] ?? upcoming[0];
   useEffect(() => {
     trackGrowthEvent("gift_finder_completed", {
       properties: { guide: guide.slug },
@@ -103,19 +106,40 @@ function GiftGuidePage() {
   }, [guide.slug]);
   return (
     <article className="gift-guide-page" data-guide-slug={guide.slug}>
-      <nav aria-label="Navigare ierarhică">
-        <Link to="/">Acasă</Link> / <Link to="/cadouri">Idei de cadouri</Link> /{" "}
+      <nav className="gift-breadcrumbs" aria-label="Navigare ierarhică">
+        <Link to="/">Acasă</Link> <span aria-hidden>/</span>
+        <Link to="/cadouri">Idei de cadouri</Link> <span aria-hidden>/</span>
         <span aria-current="page">{guide.label}</span>
       </nav>
-      <header>
-        <span className="catalog-eyebrow">{guide.eyebrow}</span>
-        <h1>{guide.title}</h1>
-        <p>{guide.intro}</p>
-        <a href="#cutiute-pentru-ocazie" className="catalog-gold-button">
-          Descoperă cutiuțele →
-        </a>
+      <header className={heroProduct ? "gift-hub__hero" : "gift-hub__hero gift-hub__hero--text"}>
+        <div className="gift-hub__hero-copy">
+          <span className="catalog-eyebrow">{guide.eyebrow}</span>
+          <h1>{guide.title}</h1>
+          <p>{guide.intro}</p>
+          <a href="#cutiute-pentru-ocazie" className="gift-hub__primary">
+            Descoperă cutiuțele →
+          </a>
+        </div>
+        {heroProduct && (
+          <div className="gift-hub__hero-art">
+            <ProductImage
+              src={heroProduct.image}
+              alt={heroProduct.name}
+              width={560}
+              height={560}
+              sizes="(max-width: 700px) calc(100vw - 28px), 440px"
+              loading="eager"
+              fetchPriority="high"
+            />
+          </div>
+        )}
       </header>
-      <div className="gift-guide-editorial">
+      <nav className="gift-guide-jump" aria-label="În acest ghid">
+        <a href="#cum-alegi-cadoul">Cum alegi</a>
+        <a href="#cutiute-pentru-ocazie">Cutiuțe potrivite</a>
+        <a href="#intrebari-cadou">Întrebări despre cadou</a>
+      </nav>
+      <div id="cum-alegi-cadoul" className="gift-guide-editorial">
         {guide.sections.map((section) => (
           <section key={section.title}>
             <h2>{section.title}</h2>
@@ -198,7 +222,7 @@ function GiftGuidePage() {
           </div>
         )}
       </section>
-      <section>
+      <section id="intrebari-cadou">
         <h2>{guide.question}</h2>
         <p>{guide.answer}</p>
       </section>

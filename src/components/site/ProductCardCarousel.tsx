@@ -16,6 +16,7 @@ export function ProductCardCarousel({
   compact = false,
   continuous = false,
   hideArrows = false,
+  autoAdvance = true,
 }: {
   products: Product[];
   ariaLabel: string;
@@ -23,6 +24,7 @@ export function ProductCardCarousel({
   compact?: boolean;
   continuous?: boolean;
   hideArrows?: boolean;
+  autoAdvance?: boolean;
 }) {
   const reducedMotion = useReducedMotion();
   const [capable, setCapable] = useState(false);
@@ -68,7 +70,7 @@ export function ProductCardCarousel({
   }, [api]);
 
   useEffect(() => {
-    if (!api || reduced || continuous || products.length < 2) return;
+    if (!autoAdvance || !api || reduced || continuous || products.length < 2) return;
     const timer = window.setInterval(
       () => {
         const node = root.current;
@@ -84,7 +86,7 @@ export function ProductCardCarousel({
       compact ? 4600 : 6500,
     );
     return () => window.clearInterval(timer);
-  }, [api, compact, continuous, products.length, reduced]);
+  }, [api, autoAdvance, compact, continuous, products.length, reduced]);
 
   useEffect(() => {
     const node = root.current;

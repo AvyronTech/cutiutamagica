@@ -33,7 +33,7 @@ const navGroups = [
     title: "Informații",
     items: [
       { to: "/despre-cutiuta", label: "Despre cutiuță" },
-      { to: "/termeni-de-utilizare", label: "Termeni" },
+      { to: "/termeni-de-utilizare", label: "Termeni de utilizare" },
       { to: "/politica-de-confidentialitate", label: "Confidențialitate" },
       { to: "/despre-noi", label: "Despre noi" },
     ],
@@ -146,7 +146,13 @@ export function Footer({ pathname }: { pathname: string }) {
                     !(languagePair(pathname)?.ro === "/cos" && item.to === "/personalizeaza"),
                 )
                 .map((item) => (
-                  <Link key={item.label} to={item.to}>
+                  <Link
+                    key={item.label}
+                    to={item.to}
+                    className={
+                      item.to === "/termeni-de-utilizare" ? "magic-footer-terms" : undefined
+                    }
+                  >
                     {storeText(item.label)}
                     {isEnglishStore() && !languagePair(item.to) ? " (RO)" : ""}
                   </Link>

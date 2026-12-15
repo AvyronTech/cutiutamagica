@@ -53,8 +53,8 @@ function workingDay(date: Date): boolean {
   return ![-2, 1, 50].some((offset) => date.getTime() === easter + offset * DAY_MS);
 }
 
-/** Count two subsequent working days; never include the reference day itself. */
-export function magicExpressDeliveryDay(referenceDay: string, workingDays: 1 | 2 = 2): string {
+/** Count subsequent working days, excluding the reference day. */
+export function magicExpressDeliveryDay(referenceDay: string, workingDays: 1 | 2 | 4 = 2): string {
   const date = civilDate(referenceDay);
   let remaining = workingDays;
   while (remaining > 0) {

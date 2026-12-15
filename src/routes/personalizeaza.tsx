@@ -1,3 +1,4 @@
+import { playStoreAudio, stopStoreAudio } from "@/lib/store-audio";
 import { useDisplayMoney } from "@/store/store-preferences-context";
 import { isWorkshopOrderingEnabled, workshopComingSoon } from "@/lib/workshop-availability";
 import { Play, Square } from "lucide-react";
@@ -368,15 +369,18 @@ function Editor({
     const a = player.current;
     if (!a) return;
     if (!a.paused) {
-      a.pause();
+      stopStoreAudio(a);
       a.currentTime = 0;
       setProgress(0);
-    } else void a.play().catch(() => setStatus("Audiția nu poate porni momentan."));
+    } else
+      void playStoreAudio(a).catch((error) => {
+        if (error?.name !== "AbortError") setStatus("Audiția nu poate porni momentan.");
+      });
   };
   useEffect(() => {
     const stop = () => {
       if (document.hidden) {
-        player.current?.pause();
+        stopStoreAudio(player.current);
         setPlaying(false);
       }
     };
@@ -442,7 +446,7 @@ function Editor({
                       aria-label={storeText("Alege melodia")}
                       value={melody}
                       onChange={(e) => {
-                        player.current?.pause();
+                        stopStoreAudio(player.current);
                         setPlaying(false);
                         setProgress(0);
                         setMelody(e.target.value);

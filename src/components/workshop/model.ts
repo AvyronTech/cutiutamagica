@@ -55,7 +55,7 @@ export function createWorkshopModel(
     canvas: context.canvas as HTMLCanvasElement,
     context,
     antialias: true,
-    alpha: false,
+    alpha: true,
     powerPreference: "low-power",
   });
   const canvas = renderer.domElement;
@@ -66,9 +66,10 @@ export function createWorkshopModel(
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
   renderer.shadowMap.enabled = true;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   const scene = new T.Scene();
-  scene.background = new T.Color("#172129");
   const lightingRequest = new AbortController();
   scene.environmentIntensity = 0.75;
   const max = Math.max(w, d, h);
@@ -275,7 +276,6 @@ export function createWorkshopModel(
   const light = new T.DirectionalLight(0xfff1de, 2.6);
   light.position.set(-max, max * 2, max);
   light.castShadow = true;
-  light.shadow.mapSize.set(1024, 1024);
   Object.assign(light.shadow.camera, {
     left: -max,
     right: max,
@@ -294,15 +294,16 @@ export function createWorkshopModel(
       String(context.getParameter(gpuInfo.UNMASKED_RENDERER_WEBGL)),
     );
   const detailedStudio = currentVisualEffectsTier() === "full" && !software;
-  renderer.transmissionResolutionScale = detailedStudio ? 0.5 : 0.25;
-  const studio = createStoryStudio(
-    max,
-    detailedStudio,
-    { geos, mats, textures },
-    invalidate,
-    renderer.capabilities.maxTextureSize,
-  );
-  scene.add(studio.room, studio.table);
+  light.shadow.mapSize.set(detailedStudio ? 1024 : 512, detailedStudio ? 1024 : 512);
+  const rimLight = new T.DirectionalLight(0xffc28c, 1.15);
+  rimLight.position.set(max * 1.5, max * 1.2, -max * 2);
+  scene.add(rimLight);
+  const table = createStoryStudio(max, detailedStudio, { geos, mats, textures });
+  scene.add(table);
+  // A small optical shift keeps the photographed room readable through a complete orbit.
+  const stage = host.parentElement;
+  const cameraOffset = new T.Vector3();
+  let parallax = "";
   let lidFrom = 0,
     lidTo = 0,
     lidStart = 0;
@@ -321,15 +322,26 @@ export function createWorkshopModel(
     frame = 0,
     last = 0;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  controls.dampingFactor = 0.13;
+  function updateMotionPreference() {
+    controls.enableDamping = !reduced.matches;
+    invalidate();
+  }
+  updateMotionPreference();
   const render = (now: number) => {
     frame = 0;
     if (disposed || !visible || document.hidden) return;
     if (playing && !reduced.matches) {
       const step = Math.min((now - last) / 1000, 0.05) * 2;
       crank.rotation.x += step;
+      if (detailedStudio) renderer.shadowMap.needsUpdate = true;
     }
     const u = reduced.matches ? 1 : Math.min(1, Math.max(0, (now - lidStart) / 1050));
-    lid.rotation.x = lidFrom + (lidTo - lidFrom) * u * u * (3 - 2 * u);
+    const lidAngle = lidFrom + (lidTo - lidFrom) * u * u * (3 - 2 * u);
+    if (lid.rotation.x !== lidAngle) {
+      lid.rotation.x = lidAngle;
+      renderer.shadowMap.needsUpdate = true;
+    }
     if (u < 1) invalidate();
     if (cameraStart !== null) {
       const f = reduced.matches ? 1 : Math.min(1, Math.max(0, (now - cameraStart) / 900)),
@@ -341,7 +353,15 @@ export function createWorkshopModel(
     }
     last = now;
     controls.update();
-    studio.inspect(camera.position.y, canvas.width);
+    table.visible = camera.position.y >= -max * 0.03;
+    cameraOffset.copy(camera.position).sub(controls.target).normalize();
+    const nextParallax = reduced.matches
+      ? "0px 0px"
+      : `${Math.round((0.48 - cameraOffset.x) * 12)}px ${Math.round((cameraOffset.y - 0.38) * 9)}px`;
+    if (nextParallax !== parallax) {
+      stage?.style.setProperty("--work-parallax", nextParallax);
+      parallax = nextParallax;
+    }
     renderer.render(scene, camera);
     if (playing && !reduced.matches) invalidate();
   };
@@ -422,7 +442,7 @@ export function createWorkshopModel(
     const pixelBudget = detailedStudio ? 8_294_400 : 2_073_600;
     const ratio = Math.min(
       window.devicePixelRatio || 1,
-      innerWidth < 700 ? 1.45 : 2,
+      software ? 1 : innerWidth < 700 ? 1.45 : 2,
       Math.sqrt(pixelBudget / (r.width * r.height)),
     );
     if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
@@ -439,7 +459,7 @@ export function createWorkshopModel(
   observer.observe(host);
   controls.addEventListener("change", invalidate);
   document.addEventListener("visibilitychange", invalidate);
-  reduced.addEventListener("change", invalidate);
+  reduced.addEventListener("change", updateMotionPreference);
   const onLost = (event: Event) => {
     event.preventDefault();
     lost();
@@ -499,9 +519,9 @@ export function createWorkshopModel(
       resize.disconnect();
       controls.dispose();
       document.removeEventListener("visibilitychange", invalidate);
-      reduced.removeEventListener("change", invalidate);
+      reduced.removeEventListener("change", updateMotionPreference);
       canvas.removeEventListener("webglcontextlost", onLost);
-      studio.dispose();
+      stage?.style.removeProperty("--work-parallax");
       geos.forEach((g) => g.dispose());
       mats.forEach((m) => m.dispose());
       textures.forEach((t) => t.dispose());

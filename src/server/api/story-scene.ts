@@ -6,7 +6,7 @@ import {
   storySceneSettingsSchema,
   type StoryScenePublic,
 } from "@/lib/story-scene";
-import { parseMediaRangeHeader } from "../media-public";
+import { servePrivateWav } from "../media-public";
 import { boundedBytes, boundedJson } from "./bounded-json";
 
 const adminPath = "/api/v1/admin/story-scene";
@@ -23,33 +23,6 @@ type Settings = {
   version: number;
 };
 
-async function serveAudio(request: Request, env: Env, asset: Asset) {
-  const rangeHeader = request.headers.get("range");
-  const range = parseMediaRangeHeader(rangeHeader, asset.byte_size);
-  const headers = new Headers({
-    "cache-control": "private, no-store",
-    "content-type": "audio/wav",
-    "x-content-type-options": "nosniff",
-    "accept-ranges": "bytes",
-  });
-  if (rangeHeader && !range) {
-    headers.set("content-range", `bytes */${asset.byte_size}`);
-    return new Response(null, { status: 416, headers });
-  }
-  const object = await env.MEDIA.get(
-    asset.r2_key,
-    range ? { range: { offset: range.start, length: range.length } } : undefined,
-  );
-  if (!object || !("body" in object)) return error("Fragment indisponibil.", 404);
-  headers.set("content-length", String(range?.length ?? asset.byte_size));
-  if (range) headers.set("content-range", `bytes ${range.start}-${range.end}/${asset.byte_size}`);
-  if (request.method === "HEAD") await object.body.cancel();
-  return new Response(request.method === "HEAD" ? null : object.body, {
-    status: range ? 206 : 200,
-    headers,
-  });
-}
-
 export async function handleStoryScene(request: Request, env: Env): Promise<Response | null> {
   const path = new URL(request.url).pathname;
   const publicAudio = path.match(/^\/api\/v1\/story\/audio\/([a-f0-9-]{36})$/);
@@ -65,7 +38,7 @@ export async function handleStoryScene(request: Request, env: Env): Promise<Resp
       ).first<Asset & { track_title: string }>();
       if (publicAudio) {
         if (!asset || asset.id !== publicAudio[1]) return error("Fragment indisponibil.", 404);
-        return await serveAudio(request, env, asset);
+        return await servePrivateWav(request, env, asset);
       }
       const data: StoryScenePublic = {
         audio: asset
@@ -103,7 +76,9 @@ export async function handleStoryScene(request: Request, env: Env): Promise<Resp
       const asset = await env.DB.prepare("SELECT * FROM story_audio_assets WHERE id=?1")
         .bind(preview[1])
         .first<Asset>();
-      return asset ? await serveAudio(request, env, asset) : error("Fragment inexistent.", 404);
+      return asset
+        ? await servePrivateWav(request, env, asset)
+        : error("Fragment inexistent.", 404);
     }
     if (request.method === "GET" && path === adminPath) {
       const settings = await env.DB.prepare(

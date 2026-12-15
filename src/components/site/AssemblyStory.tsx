@@ -1,15 +1,22 @@
-import { storeText, storeFormat } from "@/i18n/storefront";
+import { isEnglishStore, storeText, storeFormat } from "@/i18n/storefront";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, Pause, Play, RotateCw, Loader2 } from "lucide-react";
 import { currentVisualEffectsTier } from "@/lib/visual-performance";
 import { useStoryPlayback } from "./useStoryPlayback";
+import { AtelierRoom } from "./AtelierRoom";
+import {
+  assemblyLidAngle,
+  assemblyProfiles,
+  assemblyProgress,
+  type AssemblyModel,
+} from "@/components/music-box/assembly-profiles";
 
 const steps = [
   {
     title: "Un loc pentru amintiri.",
     detail:
-      "Corpul compact din lemn gravat păstrează proporțiile cutiuțelor noastre: muchii tactile, îmbinări în trepte și panouri decupate cu detalii fine.",
+      "Panourile decupate se îmbină în dinți. Vezi cum se întâlnesc muchiile și straturile subțiri de lemn.",
     label: "Lemnul",
     facts: ["corp din lemn", "îmbinări vizibile", "interior protejat"],
   },
@@ -23,9 +30,9 @@ const steps = [
   {
     title: "O poveste pe capac.",
     detail:
-      "Capacul din lemn se ridică pe două balamale. Pe fața interioară apare ilustrația, înconjurată de marginea gravată.",
+      "Capacul pivotează între cele două urechi laterale din lemn. Când se închide, muchiile lui coboară în conturul cutiuței.",
     label: "Capacul",
-    facts: ["balamale metalice", "placă ilustrată", "ramă din lemn"],
+    facts: ["prinderi laterale", "ax de rotație", "capac încadrat"],
   },
   {
     title: "Tu îi dai prima notă.",
@@ -50,6 +57,11 @@ export default function AssemblyStory() {
   const playback = useStoryPlayback();
   const { moving, wake, stop, visibleStage } = playback;
   const [assembled, setAssembled] = useState(false);
+  const [selected, setSelected] = useState<AssemblyModel>("kitten");
+  const profile = assemblyProfiles[selected];
+  const lidOverride = useRef<"closed" | "open" | null>(null);
+  const [lidClosed, setLidClosed] = useState(false);
+  const [canInspectLid, setCanInspectLid] = useState(false);
   const [stage, setStage] = useState(0),
     [failed, setFailed] = useState(false),
     [ready, setReady] = useState(false);
@@ -89,23 +101,15 @@ export default function AssemblyStory() {
           void start();
         }
       },
-      { rootMargin: "90px" },
+      { rootMargin: `0px 0px -${Math.round(innerHeight * 0.65)}px 0px` },
     );
     observer.observe(section);
     async function start() {
       try {
-        const [
-          T,
-          roundedGeometryModule,
-          { mergeGeometries },
-          { catalogMovement, crankRod, shaft },
-        ] = await Promise.all([
+        const [T, { buildAssemblyModel }] = await Promise.all([
           import("three"),
-          import("three/examples/jsm/geometries/RoundedBoxGeometry.js"),
-          import("three/examples/jsm/utils/BufferGeometryUtils.js"),
-          import("../music-box/catalog-movement"),
+          import("../music-box/assembly-model"),
         ]);
-        const { RoundedBoxGeometry } = roundedGeometryModule;
         if (disposed || !holder || !section) return;
         const renderer = new T.WebGLRenderer({
           alpha: true,
@@ -130,267 +134,46 @@ export default function AssemblyStory() {
         renderer.outputColorSpace = T.SRGBColorSpace;
         renderer.toneMapping = T.ACESFilmicToneMapping;
         renderer.toneMappingExposure = 1.18;
-        renderer.shadowMap.enabled = false;
-        renderer.shadowMap.type = T.PCFShadowMap;
         holder.appendChild(renderer.domElement);
+        cleanup = () => {
+          renderer.dispose();
+          renderer.forceContextLoss();
+          renderer.domElement.remove();
+        };
         const scene = new T.Scene();
-        const camera = new T.PerspectiveCamera(32, 1, 0.1, 100);
-        camera.position.set(11.5, 8.4, 13.8);
-        camera.lookAt(0, 0, 0);
-        scene.add(new T.HemisphereLight(0xffe9c5, 0x211a18, 2.15));
-        const key = new T.DirectionalLight(0xffcc87, 4.8);
+        const camera = new T.PerspectiveCamera(34, 1, 0.1, 100);
+        scene.add(new T.HemisphereLight(0xffedda, 0x4c372d, 1.65));
+        const key = new T.DirectionalLight(0xffe6cb, 3.1);
         key.position.set(-6, 9, 7);
-        key.castShadow = renderer.shadowMap.enabled;
-        key.shadow.mapSize.set(1024, 1024);
-        key.shadow.camera.near = 1;
-        key.shadow.camera.far = 30;
-        key.shadow.camera.left = -8;
-        key.shadow.camera.right = 8;
-        key.shadow.camera.top = 8;
-        key.shadow.camera.bottom = -8;
         scene.add(key);
-        const rim = new T.DirectionalLight(0x9bc3da, 2.8);
-        rim.position.set(5, 4, -6);
+        const rim = new T.DirectionalLight(0xe0e7e0, 1.8);
+        rim.position.set(5, 6, -6);
         scene.add(rim);
-        const warmFill = new T.PointLight(0xe09a49, 12, 16, 2);
-        warmFill.position.set(-4, 1, 5);
+        const warmFill = new T.PointLight(0xe7b77d, 6, 15, 2);
+        warmFill.position.set(-4, 3, 5);
         scene.add(warmFill);
-        const textures: import("three").Texture[] = [];
-        const woodCanvas = document.createElement("canvas");
-        woodCanvas.width = 512;
-        woodCanvas.height = 512;
-        const ctx = woodCanvas.getContext("2d")!;
-        ctx.fillStyle = "#53341f";
-        ctx.fillRect(0, 0, 512, 512);
-        for (let i = 0; i < 210; i++) {
-          const y = i * 2.45;
-          ctx.strokeStyle = `rgba(${i % 3 === 0 ? "215,167,103" : "22,12,7"},${0.07 + (i % 7) * 0.013})`;
-          ctx.lineWidth = 0.6 + (i % 4) * 0.4;
-          ctx.beginPath();
-          for (let x = 0; x <= 512; x += 8) {
-            const yy = y + Math.sin(x * 0.021 + i) * 2.2 + Math.sin(x * 0.05 + i * 0.31) * 0.7;
-            if (x === 0) ctx.moveTo(x, yy);
-            else ctx.lineTo(x, yy);
-          }
-          ctx.stroke();
-        }
-        const texture = new T.CanvasTexture(woodCanvas);
-        texture.colorSpace = T.SRGBColorSpace;
-        texture.wrapS = texture.wrapT = T.RepeatWrapping;
-        texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-        textures.push(texture);
-        const wood = new T.MeshStandardMaterial({
-          map: texture,
-          roughness: 0.54,
-          color: 0xbda484,
-        });
-        const darkWood = new T.MeshStandardMaterial({
-          map: texture,
-          roughness: 0.66,
-          color: 0x4d4943,
-        });
-        const carvedWood = new T.MeshStandardMaterial({
-          map: texture,
-          roughness: 0.62,
-          color: 0xc3a77c,
-        });
-        const brass = new T.MeshStandardMaterial({
-          color: 0xc09a58,
-          metalness: 0.84,
-          roughness: 0.25,
-        });
-        const steel = new T.MeshStandardMaterial({
-          color: 0xc7c6b1,
-          metalness: 0.85,
-          roughness: 0.26,
-        });
-        const felt = new T.MeshStandardMaterial({ color: 0x281f19, roughness: 0.96 });
-        const model = new T.Group();
-        scene.add(model);
-        const parts: {
-          group: import("three").Group;
-          from: import("three").Vector3;
-          to: import("three").Vector3;
-          rotation: import("three").Vector3;
-          at: number;
-        }[] = [];
-        function part(at: number, from: number[], to: number[], rotation = [0, 0, 0]) {
-          const group = new T.Group();
-          model.add(group);
-          parts.push({
-            group,
-            from: new T.Vector3(...from),
-            to: new T.Vector3(...to),
-            rotation: new T.Vector3(...rotation),
-            at,
-          });
-          return group;
-        }
-        function block(
-          group: import("three").Group,
-          w: number,
-          h: number,
-          d: number,
-          x: number,
-          y: number,
-          z: number,
-          mat: import("three").Material = wood,
-          radius = 0.055,
-        ) {
-          const safeRadius = Math.min(radius, w / 4, h / 4, d / 4);
-          const mesh = new T.Mesh(
-            safeRadius > 0.035
-              ? new RoundedBoxGeometry(w, h, d, 1, safeRadius)
-              : new T.BoxGeometry(w, h, d),
-            mat,
-          );
-          mesh.position.set(x, y, z);
-          mesh.castShadow = renderer.shadowMap.enabled;
-          mesh.receiveShadow = renderer.shadowMap.enabled;
-          group.add(mesh);
-          return mesh;
-        }
-        const body = part(0, [0, -0.75, 0], [0, 0, 0], [-0.08, 0.12, -0.04]);
-        block(body, 5.9, 0.28, 4.82, 0, -1.58, 0, darkWood);
-        block(body, 5.9, 2.64, 0.24, 0, -0.12, 2.29, darkWood);
-        block(body, 5.9, 2.64, 0.24, 0, -0.12, -2.29, darkWood);
-        block(body, 0.24, 2.64, 4.34, -2.83, -0.12, 0, darkWood);
-        block(body, 0.24, 2.64, 4.34, 2.83, -0.12, 0, darkWood);
-        block(body, 5.38, 0.075, 4.04, 0, -1.39, 0, felt, 0.025);
-        // Inner ledge, feet and stepped corner joinery follow the sold box more closely.
-        block(body, 5.46, 0.1, 0.13, 0, 1.12, 2.06, carvedWood, 0.025);
-        block(body, 5.46, 0.1, 0.13, 0, 1.12, -2.06, carvedWood, 0.025);
-        block(body, 0.13, 0.1, 4.0, -2.66, 1.12, 0, carvedWood, 0.025);
-        block(body, 0.13, 0.1, 4.0, 2.66, 1.12, 0, carvedWood, 0.025);
-        for (const x of [-2.47, 2.47])
-          for (const z of [-1.86, 1.86]) {
-            const foot = new T.Mesh(new T.CylinderGeometry(0.2, 0.23, 0.18, 18), darkWood);
-            foot.position.set(x, -1.75, z);
-            foot.castShadow = renderer.shadowMap.enabled;
-            body.add(foot);
-          }
-        for (const z of [-1, 1])
-          for (const side of [-1, 1])
-            for (let y = 0; y < 5; y++)
-              block(
-                body,
-                0.32,
-                0.23,
-                0.035,
-                side * 2.55,
-                -1.2 + y * 0.5,
-                z * 2.42,
-                carvedWood,
-                0.015,
-              );
-
-        const panel = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.72 });
+        const frame = buildAssemblyModel(
+          profile,
+          Math.min(8, renderer.capabilities.getMaxAnisotropy()),
+        );
+        const { root: model, bench, parts, lid, crank, grip, textures } = frame;
+        scene.add(model, bench);
         const loader = new T.TextureLoader();
-        function photograph(material: import("three").MeshStandardMaterial, url: string) {
+        for (const { material, url } of frame.panels) {
           loader.load(url, (map) => {
             if (disposed) {
               map.dispose();
               return;
             }
             map.colorSpace = T.SRGBColorSpace;
-            map.anisotropy = texture.anisotropy;
-            textures.push(map);
+            map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+            textures.add(map);
+            material.color.set(0xffffff);
             material.map = map;
             material.needsUpdate = true;
             request();
           });
         }
-        photograph(panel, "/atelier/kitten-0.jpg");
-        for (let side = 0; side < 4; side++) {
-          const front = side % 2 === 0;
-          const face = new T.Mesh(new T.PlaneGeometry(front ? 5.84 : 4.77, 2.58), panel);
-          face.rotation.y = (side * Math.PI) / 2;
-          face.position.set(
-            Math.sin(face.rotation.y) * 2.96,
-            -0.12,
-            Math.cos(face.rotation.y) * 2.42,
-          );
-          body.add(face);
-        }
-        const mechanism = part(0.2, [0, 6, 0], [0, -0.75, 0], [0.12, -0.18, 0.07]);
-        const movement = catalogMovement();
-        const movementScale = 5.9 / 64;
-        movement.scale.setScalar(movementScale);
-        mechanism.add(movement);
-
-        const lid = part(0.4, [0, 6, -4], [0, 1.22, -2.25], [-0.16, 0.1, 0.05]);
-        const lidPivot = new T.Group();
-        lid.add(lidPivot);
-        block(lidPivot, 5.92, 0.2, 4.65, 0, 0, 2.26, darkWood);
-        block(lidPivot, 5.71, 0.052, 4.36, 0, -0.126, 2.26, carvedWood, 0.028);
-        block(lidPivot, 5.52, 0.027, 4.11, 0, -0.165, 2.26, felt, 0.018);
-        for (const x of [-1.72, 1.72]) {
-          block(lidPivot, 0.62, 0.15, 0.44, x, 0.04, 0, brass, 0.035);
-          const hingePin = new T.Mesh(new T.CylinderGeometry(0.075, 0.075, 0.82, 16), steel);
-          hingePin.rotation.z = Math.PI / 2;
-          hingePin.position.set(x, 0.1, 0);
-          lidPivot.add(hingePin);
-        }
-
-        const illustration = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.67 });
-        photograph(illustration, "/atelier/kitten-1.jpg");
-        const artPlate = new T.Mesh(new T.PlaneGeometry(5.48, 4.05), illustration);
-        // The logo lives on the inner face. FrontSide + this rotation prevents mirrored text when opened.
-        artPlate.rotation.x = Math.PI / 2;
-        artPlate.position.set(0, -0.184, 2.26);
-        lidPivot.add(artPlate);
-
-        const crank = part(
-          0.6,
-          [7, 0, 0],
-          [2.95, -0.75 + shaft.y * movementScale, shaft.z * movementScale],
-          [0, 0.45, -0.2],
-        );
-        const crankPivot = new T.Group();
-        crank.add(crankPivot);
-        crankPivot.add(
-          new T.Mesh(crankRod().scale(movementScale, movementScale, movementScale), steel),
-        );
-        const grip = new T.Mesh(
-          new T.CylinderGeometry(1.8 * movementScale, 1.8 * movementScale, 7.5 * movementScale, 24),
-          steel,
-        );
-        grip.rotation.z = Math.PI / 2;
-        grip.position.set(15 * movementScale, -8 * movementScale, 0);
-        grip.castShadow = renderer.shadowMap.enabled;
-        crankPivot.add(grip);
-
-        // Batch rigid parts by material in their own local coordinate system.
-        function batch(group: import("three").Group, except?: import("three").Object3D) {
-          group.updateWorldMatrix(true, true);
-          const inverse = group.matrixWorld.clone().invert();
-          const buckets = new Map<import("three").Material, import("three").BufferGeometry[]>();
-          for (const child of [...group.children]) {
-            if (child === except) continue;
-            child.traverse((obj) => {
-              if (!(obj instanceof T.Mesh)) return;
-              const geometry = obj.geometry.index
-                ? obj.geometry.toNonIndexed()
-                : obj.geometry.clone();
-              geometry.applyMatrix4(new T.Matrix4().multiplyMatrices(inverse, obj.matrixWorld));
-              const bucket = buckets.get(obj.material) ?? [];
-              bucket.push(geometry);
-              buckets.set(obj.material, bucket);
-              obj.geometry.dispose();
-            });
-            group.remove(child);
-          }
-          for (const [material, geometries] of buckets) {
-            const combined = mergeGeometries(geometries);
-            group.add(new T.Mesh(combined, material));
-            geometries.forEach((g) => g.dispose());
-          }
-        }
-        batch(body);
-
-        batch(lidPivot);
-        batch(crankPivot, grip);
-        batch(crank, crankPivot);
 
         let raf = 0,
           last = -1,
@@ -398,6 +181,8 @@ export default function AssemblyStory() {
         let lastFrame = 0,
           angle = 0,
           wasAssembled = false,
+          canInspect = false,
+          lidAngle = 0,
           pointerX = 0,
           pointerY = 0,
           currentPointerX = 0,
@@ -409,7 +194,7 @@ export default function AssemblyStory() {
         function render(time: number) {
           raf = 0;
           if (disposed || !inView || document.hidden) return;
-          if (moving.current && time - lastFrame < 1000 / 30) {
+          if ((moving.current || softwareRenderer) && time - lastFrame < 1000 / 30) {
             raf = requestAnimationFrame(render);
             return;
           }
@@ -448,17 +233,34 @@ export default function AssemblyStory() {
             setStage(next);
           }
           for (const item of parts) {
-            const t = Math.max(0, Math.min(1, (p - item.at) / 0.17));
-            const eased = t * t * (3 - 2 * t);
-            item.group.position.lerpVectors(item.from, item.to, eased);
+            const amount = 1 - assemblyProgress(p, item.start, item.end);
+            item.group.position.copy(item.from).multiplyScalar(amount);
             item.group.rotation.set(
-              item.rotation.x * (1 - eased),
-              item.rotation.y * (1 - eased),
-              item.rotation.z * (1 - eased),
+              item.turn.x * amount,
+              item.turn.y * amount,
+              item.turn.z * amount,
             );
-            item.group.visible = p >= item.at - 0.025;
+            item.group.visible = p >= item.start - 0.025;
           }
-          lidPivot.rotation.x = -Math.min(1, Math.max(0, (p - 0.48) / 0.22)) * 1.85;
+          if (canInspect !== p > 0.982) {
+            canInspect = p > 0.982;
+            setCanInspectLid(canInspect);
+            if (!canInspect) {
+              lidOverride.current = null;
+              setLidClosed(false);
+            }
+          }
+          const targetLid =
+            lidOverride.current === "closed"
+              ? 0
+              : lidOverride.current === "open"
+                ? (-profile.opening * Math.PI) / 180
+                : assemblyLidAngle(p, profile.opening);
+          const lidMoving = lidOverride.current !== null && Math.abs(lidAngle - targetLid) > 0.002;
+          lidAngle = lidMoving
+            ? lidAngle + (targetLid - lidAngle) * (1 - Math.exp(-Math.max(1 / 60, elapsed) * 7))
+            : targetLid;
+          lid.rotation.x = lidAngle;
           const complete = p >= 0.77;
           if (complete !== wasAssembled) {
             wasAssembled = complete;
@@ -466,13 +268,13 @@ export default function AssemblyStory() {
             if (!complete) stop();
           }
           if (complete && moving.current) angle += elapsed * Math.PI * 0.7;
-          crankPivot.rotation.x = angle;
+          crank.rotation.x = angle;
           currentPointerX += (pointerX - currentPointerX) * 0.07;
           currentPointerY += (pointerY - currentPointerY) * 0.07;
-          model.rotation.y = -0.15 + p * 0.38 + currentPointerX * 0.12;
-          model.rotation.x = currentPointerY * 0.045;
+          model.rotation.y = 0.025 - p * 0.17;
           const w = holder!.clientWidth,
             h = holder!.clientHeight;
+          if (!w || !h) return;
           if (
             renderer.domElement.width !== Math.floor(w * renderer.getPixelRatio()) ||
             renderer.domElement.height !== Math.floor(h * renderer.getPixelRatio())
@@ -482,12 +284,21 @@ export default function AssemblyStory() {
             camera.updateProjectionMatrix();
           }
           const compact = w < 680;
+          const distance = (compact ? 23.2 : 25.6) - p * 1.2;
+          const azimuth = 0.46 - p * 0.13 + currentPointerX * 0.09;
+          const elevation =
+            0.59 +
+            assemblyProgress(p, 0.1, 0.37) * 0.24 -
+            assemblyProgress(p, 0.78, 1) * 0.08 -
+            currentPointerY * 0.027;
+          const centerY = 2.35 + assemblyProgress(p, 0.35, 0.65) * 0.92;
+          const flatDistance = distance * Math.cos(elevation);
           camera.position.set(
-            (compact ? 14.8 : 13.1) - p * (compact ? 0.25 : 0.8) + currentPointerX * 0.22,
-            (compact ? 13 : 13.2) - p * 0.42 - currentPointerY * 0.18,
-            (compact ? 19 : 15.7) - p * (compact ? 0.5 : 1.15),
+            Math.sin(azimuth) * flatDistance,
+            centerY + distance * Math.sin(elevation),
+            Math.cos(azimuth) * flatDistance,
           );
-          camera.lookAt(0, 0.25 + p * 1.15, 0);
+          camera.lookAt(0.15, centerY, 0);
           renderer.render(scene, camera);
           if (hotspot.current) {
             grip.getWorldPosition(crankPosition).project(camera);
@@ -495,7 +306,13 @@ export default function AssemblyStory() {
             hotspot.current.style.top = `${(-crankPosition.y * 0.5 + 0.5) * h}px`;
             hotspot.current.style.visibility = complete ? "visible" : "hidden";
           }
-          if (((moving.current && complete) || progress !== target) && !raf)
+          const cameraMoving =
+            Math.abs(currentPointerX - pointerX) > 0.006 ||
+            Math.abs(currentPointerY - pointerY) > 0.006;
+          if (
+            ((moving.current && complete) || progress !== target || lidMoving || cameraMoving) &&
+            !raf
+          )
             raf = requestAnimationFrame(render);
         }
         const request = () => {
@@ -541,7 +358,7 @@ export default function AssemblyStory() {
           texture.magFilter = T.LinearFilter;
           texture.colorSpace = T.LinearSRGBColorSpace;
           texture.needsUpdate = true;
-          textures.push(texture);
+          textures.add(texture);
           scene.environment = texture;
           request();
         }
@@ -588,8 +405,10 @@ export default function AssemblyStory() {
                 material.dispose();
             }
           });
+          frame.materials.forEach((material) => material.dispose());
           textures.forEach((t) => t.dispose());
           renderer.dispose();
+          renderer.forceContextLoss();
           renderer.domElement.remove();
         };
       } catch {
@@ -601,7 +420,7 @@ export default function AssemblyStory() {
       observer.disconnect();
       cleanup?.();
     };
-  }, [reduced, failed, moving, wake, stop]);
+  }, [reduced, failed, moving, wake, stop, profile]);
   const fallback = failed || reduced;
   useEffect(() => {
     const section = root.current;
@@ -635,22 +454,18 @@ export default function AssemblyStory() {
       id="constructie"
       className={`assembly-story ${reduced ? "assembly-story--static" : ""} ${interactive ? "assembly-story--interactive" : ""}`}
       data-stage={stage}
+      data-model={selected}
       aria-label={storeText("Cum se construiește o cutiuță muzicală")}
     >
       <div className="assembly-sticky">
         <div className="assembly-stage" ref={visibleStage}>
-          <div className="assembly-stage-aurora" aria-hidden>
-            <i />
-            <i />
-            <i />
-          </div>
+          <AtelierRoom />
           <div
             ref={canvas}
             className="assembly-canvas"
             aria-hidden
             style={{ visibility: fallback ? "hidden" : "visible" }}
           />
-          <div className="assembly-stage-grid" aria-hidden />
           <div className="assembly-stage-index" aria-hidden>
             <span>{storeText(String(stage + 1).padStart(2, "0"))}</span>
             <i />
@@ -659,8 +474,8 @@ export default function AssemblyStory() {
           {(!ready || fallback) && (
             <img
               className="assembly-photo"
-              src={`/produse/kitten/${[1, 3, 2, 4, 1][stage]}.webp`}
-              alt={storeText("Detaliu al cutiuței muzicale din lemn")}
+              src={profile.poster}
+              alt={storeText(profile.name)}
               width={720}
               height={720}
               decoding="async"
@@ -689,6 +504,40 @@ export default function AssemblyStory() {
           </p>
           <h2>{storeText(steps[stage].title)}</h2>
           <p>{storeText(steps[stage].detail)}</p>
+          <div className="assembly-model-pick">
+            <label>
+              <span>{storeText("Modelul de pe banc")}</span>
+              <select
+                value={selected}
+                onChange={(event) => {
+                  const value = event.target.value as AssemblyModel;
+                  if (value === selected || !Object.hasOwn(assemblyProfiles, value)) return;
+                  stop();
+                  setReady(false);
+                  setAssembled(false);
+                  setCanInspectLid(false);
+                  setLidClosed(false);
+                  lidOverride.current = null;
+                  setSelected(value);
+                }}
+              >
+                {Object.entries(assemblyProfiles).map(([id, model]) => (
+                  <option key={id} value={id}>
+                    {storeText(model.name)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <small>
+              <span className="sr-only">{storeText("Dimensiuni aproximative")} </span>≈{" "}
+              {profile.catalogDimensions
+                .map((value) =>
+                  new Intl.NumberFormat(isEnglishStore() ? "en-GB" : "ro-RO").format(value),
+                )
+                .join(" × ")}{" "}
+              cm
+            </small>
+          </div>
           <div className="assembly-facts" aria-label={storeFormat`Detalii: ${steps[stage].label}`}>
             {steps[stage].facts.map((fact) => (
               <span key={fact}>{storeText(fact)}</span>
@@ -731,6 +580,19 @@ export default function AssemblyStory() {
               </span>
             </div>
           )}
+          {canInspectLid && !fallback && (
+            <button
+              type="button"
+              className="assembly-lid-button"
+              onClick={() => {
+                lidOverride.current = lidClosed ? "open" : "closed";
+                setLidClosed(!lidClosed);
+                wake.current();
+              }}
+            >
+              {storeText(lidClosed ? "Deschide capacul" : "Închide capacul")}
+            </button>
+          )}
           <div className="assembly-chapters">
             {steps.map((s, i) => (
               <button
@@ -744,7 +606,7 @@ export default function AssemblyStory() {
                       top:
                         scrollY +
                         root.current.getBoundingClientRect().top +
-                        (root.current.offsetHeight - innerHeight) * ((i + 0.82) / 5),
+                        (root.current.offsetHeight - innerHeight) * (i === 4 ? 1 : (i + 0.82) / 5),
                       behavior: reduced ? "instant" : "smooth",
                     });
                 }}
@@ -764,10 +626,12 @@ export default function AssemblyStory() {
       <audio
         ref={playback.audio}
         src={playback.track?.url}
-        preload="metadata"
+        preload="none"
         onPlaying={playback.playing}
         onWaiting={playback.waiting}
-
+        onPause={(event) => {
+          if (!event.currentTarget.ended) playback.stop();
+        }}
         onEnded={playback.next}
         onError={playback.failed}
       />

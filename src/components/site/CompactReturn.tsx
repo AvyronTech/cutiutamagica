@@ -1,7 +1,6 @@
 import { storeText } from "@/i18n/storefront";
 import { ArrowRight, PackageOpen } from "lucide-react";
 import { Link } from "@tanstack/react-router";
-import "./returns.css";
 
 export function CompactReturn() {
   return (
