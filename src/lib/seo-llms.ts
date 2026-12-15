@@ -88,7 +88,11 @@ export function renderLlmsTxt(products: LlmsProduct[]): string {
     ),
     "",
     "## Ghiduri pentru alegerea cadoului",
-    link("Toate ghidurile", "/cadouri", "Alegere după ocazie, destinatar și pasiune."),
+    link(
+      "Toate ghidurile",
+      "/cadouri",
+      "Ghiduri de cadouri muzicale după ocazie, destinatar sau pasiune, cu repere pentru buget și emoție.",
+    ),
     link(
       "Ghiduri de cadouri și detalii tehnice",
       "/ghid-cadouri-personalizate",

@@ -2,7 +2,13 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { readProductDiscovery, safeJsonLd } from "./product-discovery";
-import { DISCOVERY_UPDATED, giftGuide, giftGuides } from "@/data/gift-guides";
+import {
+  DISCOVERY_UPDATED,
+  GIFT_HUB_IMAGE,
+  GIFT_HUB_UPDATED,
+  giftGuide,
+  giftGuides,
+} from "@/data/gift-guides";
 import { renderProductSitemap, renderSitemap, renderTextSitemap } from "./seo-sitemap";
 import type { SitemapProduct } from "./seo-sitemap";
 
@@ -17,7 +23,14 @@ describe("product discovery and search metadata", () => {
     expect(urls).toEqual(expected);
     expect(new Set(urls).size).toBe(expected.length);
     expect((xml.match(/<lastmod>/g) ?? []).length).toBe(expected.length);
-    expect(xml).toContain(`<lastmod>${DISCOVERY_UPDATED}</lastmod>`);
+    expect(xml).toContain(
+      `<loc>https://cutiutamagica.eu/cadouri</loc><lastmod>${GIFT_HUB_UPDATED}</lastmod>`,
+    );
+    for (const guide of giftGuides)
+      expect(xml).toContain(
+        `<loc>https://cutiutamagica.eu/cadouri/${guide.slug}</loc><lastmod>${DISCOVERY_UPDATED}</lastmod>`,
+      );
+    expect(renderSitemap([])).toContain(`https://cutiutamagica.eu${GIFT_HUB_IMAGE}`);
     const index = readFileSync(resolve("public/sitemap.xml"), "utf8");
     const core = readFileSync(resolve("public/sitemap-core.xml"), "utf8");
     expect(index).toContain("<sitemapindex");

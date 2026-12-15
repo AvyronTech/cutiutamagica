@@ -1,5 +1,15 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Ghiduri de cadouri și acces la termeni — 15 decembrie 2026
+
+Lot local peste `ff961aa`, pe `codex/storefront-detail-refinement`. `/cadouri` are o deschidere cu o fotografie de produs, filtre după ocazie, destinatar și pasiune, căutare fără diacritice obligatorii și acces direct la buget, emoție și cadouri personalizate. Toate cele 22 de ghiduri și legăturile lor rămân în HTML la prima încărcare. Ghidurile individuale folosesc aceeași prezentare, cu legături rapide către sfaturi, produse și întrebări când secțiunile sunt disponibile.
+
+Rutele și stilul sunt în `src/routes/cadouri.*.tsx` și `src/components/site/gift-guide-refresh.css`, iar derivatele foto AVIF/WebP sunt în `public/scenes/cadouri/`. Metadescrierea hubului, imaginea din datele structurate, `sitemap-guides.xml` și `llms.txt` reflectă organizarea actuală. Canonicalele, titlurile, adresele ghidurilor, textele editoriale și previzualizările sociale au fost verificate comparativ cu baza locală. Nu este necesară o migrare.
+
+În `Footer.tsx`, linkul este „Termeni de utilizare”, cu echivalentul englezesc în interfața EN. În `src/styles.css`, linkul are minimum 44 px înălțime pentru atingere. Bara fixă din checkout se retrage când subsolul intră în câmpul vizual.
+
+Verificări locale trecute: 793 teste, typecheck, lint, build, deploy dry run, sitemap generat și comparație HTML a celor 23 de pagini Cadouri și a linkului din 65 de răspunsuri HTML. Probe cu tastatura și atingere în Chromium desktop și mobil la 320/390 px și WebKit cu profiluri iPhone/iPad. La 390 px au fost verificate 13 rute reprezentative, inclusiv încă o probă în checkout cu produs în coș. Capturi în `.local-artifacts/gift-guide-refresh/`, previzualizare la `http://127.0.0.1:8095/cadouri`. Verificările și commitul sunt locale.
+
 ## Estimarea livrării în coș și formularul de retur — 15 decembrie 2026
 
 Lot local peste `63c4b68`, ramura `codex/storefront-detail-refinement`. Coșul afișează media tarifelor de referință configurate pentru curier și Easybox, când ambele sunt active. Configurația publică verificată are 32 lei la adresă și 24 lei la Easybox, deci reperul este 28 lei. Dacă o singură metodă are tarif disponibil se folosește acel reper. Gratuitatea și totalul fără livrare rămân calculate separat.

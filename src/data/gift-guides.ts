@@ -870,4 +870,6 @@ export const giftGuideGroups = (["Ocazii", "Pentru cine", "Pasiuni"] as const).m
   label,
   guides: giftGuides.filter((guide) => guide.group === label),
 }));
-export const DISCOVERY_UPDATED = "2026-11-03";
+export const DISCOVERY_UPDATED = "2026-12-15";
+export const GIFT_HUB_UPDATED = "2026-12-15";
+export const GIFT_HUB_IMAGE = "/scenes/cadouri/atelier-840.webp";

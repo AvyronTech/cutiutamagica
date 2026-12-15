@@ -1,6 +1,11 @@
 import { englishPaths, languagePair } from "./store-languages";
 import type { CatalogProduct } from "@/server/db/catalog.repository";
-import { DISCOVERY_UPDATED, giftGuides } from "@/data/gift-guides";
+import {
+  DISCOVERY_UPDATED,
+  GIFT_HUB_IMAGE,
+  GIFT_HUB_UPDATED,
+  giftGuides,
+} from "@/data/gift-guides";
 import { productPath } from "@/lib/product-url";
 const base = "https://cutiutamagica.eu";
 const PRODUCT_EXPERIENCE_UPDATED = "2026-12-14";
@@ -40,7 +45,7 @@ function sitemapEntries(products: SitemapProduct[]) {
     { path: "/personalizeaza", lastmod: "2026-12-12", images: ["/produse/kitten/card.webp"] },
     { path: "/retur", lastmod: "2026-12-05" },
     { path: "/livrare", lastmod: "2026-12-14" },
-    { path: "/cadouri", lastmod: "2026-12-05", images: ["/scenes/catalog-atelier.webp"] },
+    { path: "/cadouri", lastmod: GIFT_HUB_UPDATED, images: [GIFT_HUB_IMAGE] },
     ...giftGuides.map((g) => ({
       path: `/cadouri/${g.slug}`,
       lastmod: DISCOVERY_UPDATED,

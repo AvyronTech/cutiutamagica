@@ -40,13 +40,18 @@ let guides = declaration("giftGuides");
 while (guides && (ts.isSatisfiesExpression(guides) || ts.isAsExpression(guides))) {
   guides = guides.expression;
 }
-const updated = declaration("DISCOVERY_UPDATED");
-if (!guides || !ts.isArrayLiteralExpression(guides) || !updated || !ts.isStringLiteral(updated)) {
+if (!guides || !ts.isArrayLiteralExpression(guides)) {
   throw new Error("Gift guide sitemap source has an unexpected shape");
 }
-if (!/^\d{4}-\d{2}-\d{2}$/.test(updated.text)) {
-  throw new Error("DISCOVERY_UPDATED must be a YYYY-MM-DD date");
+function lastmod(name) {
+  const value = declaration(name);
+  if (!value || !ts.isStringLiteral(value) || !/^\d{4}-\d{2}-\d{2}$/.test(value.text)) {
+    throw new Error(`${name} must be a YYYY-MM-DD date`);
+  }
+  return value.text;
 }
+const hubUpdated = lastmod("GIFT_HUB_UPDATED");
+const guideUpdated = lastmod("DISCOVERY_UPDATED");
 
 const slugs = guides.elements.map((guide) => {
   if (!ts.isObjectLiteralExpression(guide)) throw new Error("Expected a gift guide object");
@@ -64,7 +69,7 @@ const xml = [
   '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
   ...paths.map(
     (path) =>
-      `  <url><loc>https://cutiutamagica.eu${path}</loc><lastmod>${path === "/cadouri" ? "2026-12-05" : updated.text}</lastmod></url>`,
+      `  <url><loc>https://cutiutamagica.eu${path}</loc><lastmod>${path === "/cadouri" ? hubUpdated : guideUpdated}</lastmod></url>`,
   ),
   "</urlset>",
   "",
