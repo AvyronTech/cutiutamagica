@@ -1,5 +1,15 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Galeria produsului Harry Potter — 15 decembrie 2026
+
+Lot local `codex/harry-potter-product-gallery` peste `c3dc3b9`. Migrarea **0125** adaugă cele trei imagini furnizate în `product_media` pentru `hp-keeper`. Galeria publică începe cu fotografia principală `card.webp`, urmată de biblioteca cu felinare, fotografia existentă `1.webp`, coridorul cu torțe, fotografia existentă `2.webp`, pădurea la lumina lunii și fotografia existentă `3.webp`. Fișierele și marcajul imaginii principale sunt păstrate. Imaginile noi au texte alternative în română și engleză. Sitemapul de produse și Product JSON-LD le preiau din galeria existentă, iar Open Graph folosește în continuare fotografia principală.
+
+În `public/produse/hp-keeper/`, imaginile noi au lățimea originală de 1206 px, în sRGB, în format AVIF (89–106 KiB) și WebP (183–232 KiB). Miniaturile WebP de 288 × 288 px au 16–21 KiB. Încadrarea din afișarea mărită păstrează proporțiile sursei.
+
+Verificate ordinea, reaplicarea migrației, datele celorlalte produse și integritatea referențială pe o copie locală D1. Au trecut typecheck, lint, build, deploy dry run și 797 de teste. Galeria și vizualizarea mărită au fost verificate în Chromium la 320, 390 și 1440 px, precum și în WebKit cu profiluri iPhone și iPad. Verificări de catalog, cont, acces administrativ fără sesiune, coș și checkout la 390 și 1440 px. Capturi în `.local-artifacts/harry-potter-product-gallery/`.
+
+Previzualizare la `http://127.0.0.1:8095/produs-cutiuta-muzicala-harry-potter-hedwig`. Migrarea 0125 și fișierele sunt disponibile local. La publicarea autorizată, aplică migrarea numai cu fișierele aferente gata de servire. Previzualizarea locală poate afișa și o imagine suplimentară de atelier deja prezentă, exclusă din galeria publică.
+
 ## Preț, stoc și estimarea de livrare în fișa produsului — 15 decembrie 2026
 
 Lot local `codex/product-purchase-delivery` peste `2124774`. În fișa unui produs disponibil, `ProductPrice` afișează prețul de referință în stânga, prețul redus în dreapta și economiile pe al doilea rând. Opțiunea de afișare este specifică fișei și reutilizează calculul existent pentru cantitate, promoții, extraopțiuni și monedă. `ProductStockStatus` afișează alături informația de livrare prin hover, clic sau tastatură. Indicatorul „În stoc” este verde, iar la `kitten` este galben și descrie intervalul orientativ 2–5 zile. `ProductDeliveryEstimate` calculează patru zile lucrătoare pentru estimarea standard a acestui model, două pentru celelalte modele și una în cazul serviciului prioritar selectat.
