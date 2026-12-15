@@ -5,10 +5,17 @@ import { productPublicSlug, productIdFromPublicSlug } from "../src/lib/product-u
 const origin = process.env.STOREFRONT_PREVIEW || "https://cutiutamagica.eu";
 const output = process.env.PRICE_QA_OUTPUT || ".local-artifacts/price-scenarios";
 await mkdir(output, { recursive: true });
-const catalog = (await (await fetch(origin + "/api/v1/catalog/products")).json()).data.filter(
-  (p) => p.availability === "available",
-);
-const prices = new Map(catalog.map((p) => [p.slug, p]));
+const publicCatalog = (await (await fetch(origin + "/api/v1/catalog/products")).json()).data;
+const catalog = publicCatalog.filter((product) => product.availability === "available");
+const prices = new Map(publicCatalog.map((product) => [product.slug, product]));
+const offerUnitBani = Number(process.env.PRICE_QA_OFFER_UNIT_BANI || Number.POSITIVE_INFINITY);
+const offerMinQuantity = Number(process.env.PRICE_QA_OFFER_MIN_QUANTITY || 2);
+const selectionTotalBani = (product, quantity) => {
+  const unitBani = Math.round(product.price * 100);
+  const percentage = quantity >= 3 ? 15 : quantity === 2 ? 10 : 0;
+  const bundleUnit = Math.round((unitBani * (100 - percentage)) / 100);
+  return Math.min(bundleUnit, quantity >= offerMinQuantity ? offerUnitBani : unitBani) * quantity;
+};
 const amount = (text) => {
   const raw = text.replace(/[^0-9.,]/g, "");
   const m = raw.match(/[.,](\d{1,2})$/);
@@ -50,12 +57,15 @@ try {
       await p.locator(".page-story-loader").waitFor({ state: "hidden" });
     };
     const verifyPrice = async (node, product, qty) => {
+      const current = selectionTotalBani(product, qty);
+      const reference = Math.round(Math.max(product.originalPrice ?? 0, product.price) * 100) * qty;
       assert.equal(
-        amount(await node.locator(".product-price__current").textContent()),
-        product.price * qty,
+        Math.round(amount(await node.locator(".product-price__current").textContent()) * 100),
+        current,
       );
-      if (product.originalPrice > product.price)
-        assert.equal(amount(await node.locator("del").textContent()), product.originalPrice * qty);
+      if (reference > current)
+        assert.equal(Math.round(amount(await node.locator("del").textContent()) * 100), reference);
+      return current;
     };
     for (const product of catalog) {
       const path =
@@ -81,17 +91,22 @@ try {
       await ready();
       const main = p.locator(".product-detail-price .product-price"),
         controls = p.locator(".product-quantity-control");
-      for (const qty of [1, 2, 5]) {
-        while (Number((await controls.locator("output").textContent()).trim()) < qty)
-          await controls.locator("button").last().click();
-        await verifyPrice(main, product, qty);
+      const increment = controls.locator("button").last();
+      for (const requested of [1, 2, 3, 5]) {
+        while (
+          Number((await controls.locator("output").textContent()).trim()) < requested &&
+          (await increment.isEnabled())
+        )
+          await increment.click();
+        const qty = Number((await controls.locator("output").textContent()).trim());
+        const totalBani = await verifyPrice(main, product, qty);
         await verifyPrice(p.locator(".product-mobile-buy-bar .product-price"), product, qty);
         results.push({
           en,
           surface: "product-and-mobile-bar",
           product: product.slug,
           quantity: qty,
-          total: product.price * qty,
+          total: totalBani / 100,
           ssrOffer: product.price,
         });
       }
@@ -107,6 +122,7 @@ try {
         );
         const product = prices.get(slug);
         assert.ok(product, href);
+        if (product.availability !== "available") continue;
         await verifyPrice(card.locator(".product-price"), product, 1);
         results.push({
           en,
@@ -143,7 +159,7 @@ try {
       await p.locator(".store-cart-bubble").click();
       const panel = p.locator(".cart-panel");
       await panel.locator(".cart-item").first().waitFor();
-      let total = 0;
+      let totalBani = 0;
       for (const row of await panel.locator(".cart-item").all()) {
         const href = await row.locator("a").first().getAttribute("href");
         const id = productIdFromPublicSlug(
@@ -151,13 +167,20 @@ try {
         );
         const qty = Number((await row.locator("output").textContent()).trim());
         assert.equal(qty, lines.find((i) => i.id === id).qty);
-        await verifyPrice(row.locator(".product-price"), prices.get(id), qty);
-        total += prices.get(id).price * qty;
+        totalBani += await verifyPrice(row.locator(".product-price"), prices.get(id), qty);
       }
-      assert.equal(amount(await panel.locator(".cart-summary .font-display").textContent()), total);
+      assert.equal(
+        Math.round(amount(await panel.locator(".cart-summary .font-display").textContent()) * 100),
+        totalBani,
+      );
       if (en && lines.length === 1 && lines[0].qty === 1)
         await p.screenshot({ path: `${output}/english-single-current-price.png` });
-      results.push({ en, surface: "saved-cart-with-obsolete-price-fields", lines, total });
+      results.push({
+        en,
+        surface: "saved-cart-with-obsolete-price-fields",
+        lines,
+        total: totalBani / 100,
+      });
       await p.keyboard.press("Escape");
     }
     assert.deepEqual(errors, []);
@@ -166,7 +189,7 @@ try {
       "PASS",
       en ? "EN" : "RO",
       catalog.length,
-      "products; quantities 1/2/5; SSR+offers; catalog+filters; saved carts",
+      "products; quantities 1/2/3/5 within stock; SSR+offers; catalog+filters; saved carts",
     );
   }
 } finally {
@@ -181,7 +204,9 @@ await writeFile(
         price: p.price,
         originalPrice: p.originalPrice,
       })),
-      promotion: "inactive offer scenario (verify authoritative promotion state before running)",
+      promotion: Number.isFinite(offerUnitBani)
+        ? { unitBani: offerUnitBani, minQuantity: offerMinQuantity }
+        : "Magic Duo 10%, Magic Trio 15%; no active separate volume promotion",
       checks: results,
     },
     null,
