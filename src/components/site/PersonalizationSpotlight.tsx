@@ -16,10 +16,7 @@ export function PersonalizationSpotlight() {
       <div className="personalization-compact-card" data-reveal>
         <div className="personalization-compact-copy">
           <p className="scene-eyebrow">{storeText(" Fă-o numai a ta")}</p>
-          <h2 id="personalization-scene-title">
-            {storeText("Personalizează ")}
-            <em>{storeText("Cutiuța Magică.")}</em>
-          </h2>
+          <h2 id="personalization-scene-title">{storeText("Personalizează Cutiuța")}</h2>
           <p>
             {storeText(
               "Alege o cutiuță bej sau neagră, ascultă melodia și așază pe capac fotografia ta sau o imagine din atelier.",

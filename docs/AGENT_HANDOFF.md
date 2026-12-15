@@ -1,5 +1,13 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Landing, clopoțel și spațiu lângă caruselul 02 — 15 decembrie 2026
+
+Lot local `codex/landing-rail-and-carousel` peste `9f31df0`. Emblema `SideScrollMagic` redă clopoțelul Web Audio existent la activare și duce la pagina de start. Redarea respectă preferința de sunet și audițiile produselor. Cele trei carduri `HeroFeatures` au iconurile, etichetele, titlurile și textele centrate. Au fost comparate traseele firului de progres și verificată evoluția lui la derulare. Titlul din `PersonalizationSpotlight` reutilizează traducerea existentă pentru „Personalizează Cutiuța”.
+
+În `src/styles.css`, caruselul 02 primește pe mobil același spațiu pentru butoanele plutitoare ca în celelalte secțiuni și este deplasat cu încă 12 px spre stânga. La 320/390 px rămân 12/13 px liberi lângă comenzi, cu fundalul pe lățimea ferestrei. La 390 px, cardul rămâne de 300 px. Geometria 01 și 03 și poziția caruselului desktop au fost verificate comparativ.
+
+Verificări locale: 793 teste, typecheck, lint, build și deploy dry run. Probe în Chromium desktop și mobil și WebKit cu profiluri iPhone/iPad. Testate navigarea din Livrare, clopoțelul cu sunet activ și silențios, comenzile caruselului, titlul RO/EN, accesul la cont, restricția administrării fără sesiune, catalogul, coșul și checkoutul la 390 și 1440 px. Capturi în `.local-artifacts/landing-rail-and-carousel/`. Previzualizare la `http://127.0.0.1:8095/`. Fără migrare sau configurare externă.
+
 ## Termeni de utilizare și confidențialitate — 15 decembrie 2026
 
 Lot local `codex/legal-storefront-refinement` peste `239e11b`. Paginile `/termeni-de-utilizare` și `/politica-de-confidentialitate` reutilizează componenta `LegalPage`, cu scene distincte AVIF/WebP, cuprins în lateral pe desktop și extensibil pe mobil, acces rapid la secțiunile importante, focus vizibil și aspect potrivit pentru tipărire. Pe ecranele înguste, declanșatoarele plutitoare nu acoperă textul. Textele juridice, metadatele și URL-urile canonice existente au fost comparate cu baza locală. Nu este necesară o migrare.
