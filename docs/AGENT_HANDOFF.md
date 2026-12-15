@@ -1,5 +1,11 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Catalog pe mobil și accesul la retur — 15 decembrie 2026
+
+Continuă lotul local `codex/storefront-detail-refinement` peste `07e83a8`. `produse.tsx` și CSS-ul centrează pe mobil introducerea colecțiilor, redesenează bara de căutare și bifa nativă, centrează trimiterea la ghiduri și dezactivează săgețile și avansarea automată în caruselul „Magia care urmează”. În catalog, `ProductCard` reutilizează `MelodySample` pentru redare/oprire pe colțul dreapta jos al imaginii. Apar numai fragmentele publice din infrastructura existentă. Clickul pe player este separat de linkul produsului. Dimensiunile măsurate ale cardurilor și pozelor au rămas identice. Secțiunea de retur din landing și formularul din `/retur` au spațiere redusă pe mobil.
+
+QA local la 320/390/1440 px, Chromium și WebKit, inclusiv căutare, bifă, swipe manual, butoanele celor cinci mostre, oprire, comutare între mostre, verificarea cererii de retur înainte de confirmare și lipsa overflow-ului. La 390/1440 px au trecut și cantitatea din catalog, coșul, checkoutul, autentificarea și catalogul admin. Typecheck, lint, build, dry run și 788 teste trecute. La 390 px, accesul către retur a scăzut de la 110 la 80 px și formularul de la 869 la 747 px în Chromium. Capturi în `.local-artifacts/mobile-catalog/`. Previzualizare la `http://127.0.0.1:8095/produse`. Copia temporară QA are cele cinci fragmente publice de 15 secunde în D1/R2 locale. Fără migrare suplimentară. Lot pregătit pentru publicarea comună.
+
 ## Rafinări carusele, Calendar și catalog — 15 decembrie 2026
 
 Pregătit local pe `codex/storefront-detail-refinement`, bază `85ca805`. Caruselele 01–03 reutilizează `MelodySample` în stânga linkului „Vezi cutiuța”, sub acțiunea de coș. Controalele sunt egale, iar cardurile măsurate sunt cu circa 36 px mai joase la 390 și 1440 px, cu aceeași zonă foto. Încadrarea Winter Is Coming este ajustată în hero și caruselul 01. În `PersonalizationSpotlight` CTA-ul este sub imagine, cu starea atelierului dedesubt. `GiftCalendarSpotlight` rulează șapte exemple RO/EN la cinci secunde pe exemplu, cu pauză și opțiune statică pentru mișcare redusă. Capturi locale în `.local-artifacts/refinement/`.

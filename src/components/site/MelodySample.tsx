@@ -2,7 +2,7 @@ import { workshopMelodyTitle } from "@/lib/melody-title";
 import { storeText } from "@/i18n/storefront";
 import { trackGrowthEvent } from "@/lib/growth-events";
 import { useEffect, useRef, useState } from "react";
-import { Music2, Play, Pause } from "lucide-react";
+import { Music2, Play, Pause, Square } from "lucide-react";
 import { useProductExperience } from "@/lib/use-product-experience";
 import { setProductAudioPlaying } from "@/lib/sound";
 
@@ -14,7 +14,7 @@ export function MelodySample({
 }: {
   slug: string;
   melody: string;
-  placement?: "inline" | "card-action";
+  placement?: "inline" | "card-action" | "photo";
   onPlayingChange?: (playing: boolean) => void;
 }) {
   const title = workshopMelodyTitle(slug, melody);
@@ -63,9 +63,13 @@ export function MelodySample({
     };
   }, [audio?.url, onPlayingChange]);
   const cardAction = placement === "card-action";
+  const photo = placement === "photo";
   const label = storeText(playing ? "Pauză melodie" : "Ascultă Piesa");
   return (
-    <span ref={box} className={cardAction ? "spotlight-card__listen" : undefined}>
+    <span
+      ref={box}
+      className={photo ? "catalog-photo-player" : cardAction ? "spotlight-card__listen" : undefined}
+    >
       {audio || cardAction ? (
         <button
           type="button"
@@ -73,7 +77,7 @@ export function MelodySample({
           aria-label={
             cardAction
               ? `${label} · ${storeText(title)}`
-              : `${storeText(playing ? "Pune pe pauză:" : "Ascultă:")} ${storeText(title)}`
+              : `${storeText(playing ? (photo ? "Oprește melodia:" : "Pune pe pauză:") : "Ascultă:")} ${storeText(title)}`
           }
           aria-pressed={playing}
           disabled={!audio}
@@ -82,6 +86,7 @@ export function MelodySample({
             if (!el) return;
             if (!el.paused) {
               el.pause();
+              if (photo) el.currentTime = 0;
               return;
             }
             window.dispatchEvent(new CustomEvent("cutiuta:sample", { detail: el }));
@@ -89,7 +94,7 @@ export function MelodySample({
             void el.play().catch(() => setFailed(true));
           }}
         >
-          {playing ? <Pause aria-hidden /> : <Play aria-hidden />}
+          {playing ? photo ? <Square aria-hidden /> : <Pause aria-hidden /> : <Play aria-hidden />}
           {cardAction && (
             <span>
               {label}
@@ -97,7 +102,7 @@ export function MelodySample({
             </span>
           )}
         </button>
-      ) : (
+      ) : photo ? null : (
         <Music2 aria-hidden />
       )}
       {audio && (
@@ -123,8 +128,12 @@ export function MelodySample({
           }}
         />
       )}
-      {!cardAction && storeText(title)}
-      {failed && <small role="status">{storeText("Audiția nu a pornit. Încearcă din nou.")}</small>}
+      {!cardAction && !photo && storeText(title)}
+      {failed && (
+        <small role="status" className={photo ? "catalog-photo-player__error" : undefined}>
+          {storeText("Audiția nu a pornit. Încearcă din nou.")}
+        </small>
+      )}
     </span>
   );
 }

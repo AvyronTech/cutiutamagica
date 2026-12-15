@@ -16,6 +16,7 @@ import { productScene } from "@/lib/product-themes";
 import type { CSSProperties } from "react";
 import { productLink } from "@/lib/product-url";
 import { productSelectionPrice } from "@/lib/product-price";
+import { MelodySample } from "./MelodySample";
 
 type Variant = "solid" | "glass";
 
@@ -73,9 +74,11 @@ export function ProductCard({
         <span className="product-card-scene__orbit" />
         <span className="product-card-scene__horizon" />
       </div>
-      <Link {...productLink(product.id)} className="block">
-        <div
-          className={`product-card-themed__visual ${
+      <div className="product-card-themed__media">
+        <Link
+          {...productLink(product.id)}
+          tabIndex={-1}
+          className={`product-card-themed__visual block ${
             isGlass
               ? "relative aspect-square overflow-hidden bg-[radial-gradient(70%_60%_at_50%_30%,rgba(255,255,255,0.22),transparent_70%)]"
               : "relative aspect-square overflow-hidden bg-[radial-gradient(70%_60%_at_50%_30%,oklch(0.98_0.03_80/0.9),transparent_70%),linear-gradient(180deg,oklch(0.95_0.04_70),oklch(0.9_0.06_60))]"
@@ -115,8 +118,12 @@ export function ProductCard({
               className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
             />
           )}
-        </div>
-
+        </Link>
+        {catalog && available && product.melody && (
+          <MelodySample slug={product.id} melody={product.melody} placement="photo" />
+        )}
+      </div>
+      <Link {...productLink(product.id)} className="block">
         <div
           className={`product-card-themed__content ${
             isGlass

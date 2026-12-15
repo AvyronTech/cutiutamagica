@@ -156,6 +156,32 @@
     background: linear-gradient(95deg, #201610f7, #291a12cd 66%, #291a128c);
   }
 }
+@media (max-width: 767px) {
+  #formular-retur {
+    padding-top: 1rem;
+  }
+  #formular-retur .withdrawal-form {
+    padding: 1rem;
+  }
+  #formular-retur .withdrawal-form h2 {
+    font-size: 1.65rem;
+  }
+  #formular-retur .withdrawal-form p {
+    margin: 0.45rem 0 0.65rem;
+    line-height: 1.45;
+  }
+  #formular-retur .withdrawal-fields {
+    gap: 0.65rem;
+    margin: 0.8rem 0;
+  }
+  #formular-retur .withdrawal-fields label {
+    gap: 0.2rem;
+    line-height: 1.35;
+  }
+  #formular-retur .withdrawal-fields :is(input, textarea, select) {
+    padding-block: 0.4rem;
+  }
+}
 @media (max-width: 500px) {
   .withdrawal-fields {
     grid-template-columns: minmax(0, 1fr);
