@@ -1,3 +1,4 @@
+import { resendUsageResponse } from "./services/email-monitoring";
 import { describe, expect, it } from "vitest";
 import { emailSettingsSchema } from "@/lib/email-contracts";
 import {
@@ -5,7 +6,7 @@ import {
   emailTextToHtml,
   renderEmailTemplate,
 } from "./services/email-center";
-import { mayFallbackFromCloudflare } from "./integrations/resend";
+import { EmailQuotaDeferred, mayFallbackFromCloudflare } from "./integrations/resend";
 
 describe("email center", () => {
   it("accepts only branded sender addresses", () => {
@@ -39,6 +40,21 @@ describe("email center", () => {
     const html = emailTextToHtml("Salut <script>alert(1)</script>\n\nCutiuța Magică");
     expect(html).toContain("&lt;script&gt;");
     expect(html).not.toContain("<script>");
+  });
+
+  it("preserves the provider's email windows and defers until UTC rollover", () => {
+    const daily = { used: 88, limit: 100, resets_at: "2026-12-16T00:00:00.000Z" };
+    const monthly = { used: 1000, limit: 3000, resets_at: "2027-01-01T00:00:00.000Z" };
+    expect(resendUsageResponse.parse({ emails: { daily, monthly } }).emails).toEqual({
+      daily,
+      monthly,
+    });
+    expect(
+      resendUsageResponse.safeParse({ emails: { daily: { ...daily, used: -1 }, monthly } }).success,
+    ).toBe(false);
+    const now = new Date("2026-12-15T10:00:00Z");
+    expect(new EmailQuotaDeferred("daily", now).retryAt).toBe("2026-12-16T00:05:00.000Z");
+    expect(new EmailQuotaDeferred("monthly", now).retryAt).toBe("2027-01-01T00:05:00.000Z");
   });
 
   it("permits provider fallback only after a definitive recipient rejection", () => {

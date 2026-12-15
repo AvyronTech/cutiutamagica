@@ -19,6 +19,13 @@ import {
   getEmailTemplate,
 } from "@/server/services/email-center";
 import { sendEmail } from "@/server/integrations/resend";
+import {
+  customerEmailSummary,
+  resendAccountUsage,
+  resendFreeLimits,
+  resendStoreLimits,
+  resendStoreUsage,
+} from "@/server/services/email-monitoring";
 import type { CommerceEnv } from "@/server/integrations/provider-runtime";
 
 function sameOrigin() {
@@ -32,7 +39,17 @@ export const getEmailHub = createServerFn({ method: "GET" })
   .middleware([requireAdminAuth])
   .handler(async ({ context }) => {
     assertPermission(context.admin, "integrations.read");
-    const [settings, templates, contacts, operations, counts, credentials] = await Promise.all([
+    const [
+      settings,
+      templates,
+      contacts,
+      operations,
+      counts,
+      credentials,
+      lifecycle,
+      localUsage,
+      accountUsage,
+    ] = await Promise.all([
       getEmailSettings(env.DB),
       env.DB.prepare(
         `SELECT code,name,audience,enabled,subject_template AS subjectTemplate,
@@ -52,8 +69,8 @@ export const getEmailHub = createServerFn({ method: "GET" })
            FROM email_contacts WHERE audience='partner' ORDER BY status,name LIMIT 100`,
       ).all<Record<string, string | null>>(),
       env.DB.prepare(
-        `SELECT entity_type AS entityType,status,response_code AS responseCode,
-                  error_message AS errorMessage,created_at AS createdAt
+        `SELECT id,provider,entity_type AS entityType,status,response_code AS responseCode,
+                  error_code AS errorCode,updated_at AS createdAt,email_delivery_status AS deliveryStatus
            FROM provider_operations
            WHERE provider IN ('cloudflare_email','resend') AND operation_type='email.send'
            ORDER BY created_at DESC LIMIT 30`,
@@ -67,6 +84,9 @@ export const getEmailHub = createServerFn({ method: "GET" })
              (SELECT COUNT(*) FROM provider_operations WHERE provider IN ('cloudflare_email','resend') AND operation_type='email.send' AND status='failed' AND created_at>=datetime('now','-30 days')) AS failed30d`,
       ).first<Record<string, number>>(),
       credentialStatuses(env as CommerceEnv),
+      customerEmailSummary(env.DB),
+      resendStoreUsage(env.DB),
+      resendAccountUsage(env as CommerceEnv),
     ]);
     return {
       settings,
@@ -74,6 +94,9 @@ export const getEmailHub = createServerFn({ method: "GET" })
       contacts: contacts.results,
       operations: operations.results,
       counts: counts ?? { customers: 0, partners: 0, subscribers: 0, sent30d: 0, failed30d: 0 },
+      lifecycle,
+      quotas: { localUsage, accountUsage, free: resendFreeLimits, store: resendStoreLimits },
+      resendWebhookConfigured: Boolean((env as CommerceEnv).RESEND_WEBHOOK_SECRET),
       emailService: Boolean((env as CommerceEnv).EMAIL),
       resend: credentials.find((item) => item.provider === "resend") ?? null,
       secureStorageReady: Boolean((env as CommerceEnv).INTEGRATION_ENCRYPTION_KEY),

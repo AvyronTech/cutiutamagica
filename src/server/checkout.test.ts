@@ -36,7 +36,8 @@ import {
   sendOrderConfirmation,
   sendOrderOwnerNotification,
 } from "./integrations/resend";
-import { deliverOrderEmail } from "./queue/order-email";
+import { deliverOrderConfirmation, deliverOrderEmail } from "./queue/order-email";
+import { customerEmailSummary } from "./services/email-monitoring";
 import { evaluateCheckoutCode, issuePostDeliveryReferral } from "./services/referrals";
 import {
   awardMagicStarsForApprovedReview,
@@ -595,7 +596,7 @@ describe("secure checkout", () => {
       from: { email: "contact@cutiutamagica.eu", name: "Cutiuța Magică" },
       to: "test@example.test",
       replyTo: "contact@cutiutamagica.eu",
-      subject: `Comanda ${created.orderNumber} a ajuns la noi ✨`,
+      subject: `Am primit comanda ta ${created.orderNumber}`,
     });
     expect(send.mock.calls[0][0].text).toContain("În comanda ta");
     expect(send.mock.calls[0][0].text).toContain("\n\n");
@@ -606,6 +607,63 @@ describe("secure checkout", () => {
         )
         .get(`order-confirmation/${created.orderId}`)!.status,
     ).toBe("succeeded");
+  });
+
+  it("queues a durable confirmation for website guests and customers, including the delivery estimate", async () => {
+    const send = vi.fn(async (_message: EmailMessageBuilder) => ({
+      messageId: crypto.randomUUID(),
+    }));
+    env.EMAIL = { send } as unknown as SendEmail;
+    const guest = await createWebsiteOrder(env.DB, {
+      ...input(),
+      paymentMethod: "cash_on_delivery",
+      paymentProvider: undefined,
+    });
+    sqlite.exec(`INSERT INTO customers(id,account_subject,email,email_normalized,full_name,customer_type)
+      VALUES('email-account-customer','email-buyer','registered@example.test','registered@example.test','Client Înregistrat','registered');
+      INSERT INTO review_accounts(id,customer_id,email,display_name,password_hash,password_salt)
+      VALUES('email-buyer','email-account-customer','registered@example.test','Client Înregistrat','test','test');`);
+    const registeredInput = input();
+    const paid = await createWebsiteOrder(
+      env.DB,
+      {
+        ...registeredInput,
+        customer: { ...registeredInput.customer, email: "registered@example.test" },
+      },
+      undefined,
+      { customerAccountId: "email-buyer" },
+    );
+    const jobs = () =>
+      sqlite
+        .prepare(
+          "SELECT aggregate_id FROM outbox_events WHERE destination='customer.confirmation' ORDER BY created_at,id",
+        )
+        .all();
+    expect(jobs()).toEqual([{ aggregate_id: guest.orderId }]);
+    sqlite
+      .prepare("UPDATE orders SET payment_status='paid',paid_bani=total_bani WHERE id=?")
+      .run(paid.orderId);
+    expect(jobs()).toHaveLength(2);
+    await Promise.all([
+      deliverOrderConfirmation(env, guest.orderId),
+      deliverOrderEmail(env, guest.orderId, "customer.confirmation"),
+    ]);
+    await deliverOrderConfirmation(env, paid.orderId);
+    expect(send.mock.calls.map(([message]) => message.to)).toEqual([
+      "test@example.test",
+      "registered@example.test",
+    ]);
+    for (const [email] of send.mock.calls) {
+      expect(email.text).toContain("Livrare estimată de magazin");
+      expect(email.text).toContain("https://shop.test/");
+      expect(email.html).toContain("mailto:contact@cutiutamagica.eu");
+    }
+    const rows = await customerEmailSummary(env.DB);
+    expect(rows.find((row) => row.stage === "customer.confirmation")).toMatchObject({
+      accepted: 2,
+      delivered: 0,
+      pending: 0,
+    });
   });
 
   it("uses courier handover and the final delivered parcel to send each customer update once", async () => {
@@ -625,14 +683,25 @@ describe("secure checkout", () => {
         .run(id, orderId);
     await deliverOrderEmail(env, orderId, "customer.shipped");
     expect(send).not.toHaveBeenCalled();
-    sqlite.exec("UPDATE shipments SET status='in_transit' WHERE id='parcel-1'");
+    sqlite.prepare("UPDATE orders SET fulfillment_status='shipped' WHERE id=?").run(orderId);
+    await deliverOrderEmail(env, orderId, "customer.shipped");
+    expect(send).not.toHaveBeenCalled();
+    const scan = (id: string, transit: boolean, at: string) => {
+      const field = transit ? "shipped_at" : "delivered_at";
+      sqlite
+        .prepare(
+          `UPDATE shipments SET status=?1,${field}=?2,updated_at=?2,tracking_checked_at=?2 WHERE id=?3`,
+        )
+        .run(transit ? "in_transit" : "delivered", at, id);
+    };
+    scan("parcel-1", true, new Date().toISOString());
     await Promise.all([
       deliverOrderEmail(env, orderId, "customer.shipped"),
       deliverOrderEmail(env, orderId, "customer.shipped"),
     ]);
     expect(send).toHaveBeenCalledTimes(1);
     expect(send.mock.calls[0][0].text).toContain("https://smartship.ro/tracking/123");
-    sqlite.exec("UPDATE shipments SET status='delivered' WHERE id='parcel-1'");
+    scan("parcel-1", false, new Date().toISOString());
     const reviewJob = () =>
       sqlite
         .prepare(
@@ -641,9 +710,7 @@ describe("secure checkout", () => {
         .get(orderId);
     expect(reviewJob()).toBeUndefined();
     const delivered = new Date().toISOString();
-    sqlite
-      .prepare("UPDATE shipments SET status='delivered',delivered_at=? WHERE id='parcel-2'")
-      .run(delivered);
+    scan("parcel-2", false, delivered);
     expect(reviewJob()?.available_at).toBe(
       new Date(Date.parse(delivered) + 48 * 3600000).toISOString(),
     );
@@ -652,6 +719,19 @@ describe("secure checkout", () => {
     sqlite
       .prepare(
         "UPDATE outbox_events SET available_at='2000-01-01' WHERE aggregate_id=? AND destination='customer.review'",
+      )
+      .run(orderId);
+    await deliverOrderEmail(env, orderId, "customer.review");
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(reviewJob()?.available_at).toBe(
+      new Date(Date.parse(delivered) + 48 * 3600000).toISOString(),
+    );
+    sqlite
+      .prepare("UPDATE shipments SET delivered_at='2000-01-01T00:00:00Z' WHERE order_id=?")
+      .run(orderId);
+    sqlite
+      .prepare(
+        "UPDATE outbox_events SET available_at='2000-01-03T00:00:00Z' WHERE aggregate_id=? AND destination='customer.review'",
       )
       .run(orderId);
     await deliverOrderEmail(env, orderId, "customer.review");
@@ -674,6 +754,43 @@ describe("secure checkout", () => {
         )
         .get(orderId),
     ).toBeUndefined();
+  });
+
+  it("keeps marketplace buyers outside the store email lifecycle", async () => {
+    const send = vi.fn(async () => ({ messageId: "should-not-send" }));
+    env.EMAIL = { send } as unknown as SendEmail;
+    for (const channel of ["channel_trendyol", "channel_emag"]) {
+      const { orderId } = await order();
+      sqlite
+        .prepare(
+          "UPDATE orders SET channel_id=?1,payment_status='paid',paid_bani=total_bani WHERE id=?2",
+        )
+        .run(channel, orderId);
+      sqlite
+        .prepare(
+          "INSERT INTO shipments(id,order_id,status,provider) VALUES(?1,?2,'label_created','smartship')",
+        )
+        .run(channel, orderId);
+      sqlite
+        .prepare(
+          "UPDATE shipments SET status='in_transit',shipped_at='2026-12-01',tracking_checked_at='2026-12-01',updated_at='2026-12-01' WHERE id=?1",
+        )
+        .run(channel);
+      sqlite
+        .prepare(
+          "UPDATE shipments SET status='delivered',delivered_at='2026-12-03',tracking_checked_at='2026-12-03',updated_at='2026-12-03' WHERE id=?1",
+        )
+        .run(channel);
+      await deliverOrderConfirmation(env, orderId);
+      expect(
+        sqlite
+          .prepare(
+            "SELECT COUNT(*) AS n FROM outbox_events WHERE aggregate_id=? AND destination LIKE 'customer.%'",
+          )
+          .get(orderId)?.n,
+      ).toBe(0);
+    }
+    expect(send).not.toHaveBeenCalled();
   });
 
   it("never emails an unpaid card checkout", async () => {
@@ -3857,6 +3974,9 @@ it("Recovery webhook requires a valid Svix signature and maintains terminal boun
   const { verifyRecoveryWebhook, handleRecoveryWebhook } =
     await import("./services/cart-recovery-webhook");
   env.RESEND_WEBHOOK_SECRET = "whsec_" + btoa("w".repeat(32));
+  sqlite.exec(`INSERT INTO provider_operations
+    (id,provider,operation_type,entity_type,idempotency_key,environment,status,external_id)
+    VALUES('mail-history','resend','email.send','order','order-confirmation/mail-history','sandbox','succeeded','provider-recovery-test');`);
   const body = JSON.stringify({
       type: "email.bounced",
       data: { email_id: "provider-recovery-test" },
@@ -3896,6 +4016,16 @@ it("Recovery webhook requires a valid Svix signature and maintains terminal boun
     env,
   );
   expect(response?.status).toBe(200);
+  expect(
+    sqlite
+      .prepare(
+        "SELECT status,email_delivery_status FROM provider_operations WHERE id='mail-history'",
+      )
+      .get(),
+  ).toEqual({
+    status: "succeeded",
+    email_delivery_status: "bounced",
+  });
   const bad = await handleRecoveryWebhook(
     new Request("https://shop.test/api/v1/webhooks/resend", { method: "POST", body }),
     env,

@@ -123,9 +123,23 @@ export default function EmailHub() {
     { label: "Clienți cu e-mail", value: counts.customers, icon: Users },
     { label: "Parteneri activi", value: counts.partners, icon: Users },
     { label: "Abonați confirmați", value: counts.subscribers, icon: Mail },
-    { label: "Trimise în 30 zile", value: counts.sent30d, icon: CheckCircle2 },
+    { label: "Acceptate în 30 zile", value: counts.sent30d, icon: CheckCircle2 },
     { label: "Eșuate în 30 zile", value: counts.failed30d, icon: CircleAlert },
   ];
+
+  const quotaWindows = (["daily", "monthly"] as const).map((period) => {
+    const official = data.quotas.accountUsage?.[period];
+    const used = official?.used ?? data.quotas.localUsage[period];
+    return {
+      period,
+      label: period === "daily" ? "Astăzi" : "Luna curentă",
+      used,
+      limit: official ? official.limit : data.quotas.free[period],
+      resetsAt: official?.resets_at,
+      storeUsed: data.quotas.localUsage[period],
+      storeLimit: data.quotas.store[period],
+    };
+  });
 
   function submitSettings(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -188,6 +202,112 @@ export default function EmailHub() {
             <p className="text-xs text-slate-400">{label}</p>
           </article>
         ))}
+      </section>
+
+      <section className="space-y-4 rounded-lg border border-slate-700 bg-slate-900/50 p-5">
+        <div>
+          <h2 className="font-semibold text-white">Consum Resend</h2>
+          <p className="mt-1 text-sm text-slate-400">
+            {data.quotas.accountUsage
+              ? "Consum raportat de Resend pentru întregul cont, cu ferestre UTC."
+              : "Estimare din trimiterile magazinului acceptate de Resend. Alte aplicații și mesajele primite pot consuma din același plan."}
+          </p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {quotaWindows.map(({ period, label, used, limit, resetsAt, storeUsed, storeLimit }) => (
+            <article
+              key={period}
+              className="rounded-lg border border-slate-700 bg-slate-950/60 p-4"
+            >
+              <h3 className="text-sm font-medium text-slate-300">{label}</h3>
+              <p className="mt-1 text-xl font-semibold text-white">
+                {used.toLocaleString("ro-RO")}{" "}
+                {limit == null ? "mesaje" : `/ ${limit.toLocaleString("ro-RO")}`}
+              </p>
+              {limit != null && limit > 0 && (
+                <progress
+                  aria-label={`Cotă Resend · ${label}`}
+                  value={Math.min(used, limit)}
+                  max={limit}
+                  className="mt-2 h-2 w-full accent-cyan-300"
+                />
+              )}
+              {limit != null && (
+                <p className="mt-2 text-xs text-slate-400">
+                  {Math.max(0, limit - used).toLocaleString("ro-RO")} disponibile
+                  {data.quotas.accountUsage ? "" : " estimate"}
+                </p>
+              )}
+              <p className="mt-1 text-xs text-slate-400">
+                Plafon magazin {storeUsed.toLocaleString("ro-RO")} /{" "}
+                {storeLimit.toLocaleString("ro-RO")}
+              </p>
+              {resetsAt && (
+                <p className="mt-1 text-xs text-slate-400">
+                  Resetare {new Date(resetsAt).toLocaleString("ro-RO", { timeZone: "UTC" })} UTC
+                </p>
+              )}
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="space-y-4 rounded-lg border border-slate-700 bg-slate-900/50 p-5">
+        <div>
+          <h2 className="font-semibold text-white">
+            E-mailuri automate pentru comenzile din magazin
+          </h2>
+          <p className="mt-1 text-sm text-slate-400">
+            Activitate în ultimele 30 de zile și mesaje aflate în coadă.
+            {data.resendWebhookConfigured
+              ? " Livrarea apare când Resend o confirmă prin webhook."
+              : " Confirmările de livrare vor apărea când webhookul Resend este configurat."}
+          </p>
+        </div>
+        <div className="grid gap-3 xl:grid-cols-3">
+          {data.lifecycle.map((row) => (
+            <article
+              key={row.stage}
+              className="min-w-0 rounded-lg border border-slate-700 bg-slate-950/60 p-4"
+            >
+              <h3 className="font-medium text-white">{row.label}</h3>
+              <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                {row.stage === "customer.confirmation"
+                  ? "La înregistrare pentru ramburs. După confirmarea plății pentru card."
+                  : row.stage === "customer.shipped"
+                    ? "După ce curierul confirmă preluarea coletului."
+                    : "La cel puțin 48 de ore după confirmarea livrării ultimului colet."}
+              </p>
+              <dl className="mt-3 grid grid-cols-2 gap-3 text-xs text-slate-400">
+                {(
+                  [
+                    ["Acceptate", row.accepted],
+                    ["Livrate confirmat", row.delivered],
+                    ["În coadă", row.pending],
+                    ["Cu probleme", row.issues],
+                    ["Omise conform regulilor", row.skipped],
+                  ] as const
+                ).map(([label, count]) => (
+                  <div key={label}>
+                    <dt>{label}</dt>
+                    <dd className="text-lg font-medium text-white">
+                      {count.toLocaleString("ro-RO")}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              {row.nextAt && (
+                <p className="mt-3 text-xs text-slate-400">
+                  Următorul mesaj este eligibil de la{" "}
+                  {new Date(row.nextAt).toLocaleString("ro-RO", { timeZone: "Europe/Bucharest" })}
+                </p>
+              )}
+            </article>
+          ))}
+        </div>
+        <p className="text-xs text-slate-400">
+          Pentru eMAG și Trendyol, comunicarea cu cumpărătorii are loc în canalele platformelor.
+        </p>
       </section>
 
       <section className="rounded-lg border border-slate-700 bg-slate-900/50 p-5">
@@ -542,6 +662,7 @@ export default function EmailHub() {
               <thead className="bg-slate-900 text-xs uppercase text-slate-400">
                 <tr>
                   <th className="px-4 py-3">Tip</th>
+                  <th className="px-4 py-3">Furnizor</th>
                   <th className="px-4 py-3">Stare</th>
                   <th className="px-4 py-3">HTTP</th>
                   <th className="px-4 py-3">Dată</th>
@@ -549,10 +670,19 @@ export default function EmailHub() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800">
-                {data.operations.map((operation, index) => (
-                  <tr key={`${operation.createdAt}-${index}`}>
+                {data.operations.map((operation) => (
+                  <tr key={String(operation.id)}>
                     <td className="px-4 py-3 text-slate-200">{String(operation.entityType)}</td>
-                    <td className="px-4 py-3 text-slate-200">{String(operation.status)}</td>
+                    <td className="px-4 py-3 text-slate-200">
+                      {operation.provider === "resend" ? "Resend" : "Cloudflare"}
+                    </td>
+                    <td className="px-4 py-3 text-slate-200">
+                      {operation.status === "succeeded"
+                        ? "Acceptat"
+                        : operation.status === "failed"
+                          ? "Eșuat"
+                          : String(operation.status)}
+                    </td>
                     <td className="px-4 py-3 text-slate-400">
                       {operation.responseCode == null ? "—" : String(operation.responseCode)}
                     </td>
@@ -560,9 +690,15 @@ export default function EmailHub() {
                       {new Date(String(operation.createdAt)).toLocaleString("ro-RO")}
                     </td>
                     <td className="max-w-sm truncate px-4 py-3 text-slate-400">
-                      {operation.errorMessage
-                        ? String(operation.errorMessage)
-                        : "Acceptat de furnizor; livrarea finală se verifică separat"}
+                      {operation.deliveryStatus === "delivered"
+                        ? "Livrare confirmată"
+                        : operation.deliveryStatus === "bounced"
+                          ? "Adresă respinsă"
+                          : operation.deliveryStatus === "complained"
+                            ? "Reclamație de spam"
+                            : operation.errorCode
+                              ? String(operation.errorCode)
+                              : "În așteptarea confirmării de livrare"}
                     </td>
                   </tr>
                 ))}

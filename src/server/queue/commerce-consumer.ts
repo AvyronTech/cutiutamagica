@@ -1,3 +1,4 @@
+import { deliverOrderConfirmation } from "./order-email";
 import {
   isScheduledMaintenanceMessage,
   processScheduledMaintenance,
@@ -11,7 +12,6 @@ import {
 } from "@/server/queue/avyron-sync-consumer";
 import {
   EmailDeliveryUncertainError,
-  sendOrderConfirmation,
   sendOrderOwnerNotification,
   sendOrderShippedNotification,
   sendReturnAcknowledgementForId,
@@ -50,7 +50,11 @@ type CommerceQueueMessage =
   | ScheduledMaintenanceMessage
   | {
       version: 7;
-      type: "marketplace.owner_email" | "customer.review" | "customer.shipped";
+      type:
+        | "marketplace.owner_email"
+        | "customer.confirmation"
+        | "customer.review"
+        | "customer.shipped";
       orderId: string;
     }
   | { version: 7; type: "marketplace.invoice"; orderId: string }
@@ -86,7 +90,7 @@ function isTransactionalEmailQueueMessage(value: unknown): value is Transactiona
 }
 
 async function settleEmailTasks(
-  tasks: Array<Promise<void>>,
+  tasks: Array<Promise<unknown>>,
   label: string,
   entityId: string,
 ): Promise<"ack" | "retry"> {
@@ -263,6 +267,7 @@ export async function consumeCommerceEvents(batch: MessageBatch<unknown>, env: E
           await processMarketplaceInvoice(env as CommerceEnv, work.orderId);
         } else if (
           (work.type === "marketplace.owner_email" ||
+            work.type === "customer.confirmation" ||
             work.type === "customer.review" ||
             work.type === "customer.shipped") &&
           typeof work.orderId === "string"
@@ -324,7 +329,7 @@ export async function consumeCommerceEvents(batch: MessageBatch<unknown>, env: E
     if (isOrderEmailQueueMessage(message.body)) {
       const action = await settleEmailTasks(
         [
-          sendOrderConfirmation(env as CommerceEnv, message.body.orderId),
+          deliverOrderConfirmation(env as CommerceEnv, message.body.orderId),
           sendOrderOwnerNotification(env as CommerceEnv, message.body.orderId),
         ],
         "order.email_queue_failed",

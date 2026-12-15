@@ -1,3 +1,4 @@
+import { deliverOrderConfirmation } from "../queue/order-email";
 import { handleOrderTracking } from "./order-tracking";
 import { handleAdminManifest } from "./admin-pwa";
 import { handleGiftMode } from "./gift-mode";
@@ -48,7 +49,7 @@ import { handlePromotionCodes } from "@/server/api/promotions";
 import { getPublicProductExperience } from "@/server/api/product-experience";
 import { handleCommerceApi } from "@/server/api/commerce";
 import { handleChatApi } from "@/server/api/chat";
-import { sendOrderConfirmation, sendOrderOwnerNotification } from "@/server/integrations/resend";
+import { sendOrderOwnerNotification } from "@/server/integrations/resend";
 import type { CommerceEnv } from "@/server/integrations/provider-runtime";
 import { handleGrowthEvents, recordPurchaseGrowthEvent } from "./growth-events";
 import { handleCustomerLoyalty } from "./customer-loyalty";
@@ -200,7 +201,7 @@ async function createOrder(request: Request, env: Env, ctx: ExecutionContext): P
         });
         ctx.waitUntil(
           Promise.all([
-            sendOrderConfirmation(commerceEnv, result.orderId),
+            deliverOrderConfirmation(commerceEnv, result.orderId),
             sendOrderOwnerNotification(commerceEnv, result.orderId),
           ])
             .then(() => undefined)

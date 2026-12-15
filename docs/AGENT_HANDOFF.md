@@ -1,5 +1,17 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Corespondența comenzilor și monitorizarea Resend — 15 decembrie 2026
+
+Pe `codex/workshop-order-studio`, după `7c11a53`. Migrarea `0127_order_email_lifecycle.sql` păstrează șabloanele editate de administratori și actualizează subiectul și introducerea celor trei șabloane implicite. Adaugă confirmarea în outbox odată cu admiterea comenzii cu ramburs sau cu plata integrală confirmată pentru card. Reluarea cozii recuperează trimiterile întrerupte, împreună cu cheia de idempotență existentă. Automatizarea nouă pornește cu comenzi acceptate după migrare.
+
+Preluarea se trimite după confirmarea de la SmartShip, cu dată de preluare. Expedierea are drept sursă confirmarea curierului. Invitația este eligibilă la 48 de ore după confirmarea livrării ultimului colet, iar cronul existent o preia în următoarea rulare orară. Se păstrează preferința pentru recenzii și excluderile pentru comenzi anulate, refuzate, returnate și cereri de retur active. Comenzile eMAG și Trendyol își păstrează notificările interne. E-mailurile cumpărătorilor și invitarea la recenzie rămân în canalele platformelor. Trendyol interzice contactul extern, iar pentru eMAG nu este documentată o autorizare de trimitere directă din această integrare.
+
+Confirmarea conține produsele, cantitățile, costurile, modul de plată și livrare și estimarea curierului, dacă este disponibilă. Modelele standard eligibile folosesc calendarul Magic Express pentru o estimare de magazin. Preluarea include linkurile disponibile pentru urmărire. Invitația trimite către paginile produselor și către contul clientului sau înregistrare. Subsolul afișează site-ul, adresa contact@cutiutamagica.eu și telefonul public. Previzualizările HTML și text, toate cu date fictive, sunt în `.local-artifacts/order-email-lifecycle/`.
+
+În Admin → E-mail și rapoarte → Centru e-mail apar coada, acceptările, confirmările de livrare și problemele pe etapă. Consumul întregului cont vine din `GET https://api.resend.com/usage` când cheia existentă permite citirea. În rest, panoul afișează clar estimarea din jurnalul magazinului și plafonul Free. Jurnalul acceptării este separat de statusul livrării. Webhookul Resend existent verifică semnătura și actualizează doar mesajul identificat exact. Pentru feedback de livrare live este necesar `RESEND_WEBHOOK_SECRET` și abonarea endpointului la `email.delivered`, `email.bounced`, `email.complained`. Verificarea read-only a producției a arătat schema 125, Resend activ, șabloanele implicite activate și 17 mesaje acceptate în ultimele 30 de zile, fără secretul webhook.
+
+Aplică migrarea locală 127 doar peste o copie 126. Pentru publicare, aliniază întâi și 126, păstrează copiile de siguranță și aplică 127 înainte de Worker. Revino la o versiune compatibilă a Workerului; migrarea este append-only și nu se rescrie. Această rundă este locală. Testele au folosit adrese fictive și transporturi de e-mail simulate.
+
 ## Despre Cutiuță și livrare din Magic Cart — 15 decembrie 2026
 
 Pe `codex/workshop-order-studio`, după `fff5eb7`, scena din `/despre-cutiuta` are lumină mai domoală și îmbinări geometrice alternante la colțurile din față și din spate. Toate cele cinci profiluri păstrează proporțiile, materialele și detaliile distincte din catalog. Spatele fără fotografie de referință păstrează finisajul simplu de lemn. Scena, fundalurile și textele suplimentare se folosesc și în traseul în engleză. În etapa finală, lângă „fără baterii” și „sunet mecanic”, apar „capac ilustrat” și „cântă și cu capacul închis”.

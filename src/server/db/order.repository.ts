@@ -123,7 +123,7 @@ async function findExistingOrder(
         SELECT oe.id
         FROM outbox_events oe
         WHERE oe.aggregate_type = 'order' AND oe.aggregate_id = o.id
-          AND oe.event_type = 'order.created'
+          AND oe.event_type = 'order.created' AND oe.destination = 'admin.notification'
         LIMIT 1
       ) AS outbox_id
     FROM idempotency_keys ik
