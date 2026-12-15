@@ -79,10 +79,16 @@ function Privacy() {
   const email = seller.public_email || "contact@cutiutamagica.eu";
   return (
     <LegalPage
+      theme="confidentialitate"
       title="Politica de confidențialitate"
       intro="Aici afli ce date folosim când vizitezi Cutiuța Magică, faci o comandă sau ne scrii, de ce avem nevoie de ele și cum îți exerciți drepturile."
       updatedAt="14 decembrie 2026"
       contents={contents}
+      quickLinks={[
+        { id: "drepturile-tale", title: "Drepturile tale" },
+        { id: "cookie-uri", title: "Preferințe cookie" },
+        { id: "pastrarea-datelor", title: "Cât păstrăm datele" },
+      ]}
     >
       <div className="privacy-policy__summary">
         <p>

@@ -1,5 +1,13 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Termeni de utilizare și confidențialitate — 15 decembrie 2026
+
+Lot local `codex/legal-storefront-refinement` peste `239e11b`. Paginile `/termeni-de-utilizare` și `/politica-de-confidentialitate` reutilizează componenta `LegalPage`, cu scene distincte AVIF/WebP, cuprins în lateral pe desktop și extensibil pe mobil, acces rapid la secțiunile importante, focus vizibil și aspect potrivit pentru tipărire. Pe ecranele înguste, declanșatoarele plutitoare nu acoperă textul. Textele juridice, metadatele și URL-urile canonice existente au fost comparate cu baza locală. Nu este necesară o migrare.
+
+[Ciorna de aprobare pentru administrator](handoff/2026-12-15-revizie-termeni-confidentialitate.md) conține noua formulare pentru comenzi, retragere, schimb comercial, neconformitate și informarea despre date. Documentează decizia privind schimbul punctual după 14 zile, evidențele utile și verificarea informațiilor despre comerciant înainte de publicare. Lotul nu extinde colectarea datelor și nu activează politici noi.
+
+Verificări locale: typecheck, lint, build, deploy dry run, 793 teste. Probe Chromium desktop și mobil la 320/390 px și WebKit cu profiluri iPhone/iPad pentru cuprins, navigare, cookie-uri și linkul din subsol. Cuprinsul și trimiterile funcționează și fără JavaScript. Verificate în plus intrarea în cont, administrarea fără sesiune, catalogul, coșul și legăturile de informare precontractuală din checkout la 390 și 1440 px, până înainte de plasarea comenzii. Capturi în `.local-artifacts/legal-pages/`. Previzualizare la `http://127.0.0.1:8095/termeni-de-utilizare` și `http://127.0.0.1:8095/politica-de-confidentialitate`.
+
 ## Ghiduri de cadouri și acces la termeni — 15 decembrie 2026
 
 Lot local peste `ff961aa`, pe `codex/storefront-detail-refinement`. `/cadouri` are o deschidere cu o fotografie de produs, filtre după ocazie, destinatar și pasiune, căutare fără diacritice obligatorii și acces direct la buget, emoție și cadouri personalizate. Toate cele 22 de ghiduri și legăturile lor rămân în HTML la prima încărcare. Ghidurile individuale folosesc aceeași prezentare, cu legături rapide către sfaturi, produse și întrebări când secțiunile sunt disponibile.

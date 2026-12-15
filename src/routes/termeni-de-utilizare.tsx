@@ -1,6 +1,19 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { getPublicSeller, getPublicReturnBenefit, legalHead } from "@/lib/legal.functions";
 import { LegalPage, LegalSection, SellerIdentity } from "@/components/site/LegalPage";
+
+const contents = [
+  { id: "comerciant", title: "Comerciantul" },
+  { id: "produse-si-prezentare", title: "Produse și prezentare" },
+  { id: "comanda-si-confirmarea", title: "Comandă și confirmare" },
+  { id: "preturi-si-plata", title: "Prețuri, plăți și beneficii" },
+  { id: "livrare", title: "Livrare" },
+  { id: "retur-si-garantie", title: "Retur și garanție" },
+  { id: "utilizare-si-date", title: "Utilizarea site-ului" },
+  { id: "sesizari-si-litigii", title: "Sesizări și litigii" },
+  { id: "versiuni-si-surse", title: "Versiuni și surse" },
+];
+
 export const Route = createFileRoute("/termeni-de-utilizare")({
   loader: async () => {
     const [seller, benefit] = await Promise.all([getPublicSeller(), getPublicReturnBenefit()]);
@@ -18,10 +31,17 @@ function Terms() {
   const { seller, benefit } = Route.useLoaderData();
   return (
     <LegalPage
+      theme="termeni"
       title="Termeni de utilizare"
       intro="O poveste frumoasă începe cu informații clare. Aici găsești regulile magazinului și pașii unei comenzi."
+      contents={contents}
+      quickLinks={[
+        { id: "retur-si-garantie", title: "Retur și garanție" },
+        { id: "preturi-si-plata", title: "Prețuri și plată" },
+        { id: "livrare", title: "Livrare" },
+      ]}
     >
-      <LegalSection title="1. Cine administrează magazinul">
+      <LegalSection id="comerciant" title="Cine administrează magazinul">
         <SellerIdentity seller={seller} />
         <p>
           Acești termeni se aplică utilizării cutiutamagica.eu și comenzilor plasate direct în
@@ -29,7 +49,7 @@ function Terms() {
           platforma respectivă.
         </p>
       </LegalSection>
-      <LegalSection title="2. Produsele și prezentarea lor">
+      <LegalSection id="produse-si-prezentare" title="Produsele și prezentarea lor">
         <p>
           Comercializăm cutiuțe muzicale cu mecanism manual. Consultă dimensiunile, melodia,
           materialele, disponibilitatea și instrucțiunile fiecărui model. Decorurile promoționale nu
@@ -42,7 +62,7 @@ function Terms() {
           concret. Nu reproduce materialele audio sau vizuale fără drepturile necesare.
         </p>
       </LegalSection>
-      <LegalSection title="3. Comanda și confirmarea">
+      <LegalSection id="comanda-si-confirmarea" title="Comanda și confirmarea">
         <p>
           Verifică modelele, cantitățile, datele de contact și adresa înainte de trimitere. Mesajul
           automat de primire confirmă înregistrarea solicitării. Acceptarea comenzii și detaliile
@@ -55,7 +75,7 @@ function Terms() {
           afișare se clarifică împreună cu tine; nu modificăm unilateral o comandă acceptată.
         </p>
       </LegalSection>
-      <LegalSection title="4. Prețuri, promoții și plată">
+      <LegalSection id="preturi-si-plata" title="Prețuri, promoții și plată">
         <p>
           Moneda și suma datorată sunt afișate la finalizarea comenzii. Societatea este neplătitoare
           de TVA. Transportul și orice servicii suplimentare se afișează separat. Pentru ofertele de
@@ -77,7 +97,7 @@ function Terms() {
           verificate și corectate în registrul auditat al programului.
         </p>
       </LegalSection>
-      <LegalSection title="5. Livrare">
+      <LegalSection id="livrare" title="Livrare">
         <p>
           Serviciile, destinațiile și costurile disponibile sunt confirmate la comandă. Pentru
           lockere se aplică limitele curierului și disponibilitatea punctului selectat. Primești
@@ -90,7 +110,7 @@ function Terms() {
           soluționarea, fără a înlocui sau limita drepturile legale.
         </p>
       </LegalSection>
-      <LegalSection title="6. Retur și garanție">
+      <LegalSection id="retur-si-garantie" title="Retur și garanție">
         {benefit && <p>{benefit}</p>}
         <p>
           Pentru cumpărături online, consumatorii au în mod obișnuit 14 zile de la primirea
@@ -107,7 +127,7 @@ function Terms() {
           e-mail.
         </p>
       </LegalSection>
-      <LegalSection title="7. Utilizare responsabilă și date personale">
+      <LegalSection id="utilizare-si-date" title="Utilizare responsabilă și date personale">
         <p>
           Folosește date reale pentru comandă și protejează accesul la conturile tale. Nu încerca
           accesarea neautorizată, perturbarea serviciului ori copierea datelor altor persoane.
@@ -120,7 +140,7 @@ function Terms() {
           promoționale.
         </p>
       </LegalSection>
-      <LegalSection title="8. Sesizări și soluționarea litigiilor">
+      <LegalSection id="sesizari-si-litigii" title="Sesizări și soluționarea litigiilor">
         <p>
           Scrie-ne la adresa de contact de mai sus pentru a căuta o soluție. Consumatorii pot
           utiliza{" "}
@@ -139,7 +159,7 @@ function Terms() {
           .
         </p>
       </LegalSection>
-      <LegalSection title="9. Versiuni și surse">
+      <LegalSection id="versiuni-si-surse" title="Versiuni și surse">
         <p>
           Actualizările se aplică pentru viitor; comenzile încheiate păstrează condițiile acceptate.
           Poți păstra această pagină prin funcția de imprimare a browserului.
