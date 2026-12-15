@@ -52,12 +52,14 @@ try {
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto(origin + "/admin/email");
+  await page.goto(origin + "/admin/cart-recovery");
   const section = page.locator("#magic-cart-intelligence");
-  await section.getByText("Automatizare și protecții").waitFor();
-  assert.equal(await section.locator('input[type="checkbox"]').first().isChecked(), false);
   await section.getByLabel("Interval", { exact: true }).selectOption("7");
   await section.getByText("Nu există încă observații în acest interval.").waitFor();
+  await section.getByRole("button", { name: "Configurare", exact: true }).click();
+  await section.getByText("Automatizare și protecții").waitFor();
+  assert.equal(await section.locator('input[type="checkbox"]').first().isChecked(), false);
+  await section.getByText("E-mail 1 · după o oră", { exact: false }).click();
   await section.getByRole("button", { name: "Previzualizare, fără trimitere" }).first().click();
   await section.locator("iframe").waitFor();
   await section.evaluate((el) => el.scrollIntoView({ block: "start" }));

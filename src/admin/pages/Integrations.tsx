@@ -1,38 +1,16 @@
-import { SalesConnections } from "./SalesConnections";
 import { CredentialPanel } from "./GrowthSettings";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Link } from "@tanstack/react-router";
-import {
-  AlertTriangle,
-  CheckCircle2,
-  ExternalLink,
-  Plug,
-  RefreshCw,
-  ShoppingBag,
-  Save,
-} from "lucide-react";
+import { AlertTriangle, CheckCircle2, ExternalLink, Plug, RefreshCw, Save } from "lucide-react";
 import { toast } from "sonner";
 import type { CommercePublicConfig } from "@/lib/commerce-operations-contracts";
-import type { AdminChannelMetric, AdminIntegrationAccount } from "@/lib/admin-contracts";
+import type { AdminIntegrationAccount } from "@/lib/admin-contracts";
 import {
   getAdminIntegrations,
   getCommerceOperations,
   saveAvyronCrmAccount,
-  saveEstetoAccount,
 } from "@/lib/admin.functions";
-
-const PORTALS: Record<string, string> = {
-  website: "https://cutiutamagica.eu",
-  emag: "https://marketplace.emag.ro",
-  olx: "https://www.olx.ro",
-  facebook: "https://business.facebook.com",
-  instagram: "https://business.facebook.com",
-  tiktok: "https://business.tiktok.com",
-  whatsapp: "https://business.whatsapp.com",
-  esteto: "https://marketplace.esteto.ro",
-  avyron_crm: "https://avyron.ro",
-};
 
 const STATUS_LABELS: Record<string, string> = {
   active: "Activ",
@@ -61,8 +39,6 @@ const OPERATIONAL_PROVIDERS: Record<
   stripe: { label: "Stripe", route: "/admin/financiar" },
   revolut_merchant: { label: "Revolut Pay", route: "/admin/financiar" },
   resend: { label: "Resend", route: "/admin/email" },
-  esteto: { label: "Esteto Marketplace", route: "/admin/integrations" },
-  avyron_crm: { label: "CRM intern · AVYRON", route: "/admin/integrations" },
 };
 
 function StatusPill({ status }: { status: string }) {
@@ -79,139 +55,6 @@ function StatusPill({ status }: { status: string }) {
       {ready ? <CheckCircle2 className="h-3 w-3" /> : <AlertTriangle className="h-3 w-3" />}
       {STATUS_LABELS[status] ?? status}
     </span>
-  );
-}
-
-function ChannelCard({ channel }: { channel: AdminChannelMetric }) {
-  return (
-    <article className="glass-card rounded-xl p-4 md:p-5">
-      <div className="mb-3 flex items-start justify-between gap-3">
-        <div>
-          <h3 className="text-sm font-semibold text-white">{channel.name}</h3>
-          <p className="mt-1 text-xs text-slate-500">
-            {channel.connectionMode} · {channel.type}
-          </p>
-        </div>
-        <StatusPill status={channel.status} />
-      </div>
-      <dl className="grid grid-cols-3 gap-2 rounded-lg bg-[#0F172A]/60 p-2 text-center">
-        <div>
-          <dt className="text-[10px] text-slate-500">Comenzi</dt>
-          <dd className="text-sm font-semibold text-white">{channel.validOrdersCount}</dd>
-        </div>
-        <div>
-          <dt className="text-[10px] text-slate-500">Listări</dt>
-          <dd className="text-sm font-semibold text-white">{channel.activeListings}</dd>
-        </div>
-        <div>
-          <dt className="text-[10px] text-slate-500">Erori sync</dt>
-          <dd
-            className={
-              channel.openSyncFailures > 0
-                ? "text-sm font-semibold text-red-300"
-                : "text-sm font-semibold text-white"
-            }
-          >
-            {channel.openSyncFailures}
-          </dd>
-        </div>
-      </dl>
-      {PORTALS[channel.code] && (
-        <a
-          href={PORTALS[channel.code]}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mt-3 flex items-center justify-center gap-2 rounded-lg border border-[#334155] py-2 text-xs font-medium text-slate-300 hover:text-white"
-        >
-          Deschide portalul <ExternalLink className="h-3.5 w-3.5" />
-        </a>
-      )}
-    </article>
-  );
-}
-
-function EstetoConnector({
-  account,
-  onSaved,
-}: {
-  account: AdminIntegrationAccount | undefined;
-  onSaved: () => Promise<unknown>;
-}) {
-  const saveAccount = useServerFn(saveEstetoAccount);
-  const mutation = useMutation({
-    mutationFn: saveAccount,
-    onSuccess: async () => {
-      await onSaved();
-      toast.success("Contul Esteto a fost salvat. Cheia API se configurează separat, criptat.");
-    },
-    onError: (error) => toast.error(error.message),
-  });
-  return (
-    <section className="glass-card rounded-xl p-4 md:p-5">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-cyan-300">
-            Conector marketplace
-          </p>
-          <h2 className="mt-1 text-base font-semibold text-white">Esteto Marketplace</h2>
-          <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-400">
-            Pregătit pentru produse, prețuri, stoc, comenzi și statusuri. Activarea rămâne blocată
-            până la primirea contractului API și verificarea credențialelor furnizate de Esteto.
-          </p>
-        </div>
-        <StatusPill status={account?.status ?? "setup_required"} />
-      </div>
-      <form
-        className="mt-4 grid items-end gap-3 md:grid-cols-[1fr_1fr_auto]"
-        onSubmit={(event) => {
-          event.preventDefault();
-          const form = new FormData(event.currentTarget);
-          mutation.mutate({
-            data: {
-              accountId: String(form.get("accountId") || ""),
-              accountLabel: String(form.get("accountLabel") || "Esteto Marketplace"),
-            },
-          });
-        }}
-      >
-        <label className="space-y-2 text-sm text-slate-300">
-          <span>Cont / identificator comerciant</span>
-          <input
-            name="accountId"
-            required
-            minLength={2}
-            maxLength={120}
-            defaultValue={account?.externalAccountId ?? ""}
-            placeholder="Primit de la Esteto"
-            className="w-full rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-sm text-white"
-          />
-        </label>
-        <label className="space-y-2 text-sm text-slate-300">
-          <span>Denumire conexiune</span>
-          <input
-            name="accountLabel"
-            required
-            minLength={2}
-            maxLength={120}
-            defaultValue={account?.label ?? "Esteto Marketplace"}
-            className="w-full rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-sm text-white"
-          />
-        </label>
-        <button
-          disabled={mutation.isPending}
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-cyan-300 px-4 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50"
-        >
-          <Save className="h-4 w-4" /> Salvează contul
-        </button>
-      </form>
-      <div className="mt-4">
-        <CredentialPanel providers={["esteto"]} />
-      </div>
-      <p className="mt-3 text-xs text-slate-500">
-        Cheia nu este afișată după salvare și nu este păstrată în clar. „Verifică” va confirma doar
-        stocarea până când Esteto furnizează endpointul oficial asociat contului.
-      </p>
-    </section>
   );
 }
 
@@ -344,23 +187,13 @@ export default function Integrations() {
       ["oblio", "smartship", "stripe", "revolut_merchant", "resend"].includes(provider.provider) &&
       ["invoicing", "shipping", "payments", "email"].includes(provider.capability),
   );
-  const channels = (data?.channels ?? []).filter(
-    (channel) => !["pinterest", "youtube"].includes(channel.code),
-  );
-  const connectedChannels = channels.filter((channel) =>
-    ["active", "connected"].includes(channel.status),
-  );
-  const plannedChannels = channels.filter(
-    (channel) => !["active", "connected"].includes(channel.status),
-  );
-
   return (
     <div className="space-y-3 md:space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-xl font-bold text-white md:text-2xl">Integrări omnichannel</h1>
+          <h1 className="text-xl font-bold text-white md:text-2xl">Integrări și diagnostic</h1>
           <p className="mt-1 text-xs text-slate-400 md:text-sm">
-            Starea reală a canalelor, conturilor API și metodelor de livrare.
+            Servicii pentru facturare, plăți, e-mail, livrare și CRM.
           </p>
         </div>
         <button
@@ -456,40 +289,17 @@ export default function Integrations() {
         </div>
       </section>
 
-      <section>
-        <h2 className="mb-3 flex items-center gap-2 text-base font-semibold text-white">
-          <ShoppingBag className="h-5 w-5 text-purple-400" /> Canale de vânzare
-        </h2>
-        {integrationsQuery.isLoading ? (
-          <p className="py-10 text-center text-sm text-slate-500">Se încarcă...</p>
-        ) : (
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {connectedChannels.map((channel) => (
-              <ChannelCard key={channel.id} channel={channel} />
-            ))}
-          </div>
-        )}
-      </section>
-
+      <Link
+        to="/admin/platforms"
+        className="inline-flex rounded-lg border border-slate-600 px-4 py-2 text-sm text-cyan-100"
+      >
+        Vezi canalele de vânzare
+      </Link>
       <details className="rounded-2xl border border-white/10 bg-white/[.035] p-4 md:p-5">
         <summary className="cursor-pointer text-sm font-semibold text-white">
-          Canale și conturi opționale · {plannedChannels.length} de configurat
+          Conexiune CRM intern
         </summary>
-        <p className="mt-2 text-xs leading-5 text-slate-300">
-          Configurează un canal doar când începi să îl folosești. Serviciile pentru comenzi,
-          facturi, plăți și livrare au ecrane dedicate mai sus.
-        </p>
-        <div className="mt-4 space-y-4">
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {plannedChannels.map((channel) => (
-              <ChannelCard key={channel.id} channel={channel} />
-            ))}
-          </div>
-          <SalesConnections />
-          <EstetoConnector
-            account={data?.accounts.find((account) => account.provider === "esteto")}
-            onSaved={() => integrationsQuery.refetch()}
-          />
+        <div className="mt-3">
           <AvyronCrmConnector
             account={data?.accounts.find((account) => account.provider === "avyron_crm")}
             onSaved={() => integrationsQuery.refetch()}
@@ -503,7 +313,17 @@ export default function Integrations() {
         </summary>
         <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
           {(data?.accounts ?? [])
-            .filter((account) => !["pinterest", "youtube"].includes(account.provider))
+            .filter((account) =>
+              [
+                "oblio",
+                "smartship",
+                "stripe",
+                "revolut",
+                "revolut_merchant",
+                "netopia",
+                "resend",
+              ].includes(account.provider),
+            )
             .map((account) => (
               <div key={account.id} className="glass-card rounded-xl p-4">
                 <div className="flex items-start justify-between gap-3">
@@ -527,9 +347,6 @@ export default function Integrations() {
                 )}
               </div>
             ))}
-          {!integrationsQuery.isLoading && (data?.accounts.length ?? 0) === 0 && (
-            <p className="text-sm text-slate-500">Nu sunt definite conturi API.</p>
-          )}
           {(data?.shippingMethods ?? []).map((method) => (
             <div key={method.id} className="glass-card rounded-xl p-4">
               <div className="flex items-start justify-between gap-2">

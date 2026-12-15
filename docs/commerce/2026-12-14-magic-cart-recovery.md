@@ -31,9 +31,9 @@ Dezabonare: GET afișează confirmarea, POST semnat oprește mesajele. Antete `L
 
 ## Operare în limba română
 
-1. Intră în **E-mail → Magic Cart Intelligence**. Alege 7/14/30 zile. Valorile sunt zero dacă nu există observații; exemplele din mandat nu sunt încărcate.
+1. Intră în **Magic Recovery Cart → Raport** (`/admin/cart-recovery`). Alege 7/14/30 zile. Valorile sunt zero dacă nu există observații; exemplele din mandat nu sunt încărcate.
 2. Verifică produsele, etapa abandonului, activitatea, istoricul și motivele omiterii. Comenzile sunt atribuite numai după un click de reluare verificat; comenzile anulate/returnate, rambursările integrale și plățile online neconfirmate nu intră în rezultatele recuperate. Rambursările parțiale reduc valoarea raportată. Pentru ramburs este valoarea comenzii, nu încasare garantată. Stimulentele costă în raport doar când sunt rezervate/consumate de o comandă eligibilă.
-3. Editează subiectul și mesajul fiecărei etape. Sunt permise numai `first_name`, `product_names`, `selection_total`, `benefit`. Tot conținutul este escaparat HTML; nu se execută cod. Există variante EN native, opțional editabile, și preview fără trimitere. Previzualizarea folosește un produs disponibil real și este etichetată demonstrativ, fără a altera statisticile.
+3. În **Configurare**, editează subiectul și mesajul fiecărei etape. Sunt permise numai `first_name`, `product_names`, `selection_total`, `benefit`. Tot conținutul este escaparat HTML; nu se execută cod. Există variante EN native, opțional editabile, și preview fără trimitere. Previzualizarea folosește un produs disponibil real și este etichetată demonstrativ, fără a altera statisticile.
 4. Confirmă juridic textul efectiv publicat și setează retenția/cotele. Salvările concurente sunt protejate de versiune. Permisiuni existente `integrations.read/write`, aceeași origine, audit în business_activity.
 5. Pentru etapa 3, verifică valorile reale `product_variants.cost_bani`, toate costurile operaționale/taxe și regula de marjă. Activează explicit etapa și suma numai după acest control. Nu bifa costuri verificate pe baza exemplelor QA.
 6. Configurează și probează webhookul Resend înainte de master. Indicatorul „cheie configurată” nu dovedește că endpointul există în portal.

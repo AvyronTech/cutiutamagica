@@ -39,7 +39,9 @@ export const getPromotionsAdmin = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     assertPermission(context.admin, "promotions.read");
     const prices = await env.DB.prepare(
-      `SELECT pi.id,p.name,pv.sku,pi.price_bani,pi.compare_at_bani,pl.currency,pre.evidence
+      `SELECT pi.id,p.name,pv.sku,pi.price_bani,
+      CASE WHEN pre.reference_bani=pi.compare_at_bani THEN pi.compare_at_bani END AS compare_at_bani,
+      pl.currency,CASE WHEN pre.reference_bani=pi.compare_at_bani THEN pre.evidence END AS evidence
     FROM price_list_items pi JOIN price_lists pl ON pl.id=pi.price_list_id JOIN sales_channels sc ON sc.id=pl.channel_id
     JOIN product_variants pv ON pv.id=pi.variant_id JOIN products p ON p.id=pv.product_id
     LEFT JOIN price_reference_evidence pre ON pre.price_item_id=pi.id

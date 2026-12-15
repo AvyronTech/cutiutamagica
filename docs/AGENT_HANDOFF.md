@@ -1,5 +1,15 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Canale comerciale, promoții și e-mail — 15 decembrie 2026
+
+În „Canale de vânzare” (`/admin/platforms`), fiecare platformă are o singură intrare. Meta grupează Facebook, Instagram și Meta Commerce. eMAG grupează mediile de producție și test. Deschide un canal pentru comenzi, listări, erori, cont și chei, în funcție de integrație și permisiuni. Esteto, Pinterest și canalele comerciale dezactivate precum Vinted lipsesc din listă. Setările CRM și serviciile operaționale rămân în „Integrări”. Datele istorice ale canalelor sunt păstrate.
+
+În Promoții, caută după produs sau SKU, filtrează reducerile și deschide numai produsul de modificat. Economia este calculată înainte de salvare. Lista tratează ca preț anterior public numai referința asociată unei dovezi, conform catalogului. Oferta de volum are configurare proprie, iar scrierile continuă prin aceleași funcții și aceleași permisiuni. Semnătura meniului lateral este „Automatizare Digitalizare Avyron”.
+
+„E-mail și rapoarte” separă Activitate, Șabloane, Configurare, Rapoarte și Parteneri. Din Activitate poți filtra istoricul trimiterilor și verifica utilizarea Resend. „Magic Recovery Cart” este imediat sub E-mail și rapoarte, la `/admin/cart-recovery`. Secțiunile Raport, Configurare și Istoric reutilizează `/api/v1/admin/cart-recovery`. Setările folosesc versiunea de la începutul editării, iar salvarea și evenimentul de audit cu dată se scriu în aceeași tranzacție. Testarea șabloanelor afișează o previzualizare izolată. Automatizarea, consimțământul și regulile de trimitere existente rămân configurate separat de reorganizarea interfeței.
+
+Revizia nu cere migrare suplimentară. Previzualizarea folosește portul `8150` și date sintetice. Capturile desktop și mobil sunt în `.local-artifacts/admin-communication/`.
+
 ## Melodii de fundal, stoc pe locații și arhivă editorială — 15 decembrie 2026
 
 În administrare, „Melodii fundal” urmează după „Canale de vânzare”. Biblioteca include înregistrarea implicită „Ceas de poveste” și fragmentele încărcate. Redarea din dashboard rămâne privată pentru ciorne. Activarea unui fișier cere confirmarea dreptului de difuzare. Piesa inclusă în site se poate activa sau opri, iar încărcările se pot șterge cu confirmare. Statisticile se agregă în D1 pentru ultimele 7, 30 sau 90 de zile. O pornire se numără când începe redarea, iar durata măsurată exclude pauzele și așteptarea audio. Redarea din dashboard și traficul fără acord de analiză sunt excluse. Nu există date retroactive.

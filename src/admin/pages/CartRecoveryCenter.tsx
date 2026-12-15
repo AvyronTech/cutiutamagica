@@ -1,5 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useContext, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { AdminAccessContext } from "@/admin/access-context";
 import { recoverySettingsSchema, type RecoverySettings } from "@/lib/cart-recovery-contracts";
 import { toast } from "sonner";
 import { Mail, RefreshCw, Save } from "lucide-react";
@@ -33,8 +35,11 @@ type Stats = {
 const api = "/api/v1/admin/cart-recovery";
 const money = (b: number) =>
   new Intl.NumberFormat("ro-RO", { style: "currency", currency: "RON" }).format((b || 0) / 100);
+const tabs = { overview: "Raport", configuration: "Configurare", history: "Istoric" } as const;
 const field = "w-full rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-sm text-white";
 export default function CartRecoveryCenter() {
+  const canEdit = useContext(AdminAccessContext).includes("integrations.write");
+  const [tab, setTab] = useState<keyof typeof tabs>("overview");
   const [editVersion, setEditVersion] = useState<number | null>(null);
   const [days, setDays] = useState(30),
     [draft, setDraft] = useState<RecoverySettings | null>(null),
@@ -103,150 +108,206 @@ export default function CartRecoveryCenter() {
       id="magic-cart-intelligence"
       className="space-y-5 rounded-2xl border border-white/10 bg-slate-900/70 p-4 text-slate-200 sm:p-6"
     >
-      <header className="flex flex-wrap items-center justify-between gap-4">
+      <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs uppercase tracking-widest text-amber-200">Magic Cart Recovery</p>
-          <h2 className="text-2xl font-semibold text-white">Magic Cart Intelligence</h2>
+          <h1 className="text-xl font-semibold text-white sm:text-2xl">Magic Recovery Cart</h1>
           <p className="mt-1 text-sm text-slate-400">
-            Date reale din coșurile observate. Fără valori demonstrative în statistici.
+            Recuperarea coșurilor abandonate, mesaje și rezultate.
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <label className="text-sm">
-            Interval
-            <select
-              className={field}
-              aria-label="Interval"
-              value={days}
-              onChange={(e) => setDays(Number(e.target.value))}
+        <div className="flex flex-wrap items-center gap-2">
+          {data && (
+            <span
+              className={`rounded-full border px-3 py-1 text-xs ${data.settings.enabled ? "border-emerald-500/30 text-emerald-200" : "border-slate-600 text-slate-300"}`}
             >
-              <option value={7}>Ultimele 7 zile</option>
-              <option value={14}>Ultimele 14 zile</option>
-              <option value={30}>Ultimele 30 de zile</option>
-            </select>
-          </label>
-          <button
-            aria-label="Actualizează raportul"
-            onClick={() => void query.refetch()}
-            className="rounded-lg border border-slate-600 p-3"
+              Automatizare {data.settings.enabled ? "activă" : "oprită"}
+            </span>
+          )}
+          <Link
+            to="/admin/email"
+            className="inline-flex min-h-9 items-center text-xs text-cyan-200 underline"
           >
-            <RefreshCw size={17} />
-          </button>
+            E-mail și rapoarte
+          </Link>
         </div>
       </header>
+      <nav className="flex flex-wrap gap-2" aria-label="Secțiuni Magic Recovery Cart">
+        {(Object.keys(tabs) as Array<keyof typeof tabs>).map((key) => (
+          <button
+            type="button"
+            key={key}
+            aria-pressed={tab === key}
+            onClick={() => setTab(key)}
+            className={`min-h-10 rounded-lg border px-3 text-sm font-medium ${tab === key ? "border-amber-200/50 bg-amber-100/10 text-amber-100" : "border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"}`}
+          >
+            {tabs[key]}
+          </button>
+        ))}
+        {draft && (
+          <span role="status" className="self-center text-xs text-amber-200">
+            Modificări nesalvate
+          </span>
+        )}
+      </nav>
+      {tab !== "configuration" && (
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <h2 className="text-base font-semibold text-white">
+            {tab === "overview" ? "Magic Cart Intelligence" : "Istoricul secvențelor"}
+          </h2>
+          <div className="flex items-end gap-2">
+            <label className="text-xs">
+              Interval
+              <select
+                className={`${field} mt-1 min-h-10`}
+                aria-label="Interval"
+                value={days}
+                onChange={(event) => setDays(Number(event.target.value))}
+              >
+                <option value={7}>Ultimele 7 zile</option>
+                <option value={14}>Ultimele 14 zile</option>
+                <option value={30}>Ultimele 30 de zile</option>
+              </select>
+            </label>
+            <button
+              type="button"
+              aria-label="Actualizează raportul"
+              disabled={query.isFetching}
+              onClick={() => void query.refetch()}
+              className="rounded-lg border border-slate-600 p-3 disabled:opacity-50"
+            >
+              <RefreshCw size={17} />
+            </button>
+          </div>
+        </div>
+      )}
       {query.isPending ? (
         <p role="status">Se încarcă raportul…</p>
       ) : query.isError ? (
-        <p role="alert">Raportul nu poate fi încărcat. Reîncearcă actualizarea.</p>
+        <p role="alert" className="text-rose-200">
+          Datele nu pot fi încărcate.{" "}
+          <button onClick={() => void query.refetch()} className="underline">
+            Reîncearcă
+          </button>
+        </p>
       ) : (
-        <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-            {[
-              ["Coșuri abandonate", carts],
-              ["Valoare abandonată", money(data?.totals.abandonedValue ?? 0)],
-              ["Comenzi recuperate", recovered],
-              ["Valoare recuperată", money(data?.mail.recoveredValue ?? 0)],
-              ["Rată de recuperare", rate + "%"],
-            ].map(([label, value]) => (
-              <article key={label} className="rounded-xl border border-white/10 bg-white/[.03] p-4">
-                <p className="text-xs text-slate-400">{label}</p>
-                <strong className="mt-2 block text-xl text-amber-100">{value}</strong>
-              </article>
-            ))}
-          </div>
-          {!!data?.totals.unvalued && (
-            <p className="text-xs text-amber-200">
-              {data.totals.unvalued} coșuri au prețuri neverificabile și sunt excluse din valoarea
-              totală, dar sunt incluse în numărul coșurilor.
-            </p>
-          )}
-          <div className="grid gap-4 lg:grid-cols-2">
-            <div className="rounded-xl border border-white/10 p-4">
-              <h3 className="font-medium">Coșuri abandonate în timp</h3>
-              {data?.daily.length ? (
-                <div
-                  className="mt-4 flex h-28 items-end gap-1"
-                  role="img"
-                  aria-label={data.daily.map((d) => d.day + ": " + d.carts + " coșuri").join("; ")}
+        tab === "overview" && (
+          <>
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+              {[
+                ["Coșuri abandonate", carts],
+                ["Valoare abandonată", money(data?.totals.abandonedValue ?? 0)],
+                ["Comenzi recuperate", recovered],
+                ["Valoare recuperată", money(data?.mail.recoveredValue ?? 0)],
+                ["Rată de recuperare", rate + "%"],
+              ].map(([label, value]) => (
+                <article
+                  key={label}
+                  className="rounded-xl border border-white/10 bg-white/[.03] p-4"
                 >
-                  {data.daily.map((d) => (
-                    <div
-                      key={d.day}
-                      title={`${d.day}: ${d.carts} coșuri · ${money(d.value)}`}
-                      className="min-w-1 flex-1 rounded-t bg-gradient-to-t from-amber-700 to-amber-200 motion-safe:transition-[height] motion-safe:duration-500"
-                      style={{ height: Math.max(3, (d.carts / max) * 100) + "%" }}
-                    />
-                  ))}
-                </div>
-              ) : (
-                <p className="mt-4 text-sm text-slate-400">
-                  Nu există încă observații în acest interval.
-                </p>
-              )}
-            </div>
-            <div className="rounded-xl border border-white/10 p-4">
-              <h3 className="font-medium">Activitatea recuperării</h3>
-              <dl className="mt-3 grid grid-cols-3 gap-3 text-sm">
-                {[
-                  ["E-mailuri trimise", data?.mail.sent ?? 0],
-                  ["Clickuri de reluare", data?.mail.clicked ?? 0],
-                  ["Cost stimulente folosite", money(data?.mail.incentiveCost ?? 0)],
-                ].map(([l, v]) => (
-                  <div key={l}>
-                    <dt className="text-xs text-slate-400">{l}</dt>
-                    <dd className="mt-2 font-semibold">{v}</dd>
-                  </div>
-                ))}
-              </dl>
-              <p className="mt-4 text-xs leading-relaxed text-slate-400">
-                Comenzile sunt atribuite după un click de reluare verificat; plățile online
-                neconfirmate și comenzile anulate sunt excluse. Costul include doar beneficiile
-                folosite.
-              </p>
-            </div>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <h3 className="mb-2 font-medium">Produse abandonate frecvent</h3>
-              {data?.products.length ? (
-                data.products.map((p) => (
-                  <p
-                    key={p.slug}
-                    className="flex justify-between gap-3 border-b border-white/5 py-2 text-sm"
-                  >
-                    <span>{p.name}</span>
-                    <span>
-                      {p.carts} coșuri · {p.quantity} buc.
-                    </span>
-                  </p>
-                ))
-              ) : (
-                <p className="text-sm text-slate-400">Nu există date suficiente.</p>
-              )}
-            </div>
-            <div>
-              <h3 className="mb-2 font-medium">Etapa de abandon</h3>
-              {data?.stages.map((s) => (
-                <p
-                  key={s.stage}
-                  className="flex justify-between border-b border-white/5 py-2 text-sm"
-                >
-                  <span>
-                    {{ cart: "Coș", contact: "Contact", delivery: "Livrare", payment: "Plată" }[
-                      s.stage
-                    ] ?? s.stage}
-                  </span>
-                  <span>
-                    {s.carts} · {money(s.value)}
-                  </span>
-                </p>
+                  <p className="text-xs text-slate-400">{label}</p>
+                  <strong className="mt-2 block text-xl text-amber-100">{value}</strong>
+                </article>
               ))}
             </div>
-          </div>
-        </>
+            {!!data?.totals.unvalued && (
+              <p className="text-xs text-amber-200">
+                {data.totals.unvalued} coșuri au prețuri neverificabile și sunt excluse din valoarea
+                totală, dar sunt incluse în numărul coșurilor.
+              </p>
+            )}
+            <div className="grid gap-4 lg:grid-cols-2">
+              <div className="rounded-xl border border-white/10 p-4">
+                <h3 className="font-medium">Coșuri abandonate în timp</h3>
+                {data?.daily.length ? (
+                  <div
+                    className="mt-4 flex h-28 items-end gap-1"
+                    role="img"
+                    aria-label={data.daily
+                      .map((d) => d.day + ": " + d.carts + " coșuri")
+                      .join("; ")}
+                  >
+                    {data.daily.map((d) => (
+                      <div
+                        key={d.day}
+                        title={`${d.day}: ${d.carts} coșuri · ${money(d.value)}`}
+                        className="min-w-1 flex-1 rounded-t bg-gradient-to-t from-amber-700 to-amber-200 motion-safe:transition-[height] motion-safe:duration-500"
+                        style={{ height: Math.max(3, (d.carts / max) * 100) + "%" }}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <p className="mt-4 text-sm text-slate-400">
+                    Nu există încă observații în acest interval.
+                  </p>
+                )}
+              </div>
+              <div className="rounded-xl border border-white/10 p-4">
+                <h3 className="font-medium">Activitatea recuperării</h3>
+                <dl className="mt-3 grid grid-cols-3 gap-3 text-sm">
+                  {[
+                    ["E-mailuri trimise", data?.mail.sent ?? 0],
+                    ["Clickuri de reluare", data?.mail.clicked ?? 0],
+                    ["Cost stimulente folosite", money(data?.mail.incentiveCost ?? 0)],
+                  ].map(([l, v]) => (
+                    <div key={l}>
+                      <dt className="text-xs text-slate-400">{l}</dt>
+                      <dd className="mt-2 font-semibold">{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className="mt-4 text-xs leading-relaxed text-slate-400">
+                  Comenzile sunt atribuite după un click de reluare verificat; plățile online
+                  neconfirmate și comenzile anulate sunt excluse. Costul include doar beneficiile
+                  folosite.
+                </p>
+              </div>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <h3 className="mb-2 font-medium">Produse abandonate frecvent</h3>
+                {data?.products.length ? (
+                  data.products.map((p) => (
+                    <p
+                      key={p.slug}
+                      className="flex justify-between gap-3 border-b border-white/5 py-2 text-sm"
+                    >
+                      <span>{p.name}</span>
+                      <span>
+                        {p.carts} coșuri · {p.quantity} buc.
+                      </span>
+                    </p>
+                  ))
+                ) : (
+                  <p className="text-sm text-slate-400">Nu există date suficiente.</p>
+                )}
+              </div>
+              <div>
+                <h3 className="mb-2 font-medium">Etapa de abandon</h3>
+                {data?.stages.map((s) => (
+                  <p
+                    key={s.stage}
+                    className="flex justify-between border-b border-white/5 py-2 text-sm"
+                  >
+                    <span>
+                      {{ cart: "Coș", contact: "Contact", delivery: "Livrare", payment: "Plată" }[
+                        s.stage
+                      ] ?? s.stage}
+                    </span>
+                    <span>
+                      {s.carts} · {money(s.value)}
+                    </span>
+                  </p>
+                ))}
+              </div>
+            </div>
+          </>
+        )
       )}
-      {settings && (
-        <div className="space-y-5 border-t border-slate-700 pt-5">
+      {tab === "configuration" && settings && (
+        <fieldset
+          disabled={!canEdit || busy}
+          className="min-w-0 space-y-4 border-t border-slate-700 pt-4"
+        >
           <h3 className="text-lg font-medium">Automatizare și protecții</h3>
           <p className="text-sm text-slate-300">
             Resend: {data?.readiness.resend ? "conectat" : "de conectat"} · Webhook semnat:{" "}
@@ -270,10 +331,8 @@ export default function CartRecoveryCenter() {
             Am validat textele de consimțământ și confidențialitate pentru publicare
           </label>
           <p className="text-xs leading-relaxed text-slate-400">
-            Nicio adresă veche nu este înscrisă automat. Consimțământ separat, dezabonare gratuită
-            și oprire la comandă. E-mailurile pleacă prin Resend existent, în limitele gratuite și
-            fără abonament nou. O trimitere incertă rămâne pentru reconciliere, fără retrimitere
-            automată.
+            Mesajele se trimit doar cu acord separat, prin Resend. Dezabonarea sau plasarea comenzii
+            oprește secvența. Trimiterile incerte apar în Istoric pentru verificare.
           </p>
           <div className="grid gap-3 sm:grid-cols-3">
             {(
@@ -309,15 +368,17 @@ export default function CartRecoveryCenter() {
             Am verificat costurile produselor și rezerva operațională pentru stimulente.
           </label>
           <p className="text-xs text-amber-200">
-            Fără costuri de catalog complete sau marjă suficientă, stimulentul nu este emis. Nu se
-            inventează ambalaje sau reguli Magic Rewards; această versiune folosește doar reduceri
-            individuale, verificabile în motorul comercial existent.
+            Reducerea individuală se emite doar dacă prețurile de cost sunt complete și marja
+            configurată este acoperită.
           </p>
           {settings.stages.map((s, i) => (
-            <fieldset key={i} className="space-y-3 rounded-xl border border-white/10 p-4">
-              <legend className="px-2">
-                E-mail {i + 1} · {i === 0 ? "după o oră" : `după ${[1, 24, 72][i]} ore`}
-              </legend>
+            <details key={i} className="space-y-3 rounded-xl border border-white/10 p-3 sm:p-4">
+              <summary className="cursor-pointer text-sm font-semibold text-white">
+                E-mail {i + 1} · {i === 0 ? "după o oră" : `după ${[1, 24, 72][i]} ore`}{" "}
+                <span className="font-normal text-slate-400">
+                  · {s.enabled ? "Activ" : "Oprit"}
+                </span>
+              </summary>
               <label className="flex items-center gap-2 text-sm">
                 <input
                   type="checkbox"
@@ -401,7 +462,7 @@ export default function CartRecoveryCenter() {
                 <Mail size={15} />
                 Previzualizare, fără trimitere
               </button>
-            </fieldset>
+            </details>
           ))}
           <p className="text-xs text-slate-400">
             Variabile: {"{{first_name}} · {{product_names}} · {{selection_total}} · {{benefit}}"}.
@@ -412,14 +473,27 @@ export default function CartRecoveryCenter() {
           <button
             className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-amber-200 px-4 font-medium text-slate-950 disabled:opacity-50"
             onClick={() => void save()}
-            disabled={busy}
+            disabled={busy || !draft}
           >
             <Save size={17} />
             {busy ? "Se salvează…" : "Salvează configurarea"}
           </button>
-        </div>
+          {draft && (
+            <button
+              type="button"
+              className="ml-3 min-h-10 text-sm text-slate-300 underline"
+              onClick={() => {
+                setDraft(null);
+                setEditVersion(null);
+                setPreview("");
+              }}
+            >
+              Renunță la modificări
+            </button>
+          )}
+        </fieldset>
       )}
-      {preview && (
+      {tab === "configuration" && preview && (
         <section className="space-y-3">
           <div className="flex justify-between">
             <h3>Previzualizare · selecție demonstrativă, nu statistică</h3>
@@ -435,49 +509,63 @@ export default function CartRecoveryCenter() {
           />
         </section>
       )}
-      {!!data?.recent.length && (
-        <div className="overflow-x-auto">
-          <h3 className="mb-3 font-medium">Istoricul secvențelor</h3>
-          <table className="w-full text-left text-xs">
-            <thead>
-              <tr>
-                {["Etapă", "Stare", "Selecție", "Beneficiu emis", "Trimis", "Click", "Detalii"].map(
-                  (h) => (
+      {tab === "history" &&
+        data &&
+        (data.recent.length ? (
+          <div
+            className="overflow-x-auto rounded-lg border border-slate-700"
+            tabIndex={0}
+            role="region"
+            aria-label="Istoricul secvențelor"
+          >
+            <table className="w-full min-w-[640px] text-left text-xs">
+              <thead>
+                <tr>
+                  {[
+                    "Etapă",
+                    "Stare",
+                    "Selecție",
+                    "Beneficiu emis",
+                    "Trimis",
+                    "Click",
+                    "Detalii",
+                  ].map((h) => (
                     <th key={h} className="p-2">
                       {h}
                     </th>
-                  ),
-                )}
-              </tr>
-            </thead>
-            <tbody>
-              {data.recent.map((d) => (
-                <tr key={d.id} className="border-t border-slate-700">
-                  <td className="p-2">{d.stage}</td>
-                  <td>
-                    {{
-                      pending: "Programat",
-                      processing: "În procesare",
-                      sent: "Trimis",
-                      failed: "De verificat",
-                      uncertain: "De reconciliat",
-                      skipped: "Omis",
-                      cancelled: "Oprit",
-                      bounced: "Respins",
-                      complained: "Reclamație",
-                    }[d.status] ?? d.status}
-                  </td>
-                  <td>{money(d.cart_value_bani)}</td>
-                  <td>{money(d.incentive_bani)}</td>
-                  <td>{d.sent_at ? new Date(d.sent_at).toLocaleString("ro-RO") : "—"}</td>
-                  <td>{d.clicked_at ? "Da" : "—"}</td>
-                  <td>{d.reason ?? "—"}</td>
+                  ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+              </thead>
+              <tbody>
+                {data.recent.map((d) => (
+                  <tr key={d.id} className="border-t border-slate-700">
+                    <td className="p-2">{d.stage}</td>
+                    <td>
+                      {{
+                        pending: "Programat",
+                        processing: "În procesare",
+                        sent: "Trimis",
+                        failed: "De verificat",
+                        uncertain: "De reconciliat",
+                        skipped: "Omis",
+                        cancelled: "Oprit",
+                        bounced: "Respins",
+                        complained: "Reclamație",
+                      }[d.status] ?? d.status}
+                    </td>
+                    <td>{money(d.cart_value_bani)}</td>
+                    <td>{money(d.incentive_bani)}</td>
+                    <td>{d.sent_at ? new Date(d.sent_at).toLocaleString("ro-RO") : "—"}</td>
+                    <td>{d.clicked_at ? "Da" : "—"}</td>
+                    <td>{d.reason ?? "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="text-sm text-slate-400">Nu există secvențe în intervalul ales.</p>
+        ))}
     </section>
   );
 }

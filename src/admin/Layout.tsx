@@ -17,6 +17,7 @@ import {
 import {
   LayoutDashboard,
   ShoppingCart,
+  History,
   QrCode,
   BarChart3,
   Plug,
@@ -104,6 +105,7 @@ const navGroups: Array<{ label: string; items: NavItem[] }> = [
       { path: "/admin/promotions", label: "Promoții", icon: Target },
       { path: "/admin/newsletter", label: "Newsletter", icon: Mail },
       { path: "/admin/email", label: "E-mail și rapoarte", icon: Mail },
+      { path: "/admin/cart-recovery", label: "Magic Recovery Cart", icon: History },
     ],
   },
   {
@@ -383,7 +385,7 @@ export default function Layout({
 
           <div className="border-t border-white/10 px-4 py-3">
             <p className="text-xs font-medium text-slate-200">Cutiuța Magică</p>
-            <p className="mt-1 text-[11px] text-slate-400">Comerț · conținut · relații clienți</p>
+            <p className="mt-1 text-[11px] text-slate-400">Automatizare Digitalizare Avyron</p>
           </div>
         </aside>
 

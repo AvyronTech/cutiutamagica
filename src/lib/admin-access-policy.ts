@@ -20,6 +20,7 @@ const entries: Record<string, string | readonly string[]> = {
   "/admin/promotions": "promotions.read",
   "/admin/newsletter": "marketing.read",
   "/admin/email": "integrations.read",
+  "/admin/cart-recovery": "integrations.read",
   "/admin/customers": "customers.read",
   "/admin/rewards": "promotions.read",
   "/admin/referrals": "promotions.read",

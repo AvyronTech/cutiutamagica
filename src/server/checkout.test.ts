@@ -4032,6 +4032,37 @@ it("Recovery dashboard contains only real observations, counts unavailable selec
     env,
   );
   expect(bad?.status).toBe(403);
+
+  const { recoverySettingsSchema } = await import("@/lib/cart-recovery-contracts");
+  const settings = recoverySettingsSchema.parse({ retentionDays: 12 });
+  const putSettings = (expectedVersion: number) =>
+    handleCartRecovery(
+      new Request("https://shop.test/api/v1/admin/cart-recovery", {
+        method: "PUT",
+        headers: { origin: "https://shop.test", "content-type": "application/json" },
+        body: JSON.stringify({ settings, expectedVersion }),
+      }),
+      env,
+    );
+  expect((await putSettings(0))?.status).toBe(200);
+  expect((await putSettings(0))?.status).toBe(409);
+  expect(
+    sqlite
+      .prepare(
+        "SELECT json_extract(value_json,'$.retentionDays') AS retention, version FROM operational_settings WHERE key='commerce.cart-recovery'",
+      )
+      .get(),
+  ).toMatchObject({ retention: 12, version: 1 });
+  const audit = sqlite
+    .prepare(
+      "SELECT actor_id,created_at FROM business_activity WHERE action='cart_recovery.settings.saved'",
+    )
+    .all();
+  expect(audit).toHaveLength(1);
+  expect(audit[0]).toMatchObject({
+    actor_id: "test-admin",
+    created_at: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+  });
 });
 it("Recovery webhook requires a valid Svix signature and maintains terminal bounce suppression", async () => {
   const { verifyRecoveryWebhook, handleRecoveryWebhook } =

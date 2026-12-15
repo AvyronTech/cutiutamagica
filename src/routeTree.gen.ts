@@ -45,6 +45,7 @@ import { Route as AuthenticatedAdminAccountsRouteImport } from './routes/_authen
 import { Route as AuthenticatedAdminAiRouteImport } from './routes/_authenticated/admin/ai'
 import { Route as AuthenticatedAdminBackupsRouteImport } from './routes/_authenticated/admin/backups'
 import { Route as AuthenticatedAdminBillingRouteImport } from './routes/_authenticated/admin/billing'
+import { Route as AuthenticatedAdminCartRecoveryRouteImport } from './routes/_authenticated/admin/cart-recovery'
 import { Route as AuthenticatedAdminChatRouteImport } from './routes/_authenticated/admin/chat'
 import { Route as AuthenticatedAdminCustomersRouteImport } from './routes/_authenticated/admin/customers'
 import { Route as AuthenticatedAdminDropshippingRouteImport } from './routes/_authenticated/admin/dropshipping'
@@ -263,6 +264,12 @@ const AuthenticatedAdminBillingRoute =
   AuthenticatedAdminBillingRouteImport.update({
     id: '/billing',
     path: '/billing',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
+const AuthenticatedAdminCartRecoveryRoute =
+  AuthenticatedAdminCartRecoveryRouteImport.update({
+    id: '/cart-recovery',
+    path: '/cart-recovery',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
 const AuthenticatedAdminChatRoute = AuthenticatedAdminChatRouteImport.update({
@@ -501,6 +508,7 @@ export interface FileRoutesByFullPath {
   '/admin/ai': typeof AuthenticatedAdminAiRoute
   '/admin/backups': typeof AuthenticatedAdminBackupsRoute
   '/admin/billing': typeof AuthenticatedAdminBillingRoute
+  '/admin/cart-recovery': typeof AuthenticatedAdminCartRecoveryRoute
   '/admin/chat': typeof AuthenticatedAdminChatRoute
   '/admin/customers': typeof AuthenticatedAdminCustomersRoute
   '/admin/dropshipping': typeof AuthenticatedAdminDropshippingRoute
@@ -571,6 +579,7 @@ export interface FileRoutesByTo {
   '/admin/ai': typeof AuthenticatedAdminAiRoute
   '/admin/backups': typeof AuthenticatedAdminBackupsRoute
   '/admin/billing': typeof AuthenticatedAdminBillingRoute
+  '/admin/cart-recovery': typeof AuthenticatedAdminCartRecoveryRoute
   '/admin/chat': typeof AuthenticatedAdminChatRoute
   '/admin/customers': typeof AuthenticatedAdminCustomersRoute
   '/admin/dropshipping': typeof AuthenticatedAdminDropshippingRoute
@@ -643,6 +652,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/ai': typeof AuthenticatedAdminAiRoute
   '/_authenticated/admin/backups': typeof AuthenticatedAdminBackupsRoute
   '/_authenticated/admin/billing': typeof AuthenticatedAdminBillingRoute
+  '/_authenticated/admin/cart-recovery': typeof AuthenticatedAdminCartRecoveryRoute
   '/_authenticated/admin/chat': typeof AuthenticatedAdminChatRoute
   '/_authenticated/admin/customers': typeof AuthenticatedAdminCustomersRoute
   '/_authenticated/admin/dropshipping': typeof AuthenticatedAdminDropshippingRoute
@@ -716,6 +726,7 @@ export interface FileRouteTypes {
     | '/admin/ai'
     | '/admin/backups'
     | '/admin/billing'
+    | '/admin/cart-recovery'
     | '/admin/chat'
     | '/admin/customers'
     | '/admin/dropshipping'
@@ -786,6 +797,7 @@ export interface FileRouteTypes {
     | '/admin/ai'
     | '/admin/backups'
     | '/admin/billing'
+    | '/admin/cart-recovery'
     | '/admin/chat'
     | '/admin/customers'
     | '/admin/dropshipping'
@@ -857,6 +869,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/ai'
     | '/_authenticated/admin/backups'
     | '/_authenticated/admin/billing'
+    | '/_authenticated/admin/cart-recovery'
     | '/_authenticated/admin/chat'
     | '/_authenticated/admin/customers'
     | '/_authenticated/admin/dropshipping'
@@ -1181,6 +1194,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminBillingRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
+    '/_authenticated/admin/cart-recovery': {
+      id: '/_authenticated/admin/cart-recovery'
+      path: '/cart-recovery'
+      fullPath: '/admin/cart-recovery'
+      preLoaderRoute: typeof AuthenticatedAdminCartRecoveryRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
     '/_authenticated/admin/chat': {
       id: '/_authenticated/admin/chat'
       path: '/chat'
@@ -1446,6 +1466,7 @@ interface AuthenticatedAdminRouteRouteChildren {
   AuthenticatedAdminAiRoute: typeof AuthenticatedAdminAiRoute
   AuthenticatedAdminBackupsRoute: typeof AuthenticatedAdminBackupsRoute
   AuthenticatedAdminBillingRoute: typeof AuthenticatedAdminBillingRoute
+  AuthenticatedAdminCartRecoveryRoute: typeof AuthenticatedAdminCartRecoveryRoute
   AuthenticatedAdminChatRoute: typeof AuthenticatedAdminChatRoute
   AuthenticatedAdminCustomersRoute: typeof AuthenticatedAdminCustomersRoute
   AuthenticatedAdminDropshippingRoute: typeof AuthenticatedAdminDropshippingRoute
@@ -1486,6 +1507,7 @@ const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren
     AuthenticatedAdminAiRoute: AuthenticatedAdminAiRoute,
     AuthenticatedAdminBackupsRoute: AuthenticatedAdminBackupsRoute,
     AuthenticatedAdminBillingRoute: AuthenticatedAdminBillingRoute,
+    AuthenticatedAdminCartRecoveryRoute: AuthenticatedAdminCartRecoveryRoute,
     AuthenticatedAdminChatRoute: AuthenticatedAdminChatRoute,
     AuthenticatedAdminCustomersRoute: AuthenticatedAdminCustomersRoute,
     AuthenticatedAdminDropshippingRoute: AuthenticatedAdminDropshippingRoute,
