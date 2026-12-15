@@ -108,6 +108,7 @@ export interface AdminDashboardStats {
   ordersOpen: number;
   paymentsFailed: number;
   fulfillmentOpen: number;
+  ordersInTransit: number;
   revenue30d: number;
   ordersCount30d: number;
   productsTotal: number;

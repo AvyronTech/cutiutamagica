@@ -147,8 +147,9 @@ export async function readDashboardOrderTrend(
       `SELECT date(o.placed_at) AS day,o.currency,
     COUNT(*) AS registered,
     SUM(CASE WHEN o.order_status='cancelled' THEN 1 ELSE 0 END) AS cancelled,
-    SUM(CASE WHEN o.order_status!='cancelled' AND o.fulfillment_status='delivered' THEN 1 ELSE 0 END) AS delivered,
-    SUM(CASE WHEN o.order_status!='cancelled' THEN o.total_bani-o.refunded_bani ELSE 0 END)/100.0 AS ordered
+    SUM(CASE WHEN ${valid} AND o.fulfillment_status='delivered' THEN 1 ELSE 0 END) AS delivered,
+    SUM(CASE WHEN ${valid} AND o.fulfillment_status='returned' THEN 1 ELSE 0 END) AS returned,
+    SUM(CASE WHEN ${valid} THEN o.total_bani-o.refunded_bani ELSE 0 END)/100.0 AS ordered
     FROM orders o JOIN sales_channels sc ON sc.id=o.channel_id
     WHERE julianday(o.placed_at)>=julianday(?1) AND julianday(o.placed_at)<julianday(?2)
     AND ${eligible} AND (?3='all' OR (?3='website' AND sc.code='website')
@@ -165,6 +166,7 @@ export async function readDashboardOrderTrend(
       registered: n(r, "registered"),
       cancelled: n(r, "cancelled"),
       delivered: n(r, "delivered"),
+      returned: n(r, "returned"),
       ordered: n(r, "ordered"),
     })),
   };

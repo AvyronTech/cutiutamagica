@@ -170,16 +170,22 @@ function PasswordSetup({ email, onComplete }: { email: string; onComplete: () =>
 
 function AdminGate() {
   const [state, setState] = useState<GateState>("loading");
-  const [email, setEmail] = useState("");
-  const [permissions, setPermissions] = useState<string[]>([]);
+  const [identity, setIdentity] = useState({
+    email: "",
+    displayName: "",
+    permissions: [] as string[],
+  });
 
   useEffect(() => {
     let alive = true;
     getMyRole()
       .then((result) => {
         if (!alive) return;
-        setEmail(result.email);
-        setPermissions(result.permissions);
+        setIdentity({
+          email: result.email,
+          displayName: result.displayName,
+          permissions: result.permissions,
+        });
         setState(
           result.isAdmin ? (result.mustChangePassword ? "change_password" : "ok") : "forbidden",
         );
@@ -202,7 +208,7 @@ function AdminGate() {
   }
 
   if (state === "change_password") {
-    return <PasswordSetup email={email} onComplete={() => setState("ok")} />;
+    return <PasswordSetup email={identity.email} onComplete={() => setState("ok")} />;
   }
 
   if (state === "forbidden") {
@@ -227,7 +233,7 @@ function AdminGate() {
   }
 
   return (
-    <Layout permissions={permissions}>
+    <Layout permissions={identity.permissions} adminName={identity.displayName}>
       <Outlet />
     </Layout>
   );

@@ -630,19 +630,32 @@ describe("growth and commerce integration", () => {
       "cash_on_delivery",
       "2026-11-01T00:00:00Z",
     );
+    sql
+      .prepare(
+        "UPDATE orders SET fulfillment_status='returned',paid_bani=1000,refunded_bani=250 WHERE id='trend-web'",
+      )
+      .run();
+    sql.prepare("UPDATE orders SET fulfillment_status='delivered' WHERE id='trend-eur'").run();
     const now = new Date("2026-12-11T12:00:00Z");
     const all = await readDashboardOrderTrend(db, 7, "all", now);
     expect(all.rows).toHaveLength(2);
     expect(all.rows.find((r) => r.currency === "RON")).toMatchObject({
       registered: 2,
       cancelled: 1,
-      ordered: 10,
+      returned: 1,
+      delivered: 0,
+      ordered: 7.5,
     });
     expect((await readDashboardOrderTrend(db, 7, "website", now)).rows).toHaveLength(1);
     expect((await readDashboardOrderTrend(db, 7, "marketplaces", now)).rows[0]).toMatchObject({
       currency: "EUR",
       registered: 1,
+      returned: 0,
+      delivered: 1,
+      ordered: 10,
     });
+    expect((await readDashboardOrderTrend(db, 30, "website", now)).rows).toHaveLength(1);
+    expect((await readDashboardOrderTrend(db, 90, "website", now)).rows).toHaveLength(2);
     expect(
       (await readDashboardOrderTrend(db, 7, "all", new Date("2027-01-11T12:00:00Z"))).rows,
     ).toEqual([]);

@@ -253,10 +253,11 @@ function mapDashboard(row: DbRow | null): AdminDashboardStats {
     ordersOpen: numberValue(source.orders_open),
     paymentsFailed: numberValue(source.payments_failed),
     fulfillmentOpen: numberValue(source.fulfillment_open),
+    ordersInTransit: numberValue(source.orders_in_transit),
     revenue30d: baniToRon(source.net_revenue_30d_bani),
     ordersCount30d: numberValue(source.orders_30d),
     productsTotal: numberValue(source.products_total),
-    productsActive: numberValue(source.products_active),
+    productsActive: numberValue(source.products_published),
     productsIncomplete: numberValue(source.products_incomplete),
     syncFailuresOpen: numberValue(source.sync_failures_open),
     notificationsUnread: numberValue(source.notifications_unread),
@@ -751,7 +752,12 @@ export async function updateProductStatus(
 export async function getAdminDashboardData(db: D1Database): Promise<AdminDashboardData> {
   const [results, shipping] = await Promise.all([
     db.batch<DbRow>([
-      db.prepare("SELECT * FROM v_admin_dashboard LIMIT 1"),
+      db.prepare(`SELECT d.*,
+        (SELECT COUNT(*) FROM orders WHERE fulfillment_status='shipped'
+          AND order_status NOT IN ('draft','cancelled')) AS orders_in_transit,
+        (SELECT COUNT(*) FROM products WHERE product_type='music_box' AND status='active'
+          AND published_at IS NOT NULL) AS products_published
+        FROM v_admin_dashboard d LIMIT 1`),
       db.prepare(`${ORDER_SELECT} ORDER BY vo.placed_at DESC LIMIT 7`),
       db.prepare("SELECT * FROM v_admin_channel_metrics ORDER BY name ASC"),
     ]),

@@ -1,5 +1,16 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Prezentare generală și antet administrativ — 15 decembrie 2026
+
+Ramura `codex/admin-overview-refinement` pornește din `ff9d130`. Antetul arată sigla fără chenar, „Control Manager Admin” și numele contului obținut din sesiunea existentă. Pe telefon și tabletă în orientare portret, meniul lateral se deschide la cerere. Cardurile cu indicatori urmează imediat după grafic. „Livrări și AWB-uri” este ultima secțiune.
+
+Cardul Venituri afișează valoarea comenzilor după rambursări și numărul comenzilor din moneda afișată. Selectorul oferă 7 zile, 30 de zile și 3 luni (90 de zile), independent de filtrele graficului. Monedele se afișează separat. Graficul folosește agregatele zilnice existente, trece la grupe de până la șapte zile pentru intervalul de 90 de zile și adaugă numărul retururilor și valoarea medie netă a unei comenzi. Punctele se pot selecta prin atingere, săgeți sau tastatură. Animația respectă preferința pentru mișcare redusă.
+
+Contoarele publicate și în livrare folosesc starea reală din D1. Nu există migrare, integrare sau configurare externă nouă. Modificările sunt locale. Capturile cu date sintetice sunt în `.local-artifacts/admin-overview-refinement/`.
+
+Au trecut 801 de teste, buildul, typecheck, lint și simularea de deploy. Probele de browser pe profiluri desktop, iPhone, iPad, Android telefon/tabletă și Firefox compact au verificat filtrele independente, monedele, tastatura, atingerea și vizibilitatea cardurilor fără derulare orizontală la 320–1440 px. Accesul fără sesiune a redirecționat la autentificare.
+
+
 ## Fotografii și comenzi personalizate introduse manual — 15 decembrie 2026
 
 Pe `codex/workshop-order-studio`, după `3393176`. Editorul trimite același PNG fără pierderi care este folosit pentru textura 3D. Așteaptă rasterizarea ultimei modificări înainte de salvare și păstrează rotația, zoomul, poziția și dimensiunea sursei în ciornă și în snapshot. Dimensiunea exportată păstrează pixeli din fotografia sursă, până la limitele de afișare și procesare. Serverul verifică geometria, rezoluția, apartenența fișierului și existența obiectului privat în R2. Ciornele istorice cu fișier randat se încarcă în continuare. Originalul integral continuă să fie cerut separat pentru restaurare.
