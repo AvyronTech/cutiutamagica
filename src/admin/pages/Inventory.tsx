@@ -106,8 +106,8 @@ export default function Inventory({
           </Heading>
           {!embedded && (
             <p className="mt-1 max-w-2xl text-xs text-slate-400 md:text-sm">
-              Cantitățile exacte sunt vizibile numai administratorilor. Magazinul public primește
-              doar starea de disponibilitate a produsului.
+              Alertele de stoc se verifică orar. Primești un e-mail când stocul disponibil al unei
+              variante ajunge la 7 bucăți, apoi la pragul critic de 3 bucăți.
             </p>
           )}
         </div>

@@ -9,8 +9,10 @@ import { PwaInstallButton } from "@/admin/PwaInstallButton";
 import type { AdminNotification } from "@/lib/admin-contracts";
 import { adminNotificationLink } from "@/lib/admin-notification-link";
 import {
+  acknowledgeAdminSection,
   dismissNotification,
   getAdminNotifications,
+  getAdminSectionActivity,
   markAllNotificationsRead,
   markNotificationRead,
 } from "@/lib/admin.functions";
@@ -56,6 +58,7 @@ import {
   Stars,
   Boxes,
   ChevronDown,
+  BookOpen,
 } from "lucide-react";
 import { logoutAdminAccount } from "@/lib/admin-auth.functions";
 
@@ -84,7 +87,7 @@ const navGroups: Array<{ label: string; items: NavItem[] }> = [
       },
       { path: "/admin/chat", label: "Chat clienți", icon: MessageCircle },
       { path: "/admin/returns", label: "Retururi", icon: RotateCcw },
-      { path: "/admin/personalizations", label: "Personalizează cutiuța", icon: WandSparkles },
+      { path: "/admin/personalizations", label: "Cutiuțe Personalizate", icon: WandSparkles },
     ],
   },
   {
@@ -121,6 +124,7 @@ const navGroups: Array<{ label: string; items: NavItem[] }> = [
     items: [
       { path: "/admin/statistics", label: "Statistici și trafic", icon: BarChart3 },
       { path: "/admin/seo", label: "SEO și indexare", icon: SearchCheck },
+      { path: "/admin/about", label: "Despre Cutiuță", icon: BookOpen },
       { path: "/admin/notifications", label: "Notificări", icon: BellRing },
       { path: "/admin/integrations", label: "Integrări", icon: Plug },
       { path: "/admin/accounts", label: "Conturi și dispozitive", icon: ShieldCheck },
@@ -132,6 +136,17 @@ const navGroups: Array<{ label: string; items: NavItem[] }> = [
 ];
 
 const navItems = navGroups.flatMap((group) => group.items);
+const sectionActivityKey = ["admin", "section-activity"];
+
+function ActivityBadge({ count }: { count: number }) {
+  if (!count) return null;
+  return (
+    <span className="ml-auto shrink-0 rounded-full bg-amber-200/15 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-amber-200">
+      {count >= 100 ? "99+" : count}
+      <span className="sr-only"> noutăți</span>
+    </span>
+  );
+}
 
 function NotificationIcon({ type }: { type: string }) {
   switch (type) {
@@ -166,6 +181,8 @@ export default function Layout({
   const queryClient = useQueryClient();
   useEffect(() => subscribeReportSync(queryClient), [queryClient]);
   const fetchNotifications = useServerFn(getAdminNotifications);
+  const fetchSectionActivity = useServerFn(getAdminSectionActivity);
+  const verifySection = useServerFn(acknowledgeAdminSection);
   const readNotification = useServerFn(markNotificationRead);
   const readAllNotifications = useServerFn(markAllNotificationsRead);
   const removeNotification = useServerFn(dismissNotification);
@@ -196,6 +213,25 @@ export default function Layout({
     refetchInterval: 30_000,
   });
   const notifications = notificationsQuery.data?.notifications ?? [];
+  const sectionActivity = useQuery({
+    queryKey: sectionActivityKey,
+    queryFn: () => fetchSectionActivity(),
+    staleTime: 60_000,
+    refetchInterval: 60_000,
+    refetchIntervalInBackground: false,
+  }).data;
+  const currentSection = activeNavItem?.path;
+  const trackedSection = Boolean(
+    currentSection && sectionActivity && Object.hasOwn(sectionActivity, currentSection),
+  );
+  useEffect(() => {
+    if (!currentSection || !trackedSection) return;
+    void verifySection({ data: { path: currentSection } })
+      .then((saved) => {
+        if (saved) void queryClient.invalidateQueries({ queryKey: sectionActivityKey });
+      })
+      .catch(() => undefined);
+  }, [currentSection, trackedSection, verifySection, queryClient]);
 
   const handleLogout = async () => {
     try {
@@ -348,6 +384,14 @@ export default function Layout({
                     aria-expanded={!collapsed}
                   >
                     {group.label}
+                    {collapsed && (
+                      <ActivityBadge
+                        count={group.items.reduce(
+                          (sum, item) => sum + (sectionActivity?.[item.path] ?? 0),
+                          0,
+                        )}
+                      />
+                    )}
                     <ChevronDown
                       className={`h-3 w-3 transition ${collapsed ? "-rotate-90" : ""}`}
                     />
@@ -373,6 +417,7 @@ export default function Layout({
                             <span className="min-w-0 text-[13px] font-medium leading-5">
                               {item.label}
                             </span>
+                            <ActivityBadge count={sectionActivity?.[item.path] ?? 0} />
                           </Link>
                         );
                       })}
@@ -447,6 +492,7 @@ export default function Layout({
                         >
                           <item.icon className="h-4 w-4 text-purple-400" />
                           {item.label}
+                          <ActivityBadge count={sectionActivity?.[item.path] ?? 0} />
                         </Link>
                       ))}
                   </div>

@@ -394,6 +394,7 @@ export default {
       { processMarketingAgentMonitoring },
       { processStorageRetention },
       { reconcilePaidInvoiceCollections },
+      { processStockThresholdAlerts },
     ] = await Promise.all([
       import("./server/services/owner-reports"),
       import("./server/db/chat.repository"),
@@ -402,6 +403,7 @@ export default {
       import("./server/services/marketing-agent-monitor"),
       import("./server/services/storage-retention"),
       import("./server/services/oblio-payment-sync"),
+      import("./server/services/stock-threshold-alerts"),
     ]);
     ctx.waitUntil(
       Promise.allSettled([
@@ -413,6 +415,7 @@ export default {
         processMarketingAgentMonitoring(env.DB),
         processStorageRetention(env),
         reconcilePaidInvoiceCollections(env),
+        processStockThresholdAlerts(env),
       ]).then((results) => {
         const tasks = [
           "owner_reports",
@@ -423,6 +426,7 @@ export default {
           "marketing_monitor",
           "storage_retention",
           "invoice_reconciliation",
+          "stock_threshold_alerts",
         ];
         const failed = results.flatMap((result, index) =>
           result.status === "rejected" ? [tasks[index]] : [],

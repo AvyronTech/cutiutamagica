@@ -64,7 +64,7 @@ export default function PersonalizationProcurement({ orderId }: { orderId?: stri
     <div className="min-w-0 space-y-5 text-slate-100">
       <header className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-violet-300/15 bg-[radial-gradient(circle_at_top_right,#6d28d933,transparent_50%),#0d1728] p-4">
         <div>
-          <h1 className="text-xl font-semibold text-white sm:text-2xl">Personalizează cutiuța</h1>
+          <h1 className="text-xl font-semibold text-white sm:text-2xl">Cutiuțe Personalizate</h1>
           <p className="mt-1 text-sm text-slate-300">Comenzi, materiale și dosare de producție.</p>
         </div>
         <div className="flex flex-wrap gap-2 text-xs">

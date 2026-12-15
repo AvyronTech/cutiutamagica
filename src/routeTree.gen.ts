@@ -41,6 +41,7 @@ import { Route as MagicIdTokenRouteImport } from './routes/magic-id.$token'
 import { Route as ProdusIdRouteImport } from './routes/produs.$id'
 import { Route as UrmaresteComandaTokenRouteImport } from './routes/urmareste-comanda.$token'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
+import { Route as AuthenticatedAdminAboutRouteImport } from './routes/_authenticated/admin/about'
 import { Route as AuthenticatedAdminAccountsRouteImport } from './routes/_authenticated/admin/accounts'
 import { Route as AuthenticatedAdminAiRouteImport } from './routes/_authenticated/admin/ai'
 import { Route as AuthenticatedAdminBackupsRouteImport } from './routes/_authenticated/admin/backups'
@@ -242,6 +243,11 @@ const UrmaresteComandaTokenRoute = UrmaresteComandaTokenRouteImport.update({
 const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AuthenticatedAdminRouteRoute,
+} as any)
+const AuthenticatedAdminAboutRoute = AuthenticatedAdminAboutRouteImport.update({
+  id: '/about',
+  path: '/about',
   getParentRoute: () => AuthenticatedAdminRouteRoute,
 } as any)
 const AuthenticatedAdminAccountsRoute =
@@ -511,6 +517,7 @@ export interface FileRoutesByFullPath {
   '/produs/$id': typeof ProdusIdRoute
   '/urmareste-comanda/$token': typeof UrmaresteComandaTokenRoute
   '/cadouri/': typeof CadouriIndexRoute
+  '/admin/about': typeof AuthenticatedAdminAboutRoute
   '/admin/accounts': typeof AuthenticatedAdminAccountsRoute
   '/admin/ai': typeof AuthenticatedAdminAiRoute
   '/admin/backups': typeof AuthenticatedAdminBackupsRoute
@@ -583,6 +590,7 @@ export interface FileRoutesByTo {
   '/produs/$id': typeof ProdusIdRoute
   '/urmareste-comanda/$token': typeof UrmaresteComandaTokenRoute
   '/cadouri': typeof CadouriIndexRoute
+  '/admin/about': typeof AuthenticatedAdminAboutRoute
   '/admin/accounts': typeof AuthenticatedAdminAccountsRoute
   '/admin/ai': typeof AuthenticatedAdminAiRoute
   '/admin/backups': typeof AuthenticatedAdminBackupsRoute
@@ -657,6 +665,7 @@ export interface FileRoutesById {
   '/produs/$id': typeof ProdusIdRoute
   '/urmareste-comanda/$token': typeof UrmaresteComandaTokenRoute
   '/cadouri/': typeof CadouriIndexRoute
+  '/_authenticated/admin/about': typeof AuthenticatedAdminAboutRoute
   '/_authenticated/admin/accounts': typeof AuthenticatedAdminAccountsRoute
   '/_authenticated/admin/ai': typeof AuthenticatedAdminAiRoute
   '/_authenticated/admin/backups': typeof AuthenticatedAdminBackupsRoute
@@ -732,6 +741,7 @@ export interface FileRouteTypes {
     | '/produs/$id'
     | '/urmareste-comanda/$token'
     | '/cadouri/'
+    | '/admin/about'
     | '/admin/accounts'
     | '/admin/ai'
     | '/admin/backups'
@@ -804,6 +814,7 @@ export interface FileRouteTypes {
     | '/produs/$id'
     | '/urmareste-comanda/$token'
     | '/cadouri'
+    | '/admin/about'
     | '/admin/accounts'
     | '/admin/ai'
     | '/admin/backups'
@@ -877,6 +888,7 @@ export interface FileRouteTypes {
     | '/produs/$id'
     | '/urmareste-comanda/$token'
     | '/cadouri/'
+    | '/_authenticated/admin/about'
     | '/_authenticated/admin/accounts'
     | '/_authenticated/admin/ai'
     | '/_authenticated/admin/backups'
@@ -1177,6 +1189,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/admin/'
       preLoaderRoute: typeof AuthenticatedAdminIndexRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
+    '/_authenticated/admin/about': {
+      id: '/_authenticated/admin/about'
+      path: '/about'
+      fullPath: '/admin/about'
+      preLoaderRoute: typeof AuthenticatedAdminAboutRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
     '/_authenticated/admin/accounts': {
@@ -1482,6 +1501,7 @@ const AuthenticatedAdminProductsRouteWithChildren =
   )
 
 interface AuthenticatedAdminRouteRouteChildren {
+  AuthenticatedAdminAboutRoute: typeof AuthenticatedAdminAboutRoute
   AuthenticatedAdminAccountsRoute: typeof AuthenticatedAdminAccountsRoute
   AuthenticatedAdminAiRoute: typeof AuthenticatedAdminAiRoute
   AuthenticatedAdminBackupsRoute: typeof AuthenticatedAdminBackupsRoute
@@ -1524,6 +1544,7 @@ interface AuthenticatedAdminRouteRouteChildren {
 
 const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren =
   {
+    AuthenticatedAdminAboutRoute: AuthenticatedAdminAboutRoute,
     AuthenticatedAdminAccountsRoute: AuthenticatedAdminAccountsRoute,
     AuthenticatedAdminAiRoute: AuthenticatedAdminAiRoute,
     AuthenticatedAdminBackupsRoute: AuthenticatedAdminBackupsRoute,

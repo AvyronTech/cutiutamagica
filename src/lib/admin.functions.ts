@@ -6,6 +6,7 @@ import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { assertPermission, requireAdminAuth } from "@/lib/admin-auth";
 import { getBusinessHubData } from "@/server/db/business-hub.repository";
+import { getSectionActivity, markSectionSeen } from "@/server/services/admin-section-activity";
 import {
   getAdminCommerceOperations,
   listAdminReturns,
@@ -297,6 +298,25 @@ export const getAdminNotifications = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     assertPermission(context.admin, "dashboard.read");
     return { notifications: await listAdminNotifications(env.DB) };
+  });
+
+export const getAdminSectionActivity = createServerFn({ method: "GET" })
+  .middleware([requireAdminAuth])
+  .handler(async ({ context }): Promise<Record<string, number>> =>
+    context.admin.mustChangePassword
+      ? {}
+      : getSectionActivity(env.DB, context.admin.id, context.admin.permissions),
+  );
+
+export const acknowledgeAdminSection = createServerFn({ method: "POST" })
+  .middleware([requireAdminAuth])
+  .validator(z.object({ path: z.string().max(80) }))
+  .handler(async ({ context, data }) => {
+    const request = getRequest();
+    if (request.headers.get("origin") !== new URL(request.url).origin)
+      throw new Error("Cerere de administrare nepermisă.");
+    if (context.admin.mustChangePassword) return false;
+    return markSectionSeen(env.DB, context.admin.id, context.admin.permissions, data.path);
   });
 
 export const getAdminStatistics = createServerFn({ method: "GET" })

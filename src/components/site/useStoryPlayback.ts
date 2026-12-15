@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import type { StoryScenePublic } from "@/lib/story-scene";
 import { playStoreAudio, stopStoreAudio } from "@/lib/store-audio";
+import { trackGrowthEvent } from "@/lib/growth-events";
 
 export function useStoryPlayback() {
   const audio = useRef<HTMLAudioElement>(null);
@@ -21,13 +22,13 @@ export function useStoryPlayback() {
     queryFn: async ({ signal }) => {
       const response = await fetch("/api/v1/story/scene", { signal });
       if (!response.ok) throw Error("Selecția audio nu este disponibilă.");
-      const { data } = (await response.json()) as { data: StoryScenePublic };
-      return data.audio ? [data.audio] : (data.playlist ?? []);
+      return ((await response.json()) as { data: StoryScenePublic }).data;
     },
   });
-  const tracks = config.data;
+  const tracks = config.data?.audio ? [config.data.audio] : (config.data?.playlist ?? []);
   const track = tracks?.[0] ?? null;
   const index = useRef(0);
+  const counted = useRef(false);
   const stop = useCallback(() => {
     generation.current++;
     wanted.current = false;
@@ -43,6 +44,10 @@ export function useStoryPlayback() {
       return;
     }
     clearTimeout(timer.current);
+    if (!counted.current) {
+      counted.current = true;
+      trackGrowthEvent("audio_play");
+    }
     moving.current = true;
     setPhase("playing");
     wake.current();
@@ -64,6 +69,7 @@ export function useStoryPlayback() {
       return;
     }
     wanted.current = true;
+    counted.current = false;
     const attempt = ++generation.current;
     setError("");
     if (!track || !audio.current) {
@@ -133,5 +139,7 @@ export function useStoryPlayback() {
     playing,
     waiting,
     failed,
+    scene3dEnabled: config.data?.scene3dEnabled !== false,
+    sceneSettingsLoading: config.isPending && config.fetchStatus === "fetching",
   };
 }

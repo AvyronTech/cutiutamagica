@@ -61,7 +61,7 @@ export default function AssemblyStory() {
     canvas = useRef<HTMLDivElement>(null);
   const hotspot = useRef<HTMLButtonElement>(null);
   const playback = useStoryPlayback();
-  const { moving, wake, stop, visibleStage } = playback;
+  const { moving, wake, stop, visibleStage, scene3dEnabled, sceneSettingsLoading } = playback;
   const [assembled, setAssembled] = useState(false);
   const [selected, setSelected] = useState<AssemblyModel>("kitten");
   const profile = assemblyProfiles[selected];
@@ -88,6 +88,8 @@ export default function AssemblyStory() {
     if (
       !holder ||
       !section ||
+      !scene3dEnabled ||
+      sceneSettingsLoading ||
       reduced ||
       failed ||
       window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -426,11 +428,12 @@ export default function AssemblyStory() {
       observer.disconnect();
       cleanup?.();
     };
-  }, [reduced, failed, moving, wake, stop, profile]);
-  const fallback = failed || reduced;
+  }, [reduced, failed, moving, wake, stop, profile, scene3dEnabled, sceneSettingsLoading]);
+  const staticScene = failed || !scene3dEnabled;
+  const fallback = staticScene || reduced;
   useEffect(() => {
     const section = root.current;
-    if (!section || !failed || reduced) return;
+    if (!section || !staticScene || reduced) return;
     let frame = 0;
     const update = () => {
       frame = 0;
@@ -450,7 +453,7 @@ export default function AssemblyStory() {
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
     };
-  }, [failed, reduced]);
+  }, [staticScene, reduced]);
   const interactive = fallback ? stage >= 3 : assembled;
   const active = playback.phase !== "idle";
   const action = active ? "Oprește melodia" : "Învârte manivela";
