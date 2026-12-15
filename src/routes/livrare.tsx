@@ -242,20 +242,12 @@ function DeliveryPage() {
           <aside className="shipping-guide-benefits">
             <ShieldCheck aria-hidden="true" />
             <h3>{storeText("Mai mult loc pentru bucurie")}</h3>
-            <p>
-              {storeText(
-                "Prima comandă eligibilă are transport gratuit în România pentru clienții conectați în cont. Folosește e-mailul contului la checkout; eligibilitatea se verifică înainte de confirmare.",
-              )}
-            </p>
             {freeLabel && (
               <p className="shipping-guide-free">
                 <strong>{storeText(freeLabel)}</strong>
                 <span>{storeText("Pragul se aplică valorii produselor după reduceri.")}</span>
               </p>
             )}
-            <Link to="/cont">
-              {storeText("Intră în contul tău")} <ArrowRight size={15} aria-hidden="true" />
-            </Link>
           </aside>
         </section>
         <section

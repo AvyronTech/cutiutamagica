@@ -1,7 +1,6 @@
 import { isEnglishStore, storeText } from "@/i18n/storefront";
 import { useEffect, useState } from "react";
 import { Truck } from "lucide-react";
-import { Link } from "@tanstack/react-router";
 import type { PublicShippingPolicy } from "@/lib/shipping-seo";
 import { bucharestDay, formatMagicExpressDay, magicExpressDeliveryDay } from "@/lib/magic-express";
 
@@ -60,9 +59,6 @@ export function ProductDeliveryEstimate({
         {storeText(policy?.easybox ? " sau Easybox" : "")}
         {storeText(" · cost în checkout.")}
       </p>
-      <Link to="/cont" className="product-first-order-benefit">
-        {storeText("Prima comandă: transport gratuit cu un cont Magic.")}
-      </Link>
     </section>
   );
 }

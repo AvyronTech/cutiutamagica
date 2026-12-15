@@ -26,6 +26,7 @@ import { MenuPreferences } from "./MenuPreferences";
 import { BrandMark } from "./BrandMark";
 import { SoundToggle } from "./SoundToggle";
 import { useLandingMusic } from "./useLandingMusic";
+import { DEFAULT_LANDING_MUSIC } from "@/lib/landing-music";
 import { FloatingCartButton } from "./FloatingCartButton";
 import type { WidgetSide } from "@/lib/floating-widgets";
 import { isProductPath } from "@/lib/product-url";
@@ -47,7 +48,7 @@ export function Header() {
     select: (match) => match.loaderData?.backgroundMusic ?? null,
   });
   const music = useLandingMusic(
-    pathname === "/" || pathname === "/en" ? (landingMusic ?? null) : null,
+    pathname === "/" || pathname === "/en" ? (landingMusic ?? DEFAULT_LANDING_MUSIC) : null,
   );
   const menuLanguage = isEnglishStore() ? "en" : "ro";
   const profileRef = useRef<HTMLDivElement | null>(null);

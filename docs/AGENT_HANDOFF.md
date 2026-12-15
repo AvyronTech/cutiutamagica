@@ -1,5 +1,17 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Carusele, sunet, returnări și prag de livrare — 15 decembrie 2026
+
+Lot local pe `codex/storefront-carousel-shipping`, pornit din `31dee68`. Cloudflare a confirmat că Worker `0da5f6ed-8098-4bc6-af3f-b6531ceaedf8` servește producția de la 05:12 EET. Scurtătura către formular fusese publicată prin commitul `ff961aa`. Filtrul CSS al paginii de start elimina vechea clasă `.return-trigger` împreună cu stilurile paginii dedicate. `CompactReturn` stă acum sub cardul B2B, în `ConnectSection`, și păstrează ancora către formular pentru RO și EN.
+
+Caruselele 01–04 folosesc aceeași limită calculată din dimensiunea și poziția butoanelor plutitoare. Deplasarea se aplică doar când un carusel centrat ar intersecta zona butoanelor. În proba Android la 412 px, marginea caruselului 02 trece de la 324 px la 348 px, unde începe butonul plutitor. Fundalurile și așezarea desktop rămân cele existente.
+
+Butonul de sunet redă numai după apăsare. Dacă biblioteca are o melodie activă, aceasta are prioritate. Altfel, pe landing RO și EN pornește „Ceas de poveste”, o compoziție originală sintetizată pentru acest lot, 19,2 s în AAC, aproximativ 105 KiB. Fișierul se cere doar când începe redarea. Producția avea zero melodii de fundal active la verificare. Înregistrarea artistei cerută anterior rămâne neconfigurată. Nicio activare externă sau încărcare în R2 în acest lot.
+
+Oferta pentru prima comandă este retrasă din fișa produsului, Livrare, coș, checkout și calculul serverului. Pragul existent de 300 lei după reduceri se aplică tuturor. Endpointul vechi răspunde cu eligibilitate falsă pentru sesiunile deja deschise, iar istoricul și răspunsurile comenzilor înregistrate sunt păstrate. Testele acoperă pragul la 299,99 și 300 lei, reluarea idempotentă, totalul vechi și selecția Easybox. Fără migrare D1.
+
+Previzualizare la `http://127.0.0.1:8097/`. Capturi desktop și mobil în `.local-artifacts/storefront-touchup/`. Probe în Chromium la 320/390/412/430/1440 px și WebKit iPhone la 390 px, inclusiv click, redare și pauză, formular RO/EN, catalog, cont și checkout. Probe cu cont autentificat și panoul de administrare la 1440 px și pe profil Android. Lotul este pregătit local pentru publicare autorizată.
+
 ## Verificare finală de release — 15 decembrie 2026
 
 [Inventarul, fluxurile, monitorizarea, porțile de publicare și revenirea](qa/2026-12-15-final-release.md) reunesc schimbările de după PR #169. Validarea CI include dry run Wrangler, iar `npm run release:verify-live` verifică read-only magazinul, sitemapurile și contractele HTTP după publicare.

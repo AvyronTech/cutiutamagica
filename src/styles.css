@@ -6558,45 +6558,52 @@ body::-webkit-scrollbar,
     justify-content: center;
   }
 }
-/* The landing link goes directly to the return form. */
+/* Order support uses the same width as the partnership strip above it. */
 .landing-return-entry {
-  display: flex;
-  justify-content: center;
-  padding: 24px;
-  max-width: 1160px;
-  margin: auto;
-  border-top: 1px solid #c5a47222;
-}
-.return-trigger {
-  display: inline-flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
-  padding: 12px 20px;
-  border: 1px solid #c5a47255;
-  border-radius: 999px;
-  background: #b98b4610;
+  width: 100%;
+  max-width: 48rem;
+  margin: 12px auto 0;
+  padding: 9px 16px;
+  min-height: 52px;
+  scroll-margin-top: 85px;
+  border: 1px solid #c5a47240;
+  border-radius: 18px;
   color: #efdfc7;
-  font-size: 14px;
+  background: #261b14e8;
   transition:
-    background 0.2s,
-    border-color 0.2s;
+    background-color 200ms,
+    border-color 200ms;
 }
-@media (max-width: 767px) {
-  .landing-return-entry {
-    padding: 9px 16px;
-  }
-  .return-trigger {
-    min-height: 44px;
-    padding: 6px 13px;
-    gap: 8px;
-    font-size: 13px;
-  }
+.landing-return-entry__icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid #c5a47245;
+  border-radius: 10px;
+  color: #e6c58e;
 }
-.return-trigger:hover {
-  background: #b98b4625;
+.landing-return-entry__copy {
+  display: grid;
+  gap: 2px;
+  line-height: 1.3;
+}
+.landing-return-entry__copy strong {
+  font-size: 13px;
+}
+.landing-return-entry__copy small {
+  color: #d3bea3;
+  font-size: 11px;
+}
+.landing-return-entry:hover {
+  background-color: #3a2a1e;
   border-color: #c5a472aa;
 }
-.return-trigger:focus-visible,
+.landing-return-entry:focus-visible,
 .return-dialog-close:focus-visible {
   outline: 2px solid #dfbb80;
   outline-offset: 4px;
@@ -6682,7 +6689,7 @@ body::-webkit-scrollbar,
   .return-dialog-overlay {
     animation: none !important;
   }
-  .return-trigger {
+  .landing-return-entry {
     transition: none;
   }
 }
@@ -8558,8 +8565,7 @@ body::-webkit-scrollbar,
   background: transparent;
 }
 .landing-world--enhanced .upcoming-scene,
-.landing-world--enhanced .landing-faq,
-.landing-world--enhanced .landing-return-entry {
+.landing-world--enhanced .landing-faq {
   background: transparent;
 }
 .landing-world--enhanced::after {
@@ -20440,14 +20446,6 @@ body:has(.chat-widget[data-open="true"]) .floating-contacts {
   line-height: 1.45;
   color: #e6dccb;
 }
-.product-first-order-benefit {
-  display: block;
-  margin-top: 2px;
-  font-size: 12px;
-  line-height: 1.4;
-  color: #ffe0a1;
-  font-weight: 650;
-}
 .product-world .product-delivery-promise > small {
   display: block;
   margin-top: 4px;
@@ -20547,15 +20545,6 @@ body:has(.chat-widget[data-open="true"]) .floating-contacts {
 }
 .product-related-section .product-card-themed__actions {
   padding: 0 12px 12px;
-}
-.checkout-first-order-benefit {
-  margin-top: 10px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: #e8c88d24;
-  color: #63401f;
-  font-size: 13px;
-  font-weight: 650;
 }
 @media (prefers-reduced-motion: reduce) {
   .product-main-visual > button {
@@ -21147,6 +21136,7 @@ body:has(.chat-widget[data-open="true"]) .floating-contacts {
 /* One stable stack: cart, assistant, WhatsApp. Shared sizing also clears the product buy bar. */
 :root {
   --store-float-size: 48px;
+  --store-float-right: max(16px, env(safe-area-inset-right));
   --store-float-gap: 12px;
   --store-float-base: max(16px, env(safe-area-inset-bottom));
   --store-float-lanes: 2;
@@ -21168,6 +21158,7 @@ body[data-store-widget-mode="cart"] {
   }
 }
 .floating-contacts {
+  right: var(--store-float-right);
   flex-direction: column;
   bottom: var(--store-float-base);
 }
@@ -21183,7 +21174,7 @@ body[data-store-widget-mode="cart"] {
   position: fixed;
   top: auto;
   left: auto;
-  right: max(16px, env(safe-area-inset-right));
+  right: var(--store-float-right);
 }
 .chat-widget[data-side="right"] .chat-bubble {
   bottom: calc(
@@ -21594,22 +21585,30 @@ body[data-store-footer-visible="true"]
   }
 }
 
-/* Mobile product cards reserve the stack's right-hand lane; hero and desktop stay untouched. */
+/* Shift only the amount needed to meet the floating buttons on narrow screens. */
 @media (max-width: 767px) {
-  .hero-world-stage .scene-product {
+  .hero-world-stage {
+    --chapter-gutter: clamp(24px, 6vw, 48px);
+    --chapter-float-lane: calc(var(--store-float-right) + var(--store-float-size));
+    --chapter-card-width: min(
+      300px,
+      calc(100vw - var(--chapter-gutter) - var(--chapter-float-lane))
+    );
+    --chapter-card-shift: max(
+      0px,
+      calc(var(--chapter-float-lane) - (100vw - var(--chapter-card-width)) / 2)
+    );
+  }
+  .hero-world-stage .collection-scene .scene-product {
     justify-content: center;
-    padding-right: 40px;
+    padding-inline: 0 calc(2 * var(--chapter-card-shift));
   }
-  .hero-world-stage .collection-scene--emotion .scene-product {
-    padding-inline: 0 40px;
-  }
-  .hero-world-stage .collection-scene--emotion .collection-spotlight {
-    margin-inline: -12px 12px;
+  .hero-world-stage .collection-scene .collection-spotlight {
+    width: var(--chapter-card-width);
   }
   .hero-world-stage .upcoming-viewport {
-    width: min(300px, calc(100% - 88px));
-    margin-left: max(16px, calc((100% - 348px) / 2));
-    margin-right: auto;
+    width: var(--chapter-card-width);
+    margin-inline: calc((100% - var(--chapter-card-width)) / 2 - var(--chapter-card-shift)) auto;
   }
   .hero-world-stage .personalization-compact-card {
     width: calc(100% - 44px);

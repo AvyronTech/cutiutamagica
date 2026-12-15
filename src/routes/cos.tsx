@@ -93,13 +93,6 @@ function MagicCart() {
     staleTime: 30_000,
     retry: false,
   });
-  const benefit = useQuery({
-    queryKey: ["customer", account.data?.id, "shipping-benefit"],
-    queryFn: () => reviewApi<{ eligible: boolean }>("/api/v1/customer/shipping-benefit"),
-    enabled: !!account.data,
-    staleTime: 0,
-    retry: false,
-  });
   const [footerVisible, setFooterVisible] = useState(false);
   const [checkoutVisible, setCheckoutVisible] = useState(false);
   useEffect(() => {
@@ -209,10 +202,7 @@ function MagicCart() {
   const threshold =
     config.data?.shipping.freeOver != null ? Math.round(config.data.shipping.freeOver * 100) : null;
   const remaining = threshold === null ? null : Math.max(0, threshold - merchandise);
-  const firstShipping =
-    benefit.data?.eligible === true &&
-    account.data?.email.toLowerCase() === customerEmail.trim().toLowerCase();
-  const freeShipping = remaining === 0 || firstShipping;
+  const freeShipping = remaining === 0;
   const shipping = config.data?.shipping;
   const shippingReferences = [
     shipping?.standardPrice,
@@ -290,45 +280,36 @@ function MagicCart() {
                           : `Add ${money(remaining)} for free delivery.`,
                       )}
                 </p>
-                {(threshold !== null || freeShipping) && (
+                {threshold !== null && (
                   <div
                     className="magic-cart-progress"
                     role="progressbar"
                     aria-label={t("Progres transport gratuit", "Free delivery progress")}
-                    aria-valuenow={
-                      freeShipping
-                        ? (threshold ?? 30000) / 100
-                        : Math.min((threshold ?? 30000) / 100, merchandise / 100)
-                    }
+                    aria-valuenow={Math.min(threshold / 100, merchandise / 100)}
                     aria-valuemin={0}
-                    aria-valuemax={(threshold ?? 30000) / 100}
+                    aria-valuemax={threshold / 100}
                   >
                     <span
                       style={{
-                        width: `${freeShipping ? 100 : Math.min(100, (merchandise / Math.max(1, threshold ?? 30000)) * 100)}%`,
+                        width: `${freeShipping ? 100 : Math.min(100, (merchandise / Math.max(1, threshold)) * 100)}%`,
                       }}
                     />
                   </div>
                 )}
                 <small>
-                  {firstShipping
+                  {remaining !== null && remaining > 0 && remaining <= 6000
                     ? t(
-                        "Beneficiul primei comenzi din contul tău.",
-                        "Your account’s first-order benefit.",
+                        "Ești aproape de transportul gratuit! O altă melodie poate face pe cineva fericit.",
+                        "Almost there! Another melody could make someone’s day.",
                       )
-                    : remaining !== null && remaining > 0 && remaining <= 6000
-                      ? t(
-                          "Ești aproape de transportul gratuit! O altă melodie poate face pe cineva fericit.",
-                          "Almost there! Another melody could make someone’s day.",
-                        )
-                      : t(
-                          threshold === null
-                            ? "Costul și beneficiile sunt confirmate înainte de plată."
-                            : `De la ${money(threshold)} în produse, după reduceri. Opțiunile Extra Magie se calculează separat.`,
-                          threshold === null
-                            ? "Delivery cost and benefits are confirmed before payment."
-                            : `From ${money(threshold)} in merchandise after discounts. Extra Magic options are separate.`,
-                        )}
+                    : t(
+                        threshold === null
+                          ? "Costul și beneficiile sunt confirmate înainte de plată."
+                          : `De la ${money(threshold)} în produse, după reduceri. Opțiunile Extra Magie se calculează separat.`,
+                        threshold === null
+                          ? "Delivery cost and benefits are confirmed before payment."
+                          : `From ${money(threshold)} in merchandise after discounts. Extra Magic options are separate.`,
+                      )}
                 </small>
               </div>
             </section>
