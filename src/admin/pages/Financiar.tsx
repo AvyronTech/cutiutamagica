@@ -12,6 +12,7 @@ import {
   YAxis,
 } from "recharts";
 import { Banknote, BadgeDollarSign, CircleDollarSign, Receipt, RotateCcw } from "lucide-react";
+import CalculatorBrut from "./CalculatorBrut";
 
 function money(value: number): string {
   return value.toLocaleString("ro-RO", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -32,22 +33,6 @@ export default function Financiar({
     queryFn: () => fetchStatistics({ data: { days } }),
     staleTime: 60_000,
   });
-  if (isError && !data)
-    return (
-      <section className="rounded-xl border border-rose-400/30 bg-rose-400/10 p-5">
-        <h1 className="text-xl font-semibold text-white">Financiar</h1>
-        <p role="alert" className="mt-3 text-sm text-rose-100">
-          Datele financiare nu au putut fi încărcate.
-        </p>
-        <button
-          type="button"
-          className="mt-3 rounded-lg border border-slate-500 px-3 py-2 text-sm text-white"
-          onClick={() => refetch()}
-        >
-          Reîncearcă
-        </button>
-      </section>
-    );
   const selected = data?.commerce.money.find((r) => r.currency === currency);
   const summary = selected
     ? {
@@ -106,8 +91,18 @@ export default function Financiar({
       </div>
 
       {isError && (
-        <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-200">
-          Actualizarea nu a reușit. Afișăm ultimul raport încărcat.
+        <div
+          role="alert"
+          className="flex flex-wrap items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-200"
+        >
+          <p>
+            {data
+              ? "Actualizarea nu a reușit. Afișăm ultimul raport încărcat."
+              : "Datele financiare nu au putut fi încărcate."}
+          </p>
+          <button type="button" className="min-h-9 underline" onClick={() => void refetch()}>
+            Reîncearcă
+          </button>
         </div>
       )}
 
@@ -142,140 +137,147 @@ export default function Financiar({
             ))}
           </select>
         </label>
-        <a
-          className="ml-auto text-cyan-200 underline"
-          href={`/admin/statistics?tab=sales&days=${days}`}
-        >
-          Vezi statisticile și traficul ↗
-        </a>
-      </div>
-      <p className="text-xs leading-5 text-slate-400">
-        Aceleași date ca în Statistici și trafic. Perioada este în UTC, după data comenzii;
-        încasările scad rambursările, iar comenzile provizorii cu card neplătit sunt excluse.
-      </p>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {cards.map((card) => {
-          const Icon = card.icon;
-          return (
-            <div key={card.label} className="glass-card rounded-xl p-3 md:p-5">
-              <Icon className={`mb-3 h-5 w-5 ${card.color}`} />
-              <p className="text-lg font-bold text-white md:text-2xl">
-                {isLoading ? "…" : money(card.value)}{" "}
-                <span className="text-xs text-slate-400">{currency}</span>
-              </p>
-              <p className="mt-1 text-xs text-slate-400">{card.label}</p>
-            </div>
-          );
-        })}
-      </div>
-
-      <section
-        className={`rounded-xl border p-4 md:p-5 ${
-          knownProfit == null
-            ? "border-amber-500/30 bg-amber-500/10"
-            : "border-emerald-500/30 bg-emerald-500/10"
-        }`}
-      >
-        <div className="flex items-start gap-3">
-          <Receipt
-            className={
-              knownProfit == null
-                ? "mt-0.5 h-5 w-5 text-amber-400"
-                : "mt-0.5 h-5 w-5 text-emerald-400"
-            }
-          />
-          <div>
-            <h2 className="text-sm font-semibold text-white">
-              {knownProfit == null
-                ? "Profitul nu poate fi calculat încă"
-                : `Profit operațional estimat: ${money(knownProfit)} ${currency}`}
-            </h2>
-            <p className="mt-1 text-xs text-slate-400">
-              {knownProfit == null
-                ? "Completează costul fiecărei variante și costurile comenzilor înainte de a afișa marja. Nu folosim valori presupuse."
-                : "Estimarea folosește costurile salvate pe comenzi și exclude comenzile anulate."}
-            </p>
-          </div>
+        <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+          <a
+            className="inline-flex min-h-10 items-center rounded-lg border border-white/15 px-3 text-sm text-cyan-200 hover:border-cyan-300/40"
+            href={`/admin/statistics?tab=sales&days=${days}`}
+          >
+            Vezi statisticile și traficul ↗
+          </a>
+          <CalculatorBrut currency={currency} />
         </div>
-      </section>
-
-      <section className="glass-card rounded-xl p-4 md:p-5">
-        <h2 className="mb-4 text-base font-semibold text-white">Evoluția comenzilor</h2>
-        {monthly.length > 0 ? (
-          <ResponsiveContainer width="100%" height={240}>
-            <LineChart data={monthly}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
-              <XAxis dataKey="month" stroke="#94A3B8" fontSize={11} />
-              <YAxis stroke="#94A3B8" fontSize={11} />
-              <Tooltip
-                contentStyle={{
-                  background: "#1E293B",
-                  border: "1px solid #334155",
-                  borderRadius: 8,
-                }}
-              />
-              <Line
-                dataKey="revenue"
-                name={`Valoarea comenzilor · ${currency}`}
-                isAnimationActive={false}
-                stroke="#A78BFA"
-                strokeWidth={2}
-              />
-            </LineChart>
-          </ResponsiveContainer>
-        ) : (
-          <div className="flex h-56 items-center justify-center text-sm text-slate-400">
-            Nu există comenzi în perioada și moneda selectate.
-          </div>
-        )}
-      </section>
-
-      <section className="glass-card rounded-xl p-4 md:p-5">
-        <h2 className="mb-4 text-base font-semibold text-white">Rezultat pe produs</h2>
-        {products.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[620px] text-left text-xs">
-              <thead className="text-slate-400">
-                <tr className="border-b border-[#334155]">
-                  <th className="pb-2 font-medium">Produs</th>
-                  <th className="pb-2 text-right font-medium">Bucăți</th>
-                  <th className="pb-2 text-right font-medium">Venit</th>
-                  <th className="pb-2 text-right font-medium">Cost cunoscut</th>
-                  <th className="pb-2 text-right font-medium">Rezultat</th>
-                </tr>
-              </thead>
-              <tbody>
-                {products.map((product) => (
-                  <tr
-                    key={product.id}
-                    className="border-b border-[#334155]/40 text-slate-300 last:border-0"
-                  >
-                    <td className="py-3 font-medium text-slate-200">{product.name}</td>
-                    <td className="py-3 text-right">{product.units}</td>
-                    <td className="py-3 text-right">
-                      {money(product.revenue)} {currency}
-                    </td>
-                    <td className="py-3 text-right">
-                      {product.knownCost == null
-                        ? "Necunoscut"
-                        : `${money(product.knownCost)} ${currency}`}
-                    </td>
-                    <td className="py-3 text-right">
-                      {product.knownCost == null
-                        ? "-"
-                        : `${money(product.revenue - product.knownCost)} ${currency}`}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <p className="py-10 text-center text-sm text-slate-400">
-            Nu există încă vânzări pe produse.
+      </div>
+      {(data || !isError) && (
+        <>
+          <p className="text-xs leading-5 text-slate-400">
+            Aceleași date ca în Statistici și trafic. Perioada este în UTC, după data comenzii;
+            încasările scad rambursările, iar comenzile provizorii cu card neplătit sunt excluse.
           </p>
-        )}
-      </section>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {cards.map((card) => {
+              const Icon = card.icon;
+              return (
+                <div key={card.label} className="glass-card rounded-xl p-3 md:p-5">
+                  <Icon className={`mb-3 h-5 w-5 ${card.color}`} />
+                  <p className="text-lg font-bold text-white md:text-2xl">
+                    {isLoading ? "…" : money(card.value)}{" "}
+                    <span className="text-xs text-slate-400">{currency}</span>
+                  </p>
+                  <p className="mt-1 text-xs text-slate-400">{card.label}</p>
+                </div>
+              );
+            })}
+          </div>
+
+          <section
+            className={`rounded-xl border p-4 md:p-5 ${
+              knownProfit == null
+                ? "border-amber-500/30 bg-amber-500/10"
+                : "border-emerald-500/30 bg-emerald-500/10"
+            }`}
+          >
+            <div className="flex items-start gap-3">
+              <Receipt
+                className={
+                  knownProfit == null
+                    ? "mt-0.5 h-5 w-5 text-amber-400"
+                    : "mt-0.5 h-5 w-5 text-emerald-400"
+                }
+              />
+              <div>
+                <h2 className="text-sm font-semibold text-white">
+                  {knownProfit == null
+                    ? "Profitul nu poate fi calculat încă"
+                    : `Profit operațional estimat: ${money(knownProfit)} ${currency}`}
+                </h2>
+                <p className="mt-1 text-xs text-slate-400">
+                  {knownProfit == null
+                    ? "Completează costul fiecărei variante și costurile comenzilor înainte de a afișa marja. Nu folosim valori presupuse."
+                    : "Estimarea folosește costurile salvate pe comenzi și exclude comenzile anulate."}
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <section className="glass-card rounded-xl p-4 md:p-5">
+            <h2 className="mb-4 text-base font-semibold text-white">Evoluția comenzilor</h2>
+            {monthly.length > 0 ? (
+              <ResponsiveContainer width="100%" height={240}>
+                <LineChart data={monthly}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
+                  <XAxis dataKey="month" stroke="#94A3B8" fontSize={11} />
+                  <YAxis stroke="#94A3B8" fontSize={11} />
+                  <Tooltip
+                    contentStyle={{
+                      background: "#1E293B",
+                      border: "1px solid #334155",
+                      borderRadius: 8,
+                    }}
+                  />
+                  <Line
+                    dataKey="revenue"
+                    name={`Valoarea comenzilor · ${currency}`}
+                    isAnimationActive={false}
+                    stroke="#A78BFA"
+                    strokeWidth={2}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="flex h-56 items-center justify-center text-sm text-slate-400">
+                Nu există comenzi în perioada și moneda selectate.
+              </div>
+            )}
+          </section>
+
+          <section className="glass-card rounded-xl p-4 md:p-5">
+            <h2 className="mb-4 text-base font-semibold text-white">Rezultat pe produs</h2>
+            {products.length > 0 ? (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[620px] text-left text-xs">
+                  <thead className="text-slate-400">
+                    <tr className="border-b border-[#334155]">
+                      <th className="pb-2 font-medium">Produs</th>
+                      <th className="pb-2 text-right font-medium">Bucăți</th>
+                      <th className="pb-2 text-right font-medium">Venit</th>
+                      <th className="pb-2 text-right font-medium">Cost cunoscut</th>
+                      <th className="pb-2 text-right font-medium">Rezultat</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {products.map((product) => (
+                      <tr
+                        key={product.id}
+                        className="border-b border-[#334155]/40 text-slate-300 last:border-0"
+                      >
+                        <td className="py-3 font-medium text-slate-200">{product.name}</td>
+                        <td className="py-3 text-right">{product.units}</td>
+                        <td className="py-3 text-right">
+                          {money(product.revenue)} {currency}
+                        </td>
+                        <td className="py-3 text-right">
+                          {product.knownCost == null
+                            ? "Necunoscut"
+                            : `${money(product.knownCost)} ${currency}`}
+                        </td>
+                        <td className="py-3 text-right">
+                          {product.knownCost == null
+                            ? "-"
+                            : `${money(product.revenue - product.knownCost)} ${currency}`}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="py-10 text-center text-sm text-slate-400">
+                Nu există încă vânzări pe produse.
+              </p>
+            )}
+          </section>
+        </>
+      )}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { AdminLink } from "@/admin/access";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -7,6 +7,7 @@ import {
   ArrowRight,
   CalendarDays,
   CheckCircle2,
+  ChevronDown,
   Clock3,
   FileText,
   Mail,
@@ -21,8 +22,117 @@ import {
   Wallet,
 } from "lucide-react";
 import { getAdminBusinessHub, getAdminDashboard } from "@/lib/admin.functions";
+import DashboardOrderTrend from "./DashboardOrderTrend";
+import { dashboardIntervals, useDashboardOrderTrend } from "@/admin/use-dashboard-order-trend";
+import { formatCount, formatMoney, type AnalyticsDays } from "@/lib/analytics-report";
 
-const DashboardOrderTrend = lazy(() => import("./DashboardOrderTrend"));
+const revenueFormat = new Intl.NumberFormat("ro-RO", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+const metricCard = "glass-card min-w-0 rounded-xl px-2.5 py-2.5 sm:px-3.5";
+const metricSelect =
+  "min-h-8 max-w-full appearance-none rounded-lg border border-white/20 bg-[#0d1727] pl-1.5 pr-4 text-xs text-slate-100";
+
+function RevenueCard() {
+  const [days, setDays] = useState<AnalyticsDays>(30);
+  const [currency, setCurrency] = useState("RON");
+  const query = useDashboardOrderTrend(days, "all");
+  const totals = new Map<string, { amount: number; orders: number }>();
+  for (const row of query.data?.rows ?? []) {
+    const current = totals.get(row.currency) ?? { amount: 0, orders: 0 };
+    current.amount += row.ordered;
+    current.orders += row.registered - row.cancelled;
+    totals.set(row.currency, current);
+  }
+  const codes = [...totals.keys()].sort();
+  const activeCurrency = totals.has(currency) ? currency : (codes[0] ?? "RON");
+  const { amount, orders } = totals.get(activeCurrency) ?? { amount: 0, orders: 0 };
+  return (
+    <article className={metricCard} aria-label="Venituri" aria-busy={query.isFetching}>
+      <div className="flex flex-wrap items-center justify-between gap-x-1 gap-y-0.5">
+        <h2 className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-slate-200">
+          <Wallet
+            className="hidden size-4 shrink-0 text-amber-200 min-[375px]:block"
+            aria-hidden="true"
+          />
+          Venituri
+        </h2>
+        <div className="relative shrink-0">
+          <select
+            aria-label="Perioada veniturilor"
+            className={metricSelect}
+            value={days}
+            onChange={(event) => setDays(Number(event.target.value) as AnalyticsDays)}
+          >
+            {dashboardIntervals.map(({ days, label }) => (
+              <option key={days} value={days}>
+                {label}
+              </option>
+            ))}
+          </select>
+          <ChevronDown
+            className="pointer-events-none absolute right-0.5 top-1/2 size-3 -translate-y-1/2 text-slate-300"
+            aria-hidden="true"
+          />
+        </div>
+      </div>
+      <p
+        role="status"
+        className="mt-1 break-words text-xl font-bold leading-tight tabular-nums text-white sm:text-2xl"
+      >
+        {query.data
+          ? activeCurrency === "RON"
+            ? `${revenueFormat.format(amount)} lei`
+            : formatMoney(amount, activeCurrency)
+          : query.isError
+            ? "—"
+            : "…"}
+      </p>
+      <div className="mt-0.5 flex flex-wrap items-center justify-between gap-x-1 gap-y-0.5">
+        <p
+          className="text-[11px] leading-4 text-slate-400"
+          title="Valoarea comenzilor include transportul și scade rambursările."
+        >
+          {query.data ? (
+            <>
+              {formatCount(orders)} {orders === 1 ? "comandă" : "comenzi"}
+              <span className="max-[450px]:sr-only"> · valoare netă</span>
+            </>
+          ) : query.isError ? (
+            <button
+              type="button"
+              className="min-h-8 text-rose-200 underline underline-offset-2"
+              onClick={() => void query.refetch()}
+            >
+              Reîncearcă încărcarea
+            </button>
+          ) : (
+            "Se încarcă"
+          )}
+        </p>
+        {query.data && codes.length > 1 && (
+          <div className="relative shrink-0">
+            <select
+              aria-label="Moneda veniturilor"
+              className={metricSelect}
+              value={activeCurrency}
+              onChange={(event) => setCurrency(event.target.value)}
+            >
+              {codes.map((code) => (
+                <option key={code}>{code}</option>
+              ))}
+            </select>
+            <ChevronDown
+              className="pointer-events-none absolute right-0.5 top-1/2 size-3 -translate-y-1/2 text-slate-300"
+              aria-hidden="true"
+            />
+          </div>
+        )}
+      </div>
+    </article>
+  );
+}
 
 const channelColors: Record<string, string> = {
   website: "bg-violet-400",
@@ -73,7 +183,7 @@ export default function Dashboard() {
   const attention = [
     {
       label: "Comenzi de procesat",
-      value: stats?.ordersOpen ?? 0,
+      value: stats?.ordersOpen,
       hint: "Confirmă, pregătește și predă curierului",
       path: "/admin/orders",
       icon: ShoppingCart,
@@ -81,7 +191,7 @@ export default function Dashboard() {
     },
     {
       label: "Produse incomplete",
-      value: stats?.productsIncomplete ?? 0,
+      value: stats?.productsIncomplete,
       hint: "Completează imagini, SEO și informații",
       path: "/admin/products",
       icon: Package,
@@ -89,7 +199,7 @@ export default function Dashboard() {
     },
     {
       label: "Sincronizări cu probleme",
-      value: stats?.syncFailuresOpen ?? 0,
+      value: stats?.syncFailuresOpen,
       hint: "Verifică legăturile cu platformele",
       path: "/admin/integrations",
       icon: AlertTriangle,
@@ -140,25 +250,22 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-3 md:space-y-4">
-      <section className="relative overflow-hidden rounded-2xl border border-purple-400/20 bg-[radial-gradient(circle_at_top_right,rgba(168,85,247,.18),transparent_35%),linear-gradient(135deg,#131d31,#0d1727)] p-5 md:p-7">
-        <div className="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+      <section className="relative overflow-hidden rounded-2xl border border-purple-400/20 bg-[radial-gradient(circle_at_top_right,rgba(168,85,247,.18),transparent_35%),linear-gradient(135deg,#131d31,#0d1727)] px-3 py-3.5 sm:px-5 sm:py-4">
+        <div className="relative z-10 flex flex-wrap items-end justify-between gap-x-5 gap-y-2.5">
           <div>
-            <div className="mb-2 flex items-center gap-2 text-xs font-medium text-purple-300">
+            <div className="mb-0.5 flex items-center gap-1.5 text-xs font-medium text-purple-200">
               <Sparkles className="h-4 w-4" /> Centrul Cutiuței Magice
             </div>
-            <h1 className="text-2xl font-bold tracking-tight text-white md:text-3xl">
+            <h1 className="text-xl font-bold tracking-tight text-white sm:text-2xl">
               Prezentare generală
             </h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">
-              {greeting()}. Aici vezi ce merită atenție acum și continui rapid fiecare flux al
-              magazinului.
-            </p>
+            <p className="mt-0.5 text-sm text-slate-300">{greeting()}.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs text-slate-300">
-            <span className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2">
+            <span className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-2 py-1">
               <CalendarDays className="h-4 w-4 text-purple-300" /> {formatDate(now)}
             </span>
-            <span className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2">
+            <span className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-2 py-1">
               <Clock3 className="h-4 w-4 text-cyan-300" />
               {now.toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit" })}
             </span>
@@ -166,16 +273,47 @@ export default function Dashboard() {
         </div>
       </section>
 
-      <Suspense
-        fallback={
-          <div
-            className="glass-card h-64 animate-pulse rounded-2xl"
-            aria-label="Se încarcă graficul comenzilor"
-          />
-        }
-      >
-        <DashboardOrderTrend />
-      </Suspense>
+      <DashboardOrderTrend />
+
+      <section aria-label="Indicatori esențiali" className="grid grid-cols-2 gap-2 xl:grid-cols-4">
+        <RevenueCard />
+        {[
+          {
+            label: "Comenzi deschise",
+            value: stats?.ordersOpen,
+            note: stats && `${formatCount(stats.ordersInTransit)} în livrare`,
+            icon: Truck,
+            color: "text-sky-300",
+          },
+          {
+            label: "Produse publicate",
+            value: stats?.productsActive,
+            note: stats && `${formatCount(stats.productsTotal)} în catalog`,
+            icon: ShoppingBag,
+            color: "text-emerald-300",
+          },
+          {
+            label: "Plăți de verificat",
+            value: stats?.paymentsFailed,
+            note: stats && (stats.paymentsFailed ? "Necesită atenție" : "Totul este în regulă"),
+            icon: stats?.paymentsFailed ? AlertTriangle : CheckCircle2,
+            color: stats?.paymentsFailed ? "text-rose-300" : "text-emerald-300",
+          },
+        ].map(({ label, value, note, icon: Icon, color }) => (
+          <article key={label} className={metricCard}>
+            <h2 className="flex min-h-8 items-center gap-1.5 text-xs font-medium leading-tight text-slate-200">
+              <Icon className={`size-4 shrink-0 ${color}`} aria-hidden="true" />
+              {label}
+            </h2>
+            <p className="mt-1 text-xl font-bold leading-tight tabular-nums text-white sm:text-2xl">
+              {value === undefined ? (isLoading ? "…" : "—") : formatCount(value)}
+            </p>
+            <p className="mt-0.5 text-[11px] leading-4 text-slate-400">
+              {note ?? (isLoading ? "Se încarcă" : "Indisponibil")}
+            </p>
+          </article>
+        ))}
+      </section>
 
       {isError && (
         <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-200">
@@ -206,7 +344,9 @@ export default function Dashboard() {
               >
                 <div className="flex items-center justify-between">
                   <Icon className="h-5 w-5" />
-                  <span className="text-2xl font-bold text-white">{isLoading ? "…" : value}</span>
+                  <span className="text-2xl font-bold text-white">
+                    {value ?? (isLoading ? "…" : "—")}
+                  </span>
                 </div>
                 <p className="mt-4 text-sm font-semibold text-white">{label}</p>
                 <p className="mt-1 text-[11px] leading-4 text-slate-400">{hint}</p>
@@ -274,93 +414,6 @@ export default function Dashboard() {
             </AdminLink>
           ))}
         </div>
-      </section>
-
-      <section
-        aria-label="Urmărirea livrărilor"
-        className="rounded-2xl border border-cyan-300/15 bg-[#101e2d] p-4 md:p-5"
-      >
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-2 text-cyan-200">
-              <Truck className="h-4 w-4" />
-              <h2 className="text-base font-semibold text-white">Livrări și AWB-uri</h2>
-            </div>
-            <p className="mt-1 text-xs text-slate-400">
-              Statusuri salvate din SmartShip pentru expedierile magazinului.
-            </p>
-          </div>
-          <AdminLink
-            to="/admin/shipping"
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-cyan-300/30 px-3 text-xs font-semibold text-cyan-200"
-          >
-            Tracking și cont SmartShip <ArrowRight className="h-3.5 w-3.5" />
-          </AdminLink>
-        </div>
-        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {[
-            ["AWB emise", data?.shipping.total],
-            ["În tranzit", data?.shipping.inTransit],
-            ["Livrate", data?.shipping.delivered],
-            ["De verificat", data?.shipping.exceptions],
-          ].map(([label, value]) => (
-            <div key={label} className="rounded-xl border border-white/10 bg-[#0b1526] p-3">
-              <p className="text-xl font-semibold tabular-nums text-white">{value ?? "—"}</p>
-              <p className="mt-1 text-[11px] text-slate-400">{label}</p>
-            </div>
-          ))}
-        </div>
-        {Boolean(data?.shipping.stale) && (
-          <p className="mt-3 text-xs text-amber-200">
-            {data?.shipping.stale} AWB-uri active fără verificare de peste 48 de ore.
-          </p>
-        )}
-      </section>
-
-      <section aria-label="Indicatori esențiali" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        {[
-          {
-            label: "Venituri · 30 zile",
-            value: stats ? `${stats.revenue30d.toLocaleString("ro-RO")} lei` : "—",
-            note: stats ? `${stats.ordersCount30d} comenzi` : "Se încarcă",
-            icon: Wallet,
-            color: "from-violet-500 to-fuchsia-600",
-          },
-          {
-            label: "Comenzi deschise",
-            value: stats ? String(stats.ordersOpen) : "—",
-            note: `${stats?.fulfillmentOpen ?? 0} în livrare`,
-            icon: Truck,
-            color: "from-blue-500 to-cyan-500",
-          },
-          {
-            label: "Produse publicate",
-            value: stats ? String(stats.productsActive) : "—",
-            note: `${stats?.productsTotal ?? 0} în catalog`,
-            icon: ShoppingBag,
-            color: "from-emerald-500 to-teal-500",
-          },
-          {
-            label: "Plăți de verificat",
-            value: stats ? String(stats.paymentsFailed) : "—",
-            note: stats?.paymentsFailed ? "Necesită atenție" : "Totul este în regulă",
-            icon: stats?.paymentsFailed ? AlertTriangle : CheckCircle2,
-            color: stats?.paymentsFailed
-              ? "from-rose-500 to-orange-500"
-              : "from-slate-500 to-slate-600",
-          },
-        ].map(({ label, value, note, icon: Icon, color }) => (
-          <article key={label} className="glass-card rounded-xl p-4 md:p-5">
-            <div
-              className={`mb-4 grid h-9 w-9 place-items-center rounded-lg bg-gradient-to-br ${color}`}
-            >
-              <Icon className="h-4 w-4 text-white" />
-            </div>
-            <p className="text-xl font-bold text-white md:text-2xl">{isLoading ? "…" : value}</p>
-            <p className="mt-1 text-xs font-medium text-slate-300">{label}</p>
-            <p className="mt-1 text-[11px] text-slate-500">{note}</p>
-          </article>
-        ))}
       </section>
 
       <div className="grid gap-5 xl:grid-cols-[1.2fr_.8fr]">
@@ -457,6 +510,47 @@ export default function Dashboard() {
           </div>
         </section>
       </div>
+
+      <section
+        aria-label="Urmărirea livrărilor"
+        className="rounded-2xl border border-cyan-300/15 bg-[#101e2d] p-3 sm:p-4"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2 text-cyan-200">
+              <Truck className="h-4 w-4" />
+              <h2 className="text-base font-semibold text-white">Livrări și AWB-uri</h2>
+            </div>
+            <p className="mt-1 text-xs text-slate-400">
+              Statusuri salvate din SmartShip pentru expedierile magazinului.
+            </p>
+          </div>
+          <AdminLink
+            to="/admin/shipping"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-cyan-300/30 px-3 text-xs font-semibold text-cyan-200"
+          >
+            Tracking și cont SmartShip <ArrowRight className="h-3.5 w-3.5" />
+          </AdminLink>
+        </div>
+        <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {[
+            ["AWB emise", data?.shipping.total],
+            ["În tranzit", data?.shipping.inTransit],
+            ["Livrate", data?.shipping.delivered],
+            ["De verificat", data?.shipping.exceptions],
+          ].map(([label, value]) => (
+            <div key={label} className="rounded-xl border border-white/10 bg-[#0b1526] px-2.5 py-2">
+              <p className="text-xl font-semibold tabular-nums text-white">{value ?? "—"}</p>
+              <p className="mt-1 text-[11px] text-slate-400">{label}</p>
+            </div>
+          ))}
+        </div>
+        {Boolean(data?.shipping.stale) && (
+          <p className="mt-2 text-xs text-amber-200">
+            {data?.shipping.stale} AWB-uri active fără verificare de peste 48 de ore.
+          </p>
+        )}
+      </section>
     </div>
   );
 }

@@ -41,10 +41,12 @@ import { Route as MagicIdTokenRouteImport } from './routes/magic-id.$token'
 import { Route as ProdusIdRouteImport } from './routes/produs.$id'
 import { Route as UrmaresteComandaTokenRouteImport } from './routes/urmareste-comanda.$token'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
+import { Route as AuthenticatedAdminAboutRouteImport } from './routes/_authenticated/admin/about'
 import { Route as AuthenticatedAdminAccountsRouteImport } from './routes/_authenticated/admin/accounts'
 import { Route as AuthenticatedAdminAiRouteImport } from './routes/_authenticated/admin/ai'
 import { Route as AuthenticatedAdminBackupsRouteImport } from './routes/_authenticated/admin/backups'
 import { Route as AuthenticatedAdminBillingRouteImport } from './routes/_authenticated/admin/billing'
+import { Route as AuthenticatedAdminCartRecoveryRouteImport } from './routes/_authenticated/admin/cart-recovery'
 import { Route as AuthenticatedAdminChatRouteImport } from './routes/_authenticated/admin/chat'
 import { Route as AuthenticatedAdminCustomersRouteImport } from './routes/_authenticated/admin/customers'
 import { Route as AuthenticatedAdminDropshippingRouteImport } from './routes/_authenticated/admin/dropshipping'
@@ -76,6 +78,7 @@ import { Route as AuthenticatedAdminSocialRouteImport } from './routes/_authenti
 import { Route as AuthenticatedAdminStatisticsRouteImport } from './routes/_authenticated/admin/statistics'
 import { Route as AuthenticatedAdminSuppliersRouteImport } from './routes/_authenticated/admin/suppliers'
 import { Route as AuthenticatedAdminTrafficRouteImport } from './routes/_authenticated/admin/traffic'
+import { Route as AuthenticatedAdminTrafficSourcesRouteImport } from './routes/_authenticated/admin/traffic-sources'
 import { Route as AuthenticatedAdminProductsIndexRouteImport } from './routes/_authenticated/admin/products.index'
 import { Route as AuthenticatedAdminProductsIdRouteImport } from './routes/_authenticated/admin/products.$id'
 import { Route as AuthenticatedAdminProductsIdentificationRouteImport } from './routes/_authenticated/admin/products.identification'
@@ -242,6 +245,11 @@ const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthenticatedAdminRouteRoute,
 } as any)
+const AuthenticatedAdminAboutRoute = AuthenticatedAdminAboutRouteImport.update({
+  id: '/about',
+  path: '/about',
+  getParentRoute: () => AuthenticatedAdminRouteRoute,
+} as any)
 const AuthenticatedAdminAccountsRoute =
   AuthenticatedAdminAccountsRouteImport.update({
     id: '/accounts',
@@ -263,6 +271,12 @@ const AuthenticatedAdminBillingRoute =
   AuthenticatedAdminBillingRouteImport.update({
     id: '/billing',
     path: '/billing',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
+const AuthenticatedAdminCartRecoveryRoute =
+  AuthenticatedAdminCartRecoveryRouteImport.update({
+    id: '/cart-recovery',
+    path: '/cart-recovery',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
 const AuthenticatedAdminChatRoute = AuthenticatedAdminChatRouteImport.update({
@@ -447,6 +461,12 @@ const AuthenticatedAdminTrafficRoute =
     path: '/traffic',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
+const AuthenticatedAdminTrafficSourcesRoute =
+  AuthenticatedAdminTrafficSourcesRouteImport.update({
+    id: '/traffic-sources',
+    path: '/traffic-sources',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
 const AuthenticatedAdminProductsIndexRoute =
   AuthenticatedAdminProductsIndexRouteImport.update({
     id: '/',
@@ -497,10 +517,12 @@ export interface FileRoutesByFullPath {
   '/produs/$id': typeof ProdusIdRoute
   '/urmareste-comanda/$token': typeof UrmaresteComandaTokenRoute
   '/cadouri/': typeof CadouriIndexRoute
+  '/admin/about': typeof AuthenticatedAdminAboutRoute
   '/admin/accounts': typeof AuthenticatedAdminAccountsRoute
   '/admin/ai': typeof AuthenticatedAdminAiRoute
   '/admin/backups': typeof AuthenticatedAdminBackupsRoute
   '/admin/billing': typeof AuthenticatedAdminBillingRoute
+  '/admin/cart-recovery': typeof AuthenticatedAdminCartRecoveryRoute
   '/admin/chat': typeof AuthenticatedAdminChatRoute
   '/admin/customers': typeof AuthenticatedAdminCustomersRoute
   '/admin/dropshipping': typeof AuthenticatedAdminDropshippingRoute
@@ -532,6 +554,7 @@ export interface FileRoutesByFullPath {
   '/admin/statistics': typeof AuthenticatedAdminStatisticsRoute
   '/admin/suppliers': typeof AuthenticatedAdminSuppliersRoute
   '/admin/traffic': typeof AuthenticatedAdminTrafficRoute
+  '/admin/traffic-sources': typeof AuthenticatedAdminTrafficSourcesRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/admin/products/$id': typeof AuthenticatedAdminProductsIdRoute
   '/admin/products/identification': typeof AuthenticatedAdminProductsIdentificationRoute
@@ -567,10 +590,12 @@ export interface FileRoutesByTo {
   '/produs/$id': typeof ProdusIdRoute
   '/urmareste-comanda/$token': typeof UrmaresteComandaTokenRoute
   '/cadouri': typeof CadouriIndexRoute
+  '/admin/about': typeof AuthenticatedAdminAboutRoute
   '/admin/accounts': typeof AuthenticatedAdminAccountsRoute
   '/admin/ai': typeof AuthenticatedAdminAiRoute
   '/admin/backups': typeof AuthenticatedAdminBackupsRoute
   '/admin/billing': typeof AuthenticatedAdminBillingRoute
+  '/admin/cart-recovery': typeof AuthenticatedAdminCartRecoveryRoute
   '/admin/chat': typeof AuthenticatedAdminChatRoute
   '/admin/customers': typeof AuthenticatedAdminCustomersRoute
   '/admin/dropshipping': typeof AuthenticatedAdminDropshippingRoute
@@ -601,6 +626,7 @@ export interface FileRoutesByTo {
   '/admin/statistics': typeof AuthenticatedAdminStatisticsRoute
   '/admin/suppliers': typeof AuthenticatedAdminSuppliersRoute
   '/admin/traffic': typeof AuthenticatedAdminTrafficRoute
+  '/admin/traffic-sources': typeof AuthenticatedAdminTrafficSourcesRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/admin/products/$id': typeof AuthenticatedAdminProductsIdRoute
   '/admin/products/identification': typeof AuthenticatedAdminProductsIdentificationRoute
@@ -639,10 +665,12 @@ export interface FileRoutesById {
   '/produs/$id': typeof ProdusIdRoute
   '/urmareste-comanda/$token': typeof UrmaresteComandaTokenRoute
   '/cadouri/': typeof CadouriIndexRoute
+  '/_authenticated/admin/about': typeof AuthenticatedAdminAboutRoute
   '/_authenticated/admin/accounts': typeof AuthenticatedAdminAccountsRoute
   '/_authenticated/admin/ai': typeof AuthenticatedAdminAiRoute
   '/_authenticated/admin/backups': typeof AuthenticatedAdminBackupsRoute
   '/_authenticated/admin/billing': typeof AuthenticatedAdminBillingRoute
+  '/_authenticated/admin/cart-recovery': typeof AuthenticatedAdminCartRecoveryRoute
   '/_authenticated/admin/chat': typeof AuthenticatedAdminChatRoute
   '/_authenticated/admin/customers': typeof AuthenticatedAdminCustomersRoute
   '/_authenticated/admin/dropshipping': typeof AuthenticatedAdminDropshippingRoute
@@ -674,6 +702,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/statistics': typeof AuthenticatedAdminStatisticsRoute
   '/_authenticated/admin/suppliers': typeof AuthenticatedAdminSuppliersRoute
   '/_authenticated/admin/traffic': typeof AuthenticatedAdminTrafficRoute
+  '/_authenticated/admin/traffic-sources': typeof AuthenticatedAdminTrafficSourcesRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/admin/products/$id': typeof AuthenticatedAdminProductsIdRoute
   '/_authenticated/admin/products/identification': typeof AuthenticatedAdminProductsIdentificationRoute
@@ -712,10 +741,12 @@ export interface FileRouteTypes {
     | '/produs/$id'
     | '/urmareste-comanda/$token'
     | '/cadouri/'
+    | '/admin/about'
     | '/admin/accounts'
     | '/admin/ai'
     | '/admin/backups'
     | '/admin/billing'
+    | '/admin/cart-recovery'
     | '/admin/chat'
     | '/admin/customers'
     | '/admin/dropshipping'
@@ -747,6 +778,7 @@ export interface FileRouteTypes {
     | '/admin/statistics'
     | '/admin/suppliers'
     | '/admin/traffic'
+    | '/admin/traffic-sources'
     | '/admin/'
     | '/admin/products/$id'
     | '/admin/products/identification'
@@ -782,10 +814,12 @@ export interface FileRouteTypes {
     | '/produs/$id'
     | '/urmareste-comanda/$token'
     | '/cadouri'
+    | '/admin/about'
     | '/admin/accounts'
     | '/admin/ai'
     | '/admin/backups'
     | '/admin/billing'
+    | '/admin/cart-recovery'
     | '/admin/chat'
     | '/admin/customers'
     | '/admin/dropshipping'
@@ -816,6 +850,7 @@ export interface FileRouteTypes {
     | '/admin/statistics'
     | '/admin/suppliers'
     | '/admin/traffic'
+    | '/admin/traffic-sources'
     | '/admin'
     | '/admin/products/$id'
     | '/admin/products/identification'
@@ -853,10 +888,12 @@ export interface FileRouteTypes {
     | '/produs/$id'
     | '/urmareste-comanda/$token'
     | '/cadouri/'
+    | '/_authenticated/admin/about'
     | '/_authenticated/admin/accounts'
     | '/_authenticated/admin/ai'
     | '/_authenticated/admin/backups'
     | '/_authenticated/admin/billing'
+    | '/_authenticated/admin/cart-recovery'
     | '/_authenticated/admin/chat'
     | '/_authenticated/admin/customers'
     | '/_authenticated/admin/dropshipping'
@@ -888,6 +925,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/statistics'
     | '/_authenticated/admin/suppliers'
     | '/_authenticated/admin/traffic'
+    | '/_authenticated/admin/traffic-sources'
     | '/_authenticated/admin/'
     | '/_authenticated/admin/products/$id'
     | '/_authenticated/admin/products/identification'
@@ -1153,6 +1191,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminIndexRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
+    '/_authenticated/admin/about': {
+      id: '/_authenticated/admin/about'
+      path: '/about'
+      fullPath: '/admin/about'
+      preLoaderRoute: typeof AuthenticatedAdminAboutRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
     '/_authenticated/admin/accounts': {
       id: '/_authenticated/admin/accounts'
       path: '/accounts'
@@ -1179,6 +1224,13 @@ declare module '@tanstack/react-router' {
       path: '/billing'
       fullPath: '/admin/billing'
       preLoaderRoute: typeof AuthenticatedAdminBillingRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
+    '/_authenticated/admin/cart-recovery': {
+      id: '/_authenticated/admin/cart-recovery'
+      path: '/cart-recovery'
+      fullPath: '/admin/cart-recovery'
+      preLoaderRoute: typeof AuthenticatedAdminCartRecoveryRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
     '/_authenticated/admin/chat': {
@@ -1398,6 +1450,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminTrafficRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
+    '/_authenticated/admin/traffic-sources': {
+      id: '/_authenticated/admin/traffic-sources'
+      path: '/traffic-sources'
+      fullPath: '/admin/traffic-sources'
+      preLoaderRoute: typeof AuthenticatedAdminTrafficSourcesRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
     '/_authenticated/admin/products/': {
       id: '/_authenticated/admin/products/'
       path: '/'
@@ -1442,10 +1501,12 @@ const AuthenticatedAdminProductsRouteWithChildren =
   )
 
 interface AuthenticatedAdminRouteRouteChildren {
+  AuthenticatedAdminAboutRoute: typeof AuthenticatedAdminAboutRoute
   AuthenticatedAdminAccountsRoute: typeof AuthenticatedAdminAccountsRoute
   AuthenticatedAdminAiRoute: typeof AuthenticatedAdminAiRoute
   AuthenticatedAdminBackupsRoute: typeof AuthenticatedAdminBackupsRoute
   AuthenticatedAdminBillingRoute: typeof AuthenticatedAdminBillingRoute
+  AuthenticatedAdminCartRecoveryRoute: typeof AuthenticatedAdminCartRecoveryRoute
   AuthenticatedAdminChatRoute: typeof AuthenticatedAdminChatRoute
   AuthenticatedAdminCustomersRoute: typeof AuthenticatedAdminCustomersRoute
   AuthenticatedAdminDropshippingRoute: typeof AuthenticatedAdminDropshippingRoute
@@ -1477,15 +1538,18 @@ interface AuthenticatedAdminRouteRouteChildren {
   AuthenticatedAdminStatisticsRoute: typeof AuthenticatedAdminStatisticsRoute
   AuthenticatedAdminSuppliersRoute: typeof AuthenticatedAdminSuppliersRoute
   AuthenticatedAdminTrafficRoute: typeof AuthenticatedAdminTrafficRoute
+  AuthenticatedAdminTrafficSourcesRoute: typeof AuthenticatedAdminTrafficSourcesRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
 }
 
 const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren =
   {
+    AuthenticatedAdminAboutRoute: AuthenticatedAdminAboutRoute,
     AuthenticatedAdminAccountsRoute: AuthenticatedAdminAccountsRoute,
     AuthenticatedAdminAiRoute: AuthenticatedAdminAiRoute,
     AuthenticatedAdminBackupsRoute: AuthenticatedAdminBackupsRoute,
     AuthenticatedAdminBillingRoute: AuthenticatedAdminBillingRoute,
+    AuthenticatedAdminCartRecoveryRoute: AuthenticatedAdminCartRecoveryRoute,
     AuthenticatedAdminChatRoute: AuthenticatedAdminChatRoute,
     AuthenticatedAdminCustomersRoute: AuthenticatedAdminCustomersRoute,
     AuthenticatedAdminDropshippingRoute: AuthenticatedAdminDropshippingRoute,
@@ -1519,6 +1583,8 @@ const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren
     AuthenticatedAdminStatisticsRoute: AuthenticatedAdminStatisticsRoute,
     AuthenticatedAdminSuppliersRoute: AuthenticatedAdminSuppliersRoute,
     AuthenticatedAdminTrafficRoute: AuthenticatedAdminTrafficRoute,
+    AuthenticatedAdminTrafficSourcesRoute:
+      AuthenticatedAdminTrafficSourcesRoute,
     AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
   }
 

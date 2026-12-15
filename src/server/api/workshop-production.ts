@@ -7,6 +7,11 @@ import { z } from "zod";
 import { authenticateAdminRequest } from "@/lib/admin-auth";
 import { reviewJson, reviewFailure } from "../review-accounts";
 import { boundedJson } from "./bounded-json";
+import {
+  getWorkshopOrderDetails,
+  listWorkshopOrders,
+  listWorkshopProjects,
+} from "../db/workshop-admin.repository";
 const stage = z.enum([
   "validation",
   "graphics",
@@ -178,6 +183,9 @@ export async function handleWorkshopProduction(request: Request, env: Env) {
     }
     const ops = path === "/api/v1/admin/workshop/production",
       settings = path === "/api/v1/admin/workshop/settings",
+      orders = path === "/api/v1/admin/workshop/orders",
+      projects = path === "/api/v1/admin/workshop/projects",
+      order = path.match(/^\/api\/v1\/admin\/workshop\/orders\/([\w-]{1,100})$/),
       file = path.match(/^\/api\/v1\/admin\/workshop\/images\/([a-f0-9-]{36})$/);
     const processed = path.match(
       /^\/api\/v1\/admin\/workshop\/production\/([a-f0-9]{32})\/(inside|outside)$/,
@@ -185,8 +193,10 @@ export async function handleWorkshopProduction(request: Request, env: Env) {
     const archive = path.match(
       /^\/api\/v1\/admin\/workshop\/documents\/([a-f0-9]{32})\/(\d{1,8})\/(photo|label|paper|card)$/,
     );
-    if (!ops && !settings && !file && !processed && !archive)
+    if (!ops && !settings && !orders && !projects && !order && !file && !processed && !archive)
       return reviewJson({ error: "Rută necunoscută." }, 404);
+    if ((orders || projects || order) && request.method !== "GET")
+      return reviewJson({ error: "Metodă nepermisă." }, 405);
     const permission = settings
       ? request.method === "GET"
         ? "catalog.read"
@@ -195,6 +205,23 @@ export async function handleWorkshopProduction(request: Request, env: Env) {
         ? "orders.read"
         : "orders.write";
     const admin = await authenticateAdminRequest(request, env, permission);
+    if (projects) return reviewJson({ data: await listWorkshopProjects(env.DB) });
+    if (order) {
+      const detail = await getWorkshopOrderDetails(env.DB, order[1]);
+      return detail.lines.length
+        ? reviewJson({ data: detail })
+        : reviewJson({ error: "Comandă personalizată indisponibilă." }, 404);
+    }
+    if (orders) {
+      const search = (u.searchParams.get("q") || "").trim().slice(0, 128);
+      const placedAt = u.searchParams.get("beforeAt");
+      const id = u.searchParams.get("beforeId");
+      const cursor =
+        placedAt && placedAt.length <= 60 && id && /^[\w-]{1,100}$/.test(id)
+          ? { placedAt, id }
+          : undefined;
+      return reviewJson({ data: await listWorkshopOrders(env.DB, search, cursor) });
+    }
     if (archive) {
       const [, serial, revision, material] = archive,
         key =
@@ -332,6 +359,7 @@ export async function handleWorkshopProduction(request: Request, env: Env) {
     }
     if (request.method === "GET" && ops) {
       const search = (u.searchParams.get("q") || "").trim().slice(0, 128);
+      const orderId = u.searchParams.get("orderId");
       const items = await env.DB.prepare(
         `SELECT s.id,s.serial_code,s.public_token,s.studio_unit unit,s.created_at issued,(SELECT count(*) FROM studio_production_images WHERE serial_id=s.id) docRevision,o.order_number,EXISTS(SELECT 1 FROM order_items px WHERE px.order_id=o.id AND px.service_offering_id='extra-priority') priority,oi.personalization_json cartSelections,coalesce(oi.workshop_standard_json,oi.personalization_json) snapshot,(SELECT detail FROM studio_print_tasks WHERE serial_id=s.id) printNote,(SELECT state FROM studio_print_tasks WHERE serial_id=s.id) printState,
    (SELECT json_group_array(json_object('revision',revision,'material',material)) FROM studio_document_exports WHERE serial_id=s.id AND erased_at IS NULL) archive,
@@ -342,55 +370,36 @@ export async function handleWorkshopProduction(request: Request, env: Env) {
    coalesce((SELECT stage FROM studio_operations WHERE serial_id=s.id ORDER BY id DESC LIMIT 1),'validation') stage,
    coalesce((SELECT max(id) FROM studio_operations WHERE serial_id=s.id),0) previous
    FROM product_serials s JOIN order_items oi ON oi.id=s.order_item_id JOIN orders o ON o.id=oi.order_id
-   WHERE s.public_token IS NOT NULL AND (?1='' OR s.serial_code=?1 OR o.order_number=?1 OR s.public_token=?1) ORDER BY CASE WHEN o.order_status NOT IN('cancelled','completed') AND o.fulfillment_status NOT IN('shipped','delivered','returned') THEN priority ELSE 0 END DESC,s.created_at DESC,s.rowid DESC LIMIT 100`,
+   WHERE s.public_token IS NOT NULL AND (?2 IS NULL OR o.id=?2)
+     AND (?1='' OR s.serial_code=?1 OR o.order_number=?1 OR s.public_token=?1)
+   ORDER BY CASE WHEN o.order_status NOT IN('cancelled','completed') AND o.fulfillment_status NOT IN('shipped','delivered','returned') THEN priority ELSE 0 END DESC,s.created_at DESC,s.rowid DESC LIMIT 100`,
       )
-        .bind(search)
+        .bind(search, orderId)
         .all<WorkshopUnit & { cartSelections: string }>();
       return reviewJson({ data: items.results.map(withCartFragrance) });
     }
     if (request.method === "GET" && settings) {
-      const [
-        services,
-        policy,
-        guides,
-        designs,
-        editions,
-        materials,
-        recipes,
-        printProfiles,
-        counts,
-        recent,
-      ] = await env.DB.batch([
-        env.DB.prepare(
-          `SELECT s.id,s.name,s.short_description description,b.unit_amount_bani price,s.status,s.metadata_json FROM service_offerings s JOIN billing_prices b ON b.id=s.id||'-ron' WHERE s.id IN('studio-restore','studio-fragrance','studio-exterior','studio-wrap','extra-priority','extra-body','extra-mechanism')`,
-        ),
-        env.DB.prepare("SELECT * FROM studio_settings"),
-        env.DB.prepare(
-          "SELECT p.slug,d.version,d.content_json FROM studio_document_versions d JOIN products p ON p.id=d.product_id WHERE d.version=(SELECT max(version) FROM studio_document_versions WHERE product_id=d.product_id)",
-        ),
-        env.DB.prepare("SELECT * FROM studio_designs ORDER BY name"),
-        env.DB.prepare(
-          "SELECT e.*,p.slug body,(SELECT count(*) FROM studio_edition_units WHERE edition_id=e.id) assigned FROM studio_editions e JOIN products p ON p.id=e.body_id ORDER BY e.name",
-        ),
-        env.DB.prepare("SELECT * FROM studio_materials ORDER BY name"),
-        env.DB.prepare("SELECT * FROM studio_recipes ORDER BY subject"),
-        env.DB.prepare(
-          "SELECT a.* FROM studio_print_profiles a WHERE version=(SELECT max(version) FROM studio_print_profiles WHERE material=a.material) ORDER BY material",
-        ),
-        env.DB.prepare(`SELECT
-            (SELECT COUNT(*) FROM studio_configurations) AS configurations,
-            (SELECT COUNT(DISTINCT order_id) FROM order_items WHERE studio_configuration_id IS NOT NULL) AS orders,
-            (SELECT COUNT(*) FROM studio_drafts WHERE updated_at >= datetime('now','-'||(SELECT draft_days FROM studio_settings WHERE id=1)||' days')) AS drafts`),
-        env.DB.prepare(`SELECT c.id, c.created_at, c.total_bani,
-          json_extract(c.snapshot_json,'$.finish') finish,
-          json_extract(c.snapshot_json,'$.melody') melody,
-          EXISTS(SELECT 1 FROM order_items oi WHERE oi.studio_configuration_id=c.id) ordered
-          FROM studio_configurations c ORDER BY c.rowid DESC LIMIT 20`),
-      ]);
+      const [services, policy, guides, designs, editions, materials, recipes, printProfiles] =
+        await env.DB.batch([
+          env.DB.prepare(
+            `SELECT s.id,s.name,s.short_description description,b.unit_amount_bani price,s.status,s.metadata_json FROM service_offerings s JOIN billing_prices b ON b.id=s.id||'-ron' WHERE s.id IN('studio-restore','studio-fragrance','studio-exterior','studio-wrap','extra-priority','extra-body','extra-mechanism')`,
+          ),
+          env.DB.prepare("SELECT * FROM studio_settings"),
+          env.DB.prepare(
+            "SELECT p.slug,d.version,d.content_json FROM studio_document_versions d JOIN products p ON p.id=d.product_id WHERE d.version=(SELECT max(version) FROM studio_document_versions WHERE product_id=d.product_id)",
+          ),
+          env.DB.prepare("SELECT * FROM studio_designs ORDER BY name"),
+          env.DB.prepare(
+            "SELECT e.*,p.slug body,(SELECT count(*) FROM studio_edition_units WHERE edition_id=e.id) assigned FROM studio_editions e JOIN products p ON p.id=e.body_id ORDER BY e.name",
+          ),
+          env.DB.prepare("SELECT * FROM studio_materials ORDER BY name"),
+          env.DB.prepare("SELECT * FROM studio_recipes ORDER BY subject"),
+          env.DB.prepare(
+            "SELECT a.* FROM studio_print_profiles a WHERE version=(SELECT max(version) FROM studio_print_profiles WHERE material=a.material) ORDER BY material",
+          ),
+        ]);
       return reviewJson({
         data: {
-          counts: counts.results[0],
-          recent: recent.results,
           materials: materials.results,
           recipes: recipes.results,
           printProfiles: printProfiles.results,

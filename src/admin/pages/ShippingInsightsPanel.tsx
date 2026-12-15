@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowUpRight, CircleAlert, PackageCheck, RefreshCw, Truck } from "lucide-react";
 import { toast } from "sonner";
+import { CarrierMark } from "@/admin/CarrierMark";
 import {
   diagnoseAdminSmartShipQuote,
   getAdminShippingInsights,
@@ -59,6 +60,7 @@ export default function ShippingInsightsPanel() {
     onSuccess: (result) => {
       toast.success(`AWB actualizat: ${statusLabels[result.status] ?? result.status}`);
       void client.invalidateQueries({ queryKey: ["admin", "shipping-insights"] });
+      void client.invalidateQueries({ queryKey: ["admin", "courier-activity"] });
       void client.invalidateQueries({ queryKey: ["admin", "dashboard"] });
       void client.invalidateQueries({ queryKey: ["admin", "orders"] });
     },
@@ -83,20 +85,17 @@ export default function ShippingInsightsPanel() {
   return (
     <section
       aria-label="Tracking și statistici SmartShip"
-      className="space-y-5 rounded-2xl border border-cyan-300/20 bg-[#111c2e] p-4 md:p-5"
+      className="space-y-3 rounded-2xl border border-cyan-300/20 bg-[#111c2e] p-3 sm:p-4"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[.16em] text-cyan-300">
-            Livrări conectate
-          </p>
-          <h2 className="mt-1 text-lg font-semibold text-white">
-            Tracking și statistici SmartShip
-          </h2>
-          <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-400">
-            Datele expedierilor din magazin; statusul fiecărui AWB se verifică la cerere direct la
-            SmartShip.
-          </p>
+        <div className="flex items-center gap-2.5">
+          <CarrierMark name="SmartShip" />
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold text-white">Tracking SmartShip</h2>
+            <p className="mt-0.5 text-xs leading-5 text-slate-400">
+              Verifică statusul unui AWB direct la SmartShip.
+            </p>
+          </div>
         </div>
         <button
           type="button"
@@ -143,7 +142,7 @@ export default function ShippingInsightsPanel() {
             <strong className="text-white">{summary.selectedQuotes30d}</strong>
           </p>
           <p>
-            Preț mediu ofertat · 30 zile:{" "}
+            Tarif mediu afișat clientului · 30 zile:{" "}
             <strong className="text-white">
               {summary.averageQuoteRon == null ? "—" : money(summary.averageQuoteRon)}
             </strong>
@@ -157,8 +156,9 @@ export default function ShippingInsightsPanel() {
             {insights.data!.couriers.map((courier) => (
               <span
                 key={courier.name}
-                className="rounded-full border border-white/10 px-3 py-1 text-xs text-slate-300"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 p-1.5 pr-2 text-xs text-slate-300"
               >
+                <CarrierMark name={courier.name} />
                 {courier.name} · {courier.count}
               </span>
             ))}
@@ -232,7 +232,7 @@ export default function ShippingInsightsPanel() {
           </p>
         )}
       </div>
-      <div className="border-t border-white/10 pt-4">
+      <div id="cont-smartship" className="scroll-mt-3 border-t border-white/10 pt-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h3 className="text-sm font-semibold text-white">Contul SmartShip</h3>

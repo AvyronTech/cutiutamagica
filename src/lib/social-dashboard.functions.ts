@@ -57,7 +57,9 @@ export const getSocialDashboard = createServerFn({ method: "GET" })
       ).first<{ status: string; lastVerifiedAt: string | null }>(),
       env.DB.prepare(
         `SELECT publication_state AS status,COUNT(*) AS count
-         FROM v_social_publication_state GROUP BY publication_state`,
+         FROM v_social_publication_state
+         WHERE json_extract(campaign_json,'$.workspaceArchive.at') IS NULL
+         GROUP BY publication_state`,
       ).all<{ status: string; count: number }>(),
       env.DB.prepare(
         `SELECT observed_at AS observedAt,quota_used AS quotaUsed,quota_limit AS quotaLimit,

@@ -1,5 +1,6 @@
 import { toAdminOrderStatus } from "@/lib/order-status";
 import type { AdminShippingInsights, AdminShippingShipment } from "@/lib/admin-contracts";
+import { smartShipCarrierName, smartShipShipmentAudit } from "./commerce-admin-insights";
 import { getSmartShipTracking, smartShipTrackingUrl } from "@/server/integrations/smartship";
 import { digestHex, type CommerceEnv } from "@/server/integrations/provider-runtime";
 
@@ -56,10 +57,12 @@ export async function getAdminShippingInsightsData(db: D1Database): Promise<Admi
     await db.batch<DbRow>([
       db.prepare(SUMMARY_SQL),
       db.prepare(QUOTES_SQL),
-      db.prepare(`SELECT s.id,s.order_id,o.order_number,s.awb,s.status,s.tracking_url,
-        q.courier_name,s.created_at,s.updated_at,s.delivered_at
+      db.prepare(`WITH ${smartShipShipmentAudit}
+        SELECT s.id,s.order_id,o.order_number,s.awb,s.status,s.tracking_url,
+        ${smartShipCarrierName} AS courier_name,s.created_at,s.updated_at,s.delivered_at
       FROM shipments s JOIN orders o ON o.id=s.order_id
       LEFT JOIN shipping_quotes q ON q.id=o.shipping_quote_id
+      LEFT JOIN shipment_audit a ON a.entity_id=s.id AND a.position=1
       WHERE s.provider='smartship' AND s.awb IS NOT NULL
       ORDER BY CASE WHEN s.status IN ('label_created','picked_up','in_transit','exception') THEN 0 ELSE 1 END,
         s.updated_at DESC LIMIT 20`),
@@ -71,11 +74,12 @@ export async function getAdminShippingInsightsData(db: D1Database): Promise<Admi
           THEN 0 ELSE 1 END, updated_at DESC LIMIT 20
       )
       ORDER BY e.occurred_at DESC LIMIT 100`),
-      db.prepare(`SELECT COALESCE(q.courier_name,'Curier necunoscut') AS name, COUNT(*) AS count
+      db.prepare(`WITH ${smartShipShipmentAudit} SELECT ${smartShipCarrierName} AS name, COUNT(*) AS count
       FROM shipments s JOIN orders o ON o.id=s.order_id
       LEFT JOIN shipping_quotes q ON q.id=o.shipping_quote_id
+      LEFT JOIN shipment_audit a ON a.entity_id=s.id AND a.position=1
       WHERE s.provider='smartship' AND s.awb IS NOT NULL
-      GROUP BY COALESCE(q.courier_name,'Curier necunoscut')
+      GROUP BY name
       ORDER BY count DESC, name ASC LIMIT 10`),
     ]);
   const summary = summaryResult.results[0] ?? {};

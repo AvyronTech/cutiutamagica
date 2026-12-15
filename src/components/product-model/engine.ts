@@ -3,6 +3,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { inspectProductGlb, MAX_PRODUCT_GLB_BYTES } from "@/lib/glb-safety";
+import { createProductStudio, isStudioTheme } from "./studio";
 export async function createProductModelEngine(
   host: HTMLElement,
   url: string,
@@ -37,10 +38,10 @@ export async function createProductModelEngine(
     reader.releaseLock();
   }
   const data = new Uint8Array(size);
-  let offset = 0;
+  let byteOffset = 0;
   for (const chunk of chunks) {
-    data.set(chunk, offset);
-    offset += chunk.length;
+    data.set(chunk, byteOffset);
+    byteOffset += chunk.length;
   }
   inspectProductGlb(data.buffer);
   const gltf = await new GLTFLoader().parseAsync(data.buffer, "");
@@ -82,17 +83,30 @@ export async function createProductModelEngine(
   const bounds = new T.Box3().setFromObject(gltf.scene),
     center = bounds.getCenter(new T.Vector3()),
     extent = bounds.getSize(new T.Vector3()).length();
+  const model = gltf.scene.getObjectByName("music_box") ?? gltf.scene;
+  const theme: unknown = model.userData.stage;
+  const studio = isStudioTheme(theme) ? createProductStudio(theme, extent, 0, bounds.min.y) : null;
+  if (studio) {
+    scene.background = studio.background;
+    scene.add(studio.group);
+    center.x = 0;
+  }
+  const lidOpening = Number(model.userData.lidOpening);
+  const openingAngle =
+    Number.isFinite(lidOpening) && lidOpening >= 60 && lidOpening <= 145 ? lidOpening : 110;
   const camera = new T.PerspectiveCamera(36, 1, extent * 0.005, extent * 30);
-  const controls = new OrbitControls(camera, renderer.domElement);
+  const orbitCamera = studio ? camera.clone() : camera;
+  const controls = new OrbitControls(orbitCamera, renderer.domElement);
   controls.enablePan = false;
   controls.enableDamping = true;
   controls.dampingFactor = 0.12;
   controls.minDistance = extent * 0.55;
   controls.maxDistance = extent * 3.2;
   controls.target.copy(center);
-  camera.position.copy(center).add(new T.Vector3(0.9, 1.15, 1.35).multiplyScalar(extent));
+  const initialOffset = studio ? new T.Vector3(0.57, 0.67, 1.53) : new T.Vector3(0.9, 1.15, 1.35);
+  orbitCamera.position.copy(center).addScaledVector(initialOffset, extent);
   controls.saveState();
-  const lamp = new T.DirectionalLight("#fff1d8", 2);
+  const lamp = new T.DirectionalLight("#fff1d8", studio ? 1.72 : 2);
   lamp.position.set(extent, extent * 2, extent);
   lamp.castShadow = true;
   lamp.shadow.mapSize.set(1024, 1024);
@@ -104,6 +118,11 @@ export async function createProductModelEngine(
   lamp.shadow.camera.far = extent * 8;
   lamp.shadow.bias = -0.0002;
   scene.add(lamp);
+  if (studio) {
+    const fill = new T.DirectionalLight("#bacdec", 0.9);
+    fill.position.set(-extent, extent, -extent);
+    scene.add(fill);
+  }
   const floor = new T.Mesh(
     new T.PlaneGeometry(extent * 6, extent * 6),
     new T.ShadowMaterial({ opacity: 0.16 }),
@@ -111,7 +130,7 @@ export async function createProductModelEngine(
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = bounds.min.y - 0.05;
   floor.receiveShadow = true;
-  scene.add(floor);
+  if (!studio) scene.add(floor);
   const lid = gltf.scene.getObjectByName("lid_hinge");
   let lidFrom = lid?.rotation.x ?? 0,
     lidTo = lidFrom,
@@ -120,6 +139,9 @@ export async function createProductModelEngine(
     visible = false,
     disposed = false;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const offset = new T.Vector3();
+  const orbit = new T.Spherical();
+  const studioAzimuth = Math.atan2(initialOffset.x, initialOffset.z);
   function invalidate() {
     if (!frame && !disposed && visible && !document.hidden) frame = requestAnimationFrame(render);
   }
@@ -129,6 +151,16 @@ export async function createProductModelEngine(
     const t = reduced.matches ? 1 : Math.min(1, (now - started) / 1050);
     if (lid) lid.rotation.x = lidFrom + (lidTo - lidFrom) * t * t * (3 - 2 * t);
     const changed = controls.update();
+    if (studio) {
+      orbit.setFromVector3(offset.subVectors(orbitCamera.position, controls.target));
+      model.rotation.y = studioAzimuth - orbit.theta;
+      orbit.theta = studioAzimuth;
+      camera.position.copy(offset.setFromSpherical(orbit).add(controls.target));
+      camera.lookAt(controls.target);
+      studio.group.visible = camera.position.y >= bounds.min.y + extent * 0.018;
+    } else {
+      floor.visible = camera.position.y >= bounds.min.y;
+    }
     renderer.render(scene, camera);
     if (changed || t < 1) invalidate();
   }
@@ -138,6 +170,8 @@ export async function createProductModelEngine(
     renderer.setSize(r.width, r.height, false);
     camera.aspect = r.width / r.height;
     camera.updateProjectionMatrix();
+    orbitCamera.aspect = camera.aspect;
+    orbitCamera.updateProjectionMatrix();
     invalidate();
   });
   resize.observe(host);
@@ -167,7 +201,7 @@ export async function createProductModelEngine(
     open(value: boolean) {
       if (!lid) return;
       lidFrom = lid.rotation.x;
-      lidTo = value ? (-110 * Math.PI) / 180 : 0;
+      lidTo = value ? (-openingAngle * Math.PI) / 180 : 0;
       started = performance.now();
       invalidate();
     },
@@ -176,17 +210,23 @@ export async function createProductModelEngine(
       invalidate();
     },
     rotate(delta: number) {
-      const point = camera.position.clone().sub(controls.target);
+      const point = orbitCamera.position.clone().sub(controls.target);
       point.applyAxisAngle(new T.Vector3(0, 1, 0), delta);
-      camera.position.copy(point.add(controls.target));
+      orbitCamera.position.copy(point.add(controls.target));
       invalidate();
     },
     zoom(factor: number) {
-      camera.position
+      orbitCamera.position
         .sub(controls.target)
         .multiplyScalar(factor)
         .clampLength(controls.minDistance, controls.maxDistance)
         .add(controls.target);
+      invalidate();
+    },
+    underside() {
+      orbit.setFromVector3(offset.subVectors(orbitCamera.position, controls.target));
+      orbit.phi = Math.PI * 0.8;
+      orbitCamera.position.copy(offset.setFromSpherical(orbit).add(controls.target));
       invalidate();
     },
     dispose() {
@@ -199,6 +239,10 @@ export async function createProductModelEngine(
       controls.dispose();
       renderer.domElement.removeEventListener("webglcontextlost", lost);
       disposeObject(gltf.scene);
+      if (studio) {
+        studio.background.dispose();
+        disposeObject(studio.group);
+      }
       floor.geometry.dispose();
       (floor.material as T.Material).dispose();
       environment.dispose();

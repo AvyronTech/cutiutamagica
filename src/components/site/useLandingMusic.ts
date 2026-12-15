@@ -2,6 +2,62 @@ import { useEffect, useRef, useState } from "react";
 import type { LandingMusicTrack } from "@/lib/landing-music";
 import { setSoundEnabled } from "@/lib/sound";
 import { playStoreAudio, stopStoreAudio } from "@/lib/store-audio";
+import { analyticsAllowed, subscribeConsent } from "@/lib/cookie-consent";
+import { trackGrowthEvent } from "@/lib/growth-events";
+
+function measureListening(player: HTMLAudioElement, trackId: string, signal: AbortSignal) {
+  const landingPath = window.location.pathname === "/en" ? "/en" : "/";
+  let started = false,
+    startedAt: number | null = null,
+    seconds = 0;
+  function suspend() {
+    if (startedAt !== null) seconds += (performance.now() - startedAt) / 1000;
+    startedAt = null;
+  }
+  function finish() {
+    suspend();
+    if (started && seconds > 0)
+      trackGrowthEvent("landing_music_listen", {
+        productSlug: trackId,
+        landingPath,
+        value: Math.min(3600, seconds),
+        beacon: true,
+      });
+    started = false;
+    seconds = 0;
+  }
+  player.addEventListener(
+    "playing",
+    () => {
+      if (!analyticsAllowed()) return;
+      if (!started) {
+        started = true;
+        trackGrowthEvent("landing_music_start", {
+          productSlug: trackId,
+          landingPath,
+          beacon: true,
+        });
+      }
+      startedAt ??= performance.now();
+    },
+    { signal },
+  );
+  player.addEventListener("waiting", suspend, { signal });
+  for (const event of ["pause", "ended", "error"])
+    player.addEventListener(event, finish, { signal });
+  window.addEventListener("pagehide", finish, { signal });
+  const unsubscribe = subscribeConsent(() => {
+    if (!analyticsAllowed()) finish();
+  });
+  signal.addEventListener(
+    "abort",
+    () => {
+      finish();
+      unsubscribe();
+    },
+    { once: true },
+  );
+}
 
 export type LandingMusicControl = {
   title: string;
@@ -76,6 +132,7 @@ export function useLandingMusic(track: LandingMusicTrack | null): LandingMusicCo
         options,
       );
       player.src = track.url;
+      measureListening(player, track.id, scope.signal);
       audio.current = player;
     }
     if (!player.paused) {

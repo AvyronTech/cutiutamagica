@@ -3,7 +3,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { AlertTriangle, Building2, Save } from "lucide-react";
 import { toast } from "sonner";
-import { AboutSceneSettings } from "./AboutSceneSettings";
 import type { AdminSettingsData } from "@/lib/admin-contracts";
 import { getAdminSettings, saveAdminBusinessSettings } from "@/lib/admin.functions";
 
@@ -199,15 +198,6 @@ export default function Settings() {
           </div>
         </section>
       </div>
-
-      <details className="glass-card rounded-xl p-4 md:p-5">
-        <summary className="cursor-pointer text-sm font-semibold text-white">
-          Aspectul paginii Despre
-        </summary>
-        <div className="mt-4">
-          <AboutSceneSettings />
-        </div>
-      </details>
 
       <p className="text-xs text-slate-500">
         Ultima actualizare:{" "}

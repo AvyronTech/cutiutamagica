@@ -7,8 +7,21 @@ import {
   createAdminProduct,
   getAdminSettingsData,
   listAdminProducts,
+  searchAdminOrders,
+  listOrderFilterProducts,
   saveAdminBusinessSettingsData,
 } from "./admin.repository";
+import {
+  listAdminCustomerDirectory,
+  readAdminCustomerDirectoryDetail,
+  saveAdminCustomerAccount,
+} from "./customer-admin.repository";
+import { listAdminReturns } from "./commerce-operations.repository";
+import {
+  getWorkshopOrderDetails,
+  listWorkshopOrders,
+  listWorkshopProjects,
+} from "./workshop-admin.repository";
 
 let sqlite: DatabaseSync;
 
@@ -34,7 +47,11 @@ class Statement {
     return this.execute();
   }
   async all<T>() {
-    return { results: sqlite.prepare(this.sql).all(this.args) as T[] };
+    const statement = sqlite.prepare(this.sql);
+    const results = /\?(?!\d)/.test(this.sql)
+      ? statement.all(...Object.values(this.args))
+      : statement.all(this.args);
+    return { results: results as T[] };
   }
   async first<T>() {
     return (sqlite.prepare(this.sql).get(this.args) as T | undefined) ?? null;
@@ -80,6 +97,36 @@ beforeEach(() => {
 });
 
 afterEach(() => sqlite.close());
+
+function seedOrder(channel: string, product: string) {
+  const id = `order-test-${channel}`;
+  sqlite
+    .prepare(
+      "UPDATE products SET storefront_state='available',published_at=CURRENT_TIMESTAMP WHERE id=?",
+    )
+    .run(product);
+  sqlite
+    .prepare("UPDATE product_variants SET inventory_policy='untracked' WHERE product_id=?")
+    .run(product);
+  sqlite
+    .prepare(
+      `INSERT INTO orders(
+    id, order_number, public_token, idempotency_key, channel_id,
+    subtotal_bani, total_bani, customer_name, customer_phone_e164
+  ) VALUES(?1,?1,?1,?1,?2,10000,10000,'Client test','+40712345678')`,
+    )
+    .run(id, `channel_${channel}`);
+  sqlite
+    .prepare(
+      `INSERT INTO order_items(
+    id,order_id,product_id,variant_id,sku,product_name,quantity,unit_price_bani,
+    tax_rate_bps,line_subtotal_bani,line_total_bani
+  ) SELECT ?1,?1,?2,id,sku,'Cutiuță',1,10000,0,10000,10000
+    FROM product_variants WHERE product_id=?2 AND status='active' ORDER BY sort_order LIMIT 1`,
+    )
+    .run(id, product);
+  return id;
+}
 
 describe("admin business settings", () => {
   it("updates business details without rewriting hidden legacy settings", async () => {
@@ -178,5 +225,225 @@ describe("admin creation flows", () => {
       .prepare("SELECT action FROM audit_log WHERE entity_id=?")
       .get(order.id) as { action: string };
     expect(audit.action).toBe("order.manual.create");
+  });
+
+  it("intersects product and platform filters while preserving historical orders", async () => {
+    const ids = ["website", "emag", "vinted", "esteto"].map((channel) =>
+      seedOrder(channel, channel === "emag" ? "product_kitten" : "product_hp_keeper"),
+    );
+    const byProduct = { search: "", status: "Toate", productId: "product_hp_keeper" } as const;
+    const all = await searchAdminOrders(database(), { ...byProduct, section: "all" });
+    expect(all.orders.map((order) => order.id).sort()).toEqual([ids[0], ids[2], ids[3]].sort());
+    const marketplace = await searchAdminOrders(database(), {
+      ...byProduct,
+      section: "marketplaces",
+    });
+    expect(marketplace.orders).toHaveLength(0);
+    const webshop = await searchAdminOrders(database(), {
+      ...byProduct,
+      section: "website",
+      status: "Nouă",
+    });
+    expect(webshop.orders.map((order) => order.id)).toEqual([ids[0]]);
+    expect(await listOrderFilterProducts(database())).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: "product_kitten" }),
+        expect.objectContaining({ id: "product_hp_keeper" }),
+      ]),
+    );
+  });
+
+  it("shows courier-confirmed returns without a customer request and avoids counting the same order twice", async () => {
+    const orderId = seedOrder("website", "product_hp_keeper");
+    sqlite
+      .prepare(
+        "UPDATE orders SET order_status='cancelled',fulfillment_status='returned' WHERE id=?",
+      )
+      .run(orderId);
+    sqlite
+      .prepare("INSERT INTO order_tags(order_id,tag) VALUES(?,'delivery_refused')")
+      .run(orderId);
+    sqlite
+      .prepare(
+        `INSERT INTO shipments(id,order_id,awb,status,updated_at) VALUES
+      ('return-old',?,'TEST-OLD','returned','2026-12-10'),
+      ('return-new',?,'TEST-NEW','returned','2026-12-11')`,
+      )
+      .run(orderId, orderId);
+    const result = await listAdminReturns(database());
+    expect(result.requests).toEqual([]);
+    expect(result.deliveries).toEqual([
+      expect.objectContaining({
+        orderId,
+        awb: "TEST-NEW",
+        refused: true,
+        complete: true,
+        hasRequest: false,
+      }),
+    ]);
+  });
+
+  it("finds personalizations before production in both order lists and scopes materials to the order", async () => {
+    const manual = seedOrder("website", "product_hp_keeper");
+    const standard = seedOrder("emag", "product_kitten");
+    sqlite.prepare("UPDATE orders SET order_status='draft' WHERE id=?").run(manual);
+    sqlite.prepare("UPDATE order_items SET personalization_json=? WHERE order_id=?").run(
+      JSON.stringify({
+        source: "admin_manual",
+        finish: "Negru",
+        melody: "halloween",
+        manual: { photoStatus: "awaiting_upload" },
+      }),
+      manual,
+    );
+    sqlite
+      .prepare(
+        "INSERT INTO studio_materials(id,code,name,unit,on_hand) VALUES('qa-paper','QA-P','Hârtie test','coli',100)",
+      )
+      .run();
+    sqlite
+      .prepare(
+        "INSERT INTO studio_material_reservations(item_id,material_id,units) VALUES(?, 'qa-paper', 2), (?, 'qa-paper', 1)",
+      )
+      .run(manual, standard);
+    const result = await listWorkshopOrders(database(), manual);
+    expect(result.orders).toEqual([
+      expect.objectContaining({ id: manual, units: 1, producedUnits: 0, manual: true }),
+    ]);
+    const general = await searchAdminOrders(database(), {
+      section: "all",
+      search: "",
+      status: "Toate",
+      personalized: true,
+    });
+    expect(general.orders).toEqual([expect.objectContaining({ id: manual, personalized: true })]);
+    const detail = await getWorkshopOrderDetails(database(), manual);
+    expect(detail.lines).toEqual([
+      expect.objectContaining({ manualPhoto: "awaiting_upload", finish: "Negru" }),
+    ]);
+    expect(detail.materials).toEqual([
+      expect.objectContaining({ id: "qa-paper", state: "held", units: 2 }),
+    ]);
+  });
+
+  it("lists available drafts and their framing without granting access to the private photo", async () => {
+    sqlite.exec(`INSERT INTO review_accounts(id,email,display_name,password_hash,password_salt) VALUES
+      ('draft-test','draft@example.test','Client test','hash','salt'),
+      ('draft-old','old@example.test','Client vechi','hash','salt');`);
+    const data = JSON.stringify({
+      body: "kitten",
+      version: 1,
+      melody: "kitten",
+      inside: "7ece8306-3a64-4118-b138-38ddfe690f82",
+      insideBrief: "",
+      insideCrop: { sourceWidth: 1200, sourceHeight: 1000, x: 0, y: 0, zoom: 1, angle: 0 },
+      extras: ["studio-exterior"],
+    });
+    sqlite
+      .prepare("INSERT INTO studio_drafts(account_id,revision,details) VALUES('draft-test',2,?)")
+      .run(data);
+    sqlite
+      .prepare(
+        "INSERT INTO studio_drafts(account_id,revision,details,updated_at) VALUES('draft-old',1,?,'2000-01-01T10:00:00Z')",
+      )
+      .run(data);
+    const [draft, ...rest] = await listWorkshopProjects(database());
+    expect(rest).toEqual([]);
+    expect(draft).toMatchObject({
+      kind: "draft",
+      finish: "Bej",
+      revision: 2,
+      inside: { attached: true, crop: { sourceWidth: 1200 } },
+    });
+    expect(JSON.stringify(draft)).not.toContain("7ece8306-3a64-4118-b138-38ddfe690f82");
+  });
+});
+
+describe("admin customer directory", () => {
+  it("includes accounts without orders and keeps orders and totals bound to the linked customer", async () => {
+    sqlite.exec(`INSERT INTO customers(id,email,full_name) VALUES('buyer','buyer@example.test','Client cu comandă'),('member','member@example.test','Membru'),('anon','anon@example.test','Client anonim');
+      UPDATE customers SET status='anonymized' WHERE id='anon';
+      INSERT INTO review_accounts(id,customer_id,email,display_name,password_hash,password_salt,status) VALUES
+      ('member-account','member','member@example.test','Membru','hash','salt','active'),
+      ('new-account',NULL,'new@example.test','Cont fără comenzi','hash','salt','blocked'),
+      ('anon-account','anon','anon@example.test','Client anonim','hash','salt','active');
+      INSERT INTO orders(id,order_number,public_token,idempotency_key,channel_id,customer_id,order_status,payment_status,currency,subtotal_bani,total_bani,paid_bani,customer_name,customer_phone_e164)
+      VALUES ('buyer-order','BUY','buyer-order','buyer-order','channel_website','buyer','confirmed','paid','RON',10000,10000,10000,'Client','+40711111111'),
+      ('member-order','MEM','member-order','member-order','channel_website','member','confirmed','paid','EUR',1000,1000,1000,'Membru','+40711111111');`);
+    const db = database();
+    const accounts = await listAdminCustomerDirectory(db, {
+      scope: "registered",
+      page: 0,
+      search: "",
+    });
+    expect(accounts.summary).toMatchObject({
+      registered: 2,
+      blocked: 1,
+      registeredWithOrders: 1,
+      orderClients: 2,
+    });
+    expect(accounts.customers.map((row) => row.id)).toEqual(
+      expect.arrayContaining(["member-account", "new-account"]),
+    );
+    expect(accounts.customers).toHaveLength(2);
+    const customers = await listAdminCustomerDirectory(db, {
+      scope: "orders",
+      page: 0,
+      search: "buyer@",
+    });
+    expect(customers.customers.map((row) => row.id)).toEqual(["buyer"]);
+    const detail = await readAdminCustomerDirectoryDetail(db, {
+      scope: "registered",
+      id: "member-account",
+    });
+    expect(detail.orders.map((row) => row.orderNumber)).toEqual(["MEM"]);
+    expect(detail.totals).toEqual([
+      expect.objectContaining({ currency: "EUR", paid: 1000, orders: 1 }),
+    ]);
+    expect(
+      (await readAdminCustomerDirectoryDetail(db, { scope: "registered", id: "new-account" }))
+        .totals,
+    ).toEqual([]);
+    expect(JSON.stringify(accounts)).not.toContain('"password_hash"');
+  });
+
+  it("updates customer access atomically, expires existing sessions and audits the actor", async () => {
+    sqlite.exec(`INSERT INTO review_accounts(id,email,display_name,password_hash,password_salt) VALUES('account','customer@example.test','Client test','hash','salt');
+      INSERT INTO review_sessions(token_hash,account_id,expires_at) VALUES('test-hash','account',4102444800);`);
+    const db = database();
+    const change = {
+      id: "account",
+      displayName: "Nume corectat",
+      status: "blocked",
+      expectedName: "Client test",
+      expectedStatus: "active",
+    } as const;
+    await saveAdminCustomerAccount(db, "admin-test", change);
+    await expect(saveAdminCustomerAccount(db, "admin-test", change)).rejects.toThrow("între timp");
+    expect(
+      sqlite
+        .prepare("SELECT status,display_name,email FROM review_accounts WHERE id='account'")
+        .get(),
+    ).toMatchObject({
+      status: "blocked",
+      display_name: "Nume corectat",
+      email: "customer@example.test",
+    });
+    expect(
+      sqlite.prepare("SELECT expires_at FROM review_sessions WHERE account_id='account'").get()
+        ?.expires_at,
+    ).toBe(0);
+    expect(
+      sqlite
+        .prepare("SELECT actor_id,action FROM business_activity WHERE entity_id='account'")
+        .all(),
+    ).toEqual([{ actor_id: "admin-test", action: "customer.account.blocked" }]);
+    expect(
+      sqlite
+        .prepare(
+          "SELECT COUNT(*) AS count FROM role_permissions WHERE permission_id='perm_customers_write'",
+        )
+        .get()?.count,
+    ).toBe(2);
   });
 });

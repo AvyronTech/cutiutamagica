@@ -1,5 +1,5 @@
 import { analyticsPeriod, type AnalyticsDays } from "@/lib/analytics-report";
-import { readTrafficOverview } from "./traffic-overview";
+import { readTrafficOverview, storefrontActivity } from "./traffic-overview";
 import { readSetting } from "./growth-settings";
 import { trafficSettingsSchema } from "@/lib/growth-contracts";
 
@@ -147,8 +147,9 @@ export async function readDashboardOrderTrend(
       `SELECT date(o.placed_at) AS day,o.currency,
     COUNT(*) AS registered,
     SUM(CASE WHEN o.order_status='cancelled' THEN 1 ELSE 0 END) AS cancelled,
-    SUM(CASE WHEN o.order_status!='cancelled' AND o.fulfillment_status='delivered' THEN 1 ELSE 0 END) AS delivered,
-    SUM(CASE WHEN o.order_status!='cancelled' THEN o.total_bani-o.refunded_bani ELSE 0 END)/100.0 AS ordered
+    SUM(CASE WHEN ${valid} AND o.fulfillment_status='delivered' THEN 1 ELSE 0 END) AS delivered,
+    SUM(CASE WHEN ${valid} AND o.fulfillment_status='returned' THEN 1 ELSE 0 END) AS returned,
+    SUM(CASE WHEN ${valid} THEN o.total_bani-o.refunded_bani ELSE 0 END)/100.0 AS ordered
     FROM orders o JOIN sales_channels sc ON sc.id=o.channel_id
     WHERE julianday(o.placed_at)>=julianday(?1) AND julianday(o.placed_at)<julianday(?2)
     AND ${eligible} AND (?3='all' OR (?3='website' AND sc.code='website')
@@ -165,7 +166,78 @@ export async function readDashboardOrderTrend(
       registered: n(r, "registered"),
       cancelled: n(r, "cancelled"),
       delivered: n(r, "delivered"),
+      returned: n(r, "returned"),
       ordered: n(r, "ordered"),
     })),
+  };
+}
+
+/** Daily series for the visual report. Finance and provider metrics keep their own units. */
+export async function readStatisticsBoard(db: D1Database, days: AnalyticsDays, now = new Date()) {
+  const period = analyticsPeriod(days, now);
+  const scoped = (sql: string) => db.prepare(sql).bind(period.from, period.until);
+  const byDay = (sql: string) => db.prepare(sql).bind(period.startDay, period.endDay);
+  const overview = await readAnalyticsOverview(db, days, now);
+  const series = await db.batch<Row>([
+    scoped(`SELECT date(o.placed_at) AS day,o.currency,
+        SUM(CASE WHEN ${valid} THEN o.total_bani-o.refunded_bani ELSE 0 END)/100.0 AS ordered,
+        SUM(o.paid_bani-o.refunded_bani)/100.0 AS collected,
+        SUM(o.refunded_bani)/100.0 AS refunded
+        FROM orders o WHERE julianday(o.placed_at)>=julianday(?1) AND julianday(o.placed_at)<julianday(?2) AND ${eligible}
+        GROUP BY day,o.currency ORDER BY day,o.currency`),
+    scoped(`SELECT o.fulfillment_status AS status,COUNT(*) AS orders FROM orders o
+        WHERE julianday(o.placed_at)>=julianday(?1) AND julianday(o.placed_at)<julianday(?2) AND ${eligible} AND ${valid}
+        GROUP BY status ORDER BY orders DESC,status`),
+    byDay(`SELECT event_day AS day,event_name AS event,SUM(event_count) AS count FROM growth_event_daily
+        WHERE event_day BETWEEN ?1 AND ?2 AND ${storefrontActivity}
+          AND event_name IN ('page_view','product_view','add_to_cart','checkout_start','audio_play','personalization_start')
+        GROUP BY day,event ORDER BY day,event`),
+    scoped(`SELECT checkout_stage AS stage,COUNT(*) AS count FROM cart_abandonments
+        WHERE abandoned_at>=?1 AND abandoned_at<?2 GROUP BY stage ORDER BY count DESC,stage`),
+    byDay(`SELECT source,property_id,metric,day,value FROM traffic_daily_metrics
+        WHERE day BETWEEN ?1 AND ?2 AND ((source='ga4' AND metric IN ('sessions','page_views'))
+          OR (source='gsc' AND metric IN ('clicks','impressions'))) ORDER BY day`),
+  ]);
+  const [finance, fulfillment, events, abandons, imported] = series;
+  return {
+    days,
+    period,
+    summary: overview.commerce.summary,
+    money: overview.commerce.money,
+    channels: overview.commerce.channels,
+    products: overview.commerce.products,
+    carriers: overview.commerce.delivery,
+    pages: overview.traffic.pages,
+    finance: finance.results.map((r) => ({
+      day: String(r.day),
+      currency: String(r.currency),
+      ordered: n(r, "ordered"),
+      collected: n(r, "collected"),
+      refunded: n(r, "refunded"),
+    })),
+    fulfillment: fulfillment.results.map((r) => ({
+      status: String(r.status),
+      count: n(r, "orders"),
+    })),
+    events: events.results.map((r) => ({
+      day: String(r.day),
+      event: String(r.event),
+      count: n(r, "count"),
+    })),
+    abandons: abandons.results.map((r) => ({ stage: String(r.stage), count: n(r, "count") })),
+    imports: imported.results
+      .filter(
+        (r) =>
+          r.property_id ===
+          (r.source === "ga4" ? overview.properties.ga4 : overview.properties.gsc),
+      )
+      .map((r) => ({
+        source: String(r.source),
+        metric: String(r.metric),
+        day: String(r.day),
+        value: n(r, "value"),
+      })),
+    properties: overview.properties,
+    generatedAt: overview.generatedAt,
   };
 }

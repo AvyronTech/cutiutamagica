@@ -2,6 +2,7 @@ import { safeErrorMetadata } from "@/server/security/logging";
 import { z } from "zod";
 import { GROWTH_EVENT_NAMES, type GrowthEventName } from "@/lib/growth-events";
 import { boundedJson } from "./bounded-json";
+import { DEFAULT_LANDING_MUSIC, isLandingMusicId } from "@/lib/landing-music";
 
 const PATH = "/api/v1/growth/events";
 const propertyValue = z.union([z.string().max(160), z.number().finite(), z.boolean()]);
@@ -108,6 +109,45 @@ export async function handleGrowthEvents(
         { error: { message: "Confirmarea comenzilor este înregistrată numai de server." } },
         { status: 400 },
       );
+    if (parsed.data.name === "landing_music_start" || parsed.data.name === "landing_music_listen") {
+      const { name, productSlug: track, path, value } = parsed.data;
+      if (
+        !track ||
+        !isLandingMusicId(track) ||
+        !["/", "/en"].includes(path) ||
+        (name === "landing_music_start"
+          ? value !== undefined
+          : value == null || value <= 0 || value > 3600)
+      ) {
+        return Response.json({ error: { message: "Audiție invalidă." } }, { status: 400 });
+      }
+      const duration =
+        track === DEFAULT_LANDING_MUSIC.id
+          ? DEFAULT_LANDING_MUSIC.duration
+          : (
+              await env.DB.prepare(
+                "SELECT duration_seconds AS duration FROM landing_music_tracks WHERE id=?1",
+              )
+                .bind(track)
+                .first<{ duration: number }>()
+            )?.duration;
+      if (!duration) return new Response(null, { status: 204 });
+      await env.DB.prepare(
+        `INSERT INTO landing_music_daily(event_day,track_id,starts,listened_sessions,listened_seconds,completed)
+         VALUES(date('now'),?1,?2,?3,?4,?5) ON CONFLICT(event_day,track_id) DO UPDATE SET
+           starts=starts+excluded.starts, listened_sessions=listened_sessions+excluded.listened_sessions,
+           listened_seconds=listened_seconds+excluded.listened_seconds, completed=completed+excluded.completed`,
+      )
+        .bind(
+          track,
+          Number(name === "landing_music_start"),
+          Number(name === "landing_music_listen"),
+          value ?? 0,
+          Number(name === "landing_music_listen" && (value ?? 0) >= duration),
+        )
+        .run();
+      return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
+    }
     recordGrowthEvent(env, ctx, parsed.data);
     return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
   } catch {

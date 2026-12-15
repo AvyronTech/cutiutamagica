@@ -34,6 +34,7 @@ export function ProductModelReview({
     [busy, setBusy] = useState(false),
     [confirmed, setConfirmed] = useState(false);
   const model = models.find((m) => m.id === selection) ?? models[0];
+  const isLive = Boolean(config?.enabled && config?.primary_media_id === model?.id);
   async function request(url: string, body: unknown) {
     const response = await fetch(url, {
       method: "PATCH",
@@ -65,7 +66,7 @@ export function ProductModelReview({
         publicAccess: action === "publish",
         status: action === "publish" ? "active" : "draft",
       });
-      if (action !== "hide")
+      if (action === "publish")
         await request(`/api/v1/admin/products/${product.id}/experience`, settings);
       await onChanged();
       setConfirmed(false);
@@ -130,9 +131,8 @@ export function ProductModelReview({
               </select>
             </label>
             <p className="rounded-lg border border-amber-300/20 p-3 text-xs leading-5 text-amber-100">
-              Ciornă construită din fotografiile catalogului. Dimensiunile de randare nu sunt
-              măsurători validate. Fețele care nu apar în fotografii, baza și îmbinările trebuie
-              verificate pe produs înainte de aprobare; nu sunt reproduceri certificate 1:1.
+              Model pregătit din fotografiile catalogului. Verifică pe produs dimensiunile,
+              îmbinările, baza și fețele pentru care lipsesc fotografii înainte de aprobare.
             </p>
             <p className="text-xs">
               Aprobare vizuală:{" "}
@@ -141,10 +141,7 @@ export function ProductModelReview({
               Drepturi:{" "}
               <strong>{model.rights_status === "cleared" ? "verificate" : "de verificat"}</strong>
               <br />
-              În galerie:{" "}
-              <strong>
-                {config?.enabled && config?.primary_media_id === model.id ? "da" : "nu"}
-              </strong>
+              În galerie: <strong>{isLive ? "da" : "nu"}</strong>
             </p>
             <label className="flex gap-2 text-xs leading-5">
               <input
@@ -158,21 +155,21 @@ export function ProductModelReview({
             <div className="flex flex-wrap gap-2">
               <button
                 className={button}
-                disabled={busy || !confirmed}
+                disabled={busy || !confirmed || isLive}
                 onClick={() => void save("approve")}
               >
                 Aprobă vizual
               </button>
               <button
                 className={button}
-                disabled={busy || !confirmed || model.rights_status !== "cleared"}
+                disabled={busy || !confirmed || isLive || model.rights_status !== "cleared"}
                 onClick={() => void save("publish")}
               >
                 Aprobă și afișează în galerie
               </button>
               <button
                 className={button}
-                disabled={busy || !config?.enabled}
+                disabled={busy || !isLive}
                 onClick={() => void save("hide")}
               >
                 Ascunde din galerie

@@ -91,6 +91,7 @@ async function saveIssued(
   actorId: string,
   awb: string,
   trackingUrl: string | null,
+  providerCostRon: number | null = null,
 ) {
   const orderId = String(row.id);
   const shipmentId = crypto.randomUUID();
@@ -132,6 +133,13 @@ async function saveIssued(
         courierId: Number(row.courier_id) || null,
         courier: row.courier_name || null,
         quotedProviderCostBani: row.quoted_provider_cost_bani ?? null,
+        providerCostBani:
+          providerCostRon != null &&
+          Number.isFinite(providerCostRon) &&
+          providerCostRon >= 0 &&
+          Number.isSafeInteger(Math.round(providerCostRon * 100))
+            ? Math.round(providerCostRon * 100)
+            : null,
       }),
     ),
   ]);
@@ -236,7 +244,7 @@ export async function issueSmartShipAwb(
       useOwnContract: Number(row.own_contract) === 1,
       ...shipment,
     });
-    return await saveIssued(env, row, actorId, result.awb, result.trackingUrl);
+    return await saveIssued(env, row, actorId, result.awb, result.trackingUrl, result.costRon);
   } catch (error) {
     await env.DB.prepare(
       `UPDATE smartship_awb_requests SET status='needs_review',last_error_code=?2,

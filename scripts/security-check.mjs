@@ -25,6 +25,10 @@ const ownFunctions = new Set([
   "changeAdminAccountPassword",
   "logoutAdminAccount",
   "registerAdminDevice",
+  // Both handlers scope queries to the signed-in administrator. The service
+  // also enforces the route's existing permissions for every section.
+  "getAdminSectionActivity",
+  "acknowledgeAdminSection",
 ]);
 for (const file of files) {
   if (!existsSync(file) || /\.(?:png|jpg|jpeg|webp|mp3|mp4|woff2?|pdf|zip|ico|gz|xlsx)$/.test(file))

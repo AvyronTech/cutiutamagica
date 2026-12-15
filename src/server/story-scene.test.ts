@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { authenticateAdminRequest } from "@/lib/admin-auth";
 import { encodeAudioClip } from "@/lib/audio-clip";
+import type { StorySceneAdmin } from "@/lib/story-scene";
 import { handleStoryScene } from "./api/story-scene";
 
 vi.mock("@/lib/admin-auth", () => ({
@@ -126,6 +127,21 @@ function save(id: string | null, override: Record<string, unknown> = {}) {
 }
 
 describe("story scene audio with real SQLite and private object storage", () => {
+  it("reports views by language and saves illustrated mode independently of audio", async () => {
+    db.exec(`INSERT INTO growth_event_daily(event_day,event_name,path,event_count) VALUES
+      (date('now'),'page_view','/despre-cutiuta',12),
+      (date('now'),'page_view','/en/how-a-music-box-works',3),
+      (date('now'),'audio_play','/despre-cutiuta',5),
+      (date('now','-31 days'),'page_view','/despre-cutiuta',20)`);
+    const snapshot = (await (await request("admin/story-scene")).json()) as {
+      data: StorySceneAdmin;
+    };
+    expect(snapshot.data.statistics).toEqual({ viewsRo: 12, viewsEn: 3, plays: 5 });
+    expect((await save(null, { enabled: false, scene3dEnabled: false })).status).toBe(200);
+    expect(await (await request("story/scene")).json()).toEqual({
+      data: { audio: null, scene3dEnabled: false },
+    });
+  });
   it("plays the three approved catalog clips in order and respects withdrawal", async () => {
     for (const slug of ["sunshine", "kitten", "halloween"]) {
       db.prepare(
@@ -149,7 +165,9 @@ describe("story scene audio with real SQLite and private object storage", () => 
     expect(await selected()).toEqual(["/media/halloween", "/media/sunshine"]);
   });
   it("keeps the public scene silent by default and a new upload private", async () => {
-    expect(await (await request("story/scene")).json()).toEqual({ data: { audio: null } });
+    expect(await (await request("story/scene")).json()).toEqual({
+      data: { audio: null, scene3dEnabled: true },
+    });
     const id = await asset();
     expect((await request(`story/audio/${id}`)).status).toBe(404);
     expect((await request(`admin/story-scene/audio/${id}`)).status).toBe(200);
@@ -211,6 +229,7 @@ describe("story scene audio with real SQLite and private object storage", () => 
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(await response.json()).toEqual({
       data: {
+        scene3dEnabled: true,
         audio: { url: `/api/v1/story/audio/${id}`, title: "Poveste în atelier", duration: 20 },
       },
     });
@@ -226,7 +245,9 @@ describe("story scene audio with real SQLite and private object storage", () => 
     ).toBe(0);
     expect((await request(`story/audio/${id}`)).status).toBe(200);
     Object.assign(env, { APP_ENV: "production", PUBLIC_SITE_URL: "https://cutiutamagica.eu" });
-    expect(await (await request("story/scene")).json()).toEqual({ data: { audio: null } });
+    expect(await (await request("story/scene")).json()).toEqual({
+      data: { audio: null, scene3dEnabled: true },
+    });
     expect((await request(`story/audio/${id}`)).status).toBe(404);
   });
   it("rejects stale edits atomically and audits only successful changes", async () => {
@@ -268,7 +289,9 @@ describe("story scene audio with real SQLite and private object storage", () => 
     expect((await request(`story/audio/${next}`)).status).toBe(200);
     await save(next, { enabled: false, expectedVersion: 3 });
     expect((await request(`story/audio/${next}`)).status).toBe(404);
-    expect(await (await request("story/scene")).json()).toEqual({ data: { audio: null } });
+    expect(await (await request("story/scene")).json()).toEqual({
+      data: { audio: null, scene3dEnabled: true },
+    });
   });
   it("does not publish missing object data or expose storage errors", async () => {
     const id = await asset();

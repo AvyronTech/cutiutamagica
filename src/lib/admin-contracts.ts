@@ -26,6 +26,7 @@ export interface AdminOrder {
   paymentConfirmedAt?: string;
   marketplacePaymentConfirmed?: boolean;
   manualWorkshop?: boolean;
+  personalized?: boolean;
   manualWorkshopPhotoPending?: boolean;
   fulfillmentStatus: string;
   date: string;
@@ -108,6 +109,7 @@ export interface AdminDashboardStats {
   ordersOpen: number;
   paymentsFailed: number;
   fulfillmentOpen: number;
+  ordersInTransit: number;
   revenue30d: number;
   ordersCount30d: number;
   productsTotal: number;

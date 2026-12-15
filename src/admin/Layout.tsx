@@ -9,14 +9,17 @@ import { PwaInstallButton } from "@/admin/PwaInstallButton";
 import type { AdminNotification } from "@/lib/admin-contracts";
 import { adminNotificationLink } from "@/lib/admin-notification-link";
 import {
+  acknowledgeAdminSection,
   dismissNotification,
   getAdminNotifications,
+  getAdminSectionActivity,
   markAllNotificationsRead,
   markNotificationRead,
 } from "@/lib/admin.functions";
 import {
   LayoutDashboard,
   ShoppingCart,
+  History,
   QrCode,
   BarChart3,
   Plug,
@@ -55,6 +58,7 @@ import {
   Stars,
   Boxes,
   ChevronDown,
+  BookOpen,
 } from "lucide-react";
 import { logoutAdminAccount } from "@/lib/admin-auth.functions";
 
@@ -68,7 +72,6 @@ const navGroups: Array<{ label: string; items: NavItem[] }> = [
       { path: "/admin/billing", label: "Facturare", icon: FileText },
       { path: "/admin/shipping", label: "Livrare", icon: Truck },
       { path: "/admin/financiar", label: "Financiar", icon: Wallet },
-      { path: "/admin/returns", label: "Retururi", icon: RotateCcw },
     ],
   },
   {
@@ -83,8 +86,8 @@ const navGroups: Array<{ label: string; items: NavItem[] }> = [
         icon: QrCode,
       },
       { path: "/admin/chat", label: "Chat clienți", icon: MessageCircle },
-      { path: "/admin/personalizations", label: "Personalizează cutiuța", icon: WandSparkles },
-      { path: "/admin/landing-music", label: "Melodii fundal", icon: Music2 },
+      { path: "/admin/returns", label: "Retururi", icon: RotateCcw },
+      { path: "/admin/personalizations", label: "Cutiuțe Personalizate", icon: WandSparkles },
     ],
   },
   {
@@ -101,9 +104,11 @@ const navGroups: Array<{ label: string; items: NavItem[] }> = [
       { path: "/admin/reviews", label: "Recenzii", icon: MessageCircle },
       { path: "/admin/inventory", label: "Stocuri și aprovizionare", icon: Warehouse },
       { path: "/admin/platforms", label: "Canale de vânzare", icon: Store },
+      { path: "/admin/landing-music", label: "Melodii fundal", icon: Music2 },
       { path: "/admin/promotions", label: "Promoții", icon: Target },
       { path: "/admin/newsletter", label: "Newsletter", icon: Mail },
       { path: "/admin/email", label: "E-mail și rapoarte", icon: Mail },
+      { path: "/admin/cart-recovery", label: "Magic Recovery Cart", icon: History },
     ],
   },
   {
@@ -119,6 +124,7 @@ const navGroups: Array<{ label: string; items: NavItem[] }> = [
     items: [
       { path: "/admin/statistics", label: "Statistici și trafic", icon: BarChart3 },
       { path: "/admin/seo", label: "SEO și indexare", icon: SearchCheck },
+      { path: "/admin/about", label: "Despre Cutiuță", icon: BookOpen },
       { path: "/admin/notifications", label: "Notificări", icon: BellRing },
       { path: "/admin/integrations", label: "Integrări", icon: Plug },
       { path: "/admin/accounts", label: "Conturi și dispozitive", icon: ShieldCheck },
@@ -130,6 +136,17 @@ const navGroups: Array<{ label: string; items: NavItem[] }> = [
 ];
 
 const navItems = navGroups.flatMap((group) => group.items);
+const sectionActivityKey = ["admin", "section-activity"];
+
+function ActivityBadge({ count }: { count: number }) {
+  if (!count) return null;
+  return (
+    <span className="ml-auto shrink-0 rounded-full bg-amber-200/15 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-amber-200">
+      {count >= 100 ? "99+" : count}
+      <span className="sr-only"> noutăți</span>
+    </span>
+  );
+}
 
 function NotificationIcon({ type }: { type: string }) {
   switch (type) {
@@ -147,9 +164,11 @@ function NotificationIcon({ type }: { type: string }) {
 export default function Layout({
   children,
   permissions,
+  adminName,
 }: {
   children: React.ReactNode;
   permissions: string[];
+  adminName: string;
 }) {
   const visibleGroups = navGroups
     .map((group) => ({
@@ -162,12 +181,13 @@ export default function Layout({
   const queryClient = useQueryClient();
   useEffect(() => subscribeReportSync(queryClient), [queryClient]);
   const fetchNotifications = useServerFn(getAdminNotifications);
+  const fetchSectionActivity = useServerFn(getAdminSectionActivity);
+  const verifySection = useServerFn(acknowledgeAdminSection);
   const readNotification = useServerFn(markNotificationRead);
   const readAllNotifications = useServerFn(markAllNotificationsRead);
   const removeNotification = useServerFn(dismissNotification);
   const logout = useServerFn(logoutAdminAccount);
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [navSearch, setNavSearch] = useState("");
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({
@@ -193,6 +213,25 @@ export default function Layout({
     refetchInterval: 30_000,
   });
   const notifications = notificationsQuery.data?.notifications ?? [];
+  const sectionActivity = useQuery({
+    queryKey: sectionActivityKey,
+    queryFn: () => fetchSectionActivity(),
+    staleTime: 60_000,
+    refetchInterval: 60_000,
+    refetchIntervalInBackground: false,
+  }).data;
+  const currentSection = activeNavItem?.path;
+  const trackedSection = Boolean(
+    currentSection && sectionActivity && Object.hasOwn(sectionActivity, currentSection),
+  );
+  useEffect(() => {
+    if (!currentSection || !trackedSection) return;
+    void verifySection({ data: { path: currentSection } })
+      .then((saved) => {
+        if (saved) void queryClient.invalidateQueries({ queryKey: sectionActivityKey });
+      })
+      .catch(() => undefined);
+  }, [currentSection, trackedSection, verifySection, queryClient]);
 
   const handleLogout = async () => {
     try {
@@ -255,25 +294,8 @@ export default function Layout({
   });
 
   useEffect(() => {
-    const checkMobile = () => {
-      setIsMobile(window.innerWidth < 768);
-      if (window.innerWidth >= 768) {
-        setSidebarOpen(true);
-      } else {
-        setSidebarOpen(false);
-      }
-    };
-    checkMobile();
-    window.addEventListener("resize", checkMobile);
-    return () => window.removeEventListener("resize", checkMobile);
-  }, []);
-
-  // Close sidebar on navigation on mobile
-  useEffect(() => {
-    if (isMobile) {
-      setSidebarOpen(false);
-    }
-  }, [location.pathname, isMobile]);
+    setSidebarOpen(false);
+  }, [location.pathname]);
 
   // Close notifications when clicking outside
   useEffect(() => {
@@ -299,50 +321,44 @@ export default function Layout({
   return (
     <AdminAccessContext.Provider value={permissions}>
       <div className="admin-workspace relative flex h-dvh overflow-hidden bg-[#080f1e] text-slate-100">
-        {/* Mobile Overlay */}
-        {isMobile && sidebarOpen && (
-          <div
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40"
+        {sidebarOpen && (
+          <button
+            type="button"
+            aria-label="Închide navigarea"
+            tabIndex={-1}
+            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden"
             onClick={() => setSidebarOpen(false)}
           />
         )}
 
-        {/* Sidebar */}
         <aside
-          className={`${
-            isMobile
-              ? `fixed inset-y-0 left-0 z-50 w-72 transform transition-transform duration-300 ease-in-out ${
-                  sidebarOpen ? "translate-x-0" : "-translate-x-full"
-                }`
-              : "w-64 flex-shrink-0"
-          } flex flex-col border-r border-white/10 bg-[#0b1424] bg-[radial-gradient(circle_at_0_0,rgba(163,123,255,.12),transparent_34%)] shadow-[16px_0_44px_rgba(0,0,0,.12)]`}
+          id="admin-sidebar"
+          className={`fixed inset-y-0 left-0 z-50 flex w-[min(18rem,88vw)] shrink-0 flex-col border-r border-white/10 bg-[#0b1424] bg-[radial-gradient(circle_at_0_0,rgba(163,123,255,.12),transparent_34%)] shadow-[16px_0_44px_rgba(0,0,0,.12)] transition-transform duration-300 ease-in-out lg:visible lg:static lg:w-56 lg:translate-x-0 xl:w-64 ${
+            sidebarOpen ? "visible translate-x-0" : "invisible -translate-x-full"
+          }`}
         >
-          {/* Logo */}
-          <div className="flex h-16 items-center justify-between border-b border-white/10 px-4">
-            <div className="flex items-center gap-3">
-              <div className="h-11 w-11 flex-shrink-0 overflow-hidden rounded-2xl border border-amber-200/30 bg-amber-100/10 p-1 shadow-[0_8px_28px_rgba(233,190,104,.12)]">
-                <img
-                  src="/brand/music-box-universal.webp"
-                  alt="Cutiuța Magică"
-                  className="h-full w-full object-contain"
-                />
-              </div>
-              <div className="overflow-hidden">
-                <p className="text-sm font-bold text-white whitespace-nowrap">Cutiuța Magică</p>
-                <p className="whitespace-nowrap text-[10px] font-medium tracking-[.14em] text-amber-200/80">
-                  ATELIER · ADMIN
-                </p>
+          <div className="flex min-h-16 items-center justify-between gap-2 border-b border-white/10 px-3 xl:px-4">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <img
+                src="/brand/music-box-universal-128.webp"
+                alt=""
+                width="44"
+                height="44"
+                className="h-11 w-11 shrink-0 object-contain"
+              />
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-white">Cutiuța Magică</p>
+                <p className="text-[11px] font-medium text-amber-100/85">Control Manager Admin</p>
               </div>
             </div>
-            {isMobile && (
-              <button
-                onClick={() => setSidebarOpen(false)}
-                aria-label="Închide meniul"
-                className="p-2 rounded-lg hover:bg-[#1E293B] text-slate-400"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(false)}
+              aria-label="Închide meniul"
+              className="grid size-10 shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-[#1e293b] lg:hidden"
+            >
+              <X className="size-5" />
+            </button>
           </div>
 
           {/* Navigation */}
@@ -368,6 +384,14 @@ export default function Layout({
                     aria-expanded={!collapsed}
                   >
                     {group.label}
+                    {collapsed && (
+                      <ActivityBadge
+                        count={group.items.reduce(
+                          (sum, item) => sum + (sectionActivity?.[item.path] ?? 0),
+                          0,
+                        )}
+                      />
+                    )}
                     <ChevronDown
                       className={`h-3 w-3 transition ${collapsed ? "-rotate-90" : ""}`}
                     />
@@ -393,6 +417,7 @@ export default function Layout({
                             <span className="min-w-0 text-[13px] font-medium leading-5">
                               {item.label}
                             </span>
+                            <ActivityBadge count={sectionActivity?.[item.path] ?? 0} />
                           </Link>
                         );
                       })}
@@ -405,26 +430,33 @@ export default function Layout({
 
           <div className="border-t border-white/10 px-4 py-3">
             <p className="text-xs font-medium text-slate-200">Cutiuța Magică</p>
-            <p className="mt-1 text-[11px] text-slate-400">Comerț · conținut · relații clienți</p>
+            <p className="mt-1 text-[11px] text-slate-400">Automatizare Digitalizare Avyron</p>
           </div>
         </aside>
 
         {/* Main Content */}
         <div className="min-w-0 flex-1 flex flex-col overflow-hidden">
           {/* Header */}
-          <header className="relative z-30 flex h-16 flex-shrink-0 items-center justify-between border-b border-white/10 bg-[#0c1627]/90 px-4 backdrop-blur-xl md:h-16 md:px-5">
-            <div className="flex items-center gap-3">
-              {/* Hamburger button - mobile */}
-              {isMobile && (
-                <button
-                  onClick={() => setSidebarOpen(true)}
-                  aria-label="Deschide meniul"
-                  className="p-2 rounded-lg hover:bg-[#1E293B] text-slate-400 -ml-1"
-                >
-                  <Menu className="w-5 h-5" />
-                </button>
-              )}
-              <div className="hidden min-w-0 md:block">
+          <header className="relative z-30 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-white/10 bg-[#0c1627]/90 px-2.5 backdrop-blur-xl sm:px-4 xl:px-5">
+            <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
+              <button
+                type="button"
+                onClick={() => setSidebarOpen(true)}
+                aria-label="Deschide meniul"
+                aria-expanded={sidebarOpen}
+                aria-controls="admin-sidebar"
+                className="grid size-10 shrink-0 place-items-center rounded-lg text-slate-300 hover:bg-[#1e293b] lg:hidden"
+              >
+                <Menu className="size-5" />
+              </button>
+              <img
+                src="/brand/music-box-universal-128.webp"
+                alt="Cutiuța Magică"
+                width="32"
+                height="32"
+                className="size-8 shrink-0 object-contain lg:hidden"
+              />
+              <div className="hidden min-w-0 sm:block">
                 <p className="text-[10px] font-semibold uppercase tracking-[.18em] text-amber-200/70">
                   Cutiuța Magică / Administrare
                 </p>
@@ -432,7 +464,7 @@ export default function Layout({
                   {activeNavItem?.label ?? "Spațiu de lucru"}
                 </p>
               </div>
-              <div className="relative hidden lg:block lg:ml-5">
+              <div className="relative ml-3 hidden shrink-0 xl:block">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
                 <input
                   type="search"
@@ -460,13 +492,14 @@ export default function Layout({
                         >
                           <item.icon className="h-4 w-4 text-purple-400" />
                           {item.label}
+                          <ActivityBadge count={sectionActivity?.[item.path] ?? 0} />
                         </Link>
                       ))}
                   </div>
                 )}
               </div>
             </div>
-            <div className="flex items-center gap-2 md:gap-4">
+            <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5 xl:gap-3">
               <PwaInstallButton />
               {/* Notifications */}
               <div className="relative">
@@ -475,7 +508,7 @@ export default function Layout({
                   aria-label={unreadCount ? `Notificări, ${unreadCount} necitite` : "Notificări"}
                   aria-expanded={showNotifications}
                   aria-controls="admin-notification-panel"
-                  className="notification-trigger relative p-2 rounded-lg hover:bg-[#1E293B] transition-colors"
+                  className="notification-trigger relative grid size-10 shrink-0 place-items-center rounded-lg transition-colors hover:bg-[#1e293b]"
                 >
                   <Bell className="w-5 h-5 text-slate-400" />
                   {unreadCount > 0 && (
@@ -616,17 +649,16 @@ export default function Layout({
                 )}
               </div>
 
-              <div className="flex items-center gap-2 md:gap-3">
-                <div
-                  className="grid h-8 w-8 place-items-center rounded-xl border border-amber-200/20 bg-amber-200/10 text-xs font-semibold text-amber-100"
-                  aria-hidden="true"
+              <div className="flex min-w-0 items-center gap-1 sm:gap-2">
+                <span
+                  title={adminName}
+                  className="min-w-0 max-w-48 truncate text-xs font-medium text-slate-200 sm:text-sm"
                 >
-                  CM
-                </div>
-                <span className="text-sm font-medium text-slate-200 hidden sm:inline">Admin</span>
+                  {adminName}
+                </span>
                 <button
                   onClick={handleLogout}
-                  className="p-2 rounded-lg hover:bg-red-500/10 text-slate-400 hover:text-red-400 transition-colors"
+                  className="grid size-10 shrink-0 place-items-center rounded-lg text-slate-400 transition-colors hover:bg-red-500/10 hover:text-red-400"
                   aria-label="Deconectare"
                   title="Deconectare"
                 >

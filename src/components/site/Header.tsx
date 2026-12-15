@@ -45,10 +45,14 @@ export function Header() {
   const landingMusic = useMatch({
     from: "/",
     shouldThrow: false,
-    select: (match) => match.loaderData?.backgroundMusic ?? null,
+    select: (match) => match.loaderData?.backgroundMusic,
   });
   const music = useLandingMusic(
-    pathname === "/" || pathname === "/en" ? (landingMusic ?? DEFAULT_LANDING_MUSIC) : null,
+    pathname === "/" || pathname === "/en"
+      ? landingMusic === undefined
+        ? DEFAULT_LANDING_MUSIC
+        : landingMusic
+      : null,
   );
   const menuLanguage = isEnglishStore() ? "en" : "ro";
   const profileRef = useRef<HTMLDivElement | null>(null);

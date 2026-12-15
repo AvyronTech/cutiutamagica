@@ -17,7 +17,16 @@ export const DEFAULT_LANDING_MUSIC: LandingMusicTrack = {
   duration: 19.2,
 };
 
-export type LandingMusicAdminTrack = Omit<LandingMusicTrack, "url"> & {
+export type LandingMusicAdminTrack = LandingMusicTrack & {
   active: boolean;
   rightsConfirmed: boolean;
+  builtIn?: boolean;
+  starts: number;
+  listenedSeconds: number;
+  listenedSessions: number;
+  completed: number;
 };
+
+export function isLandingMusicId(id: string) {
+  return id === DEFAULT_LANDING_MUSIC.id || /^[a-f0-9-]{36}$/.test(id);
+}

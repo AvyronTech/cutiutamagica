@@ -20,7 +20,7 @@ export function affectsReports(key: QueryKey) {
 export function subscribeReportSync(client: QueryClient) {
   const invalidate = () => {
     void Promise.all(
-      ["analytics", "statistics", "traffic"].map((name) =>
+      ["analytics", "statistics", "traffic", "billing-activity", "courier-activity"].map((name) =>
         client.invalidateQueries({ queryKey: ["admin", name] }, { cancelRefetch: false }),
       ),
     );

@@ -19,6 +19,7 @@ type Settings = {
   track_title: string;
   enabled: number;
   preview_enabled: number;
+  scene_3d_enabled: number;
   rights_confirmed: number;
   version: number;
 };
@@ -33,14 +34,19 @@ export async function handleStoryScene(request: Request, env: Env): Promise<Resp
     if (!isAdmin) {
       if (request.method !== "GET" && request.method !== "HEAD")
         return error("Metodă nepermisă.", 405);
-      const asset = await env.DB.prepare(
-        `SELECT a.*,s.track_title FROM story_scene_settings s JOIN story_audio_assets a ON a.id=s.audio_asset_id WHERE s.id='about' AND ((s.enabled=1 AND s.rights_confirmed=1)${localMediaPreview(env) ? " OR s.preview_enabled=1" : ""})`,
-      ).first<Asset & { track_title: string }>();
+      const scene = await env.DB.prepare(
+        `SELECT a.*,s.track_title,s.scene_3d_enabled FROM story_scene_settings s
+          LEFT JOIN story_audio_assets a ON a.id=s.audio_asset_id
+           AND ((s.enabled=1 AND s.rights_confirmed=1)${localMediaPreview(env) ? " OR s.preview_enabled=1" : ""})
+          WHERE s.id='about'`,
+      ).first<Asset & { track_title: string; scene_3d_enabled: number }>();
+      const asset = scene?.id ? scene : null;
       if (publicAudio) {
         if (!asset || asset.id !== publicAudio[1]) return error("Fragment indisponibil.", 404);
         return await servePrivateWav(request, env, asset);
       }
       const data: StoryScenePublic = {
+        scene3dEnabled: scene?.scene_3d_enabled !== 0,
         audio: asset
           ? {
               url: `/api/v1/story/audio/${asset.id}`,
@@ -85,9 +91,20 @@ export async function handleStoryScene(request: Request, env: Env): Promise<Resp
         "SELECT * FROM story_scene_settings WHERE id='about'",
       ).first<Settings>();
       if (!settings) return error("Configurarea nu este disponibilă.", 503);
-      const assets = await env.DB.prepare(
-        "SELECT id,duration_seconds AS duration,created_at AS createdAt FROM story_audio_assets ORDER BY created_at DESC",
-      ).all();
+      const [assets, statistics] = await Promise.all([
+        env.DB.prepare(
+          "SELECT id,duration_seconds AS duration,created_at AS createdAt FROM story_audio_assets ORDER BY created_at DESC",
+        ).all(),
+        env.DB.prepare(
+          `SELECT
+          COALESCE(SUM(CASE WHEN event_name='page_view' AND path='/despre-cutiuta' THEN event_count ELSE 0 END),0) AS viewsRo,
+          COALESCE(SUM(CASE WHEN event_name='page_view' AND path='/en/how-a-music-box-works' THEN event_count ELSE 0 END),0) AS viewsEn,
+          COALESCE(SUM(CASE WHEN event_name='audio_play' THEN event_count ELSE 0 END),0) AS plays
+          FROM growth_event_daily
+          WHERE event_day>=date('now','-29 days') AND event_name IN ('page_view','audio_play')
+            AND path IN ('/despre-cutiuta','/en/how-a-music-box-works')`,
+        ).first(),
+      ]);
       return json({
         data: {
           developmentPreview: localMediaPreview(env),
@@ -95,10 +112,12 @@ export async function handleStoryScene(request: Request, env: Env): Promise<Resp
             assetId: settings.audio_asset_id,
             title: settings.track_title,
             enabled: !!settings.enabled || (localMediaPreview(env) && !!settings.preview_enabled),
+            scene3dEnabled: !!settings.scene_3d_enabled,
             rightsConfirmed: !!settings.rights_confirmed,
             version: settings.version,
           },
           assets: assets.results,
+          statistics,
         },
       });
     }
@@ -152,7 +171,7 @@ export async function handleStoryScene(request: Request, env: Env): Promise<Resp
     const now = new Date().toISOString();
     const saved = await env.DB.batch([
       env.DB.prepare(
-        "UPDATE story_scene_settings SET audio_asset_id=?1,track_title=?2,enabled=?3,rights_confirmed=?4,version=version+1,updated_by=?5,updated_at=?6,preview_enabled=?8 WHERE id='about' AND version=?7",
+        "UPDATE story_scene_settings SET audio_asset_id=?1,track_title=?2,enabled=?3,rights_confirmed=?4,version=version+1,updated_by=?5,updated_at=?6,preview_enabled=?8,scene_3d_enabled=COALESCE(?9,scene_3d_enabled) WHERE id='about' AND version=?7",
       ).bind(
         s.assetId,
         s.title,
@@ -162,6 +181,7 @@ export async function handleStoryScene(request: Request, env: Env): Promise<Resp
         now,
         s.expectedVersion,
         Number(localMediaPreview(env) && s.enabled && !s.rightsConfirmed),
+        s.scene3dEnabled === undefined ? null : Number(s.scene3dEnabled),
       ),
       env.DB.prepare(
         "INSERT INTO business_activity(id,actor_id,action,entity_id,created_at) SELECT ?1,?2,'story.scene.saved','about',?3 WHERE changes()=1",

@@ -725,6 +725,12 @@ describe("storefront and dashboard share one catalog", () => {
 
 describe("dashboard writes and interest registration", () => {
   it("saves stock, rejects stale writers and cannot reduce stock below reservations", async () => {
+    for (const migration of [
+      "0124_landing_background_music.sql",
+      "0129_landing_music_and_inventory_locations.sql",
+    ]) {
+      sqlite.exec(readFileSync(resolve(migrations, migration), "utf8"));
+    }
     const env = bindings(),
       id = productId(),
       path = `/api/v1/admin/products/${id}/inventory`;
@@ -734,18 +740,31 @@ describe("dashboard writes and interest registration", () => {
         (await r!.json()) as {
           data: {
             variant: { id: string; version: number };
-            levels: { locationId: string; version: number; onHand: number; safety: number }[];
+            levels: {
+              locationId: string;
+              stockGroup: string;
+              version: number;
+              onHand: number;
+              safety: number;
+            }[];
           };
         }
       ).data;
     };
     let data = await load();
-    const previousOnHand = data.levels[0].onHand;
+    const priorWarehouse = data.levels.find((level) => level.stockGroup === "warehouse")!;
+    expect(data.levels.some((level) => level.stockGroup === "store" && level.onHand === 0)).toBe(
+      true,
+    );
     const body = {
       variantId: data.variant.id,
       expectedVersion: data.variant.version,
       policy: "deny",
-      levels: data.levels.map((l) => ({ ...l, onHand: 7, safety: 1 })),
+      levels: data.levels.map((l) => ({
+        ...l,
+        onHand: l.stockGroup === "store" ? 4 : 7,
+        safety: 1,
+      })),
     };
     expect((await handleAdminInventory(patch(path, body), env))!.status).toBe(200);
     expect(
@@ -756,18 +775,20 @@ describe("dashboard writes and interest registration", () => {
     ).toBe(409);
     expect(
       sqlite
-        .prepare("SELECT on_hand_quantity FROM inventory_levels WHERE variant_id=?")
-        .get(data.variant.id)!.on_hand_quantity,
+        .prepare(
+          "SELECT on_hand_quantity FROM inventory_levels WHERE variant_id=? AND location_id=?",
+        )
+        .get(data.variant.id, priorWarehouse.locationId)!.on_hand_quantity,
     ).toBe(7);
     expect(
       sqlite
         .prepare(
-          "SELECT movement_type,quantity_delta,reference_type,reason,actor_admin_user_id FROM inventory_movements WHERE variant_id=? AND reference_type='admin_inventory' ORDER BY created_at DESC LIMIT 1",
+          "SELECT movement_type,quantity_delta,reference_type,reason,actor_admin_user_id FROM inventory_movements WHERE variant_id=? AND location_id=? AND reference_type='admin_inventory' ORDER BY created_at DESC LIMIT 1",
         )
-        .get(data.variant.id),
+        .get(data.variant.id, priorWarehouse.locationId),
     ).toMatchObject({
       movement_type: "adjustment",
-      quantity_delta: 7 - previousOnHand,
+      quantity_delta: 7 - priorWarehouse.onHand,
       reference_type: "admin_inventory",
       reason: "Actualizare manuală din dashboard",
       actor_admin_user_id: "test-admin",

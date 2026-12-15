@@ -36,6 +36,8 @@ export const eventLabels: Record<GrowthEventName, string> = {
   gift_finder_completed: "Recomandări de cadou primite",
   audio_play: "Audiții începute",
   audio_75: "Audiții ascultate în proporție de 75%",
+  landing_music_start: "Porniri ale melodiei de fundal",
+  landing_music_listen: "Audiții ale melodiei de fundal",
   gallery_open: "Deschideri ale galeriei",
   personalization_start: "Personalizări începute",
   add_to_cart: "Adăugări în coș",

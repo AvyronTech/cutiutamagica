@@ -6,7 +6,11 @@ import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { assertPermission, requireAdminAuth } from "@/lib/admin-auth";
 import { getBusinessHubData } from "@/server/db/business-hub.repository";
-import { getAdminCommerceOperations } from "@/server/db/commerce-operations.repository";
+import { getSectionActivity, markSectionSeen } from "@/server/services/admin-section-activity";
+import {
+  getAdminCommerceOperations,
+  listAdminReturns,
+} from "@/server/db/commerce-operations.repository";
 import { issueInvoiceForOrder } from "@/server/services/commerce-operations.service";
 import type { CommerceEnv } from "@/server/integrations/provider-runtime";
 import { credentialStatuses, credential } from "@/server/services/growth-settings";
@@ -38,6 +42,7 @@ import {
   listAdminOrders,
   searchAdminOrders,
   orderChannelCounts,
+  listOrderFilterProducts,
   listAdminProducts,
   markAdminNotificationRead,
   markAllAdminNotificationsRead,
@@ -66,7 +71,11 @@ export const getOrderSections = createServerFn({ method: "GET" })
   .middleware([requireAdminAuth])
   .handler(async ({ context }) => {
     assertPermission(context.admin, "orders.read");
-    return orderChannelCounts(env.DB);
+    const [channels, products] = await Promise.all([
+      orderChannelCounts(env.DB),
+      listOrderFilterProducts(env.DB),
+    ]);
+    return { channels, products };
   });
 
 export const getOrderPage = createServerFn({ method: "GET" })
@@ -76,6 +85,8 @@ export const getOrderPage = createServerFn({ method: "GET" })
       section: z.string().min(1).max(80),
       search: z.string().trim().max(160),
       status: z.enum([...ADMIN_ORDER_STATUSES, "Toate"]),
+      productId: z.string().min(1).max(128).optional(),
+      personalized: z.boolean().optional(),
       cursor: z.object({ placedAt: z.string().max(60), id: z.string().min(1).max(200) }).optional(),
     }),
   )
@@ -95,7 +106,25 @@ export const getAdminInventoryProducts = createServerFn({ method: "GET" })
   .middleware([requireAdminAuth])
   .handler(async ({ context }) => {
     assertPermission(context.admin, "inventory.read");
-    return { products: await listAdminProducts(env.DB, env.PUBLIC_SITE_URL) };
+    const [products, locations] = await Promise.all([
+      listAdminProducts(env.DB, env.PUBLIC_SITE_URL),
+      env.DB.prepare(
+        `SELECT v.product_id AS productId, l.id, l.name, l.stock_group AS stockGroup,
+        SUM(CASE WHEN v.inventory_policy='deny'
+          THEN MAX(0,COALESCE(i.on_hand_quantity-i.reserved_quantity-i.safety_stock_quantity,0)) END) AS available
+        FROM product_variants v CROSS JOIN stock_locations l
+        LEFT JOIN inventory_levels i ON i.variant_id=v.id AND i.location_id=l.id
+        WHERE l.active=1 AND v.status='active'
+        GROUP BY v.product_id,l.id ORDER BY l.stock_group,l.name,l.id`,
+      ).all<{
+        productId: string;
+        id: string;
+        name: string;
+        stockGroup: "warehouse" | "store";
+        available: number | null;
+      }>(),
+    ]);
+    return { products, locations: locations.results };
   });
 
 export const getAdminDashboard = createServerFn({ method: "GET" })
@@ -197,7 +226,7 @@ export const refreshAdminSmartShipTracking = createServerFn({ method: "POST" })
   });
 
 const createOrderInput = z.object({
-  channelCode: z.enum(["website", "emag", "vinted", "olx", "okazii", "google_merchant"]),
+  channelCode: z.enum(["website", "emag", "olx", "okazii", "google_merchant"]),
   customerName: z.string().trim().min(2).max(120),
   customerPhone: z.string().trim().min(8).max(30),
   customerEmail: z.union([z.literal(""), z.string().trim().email().max(254)]).optional(),
@@ -271,6 +300,25 @@ export const getAdminNotifications = createServerFn({ method: "GET" })
     return { notifications: await listAdminNotifications(env.DB) };
   });
 
+export const getAdminSectionActivity = createServerFn({ method: "GET" })
+  .middleware([requireAdminAuth])
+  .handler(async ({ context }): Promise<Record<string, number>> =>
+    context.admin.mustChangePassword
+      ? {}
+      : getSectionActivity(env.DB, context.admin.id, context.admin.permissions),
+  );
+
+export const acknowledgeAdminSection = createServerFn({ method: "POST" })
+  .middleware([requireAdminAuth])
+  .validator(z.object({ path: z.string().max(80) }))
+  .handler(async ({ context, data }) => {
+    const request = getRequest();
+    if (request.headers.get("origin") !== new URL(request.url).origin)
+      throw new Error("Cerere de administrare nepermisă.");
+    if (context.admin.mustChangePassword) return false;
+    return markSectionSeen(env.DB, context.admin.id, context.admin.permissions, data.path);
+  });
+
 export const getAdminStatistics = createServerFn({ method: "GET" })
   .middleware([requireAdminAuth])
   .handler(async ({ context }) => {
@@ -283,51 +331,6 @@ export const getAdminIntegrations = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     assertPermission(context.admin, "integrations.read");
     return getAdminIntegrationsData(env.DB);
-  });
-
-export const saveEstetoAccount = createServerFn({ method: "POST" })
-  .middleware([requireAdminAuth])
-  .validator(
-    z.object({
-      accountId: z.string().trim().min(2).max(120),
-      accountLabel: z.string().trim().min(2).max(120).default("Esteto Marketplace"),
-    }),
-  )
-  .handler(async ({ context, data }) => {
-    const request = getRequest();
-    if (request.headers.get("origin") !== new URL(request.url).origin)
-      throw new Error("Cerere de administrare nepermisă.");
-    assertPermission(context.admin, "integrations.write");
-    const now = new Date().toISOString();
-    await env.DB.batch([
-      env.DB.prepare(
-        `UPDATE integration_accounts
-         SET external_account_id=?1,account_label=?2,
-             config_json=json_set(config_json,'$.account_id',?1,
-               '$.contract_status','credentials_pending_verification'),
-             status='setup_required',updated_at=?3
-         WHERE id='integration_esteto_production'`,
-      ).bind(data.accountId, data.accountLabel, now),
-      env.DB.prepare(
-        `UPDATE provider_configurations
-         SET settings_json=json_set(settings_json,'$.account_id',?1),
-             status='setup_required',updated_at=?2
-         WHERE provider='esteto' AND environment='production'`,
-      ).bind(data.accountId, now),
-      env.DB.prepare(
-        `INSERT INTO audit_log(
-           id,actor_admin_user_id,actor_label,action,entity_type,entity_id,
-           after_json,metadata_json
-         ) VALUES(?1,?2,?3,'integration.esteto_account.update','integration_account',
-           'integration_esteto_production',?4,'{}')`,
-      ).bind(
-        crypto.randomUUID(),
-        context.admin.id,
-        context.admin.email,
-        JSON.stringify({ accountId: data.accountId, accountLabel: data.accountLabel }),
-      ),
-    ]);
-    return { ok: true };
   });
 
 export const saveAvyronCrmAccount = createServerFn({ method: "POST" })
@@ -409,6 +412,14 @@ export const getAdminBusinessHub = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     assertPermission(context.admin, "dashboard.read");
     return getBusinessHubData(env.DB);
+  });
+
+export const getAdminReturns = createServerFn({ method: "GET" })
+  .middleware([requireAdminAuth])
+  .handler(({ context }) => {
+    assertPermission(context.admin, "orders.read");
+    assertPermission(context.admin, "operations.read");
+    return listAdminReturns(env.DB);
   });
 
 export const getCommerceOperations = createServerFn({ method: "GET" })

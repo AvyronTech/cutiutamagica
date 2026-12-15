@@ -29,6 +29,50 @@ function request(body: unknown, origin = "https://cutiutamagica.eu") {
 }
 
 describe("growth event ingestion", () => {
+  it("counts background starts and measured playback separately from product audio events", async () => {
+    const h = setup();
+    const base = { sessionId: crypto.randomUUID(), productSlug: "ceas-de-poveste", path: "/" };
+    expect(
+      (await handleGrowthEvents(request({ ...base, name: "landing_music_start" }), h.env, h.ctx))
+        ?.status,
+    ).toBe(204);
+    expect(
+      (
+        await handleGrowthEvents(
+          request({ ...base, name: "landing_music_listen", value: 21 }),
+          h.env,
+          h.ctx,
+        )
+      )?.status,
+    ).toBe(204);
+    expect(h.prepare).toHaveBeenCalledWith(
+      expect.stringContaining("INSERT INTO landing_music_daily"),
+    );
+    expect(h.bind.mock.calls).toEqual([
+      ["ceas-de-poveste", 1, 0, 0, 0],
+      ["ceas-de-poveste", 0, 1, 21, 1],
+    ]);
+    expect(h.writeDataPoint).not.toHaveBeenCalled();
+    expect(
+      (
+        await handleGrowthEvents(
+          request({ ...base, name: "landing_music_listen", value: 7000 }),
+          h.env,
+          h.ctx,
+        )
+      )?.status,
+    ).toBe(400);
+    expect(
+      (
+        await handleGrowthEvents(
+          request({ ...base, name: "landing_music_start", path: "/admin" }),
+          h.env,
+          h.ctx,
+        )
+      )?.status,
+    ).toBe(400);
+    expect(h.run).toHaveBeenCalledTimes(2);
+  });
   it.each(["/dar/private-capability", "/urmareste-comanda/private-capability"])(
     "does not ingest private page %s",
     async (path) => {

@@ -5,6 +5,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { lazy, Suspense, useState, useEffect } from "react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
+import { Link } from "@tanstack/react-router";
 import {
   AlertCircle,
   CheckCircle2,
@@ -87,13 +88,6 @@ const SALES_CHANNELS = [
     color: "bg-violet-400",
   },
   { code: "emag", label: "eMAG", platform: "eMAG", kind: "Marketplace", color: "bg-amber-400" },
-  {
-    code: "vinted",
-    label: "Vinted",
-    platform: "Vinted",
-    kind: "Import manual",
-    color: "bg-teal-400",
-  },
   { code: "olx", label: "OLX", platform: "OLX", kind: "Import manual", color: "bg-emerald-400" },
   {
     code: "okazii",
@@ -463,6 +457,15 @@ function OrderDetailPanel({
             )}
           </section>
 
+          {order.personalized && (
+            <Link
+              to="/admin/personalizations"
+              search={{ orderId: order.id }}
+              className="mb-4 inline-flex min-h-10 items-center rounded-lg border border-violet-300/30 px-3 text-xs font-medium text-violet-200 hover:bg-violet-400/10"
+            >
+              Vezi dosarul din atelier
+            </Link>
+          )}
           {order.manualWorkshop && (
             <Suspense
               fallback={
@@ -796,12 +799,20 @@ export default function Orders({
     return () => clearTimeout(timer);
   }, [searchTerm]);
   const [selectedStatus, setSelectedStatus] = useState<AdminOrderStatus | "Toate">("Toate");
+  const [productId, setProductId] = useState("");
+  const [personalized, setPersonalized] = useState(false);
   const [activeOrder, setSelectedOrder] = useState<AdminOrder | null>(null);
   const [showFilters, setShowFilters] = useState(false);
   const [operationsOpen, setOperationsOpen] = useState(false);
   const [showCreate, setShowCreate] = useState(false);
 
-  const filters = { section, search, status: selectedStatus };
+  const filters = {
+    section,
+    search,
+    status: selectedStatus,
+    productId: productId || undefined,
+    personalized: personalized || undefined,
+  };
   const sectionsQuery = useQuery({
     queryKey: ["admin", "orders", "sections"],
     queryFn: () => fetchSections(),
@@ -838,6 +849,7 @@ export default function Orders({
     queryKey: ["admin", "products"],
     queryFn: () => fetchProducts(),
     staleTime: 30_000,
+    enabled: showCreate,
   });
 
   const createMutation = useMutation({
@@ -900,12 +912,14 @@ export default function Orders({
     setSelectedOrder(null);
     if (orderId) clearOrderLink();
   };
-  const channels = sectionsQuery.data ?? [];
+  const channels = sectionsQuery.data?.channels ?? [];
+  const hiddenChannels = new Set(["esteto", "vinted"]);
   const marketplaces = channels
-    .filter((c) => c.kind === "marketplace")
+    .filter((c) => c.kind === "marketplace" && !hiddenChannels.has(c.code))
+    .map((c) => (c.code === "emag" ? { ...c, name: "eMAG" } : c))
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "ro"));
-  const tabs = [
-    { code: "all", name: "Toate comenzile", count: channels.reduce((sum, c) => sum + c.count, 0) },
+  const allCount = channels.reduce((sum, c) => sum + c.count, 0);
+  const channelTabs = [
     {
       code: "website",
       name: "Magazin online",
@@ -917,9 +931,20 @@ export default function Orders({
       count: marketplaces.reduce((sum, c) => sum + c.count, 0),
     },
     ...marketplaces,
-    ...channels.filter((c) => c.code !== "website" && c.kind !== "marketplace" && c.count > 0),
+    ...channels.filter(
+      (c) =>
+        c.code !== "website" &&
+        c.kind !== "marketplace" &&
+        c.count > 0 &&
+        !hiddenChannels.has(c.code),
+    ),
   ];
-  const sectionName = tabs.find((tab) => tab.code === section)?.name;
+  const sectionName =
+    section === "all" ? "Toate comenzile" : channelTabs.find((tab) => tab.code === section)?.name;
+  const tabClass =
+    "shrink-0 whitespace-nowrap rounded-lg border border-slate-600 px-2.5 py-2 text-sm text-slate-200 aria-pressed:border-purple-400 aria-pressed:bg-purple-900 aria-pressed:text-white";
+  const filterClass =
+    "min-w-0 max-w-full rounded-lg border border-[#334155] bg-[#0F172A] px-3 py-2.5 text-sm text-slate-200";
   return (
     <div className="space-y-3 md:space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -961,19 +986,30 @@ export default function Orders({
         </p>
       )}
 
-      <nav className="flex flex-wrap gap-2" aria-label="Secțiuni comenzi">
-        {tabs.map((tab) => (
-          <button
-            key={tab.code}
-            type="button"
-            aria-pressed={section === tab.code}
-            onClick={() => setSection(tab.code)}
-            className="rounded-lg border border-slate-600 px-3 py-2 text-sm text-slate-200 aria-pressed:border-purple-400 aria-pressed:bg-purple-900 aria-pressed:text-white"
-          >
-            {tab.name}
-            {sectionsQuery.isSuccess && <span className="ml-2 text-xs">{tab.count}</span>}
-          </button>
-        ))}
+      <nav className="min-w-0 space-y-2" aria-label="Secțiuni comenzi">
+        <button
+          type="button"
+          aria-pressed={section === "all"}
+          onClick={() => setSection("all")}
+          className={tabClass}
+        >
+          Toate comenzile
+          {sectionsQuery.isSuccess && <span className="ml-2 text-xs">{allCount}</span>}
+        </button>
+        <div className="flex min-w-0 gap-2 overflow-x-auto pb-1">
+          {channelTabs.map((tab) => (
+            <button
+              key={tab.code}
+              type="button"
+              aria-pressed={section === tab.code}
+              onClick={() => setSection(tab.code)}
+              className={tabClass}
+            >
+              {tab.name}
+              {sectionsQuery.isSuccess && <span className="ml-2 text-xs">{tab.count}</span>}
+            </button>
+          ))}
+        </div>
       </nav>
       {sectionsQuery.isError && (
         <p role="alert">Secțiunile pe platforme nu au putut fi încărcate.</p>
@@ -997,23 +1033,61 @@ export default function Orders({
               type="button"
               onClick={() => setShowFilters((value) => !value)}
               className="rounded-lg border border-[#334155] bg-[#0F172A] p-2.5 text-slate-400 md:hidden"
-              aria-label="Arată filtrele"
+              aria-label={showFilters ? "Ascunde filtrele" : "Arată filtrele"}
+              aria-expanded={showFilters}
             >
               <Filter className="h-4 w-4" />
             </button>
           </div>
-          <div className={`flex-col gap-2 md:flex md:flex-row ${showFilters ? "flex" : "hidden"}`}>
+          <div
+            className={`grid-cols-1 gap-2 md:grid md:grid-cols-2 xl:grid-cols-4 ${showFilters ? "grid" : "hidden"}`}
+          >
             <select
               aria-label="Starea comenzii"
               value={selectedStatus}
               onChange={(event) => setSelectedStatus(event.target.value as typeof selectedStatus)}
-              className="rounded-lg border border-[#334155] bg-[#0F172A] px-3 py-2.5 text-sm text-slate-200"
+              className={filterClass}
             >
               <option value="Toate">Toate statusurile</option>
               {ADMIN_ORDER_STATUSES.map((status) => (
                 <option key={status}>{status}</option>
               ))}
             </select>
+            <select
+              aria-label="Platformă"
+              value={section}
+              onChange={(event) => setSection(event.target.value)}
+              className={filterClass}
+            >
+              <option value="all">Toate platformele</option>
+              {channelTabs.map((tab) => (
+                <option key={tab.code} value={tab.code}>
+                  {tab.name}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Produse"
+              value={productId}
+              onChange={(event) => setProductId(event.target.value)}
+              className={filterClass}
+            >
+              <option value="">Toate produsele</option>
+              {sectionsQuery.data?.products.map((product) => (
+                <option key={product.id} value={product.id}>
+                  {product.name}
+                </option>
+              ))}
+            </select>
+            <label className="flex min-h-10 items-center gap-2 rounded-lg border border-slate-700 px-3 text-sm text-slate-200">
+              <input
+                type="checkbox"
+                checked={personalized}
+                onChange={(event) => setPersonalized(event.target.checked)}
+                className="size-4 accent-violet-400"
+              />
+              Personalizate
+            </label>
           </div>
         </div>
       </div>
@@ -1040,6 +1114,11 @@ export default function Orders({
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="truncate text-sm font-medium text-white">{order.customer}</p>
                     <PlatformBadge platform={order.platform} />
+                    {order.personalized && (
+                      <span className="rounded bg-violet-400/15 px-1.5 py-0.5 text-[10px] text-violet-200">
+                        Personalizată
+                      </span>
+                    )}
                   </div>
                   <p className="mt-1 truncate text-[10px] text-slate-500 md:text-xs">
                     <span className="font-mono">{order.orderNumber}</span> · {order.products}

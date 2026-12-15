@@ -17633,6 +17633,19 @@ body.product-lightbox-open
   }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .admin-order-trend-reveal {
+    transform-box: fill-box;
+    transform-origin: left center;
+    animation: admin-order-trend-draw 520ms ease-out both;
+  }
+}
+
+@keyframes admin-order-trend-draw {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
 /* Cardurile viitoare rămân încadrate între două avansări discrete ale caruselului. */
 .upcoming-viewport {
   width: min(930px, calc(100% - 48px));

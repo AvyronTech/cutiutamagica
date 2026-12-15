@@ -40,7 +40,6 @@ const labels: Record<CredentialProvider, string> = {
   brave: "Brave Search",
   google: "Google Analytics și Search Console · token OAuth cu acces de citire",
   meta: "Meta (token de acces)",
-  esteto: "Esteto Marketplace · cod API",
   avyron_crm: "CRM intern · secret HMAC",
 };
 function useSettings() {
@@ -96,7 +95,11 @@ export function CredentialPanel({
     try {
       const r = await verify({ data: { provider } });
       toast[r.ok ? "success" : "info"](r.message);
-      await query.refetch();
+      await Promise.all([
+        query.refetch(),
+        client.invalidateQueries({ queryKey: ["admin", "commerce-operations"] }),
+        client.invalidateQueries({ queryKey: ["admin", "integrations"] }),
+      ]);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Verificare nereușită");
     } finally {

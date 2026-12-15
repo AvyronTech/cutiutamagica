@@ -2,11 +2,13 @@ import { z } from "zod";
 import { authenticateAdminRequest } from "@/lib/admin-auth";
 import { pcmWavDuration } from "@/lib/audio-clip";
 import {
+  DEFAULT_LANDING_MUSIC,
   LANDING_MUSIC_ADMIN,
   LANDING_MUSIC_MAX_BYTES,
   LANDING_MUSIC_MAX_SECONDS,
   LANDING_MUSIC_PUBLIC,
   type LandingMusicTrack,
+  type LandingMusicAdminTrack,
 } from "@/lib/landing-music";
 import { servePrivateWav } from "../media-public";
 import { boundedJson, firstBytes, r2UploadStream } from "./bounded-json";
@@ -27,25 +29,36 @@ type Track = {
 };
 const titleSchema = z.string().trim().min(1).max(120);
 const actionSchema = z.discriminatedUnion("active", [
-  z.object({ id: z.uuid(), active: z.literal(true), rightsConfirmed: z.literal(true) }),
-  z.object({ id: z.uuid(), active: z.literal(false) }),
+  z.object({
+    id: z.union([z.uuid(), z.literal(DEFAULT_LANDING_MUSIC.id)]),
+    active: z.literal(true),
+    rightsConfirmed: z.literal(true),
+  }),
+  z.object({
+    id: z.union([z.uuid(), z.literal(DEFAULT_LANDING_MUSIC.id)]),
+    active: z.literal(false),
+  }),
 ]);
 const audioId = /^[a-f0-9-]{36}$/;
 
 export async function readLandingMusic(db: D1Database): Promise<LandingMusicTrack | null> {
   const track = await db
     .prepare(
-      "SELECT id,title,duration_seconds FROM landing_music_tracks WHERE active=1 AND rights_confirmed=1",
+      `SELECT t.id,t.title,t.duration_seconds,s.fallback_enabled
+       FROM landing_music_settings s LEFT JOIN landing_music_tracks t
+         ON t.active=1 AND t.rights_confirmed=1 AND t.removed_at IS NULL WHERE s.id=1`,
     )
-    .first<Pick<Track, "id" | "title" | "duration_seconds">>();
-  return track
+    .first<Pick<Track, "id" | "title" | "duration_seconds"> & { fallback_enabled: number }>();
+  return track?.id
     ? {
         id: track.id,
         title: track.title,
         duration: track.duration_seconds,
         url: `${LANDING_MUSIC_PUBLIC}/${track.id}`,
       }
-    : null;
+    : track?.fallback_enabled === 1
+      ? DEFAULT_LANDING_MUSIC
+      : null;
 }
 
 async function upload(request: Request, env: Env, actor: string, title: string) {
@@ -101,7 +114,7 @@ export async function handleLandingMusic(request: Request, env: Env): Promise<Re
       if (!read) return problem("Metodă nepermisă.", 405);
       if (!audioId.test(id)) return problem("Melodia este indisponibilă.", 404);
       const track = await env.DB.prepare(
-        "SELECT r2_key,byte_size FROM landing_music_tracks WHERE id=?1 AND active=1 AND rights_confirmed=1",
+        "SELECT r2_key,byte_size FROM landing_music_tracks WHERE id=?1 AND active=1 AND rights_confirmed=1 AND removed_at IS NULL",
       )
         .bind(id)
         .first<Track>();
@@ -117,7 +130,7 @@ export async function handleLandingMusic(request: Request, env: Env): Promise<Re
     );
     if (read && audioId.test(id)) {
       const track = await env.DB.prepare(
-        "SELECT r2_key,byte_size FROM landing_music_tracks WHERE id=?1",
+        "SELECT r2_key,byte_size FROM landing_music_tracks WHERE id=?1 AND removed_at IS NULL",
       )
         .bind(id)
         .first<Track>();
@@ -126,20 +139,71 @@ export async function handleLandingMusic(request: Request, env: Env): Promise<Re
         : problem("Melodia este indisponibilă.", 404);
     }
     if (!id && request.method === "GET") {
-      const tracks = await env.DB.prepare(
-        "SELECT id,title,duration_seconds,active,rights_confirmed FROM landing_music_tracks ORDER BY created_at DESC LIMIT 100",
-      ).all<Track>();
-      return json(
-        tracks.results.map((track) => ({
+      const days = [7, 30, 90].includes(Number(url.searchParams.get("days")))
+        ? Number(url.searchParams.get("days"))
+        : 30;
+      const [tracks, metrics, active] = await Promise.all([
+        env.DB.prepare(
+          "SELECT id,title,duration_seconds,active,rights_confirmed FROM landing_music_tracks WHERE removed_at IS NULL ORDER BY active DESC,created_at DESC LIMIT 100",
+        ).all<Track>(),
+        env.DB.prepare(
+          `SELECT track_id AS id,SUM(starts) AS starts,SUM(listened_seconds) AS listenedSeconds,
+          SUM(listened_sessions) AS listenedSessions,SUM(completed) AS completed FROM landing_music_daily
+          WHERE event_day>=date('now',?1) GROUP BY track_id`,
+        )
+          .bind(`-${days - 1} days`)
+          .all<
+            Pick<
+              LandingMusicAdminTrack,
+              "id" | "starts" | "listenedSeconds" | "listenedSessions" | "completed"
+            >
+          >(),
+        readLandingMusic(env.DB),
+      ]);
+      const byTrack = new Map(metrics.results.map(({ id, ...stats }) => [id, stats]));
+      const stats = (id: string) =>
+        byTrack.get(id) ?? { starts: 0, listenedSeconds: 0, listenedSessions: 0, completed: 0 };
+      return json([
+        {
+          ...DEFAULT_LANDING_MUSIC,
+          ...stats(DEFAULT_LANDING_MUSIC.id),
+          active: active?.id === DEFAULT_LANDING_MUSIC.id,
+          rightsConfirmed: true,
+          builtIn: true,
+        },
+        ...tracks.results.map((track) => ({
+          ...stats(track.id),
           id: track.id,
           title: track.title,
           duration: track.duration_seconds,
+          url: `${LANDING_MUSIC_ADMIN}/${track.id}`,
           active: Boolean(track.active),
           rightsConfirmed: Boolean(track.rights_confirmed),
         })),
-      );
+      ]);
     }
     if (request.headers.get("origin") !== url.origin) return problem("Origine nepermisă.", 403);
+    if (request.method === "DELETE" && audioId.test(id)) {
+      const track = await env.DB.prepare("SELECT r2_key FROM landing_music_tracks WHERE id=?1")
+        .bind(id)
+        .first<Track>();
+      if (!track) return problem("Melodia este indisponibilă.", 404);
+      const now = new Date().toISOString();
+      await env.DB.batch([
+        env.DB.prepare(
+          "UPDATE landing_music_settings SET fallback_enabled=0 WHERE id=1 AND EXISTS(SELECT 1 FROM landing_music_tracks WHERE id=?1 AND active=1)",
+        ).bind(id),
+        env.DB.prepare(
+          "UPDATE landing_music_tracks SET active=0,removed_at=?2 WHERE id=?1 AND removed_at IS NULL",
+        ).bind(id, now),
+        env.DB.prepare(
+          `INSERT INTO business_activity(id,actor_id,action,entity_id,created_at)
+          SELECT ?1,?2,'landing_music.removed',?3,?4 WHERE changes()=1`,
+        ).bind(crypto.randomUUID(), actor.id, id, now),
+      ]);
+      await env.MEDIA.delete(track.r2_key);
+      return json({ saved: true });
+    }
     if (!id && request.method === "POST") {
       const title = titleSchema.safeParse(url.searchParams.get("title"));
       return title.success
@@ -151,21 +215,40 @@ export async function handleLandingMusic(request: Request, env: Env): Promise<Re
     const change = actionSchema.safeParse(await boundedJson(request, 4096));
     if (!change.success) return problem("Alege o melodie și confirmă drepturile de redare.", 400);
     const { id: selected, active } = change.data;
-    const track = await env.DB.prepare("SELECT r2_key FROM landing_music_tracks WHERE id=?1")
-      .bind(selected)
-      .first<Track>();
-    if (!track || (active && !(await env.MEDIA.head(track.r2_key))))
+    const builtIn = selected === DEFAULT_LANDING_MUSIC.id;
+    const track = builtIn
+      ? null
+      : await env.DB.prepare(
+          "SELECT r2_key FROM landing_music_tracks WHERE id=?1 AND removed_at IS NULL",
+        )
+          .bind(selected)
+          .first<Track>();
+    if (!builtIn && (!track || (active && !(await env.MEDIA.head(track.r2_key)))))
       return problem("Fișierul audio nu este disponibil.", 404);
-    const update = active
+    const update = builtIn
       ? [
-          env.DB.prepare("UPDATE landing_music_tracks SET active=0 WHERE active=1 AND id<>?1").bind(
-            selected,
+          ...(active
+            ? [env.DB.prepare("UPDATE landing_music_tracks SET active=0 WHERE active=1")]
+            : []),
+          env.DB.prepare("UPDATE landing_music_settings SET fallback_enabled=?1 WHERE id=1").bind(
+            Number(active),
           ),
-          env.DB.prepare(
-            "UPDATE landing_music_tracks SET active=1,rights_confirmed=1 WHERE id=?1",
-          ).bind(selected),
         ]
-      : [env.DB.prepare("UPDATE landing_music_tracks SET active=0 WHERE id=?1").bind(selected)];
+      : active
+        ? [
+            env.DB.prepare(
+              "UPDATE landing_music_tracks SET active=0 WHERE active=1 AND id<>?1 AND EXISTS(SELECT 1 FROM landing_music_tracks WHERE id=?1 AND removed_at IS NULL)",
+            ).bind(selected),
+            env.DB.prepare(
+              "UPDATE landing_music_tracks SET active=1,rights_confirmed=1 WHERE id=?1 AND removed_at IS NULL",
+            ).bind(selected),
+          ]
+        : [
+            env.DB.prepare(
+              "UPDATE landing_music_settings SET fallback_enabled=0 WHERE id=1 AND EXISTS(SELECT 1 FROM landing_music_tracks WHERE id=?1 AND active=1)",
+            ).bind(selected),
+            env.DB.prepare("UPDATE landing_music_tracks SET active=0 WHERE id=?1").bind(selected),
+          ];
     await env.DB.batch([
       ...update,
       env.DB.prepare(

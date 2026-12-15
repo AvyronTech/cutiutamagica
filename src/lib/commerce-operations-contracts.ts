@@ -152,12 +152,14 @@ export interface AdminCommerceOperations {
     total: number;
     currency: string;
     provider: string | null;
+    createdAt: string;
     issuedAt: string | null;
     documentId: string | null;
     hasCapturedOnlinePayment: boolean;
     collectionSyncStatus: string | null;
     collectionErrorCode: string | null;
   }>;
+  invoiceHistoryAvailable: boolean;
   returnRequests: Array<{
     id: string;
     returnNumber: string;

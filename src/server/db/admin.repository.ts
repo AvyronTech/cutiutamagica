@@ -25,6 +25,8 @@ import { productPath } from "@/lib/product-url";
 import { formatSku, skuPrefix } from "@/lib/product-identification";
 import { getAdminShippingSummary } from "@/server/services/shipping-insights";
 
+import { workshopOrderLine } from "./workshop-admin.repository";
+
 type DbValue = string | number | null;
 type DbRow = Record<string, DbValue>;
 
@@ -55,6 +57,7 @@ const orderSelect = (details = false) => `
     vo.*,
     o.version,
     EXISTS(SELECT 1 FROM order_tags WHERE order_id=o.id AND tag='studio_manual') AS manual_workshop,
+    EXISTS(SELECT 1 FROM order_items oi WHERE oi.order_id=o.id AND ${workshopOrderLine}) AS personalized,
     EXISTS(SELECT 1 FROM order_tags WHERE order_id=o.id AND tag='delivery_refused') AS delivery_refused,
     CASE WHEN EXISTS(SELECT 1 FROM order_tags WHERE order_id=o.id AND tag='studio_payment_unconfirmed')
       THEN NULL ELSE o.payment_method_requested END AS payment_method,
@@ -158,6 +161,7 @@ function mapOrder(row: DbRow): AdminOrder {
     paymentStatus: stringValue(row.payment_status),
     paymentMethod: stringValue(row.payment_method),
     manualWorkshop: numberValue(row.manual_workshop) === 1,
+    personalized: numberValue(row.personalized) === 1,
     manualWorkshopPhotoPending:
       row.manual_photo_pending == null ? undefined : numberValue(row.manual_photo_pending) === 1,
     paymentProvider:
@@ -253,10 +257,11 @@ function mapDashboard(row: DbRow | null): AdminDashboardStats {
     ordersOpen: numberValue(source.orders_open),
     paymentsFailed: numberValue(source.payments_failed),
     fulfillmentOpen: numberValue(source.fulfillment_open),
+    ordersInTransit: numberValue(source.orders_in_transit),
     revenue30d: baniToRon(source.net_revenue_30d_bani),
     ordersCount30d: numberValue(source.orders_30d),
     productsTotal: numberValue(source.products_total),
-    productsActive: numberValue(source.products_active),
+    productsActive: numberValue(source.products_published),
     productsIncomplete: numberValue(source.products_incomplete),
     syncFailuresOpen: numberValue(source.sync_failures_open),
     notificationsUnread: numberValue(source.notifications_unread),
@@ -291,12 +296,25 @@ export async function orderChannelCounts(db: D1Database) {
   return results;
 }
 
+export async function listOrderFilterProducts(db: D1Database) {
+  const { results } = await db
+    .prepare(
+      `SELECT p.id,p.name FROM products p
+     WHERE EXISTS (SELECT 1 FROM order_items oi WHERE oi.product_id=p.id)
+     ORDER BY p.name COLLATE NOCASE,p.id`,
+    )
+    .all<{ id: string; name: string }>();
+  return results;
+}
+
 export async function searchAdminOrders(
   db: D1Database,
   input: {
     section: string;
     search: string;
     status: AdminOrderStatus | "Toate";
+    productId?: string;
+    personalized?: boolean;
     cursor?: { placedAt: string; id: string };
   },
 ) {
@@ -304,11 +322,22 @@ export async function searchAdminOrders(
   const params: string[] = [];
   if (input.section === "marketplaces") {
     clauses.push(
-      "vo.channel_id IN (SELECT id FROM sales_channels WHERE channel_type='marketplace')",
+      "vo.channel_id IN (SELECT id FROM sales_channels WHERE channel_type='marketplace' AND code NOT IN ('esteto','vinted'))",
     );
   } else if (input.section !== "all") {
     clauses.push("vo.channel_code=?");
     params.push(input.section);
+  }
+  if (input.productId) {
+    clauses.push(
+      "EXISTS (SELECT 1 FROM order_items oi WHERE oi.order_id=vo.id AND oi.product_id=?)",
+    );
+    params.push(input.productId);
+  }
+  if (input.personalized) {
+    clauses.push(
+      `EXISTS (SELECT 1 FROM order_items oi WHERE oi.order_id=vo.id AND ${workshopOrderLine})`,
+    );
   }
   if (input.search) {
     // SQLite lower() folds ASCII only. Preserve Romanian case-insensitive search.
@@ -751,7 +780,12 @@ export async function updateProductStatus(
 export async function getAdminDashboardData(db: D1Database): Promise<AdminDashboardData> {
   const [results, shipping] = await Promise.all([
     db.batch<DbRow>([
-      db.prepare("SELECT * FROM v_admin_dashboard LIMIT 1"),
+      db.prepare(`SELECT d.*,
+        (SELECT COUNT(*) FROM orders WHERE fulfillment_status='shipped'
+          AND order_status NOT IN ('draft','cancelled')) AS orders_in_transit,
+        (SELECT COUNT(*) FROM products WHERE product_type='music_box' AND status='active'
+          AND published_at IS NOT NULL) AS products_published
+        FROM v_admin_dashboard d LIMIT 1`),
       db.prepare(`${ORDER_SELECT} ORDER BY vo.placed_at DESC LIMIT 7`),
       db.prepare("SELECT * FROM v_admin_channel_metrics ORDER BY name ASC"),
     ]),

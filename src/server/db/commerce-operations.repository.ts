@@ -341,20 +341,7 @@ export async function createReturnRequest(
   };
 }
 
-export async function getAdminCommerceOperations(db: D1Database): Promise<AdminCommerceOperations> {
-  const results = await db.batch<DbRow>([
-    db.prepare("SELECT * FROM legal_entities WHERE id = 'legal_entity_main'"),
-    db.prepare("SELECT * FROM invoice_series ORDER BY document_type, code"),
-    db.prepare("SELECT * FROM provider_configurations ORDER BY capability, provider, environment"),
-    db.prepare(
-      `SELECT o.id, o.order_number, o.customer_name, o.total_bani, o.currency, o.placed_at
-       FROM orders o
-       WHERE o.order_status != 'cancelled'
-         AND NOT EXISTS (SELECT 1 FROM invoices i WHERE i.order_id = o.id AND i.status != 'cancelled')
-       ORDER BY o.placed_at DESC LIMIT 100`,
-    ),
-    db.prepare(
-      `SELECT i.*, o.order_number, o.payment_status,
+const invoiceArchiveSelect = `SELECT i.*, o.order_number, o.payment_status,
               EXISTS(SELECT 1 FROM payment_attempts p WHERE p.order_id=i.order_id
                 AND p.status='captured' AND p.provider IN ('stripe','revolut_pay','netopia'))
                 AS has_captured_online_payment,
@@ -369,13 +356,114 @@ export async function getAdminCommerceOperations(db: D1Database): Promise<AdminC
               (SELECT bd.id FROM business_documents bd
                WHERE bd.entity_type = 'invoice' AND bd.entity_id = i.id AND bd.status = 'active'
                ORDER BY bd.created_at DESC LIMIT 1) AS document_id
-       FROM invoices i LEFT JOIN orders o ON o.id = i.order_id
-       ORDER BY i.created_at DESC LIMIT 100`,
-    ),
+       FROM invoices i LEFT JOIN orders o ON o.id = i.order_id`;
+
+function mapArchivedInvoice(row: DbRow): AdminCommerceOperations["invoices"][number] {
+  return {
+    id: stringValue(row.id),
+    orderNumber: nullableString(row.order_number),
+    invoiceNumber: nullableString(row.invoice_number),
+    status: stringValue(row.status),
+    total: numberValue(row.total_bani) / 100,
+    currency: stringValue(row.currency),
+    provider: nullableString(row.external_provider),
+    createdAt: stringValue(row.created_at),
+    issuedAt: nullableString(row.issued_at),
+    documentId: nullableString(row.document_id),
+    hasCapturedOnlinePayment: numberValue(row.has_captured_online_payment) === 1,
+    collectionSyncStatus: nullableString(row.collection_sync_status),
+    collectionErrorCode: nullableString(row.collection_error_code),
+  };
+}
+
+export async function listAdminInvoiceArchive(
+  db: D1Database,
+  before: { createdAt: string; id: string },
+) {
+  const { results } = await db
+    .prepare(
+      `${invoiceArchiveSelect}
+      WHERE (i.created_at,i.id)<(?1,?2)
+      ORDER BY i.created_at DESC,i.id DESC LIMIT 21`,
+    )
+    .bind(before.createdAt, before.id)
+    .all<DbRow>();
+  const invoices = results.slice(0, 20).map(mapArchivedInvoice);
+  const last = invoices.at(-1);
+  return {
+    invoices,
+    next: results.length > 20 && last ? { createdAt: last.createdAt, id: last.id } : null,
+  };
+}
+
+const returnRequestsSelect = `SELECT rr.*, o.order_number
+  FROM return_requests rr JOIN orders o ON o.id=rr.order_id
+  ORDER BY rr.submitted_at DESC, rr.id DESC LIMIT 100`;
+
+function mapReturnRequest(row: DbRow) {
+  return {
+    id: stringValue(row.id),
+    orderId: stringValue(row.order_id),
+    returnNumber: stringValue(row.return_number),
+    orderNumber: stringValue(row.order_number),
+    customerName: stringValue(row.customer_name),
+    requestType: stringValue(row.request_type),
+    status: stringValue(row.status),
+    eligibilityStatus: stringValue(row.eligibility_status),
+    submittedAt: stringValue(row.submitted_at),
+    reason: stringValue(row.reason),
+    details: nullableString(row.details),
+    handoff: returnHandoffSchema.safeParse(parseJson<unknown>(row.handoff_json, null)).data ?? null,
+  };
+}
+
+export async function listAdminReturns(db: D1Database) {
+  const [requests, deliveries] = await db.batch<DbRow>([
+    db.prepare(returnRequestsSelect),
+    db.prepare(`SELECT o.id, o.order_number, o.customer_name, c.name AS platform,
+        o.fulfillment_status,
+        EXISTS(SELECT 1 FROM order_tags t WHERE t.order_id=o.id AND t.tag='delivery_refused') AS refused,
+        s.awb, COALESCE(s.updated_at,o.updated_at) AS recorded_at,
+        EXISTS(SELECT 1 FROM return_requests r WHERE r.order_id=o.id) AS has_request
+      FROM orders o
+      JOIN sales_channels c ON c.id=o.channel_id
+      LEFT JOIN shipments s ON s.id=(
+        SELECT rs.id FROM shipments rs WHERE rs.order_id=o.id AND rs.status='returned'
+        ORDER BY rs.updated_at DESC, rs.id DESC LIMIT 1
+      )
+      WHERE o.fulfillment_status='returned' OR s.id IS NOT NULL
+      ORDER BY recorded_at DESC, o.id DESC LIMIT 100`),
+  ]);
+  return {
+    requests: requests.results.map(mapReturnRequest),
+    deliveries: deliveries.results.map((row) => ({
+      orderId: stringValue(row.id),
+      orderNumber: stringValue(row.order_number),
+      customerName: stringValue(row.customer_name),
+      platform: stringValue(row.platform),
+      complete: row.fulfillment_status === "returned",
+      refused: row.refused === 1,
+      awb: nullableString(row.awb),
+      recordedAt: stringValue(row.recorded_at),
+      hasRequest: row.has_request === 1,
+    })),
+  };
+}
+
+export async function getAdminCommerceOperations(db: D1Database): Promise<AdminCommerceOperations> {
+  const results = await db.batch<DbRow>([
+    db.prepare("SELECT * FROM legal_entities WHERE id = 'legal_entity_main'"),
+    db.prepare("SELECT * FROM invoice_series ORDER BY document_type, code"),
+    db.prepare("SELECT * FROM provider_configurations ORDER BY capability, provider, environment"),
     db.prepare(
-      `SELECT rr.*, o.order_number FROM return_requests rr JOIN orders o ON o.id = rr.order_id
-       ORDER BY rr.submitted_at DESC LIMIT 100`,
+      `SELECT o.id, o.order_number, o.customer_name, o.total_bani, o.currency, o.placed_at
+       FROM orders o
+       WHERE o.order_status != 'cancelled'
+         AND NOT EXISTS (SELECT 1 FROM invoices i WHERE i.order_id = o.id AND i.status != 'cancelled')
+       ORDER BY o.placed_at DESC LIMIT 100`,
     ),
+    db.prepare(`${invoiceArchiveSelect} ORDER BY i.created_at DESC,i.id DESC LIMIT 4`),
+    db.prepare(returnRequestsSelect),
     db.prepare("SELECT * FROM shipping_policy_configs WHERE code = 'RO_STANDARD'"),
     db.prepare("SELECT * FROM financial_accounts ORDER BY provider, account_type, currency"),
     db.prepare(
@@ -447,34 +535,9 @@ export async function getAdminCommerceOperations(db: D1Database): Promise<AdminC
       currency: stringValue(row.currency),
       placedAt: stringValue(row.placed_at),
     })),
-    invoices: results[4].results.map((row) => ({
-      id: stringValue(row.id),
-      orderNumber: nullableString(row.order_number),
-      invoiceNumber: nullableString(row.invoice_number),
-      status: stringValue(row.status),
-      total: numberValue(row.total_bani) / 100,
-      currency: stringValue(row.currency),
-      provider: nullableString(row.external_provider),
-      issuedAt: nullableString(row.issued_at),
-      documentId: nullableString(row.document_id),
-      hasCapturedOnlinePayment: numberValue(row.has_captured_online_payment) === 1,
-      collectionSyncStatus: nullableString(row.collection_sync_status),
-      collectionErrorCode: nullableString(row.collection_error_code),
-    })),
-    returnRequests: results[5].results.map((row) => ({
-      id: stringValue(row.id),
-      returnNumber: stringValue(row.return_number),
-      orderNumber: stringValue(row.order_number),
-      customerName: stringValue(row.customer_name),
-      requestType: stringValue(row.request_type),
-      status: stringValue(row.status),
-      eligibilityStatus: stringValue(row.eligibility_status),
-      submittedAt: stringValue(row.submitted_at),
-      reason: stringValue(row.reason),
-      details: nullableString(row.details),
-      handoff:
-        returnHandoffSchema.safeParse(parseJson<unknown>(row.handoff_json, null)).data ?? null,
-    })),
+    invoices: results[4].results.slice(0, 3).map(mapArchivedInvoice),
+    invoiceHistoryAvailable: results[4].results.length > 3,
+    returnRequests: results[5].results.map(mapReturnRequest),
     shippingPolicy: {
       standardPriceBani:
         shipping.standard_price_bani == null ? null : numberValue(shipping.standard_price_bani),

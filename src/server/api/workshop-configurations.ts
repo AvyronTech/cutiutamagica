@@ -87,7 +87,7 @@ export async function handleWorkshopFiles(request: Request, env: Env) {
     if (ownedImage) throw reviewFailure("Metodă nepermisă.", 405);
     if (draft && request.method === "GET") {
       const row = await env.DB.prepare(
-        "SELECT details,revision FROM studio_drafts WHERE account_id=?1 AND updated_at>=datetime('now','-'||(SELECT draft_days FROM studio_settings WHERE id=1)||' days')",
+        "SELECT details,revision FROM studio_drafts WHERE account_id=?1 AND julianday(updated_at)>=julianday('now','-'||(SELECT draft_days FROM studio_settings WHERE id=1)||' days')",
       )
         .bind(user.id)
         .first<{ details: string; revision: number }>();
@@ -148,7 +148,14 @@ export async function handleWorkshopFiles(request: Request, env: Env) {
       const { revision, ...values } = parsed.data;
       const ids = [...new Set([values.inside, values.outside, values.original].filter(Boolean))];
       const row = await env.DB.prepare(
-        `INSERT INTO studio_drafts(account_id,revision,details) SELECT ?1,?2+1,?3 WHERE (SELECT count(*) FROM studio_images WHERE id IN (SELECT value FROM json_each(?4)) AND state='ready' AND erased_at IS NULL AND account_id=?1)=?5 AND ?2=COALESCE((SELECT revision FROM studio_drafts WHERE account_id=?1),0) ON CONFLICT(account_id) DO UPDATE SET revision=excluded.revision,details=excluded.details,updated_at=CURRENT_TIMESTAMP RETURNING revision`,
+        `INSERT INTO studio_drafts(account_id,revision,details)
+          SELECT ?1,COALESCE((SELECT revision FROM studio_drafts WHERE account_id=?1),0)+1,?3
+          WHERE (SELECT count(*) FROM studio_images WHERE id IN (SELECT value FROM json_each(?4))
+            AND state='ready' AND erased_at IS NULL AND account_id=?1)=?5
+          AND ?2=COALESCE((SELECT revision FROM studio_drafts WHERE account_id=?1
+            AND julianday(updated_at)>=julianday('now','-'||(SELECT draft_days FROM studio_settings WHERE id=1)||' days')),0)
+          ON CONFLICT(account_id) DO UPDATE SET revision=excluded.revision,details=excluded.details,updated_at=CURRENT_TIMESTAMP
+          RETURNING revision`,
       )
         .bind(user.id, revision, JSON.stringify(values), JSON.stringify(ids), ids.length)
         .first();

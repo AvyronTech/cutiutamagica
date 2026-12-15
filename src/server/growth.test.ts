@@ -16,7 +16,13 @@ import {
   readAnalyticsOverview,
   readCommerceOverview,
   readDashboardOrderTrend,
+  readStatisticsBoard,
 } from "./services/analytics-overview";
+import { readBillingOrderActivity, readCourierActivity } from "./services/commerce-admin-insights";
+import {
+  getAdminCommerceOperations,
+  listAdminInvoiceArchive,
+} from "./db/commerce-operations.repository";
 import { readTrafficOverview } from "./services/traffic-overview";
 import {
   checkCustomerShipment,
@@ -630,23 +636,184 @@ describe("growth and commerce integration", () => {
       "cash_on_delivery",
       "2026-11-01T00:00:00Z",
     );
+    sql
+      .prepare(
+        "UPDATE orders SET fulfillment_status='returned',paid_bani=1000,refunded_bani=250 WHERE id='trend-web'",
+      )
+      .run();
+    sql.prepare("UPDATE orders SET fulfillment_status='delivered' WHERE id='trend-eur'").run();
     const now = new Date("2026-12-11T12:00:00Z");
     const all = await readDashboardOrderTrend(db, 7, "all", now);
     expect(all.rows).toHaveLength(2);
     expect(all.rows.find((r) => r.currency === "RON")).toMatchObject({
       registered: 2,
       cancelled: 1,
-      ordered: 10,
+      returned: 1,
+      delivered: 0,
+      ordered: 7.5,
     });
     expect((await readDashboardOrderTrend(db, 7, "website", now)).rows).toHaveLength(1);
     expect((await readDashboardOrderTrend(db, 7, "marketplaces", now)).rows[0]).toMatchObject({
       currency: "EUR",
       registered: 1,
+      returned: 0,
+      delivered: 1,
+      ordered: 10,
     });
+    expect((await readDashboardOrderTrend(db, 30, "website", now)).rows).toHaveLength(1);
+    expect((await readDashboardOrderTrend(db, 90, "website", now)).rows).toHaveLength(2);
     expect(
       (await readDashboardOrderTrend(db, 7, "all", new Date("2027-01-11T12:00:00Z"))).rows,
     ).toEqual([]);
   });
+  it("keeps channel totals, currencies and courier costs separate from customer shipping charges", async () => {
+    const { db, sql } = database();
+    const order =
+      sql.prepare(`INSERT INTO orders(id,order_number,public_token,idempotency_key,channel_id,
+      currency,order_status,fulfillment_status,subtotal_bani,shipping_bani,total_bani,paid_bani,refunded_bani,
+      customer_name,customer_phone_e164,placed_at,payment_method_requested)
+      VALUES(?1,?1,?1,?1,?2,?3,?4,?5,10000,2900,12900,?6,?7,'Fixture','0700000000',?8,?9)`);
+    const day = "2026-12-10T12:00:00Z";
+    order.run(
+      "web-current",
+      "channel_website",
+      "RON",
+      "confirmed",
+      "delivered",
+      12900,
+      1900,
+      day,
+      "cash_on_delivery",
+    );
+    order.run(
+      "web-estimated",
+      "channel_website",
+      "RON",
+      "processing",
+      "shipped",
+      0,
+      0,
+      day,
+      "cash_on_delivery",
+    );
+    order.run(
+      "web-locker",
+      "channel_website",
+      "RON",
+      "confirmed",
+      "unfulfilled",
+      0,
+      0,
+      day,
+      "cash_on_delivery",
+    );
+    order.run("emag-order", "channel_emag", "EUR", "completed", "delivered", 12900, 0, day, "card");
+    order.run(
+      "trendyol-order",
+      "channel_trendyol",
+      "RON",
+      "confirmed",
+      "shipped",
+      0,
+      0,
+      day,
+      "cash_on_delivery",
+    );
+    order.run("failed-card", "channel_website", "RON", "pending", "unfulfilled", 0, 0, day, "card");
+    order.run(
+      "old-order",
+      "channel_website",
+      "RON",
+      "completed",
+      "delivered",
+      12900,
+      0,
+      "2026-09-10T12:00:00Z",
+      "card",
+    );
+    const shipment = sql.prepare(`INSERT INTO shipments(id,order_id,provider,awb,status,created_at)
+      VALUES(?1,?2,?3,?4,?5,?6)`);
+    shipment.run("s-fan", "web-current", "smartship", "FA100", "delivered", day);
+    shipment.run("s-estimate", "web-estimated", "smartship", "DP100", "in_transit", day);
+    shipment.run("s-locker", "web-locker", "sameday_eawb", "SA100", "label_created", day);
+    shipment.run("s-emag-manual", "emag-order", "manual", "EM100", "delivered", day);
+    sql.exec(`INSERT INTO audit_log(id,action,entity_type,entity_id,metadata_json) VALUES
+      ('cost-a','shipping.awb.issue','shipment','s-fan','{"courier":"FAN Courier","providerCostBani":1399,"quotedProviderCostBani":1699}'),
+      ('cost-b','shipping.awb.issue','shipment','s-estimate','{"courier":"DPD","quotedProviderCostBani":1899}');
+      INSERT INTO emag_order_sources(order_id,external_id,modified,financial_hash,mutation_token,status,payment_status,delivery_mode,awb_number,carrier,checked_at)
+      VALUES('emag-order',100,'test','test','test',4,1,'courier','EM100','Cargus','2026-12-10');
+      INSERT INTO marketplace_packages(id,order_id,provider,external_package_id,status,cargo_provider,cargo_number,gross_bani,seller_discount_bani,platform_discount_bani,invoice_total_bani,campaigns_json,source_modified_ms)
+      VALUES('pkg1','trendyol-order','trendyol','100','Shipped','FANEX','TR100',12900,0,0,12900,'[]',1),
+            ('pkg2','trendyol-order','trendyol','101','Shipped','FANEX','TR100',12900,0,0,12900,'[]',1);`);
+    const now = new Date("2026-12-12T12:00:00Z");
+    const billing = await readBillingOrderActivity(db, 7, now);
+    expect(billing.rows).toHaveLength(3);
+    expect(billing.rows.find((row) => row.channel === "website")).toMatchObject({
+      currency: "RON",
+      orders: 3,
+      ordered: 368,
+      collected: 110,
+    });
+    expect(billing.rows.find((row) => row.channel === "emag")).toMatchObject({
+      currency: "EUR",
+      orders: 1,
+      ordered: 129,
+      collected: 129,
+    });
+    const { rows } = await readCourierActivity(db, 7, now);
+    expect(rows.reduce((total, row) => total + row.awbs, 0)).toBe(5);
+    expect(rows.find((row) => row.carrier === "FAN Courier")).toMatchObject({
+      delivered: 1,
+      rated: 1,
+      billedBani: 1399,
+      estimated: 0,
+    });
+    expect(rows.find((row) => row.carrier === "DPD")).toMatchObject({
+      inTransit: 1,
+      rated: 0,
+      estimated: 1,
+      estimatedBani: 1899,
+    });
+    expect(rows.find((row) => row.service === "sameday_eawb")).toMatchObject({
+      rated: 0,
+      billedBani: 0,
+      estimated: 0,
+    });
+    expect(rows.find((row) => row.service === "trendyol")).toMatchObject({
+      awbs: 1,
+      inTransit: 1,
+      rated: 0,
+    });
+    const tracking = await getAdminShippingInsightsData(db);
+    expect(tracking.couriers).toEqual([
+      { name: "DPD", count: 1 },
+      { name: "FAN Courier", count: 1 },
+    ]);
+    expect(tracking.shipments.find((shipment) => shipment.awb === "FA100")?.courier).toBe(
+      "FAN Courier",
+    );
+  });
+
+  it("shows three recent invoice records and pages the full older archive without repeating ties", async () => {
+    const { db, sql } = database();
+    const insert = sql.prepare(
+      "INSERT INTO invoices(id,invoice_number,status,created_at) VALUES(?,?,'issued','2026-12-10T12:00:00Z')",
+    );
+    const ids = Array.from({ length: 25 }, (_, i) => `inv-${String(i + 1).padStart(2, "0")}`);
+    for (const id of ids) insert.run(id, id);
+    const initial = await getAdminCommerceOperations(db);
+    expect(initial.invoiceHistoryAvailable).toBe(true);
+    expect(initial.invoices.map((item) => item.id)).toEqual(ids.slice(-3).reverse());
+    const before = initial.invoices.at(-1)!;
+    const history = await listAdminInvoiceArchive(db, before);
+    expect(history.invoices).toHaveLength(20);
+    const remaining = await listAdminInvoiceArchive(db, history.next!);
+    expect(remaining.next).toBeNull();
+    expect(
+      [...initial.invoices, ...history.invoices, ...remaining.invoices].map((item) => item.id),
+    ).toEqual([...ids].reverse());
+  });
+
   it("rejects oversized provider bodies", async () => {
     await expect(
       readProviderJson(new Response(JSON.stringify({ text: "x".repeat(100) })), 20),
@@ -833,6 +1000,14 @@ describe("growth and commerce integration", () => {
     );
     expect(r.traffic.imported).toEqual([expect.objectContaining({ property_id: "123", value: 0 })]);
     expect(JSON.stringify(r)).not.toContain("+407");
+    sql.exec(`INSERT INTO cart_abandonments(id,abandoned_at,checkout_stage,value_bani,products_json) VALUES
+      ('recent','2026-11-05T10:00:00Z','delivery',3200,'[]'),('old','2026-10-10T10:00:00Z','contact',9000,'[]');`);
+    const board = await readStatisticsBoard(db, 7, new Date("2026-11-05T18:00:00Z"));
+    expect(board.events).toEqual([{ day: "2026-11-05", event: "audio_play", count: 4 }]);
+    expect(board.imports).toEqual([
+      { source: "ga4", metric: "sessions", day: "2026-11-01", value: 0 },
+    ]);
+    expect(board.abandons).toEqual([{ stage: "delivery", count: 1 }]);
   });
   it("replays all migrations and returns one public row per product", async () => {
     const { db, sql } = database();

@@ -30,45 +30,63 @@ export const getMarketingCenter = createServerFn({ method: "GET" })
   .middleware([requireAdminAuth])
   .handler(async ({ context }) => {
     assertPermission(context.admin, "marketing.read");
-    const [campaigns, costs, posts, proposals, runs, accounts, products] = await Promise.all([
-      env.DB.prepare(
-        `SELECT id,name,objective,status,currency,budget_minor AS budgetMinor,start_date AS startDate,
+    const [campaigns, costs, posts, archivedPosts, proposals, runs, accounts, products] =
+      await Promise.all([
+        env.DB.prepare(
+          `SELECT id,name,objective,status,currency,budget_minor AS budgetMinor,start_date AS startDate,
          end_date AS endDate,channels_json AS channelsJson,strategy,target_audience AS targetAudience,
          created_at AS createdAt FROM marketing_campaigns ORDER BY created_at DESC LIMIT 100`,
-      ).all<Record<string, string | number | null>>(),
-      env.DB.prepare(
-        `SELECT id,campaign_id AS campaignId,channel,category,amount_minor AS amountMinor,
+        ).all<Record<string, string | number | null>>(),
+        env.DB.prepare(
+          `SELECT id,campaign_id AS campaignId,channel,category,amount_minor AS amountMinor,
          currency,occurred_on AS occurredOn,note FROM marketing_cost_entries
          ORDER BY occurred_on DESC,created_at DESC LIMIT 150`,
-      ).all<Record<string, string | number | null>>(),
-      env.DB.prepare(
-        `SELECT sp.id,sp.post_type AS postType,sp.status,sp.publication_state AS publicationState,
+        ).all<Record<string, string | number | null>>(),
+        env.DB.prepare(
+          `SELECT sp.id,sp.post_type AS postType,sp.status,sp.publication_state AS publicationState,
          sp.caption,sp.scheduled_at AS scheduledAt,
          sp.created_at AS createdAt,sa.provider,sa.label AS accountLabel
          FROM v_social_publication_state sp LEFT JOIN social_accounts sa ON sa.id=sp.account_id
+         WHERE json_extract(sp.campaign_json,'$.workspaceArchive.at') IS NULL
          ORDER BY sp.created_at DESC LIMIT 100`,
-      ).all<Record<string, string | null>>(),
-      env.DB.prepare(
-        `SELECT id,provider,username,profile_url AS profileUrl,engagement_rate AS engagementRate,
+        ).all<Record<string, string | null>>(),
+        env.DB.prepare(
+          `SELECT p.id,p.caption,p.post_type AS postType,sa.provider,
+          json_extract(p.campaign_json,'$.workspaceArchive.reason') AS reason,
+          json_extract(p.campaign_json,'$.workspaceArchive.at') AS archivedAt
+        FROM social_posts p LEFT JOIN social_accounts sa ON sa.id=p.account_id
+        WHERE json_extract(p.campaign_json,'$.workspaceArchive.at') IS NOT NULL
+        ORDER BY archivedAt DESC,p.created_at DESC LIMIT 50`,
+        ).all<{
+          id: string;
+          caption: string;
+          provider: string | null;
+          postType: string;
+          reason: string;
+          archivedAt: string;
+        }>(),
+        env.DB.prepare(
+          `SELECT id,provider,username,profile_url AS profileUrl,engagement_rate AS engagementRate,
          last_interaction_at AS lastInteractionAt,score,reasons_json AS reasonsJson,decision,protected
          FROM social_unfollow_proposals ORDER BY
          CASE decision WHEN 'proposed' THEN 0 ELSE 1 END,score DESC LIMIT 100`,
-      ).all<Record<string, string | number | null>>(),
-      env.DB.prepare(
-        `SELECT id,provider,source,status,imported_count AS importedCount,
+        ).all<Record<string, string | number | null>>(),
+        env.DB.prepare(
+          `SELECT id,provider,source,status,imported_count AS importedCount,
          proposed_count AS proposedCount,created_at AS createdAt
          FROM social_analysis_runs ORDER BY created_at DESC LIMIT 20`,
-      ).all<Record<string, string | number | null>>(),
-      env.DB.prepare(
-        `SELECT id,provider,label,account_type AS accountType,status,capabilities_json AS capabilitiesJson,
+        ).all<Record<string, string | number | null>>(),
+        env.DB.prepare(
+          `SELECT id,provider,label,account_type AS accountType,status,capabilities_json AS capabilitiesJson,
          last_synced_at AS lastSyncedAt FROM social_accounts ORDER BY provider,label`,
-      ).all<Record<string, string | null>>(),
-      listPublicCatalog(env.DB),
-    ]);
+        ).all<Record<string, string | null>>(),
+        listPublicCatalog(env.DB),
+      ]);
     return {
       campaigns: campaigns.results,
       costs: costs.results,
       posts: posts.results,
+      archivedPosts: archivedPosts.results,
       proposals: proposals.results,
       runs: runs.results,
       accounts: accounts.results,
@@ -463,7 +481,7 @@ export const getAccountVault = createServerFn({ method: "GET" })
   .middleware([requireAdminAuth])
   .handler(async ({ context }) => {
     assertPermission(context.admin, "accounts.read");
-    const [connections, devices, social] = await Promise.all([
+    const [connections, devices, social, salesProfiles] = await Promise.all([
       env.DB.prepare(
         `SELECT id,owner,provider,label,auth_method AS authMethod,secret_reference AS secretReference,
          status,scopes_json AS scopesJson,last_verified_at AS lastVerifiedAt,expires_at AS expiresAt,notes
@@ -479,11 +497,24 @@ export const getAccountVault = createServerFn({ method: "GET" })
         `SELECT id,provider,label,account_type AS accountType,status,last_synced_at AS lastSyncedAt
          FROM social_accounts ORDER BY provider,label`,
       ).all<Record<string, string | null>>(),
+      env.DB.prepare(
+        `SELECT sc.code,sc.name,p.account_url AS accountUrl,p.seller_id AS sellerId,
+                p.data_source_id AS dataSourceId
+         FROM sales_channel_profiles p JOIN sales_channels sc ON sc.code=p.code
+         WHERE sc.status<>'disabled' ORDER BY sc.name`,
+      ).all<{
+        code: string;
+        name: string;
+        accountUrl: string;
+        sellerId: string;
+        dataSourceId: string;
+      }>(),
     ]);
     return {
       connections: connections.results,
       devices: devices.results,
       social: social.results,
+      salesProfiles: salesProfiles.results,
     };
   });
 

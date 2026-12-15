@@ -75,18 +75,14 @@ export async function handleCartRecovery(
             },
             409,
           );
+        const now = new Date().toISOString();
         const changed = await env.DB.batch([
           env.DB.prepare(
             "INSERT INTO operational_settings(key,value_json,updated_by,updated_at) SELECT 'commerce.cart-recovery',?1,?2,?3 WHERE ?4=0 OR EXISTS(SELECT 1 FROM operational_settings WHERE key='commerce.cart-recovery' AND version=?4) ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json,version=version+1,updated_by=excluded.updated_by,updated_at=excluded.updated_at WHERE version=?4",
-          ).bind(
-            JSON.stringify(input.settings),
-            admin.id,
-            new Date().toISOString(),
-            input.expectedVersion,
-          ),
+          ).bind(JSON.stringify(input.settings), admin.id, now, input.expectedVersion),
           env.DB.prepare(
-            "INSERT INTO business_activity(id,actor_id,action,entity_id) SELECT ?1,?2,'cart_recovery.settings.saved','commerce.cart-recovery' WHERE changes()=1",
-          ).bind(crypto.randomUUID(), admin.id),
+            "INSERT INTO business_activity(id,actor_id,action,entity_id,created_at) SELECT ?1,?2,'cart_recovery.settings.saved','commerce.cart-recovery',?3 WHERE changes()=1",
+          ).bind(crypto.randomUUID(), admin.id, now),
         ]);
         if (!changed[0].meta.changes)
           return json(

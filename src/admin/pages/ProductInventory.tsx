@@ -8,13 +8,22 @@ type Inventory = {
   levels: {
     locationId: string;
     name: string;
+    stockGroup: "warehouse" | "store";
     version: number;
     onHand: number;
     reserved: number;
     safety: number;
   }[];
 };
-export function ProductInventory({ productId }: { productId: string }) {
+export function ProductInventory({
+  productId,
+  exhausted = false,
+  defaultTracked = false,
+}: {
+  productId: string;
+  exhausted?: boolean;
+  defaultTracked?: boolean;
+}) {
   const client = useQueryClient();
   const active = useWorkspaceActive();
   const url = `/api/v1/admin/products/${productId}/inventory`,
@@ -40,7 +49,7 @@ export function ProductInventory({ productId }: { productId: string }) {
         body: JSON.stringify({
           variantId: query.data.variant.id,
           expectedVersion: query.data.variant.version,
-          policy: form.get("policy"),
+          policy: exhausted ? "deny" : form.get("policy"),
           levels: query.data.levels.map((l) => ({
             locationId: l.locationId,
             version: l.version,
@@ -49,10 +58,17 @@ export function ProductInventory({ productId }: { productId: string }) {
           })),
         }),
       });
-      const result = (await r.json()) as { error?: { message: string } };
+      const result = (await r.json()) as {
+        data?: { trendyolQueued: boolean };
+        error?: { message: string };
+      };
       if (!r.ok) throw new Error(result.error?.message || "Nu am putut salva stocul.");
       await refreshCatalogWorkflows(client, productId);
-      toast.success("Stocul a fost actualizat.");
+      toast.success(
+        result.data?.trendyolQueued
+          ? "Stocul intern a fost actualizat. Trendyol a intrat în coada de verificare."
+          : "Stocul intern a fost actualizat.",
+      );
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
@@ -76,26 +92,36 @@ export function ProductInventory({ productId }: { productId: string }) {
             onSubmit={save}
             className="mt-5 space-y-4"
           >
-            <label className="block text-sm">
-              Disponibilitate din stoc
-              <select
-                name="policy"
-                defaultValue={
-                  query.data.variant.inventory_policy === "untracked" ? "untracked" : "deny"
-                }
-                className="mt-2 w-full rounded-lg border border-slate-600 bg-slate-900 p-3"
-              >
-                <option value="deny">Doar în limita stocului disponibil</option>
-                <option value="untracked">Stoc neadministrat numeric</option>
-              </select>
-            </label>
+            {exhausted ? (
+              <p className="rounded-lg border border-amber-400/20 bg-amber-400/5 p-3 text-xs text-amber-100">
+                Disponibilul va fi zero la fiecare locație. Cantitățile deja rezervate rămân alocate
+                comenzilor.
+              </p>
+            ) : (
+              <label className="block text-sm">
+                Disponibilitate din stoc
+                <select
+                  name="policy"
+                  defaultValue={
+                    !defaultTracked && query.data.variant.inventory_policy === "untracked"
+                      ? "untracked"
+                      : "deny"
+                  }
+                  className="mt-2 w-full rounded-lg border border-slate-600 bg-slate-900 p-3"
+                >
+                  <option value="deny">Doar în limita stocului disponibil</option>
+                  <option value="untracked">Stoc neadministrat numeric</option>
+                </select>
+              </label>
+            )}
             {query.data.levels.map((l) => (
               <div
                 key={l.locationId}
                 className="grid grid-cols-2 gap-3 border-t border-slate-700 pt-4"
               >
                 <p className="col-span-2 text-sm">
-                  {l.name} · {l.reserved} rezervate pentru comenzi
+                  {l.stockGroup === "store" ? "Magazin" : "Depozit"} · {l.name} · {l.reserved}{" "}
+                  rezervate
                 </p>
                 <label className="text-xs">
                   Cantitate fizică
@@ -105,7 +131,8 @@ export function ProductInventory({ productId }: { productId: string }) {
                     min={l.reserved}
                     max={1000000}
                     required
-                    defaultValue={l.onHand}
+                    defaultValue={exhausted ? l.reserved : l.onHand}
+                    readOnly={exhausted}
                     className="mt-1 w-full rounded-lg border border-slate-600 bg-slate-900 p-3"
                   />
                 </label>
@@ -131,7 +158,7 @@ export function ProductInventory({ productId }: { productId: string }) {
               disabled={busy || !query.data.levels.length}
               className="rounded-lg bg-amber-200 px-4 py-3 text-sm font-medium text-slate-950 disabled:opacity-50"
             >
-              {busy ? "Se salvează…" : "Salvează stocul"}
+              {busy ? "Se salvează…" : exhausted ? "Confirmă stoc epuizat" : "Salvează stocul"}
             </button>
             <button
               type="button"
