@@ -6,7 +6,7 @@ import { ProductEncyclopedia } from "@/components/site/ProductEncyclopedia";
 import { storeSchema } from "@/i18n/store-schema";
 import { storeText, storeFormat } from "@/i18n/storefront";
 import { useReducedMotion } from "framer-motion";
-import { Pause, Play } from "lucide-react";
+import { ArrowRight, Pause, Play } from "lucide-react";
 import { ProductReviews } from "@/components/site/ProductReviews";
 import { getPublicReviews } from "@/lib/reviews.functions";
 import { productReviewSchema } from "@/lib/review-schema";
@@ -26,6 +26,7 @@ import { catalogProducts } from "@/lib/catalog-products";
 import { useShop } from "@/store/shop";
 import { ProductImage } from "@/components/site/ProductImage";
 import { ProductPrice } from "@/components/site/ProductPrice";
+import { ProductStockStatus } from "@/components/site/ProductStockStatus";
 import { playTick } from "@/lib/sound";
 import { notifyAddedToCart } from "@/lib/notify";
 import { ProductCardCarousel } from "@/components/site/ProductCardCarousel";
@@ -298,6 +299,7 @@ function ProductPage() {
     ? product.gallery
     : [{ src: product.image, label: product.name }];
   const available = isAvailable(product);
+  const kitten = product.id === "kitten";
   const isInCart = itemsDetailed.some((item) => item.product.id === product.id);
   const [zoomOpen, setZoomOpen] = useState(false);
   const [galleryReady, setGalleryReady] = useState(false);
@@ -607,7 +609,7 @@ function ProductPage() {
           <h1 className="font-display text-4xl md:text-5xl mt-2">{storeText(product.name)}</h1>
           <p className="mt-3 text-lg text-muted-foreground">{storeText(product.tagline)}</p>
           {available ? (
-            <div className="product-detail-price" aria-live="polite" aria-atomic="true">
+            <div className="product-detail-price">
               <ProductPrice
                 product={product}
                 quantity={qty}
@@ -615,6 +617,7 @@ function ProductPage() {
                 promotion={promotion}
                 size="detail"
                 tone="light"
+                stockStatus={<ProductStockStatus key={product.id} standardDelivery={kitten} />}
               />
             </div>
           ) : (
@@ -685,12 +688,12 @@ function ProductPage() {
           </div>
 
           {available && isInCart && (
-            <Link
-              to="/comanda"
-              className="product-checkout-link mt-3 inline-flex items-center justify-center gap-2 font-medium"
-            >
-              <Gift className="w-4 h-4" />
-              {storeText(" Comandă acum")}
+            <Link to="/comanda" className="product-checkout-link mt-3">
+              <span className="product-checkout-link__icon" aria-hidden>
+                <Gift />
+              </span>
+              <span>{storeText("Comandă acum")}</span>
+              <ArrowRight className="product-checkout-link__arrow" aria-hidden />
             </Link>
           )}
 
@@ -736,6 +739,7 @@ function ProductPage() {
           {available && (
             <ProductDeliveryEstimate
               priority={extras.includes("extra-priority")}
+              standardDays={kitten ? 4 : 2}
               policy={shippingPolicy}
               referenceDay={deliveryReferenceDay}
             />

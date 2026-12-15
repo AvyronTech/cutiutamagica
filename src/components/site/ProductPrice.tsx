@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useDisplayMoney } from "@/store/store-preferences-context";
 import { isEnglishStore, storeFormat, storeText } from "@/i18n/storefront";
 import type { Product } from "@/data/products";
@@ -18,6 +19,7 @@ export function ProductPrice({
   className = "",
   showSavings = true,
   showQuantityLabel = true,
+  stockStatus,
 }: {
   product: Pick<Product, "price" | "originalPrice">;
   quantity?: number;
@@ -29,6 +31,7 @@ export function ProductPrice({
   className?: string;
   showSavings?: boolean;
   showQuantityLabel?: boolean;
+  stockStatus?: ReactNode;
 }) {
   const money = useDisplayMoney();
   const price = productSelectionPrice(product, quantity, promotion, bundleEligible);
@@ -37,19 +40,25 @@ export function ProductPrice({
     savings = price.savingsBani;
   const discounted = savings > 0;
 
+  const priceLabel = isEnglishStore()
+    ? discounted
+      ? `Discounted total ${money(current)}, from ${money(reference)}`
+      : `Total ${money(current)}`
+    : discounted
+      ? `Preț final redus ${money(current)}, de la ${money(reference)}`
+      : `Preț final ${money(current)}`;
+  const purchaseLayout = stockStatus != null;
+
   return (
     <div
-      className={`product-price product-price--${size} product-price--${tone} ${className}`.trim()}
-      aria-label={
-        isEnglishStore()
-          ? discounted
-            ? `Discounted total ${money(current)}, from ${money(reference)}`
-            : `Total ${money(current)}`
-          : discounted
-            ? `Preț final redus ${money(current)}, de la ${money(reference)}`
-            : `Preț final ${money(current)}`
-      }
+      className={`product-price product-price--${size} product-price--${tone}${purchaseLayout ? " product-price--purchase" : ""} ${className}`.trim()}
+      aria-label={purchaseLayout ? undefined : priceLabel}
     >
+      {purchaseLayout && (
+        <span className="sr-only" aria-live="polite" aria-atomic="true">
+          {priceLabel}
+        </span>
+      )}
       {showQuantityLabel && price.quantity > 1 && (
         <span className="product-price__quantity">
           {storeFormat`Total pentru ${price.quantity} cutiuțe`}
@@ -70,10 +79,11 @@ export function ProductPrice({
       <small className="sr-only">{storeText("Preț final")}</small>
       {discounted && showSavings && (
         <span className="product-price__saving">
-          {storeText("Economisești ")}
+          {storeText(purchaseLayout ? "Economie " : "Economisești ")}
           {storeText(money(savings))}
         </span>
       )}
+      {purchaseLayout && <div className="product-price__stock">{stockStatus}</div>}
       {price.volumeSavingsBani > 0 && showSavings && (
         <small className="product-price__volume">{storeText("Oferta de cantitate inclusă")}</small>
       )}

@@ -1,5 +1,13 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Preț, stoc și estimarea de livrare în fișa produsului — 15 decembrie 2026
+
+Lot local `codex/product-purchase-delivery` peste `2124774`. În fișa unui produs disponibil, `ProductPrice` afișează prețul de referință în stânga, prețul redus în dreapta și economiile pe al doilea rând. Opțiunea de afișare este specifică fișei și reutilizează calculul existent pentru cantitate, promoții, extraopțiuni și monedă. `ProductStockStatus` afișează alături informația de livrare prin hover, clic sau tastatură. Indicatorul „În stoc” este verde, iar la `kitten` este galben și descrie intervalul orientativ 2–5 zile. `ProductDeliveryEstimate` calculează patru zile lucrătoare pentru estimarea standard a acestui model, două pentru celelalte modele și una în cazul serviciului prioritar selectat.
+
+Butonul „Comandă acum” păstrează destinația `/comanda` și momentul afișării, după adăugarea modelului în coș. Aspectul din `src/styles.css` folosește un fond închis, contur auriu, iconuri echilibrate și focus vizibil. Fără migrare sau modificări la prețuri, stoc ori calculul livrării în checkout. Capturi în `.local-artifacts/product-purchase-delivery/`.
+
+Verificări locale: 797 teste, typecheck, lint, build și deploy dry run. Probe la 320/390/1440 px în Chromium și pe profiluri WebKit iPhone/iPad. Verificate cele două rânduri de preț, indicatorii verde și galben, deschiderea cu mouse, tastatură și atingere, estimarea la două și la patru zile, afișarea RO/EN și intrarea în checkout cu două bucăți. Include și verificarea pentru un produs indisponibil, catalog, cont și accesul administrativ fără sesiune. Previzualizare la `http://127.0.0.1:8095/produs-cutiuta-muzicala-pisicuta-si-luna`.
+
 ## Melodii de fundal pe pagina de start — 15 decembrie 2026
 
 Lot local `codex/landing-background-music` peste `ee19b23`. Dashboardul `/admin/landing-music` folosește permisiunile `integrations.read` și `integrations.write`, editorul audio existent și R2. Încărcarea salvează privat fragmentul WAV PCM 24-bit, cu canalele originalului, la 44,1 kHz. Activarea necesită confirmarea drepturilor, alege atomic o singură melodie și se înregistrează în jurnalul de activitate. Migrarea **0124** adaugă metadatele și trebuie aplicată înainte de activare. Fluxul public de bază revine la controlul obișnuit de sunet când lipsește o melodie activă.

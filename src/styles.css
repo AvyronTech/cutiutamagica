@@ -462,11 +462,6 @@
   width: 16px;
   opacity: 0.7;
 }
-.product-checkout-link {
-  width: fit-content;
-  border-radius: 13px;
-}
-
 /* The audio test drive keeps the same information in a lighter footprint. */
 .product-detail-copy .product-melody-player {
   max-width: 470px;
@@ -19266,34 +19261,57 @@ body[data-store-footer-visible="true"] .checkout-mobile-bar {
 }
 
 .product-checkout-link {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) 30px;
+  align-items: center;
+  gap: 8px;
   width: min(100%, 470px);
-  min-height: 58px;
-  padding: 12px 22px;
-  border: 1px solid #efce95;
-  border-radius: 16px;
-  color: #fff8e9;
-  background: linear-gradient(125deg, #79512c, #49301f 62%, #2d211b);
+  min-height: 50px;
+  padding: 8px 12px;
+  border: 1px solid #c5a47599;
+  border-radius: 13px;
+  color: #fff3da;
+  background: linear-gradient(110deg, #423126, #271d19 69%);
   box-shadow:
-    0 14px 26px -17px #120d0bcc,
-    inset 0 1px #fff6;
-  font-size: 16px;
-  font-weight: 700;
+    inset 0 1px #fff3,
+    0 9px 18px -13px #130a05;
+  font-size: 15px;
+  font-weight: 750;
+  line-height: 1.3;
+  text-align: center;
   transition:
     transform 180ms ease,
+    border-color 180ms ease,
     box-shadow 180ms ease;
 }
-.product-checkout-link svg {
-  width: 20px;
-  height: 20px;
+.product-checkout-link__icon {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 1px solid #d5b17a44;
+  border-radius: 8px;
+  color: #f5cf90;
+  background: #e0ad6420;
+}
+.product-checkout-link__icon svg,
+.product-checkout-link__arrow {
+  width: 16px;
+  height: 16px;
+}
+.product-checkout-link__arrow {
+  justify-self: center;
+  color: #ecc996;
 }
 .product-checkout-link:hover {
+  border-color: #f1cf94;
   transform: translateY(-2px);
   box-shadow:
-    0 18px 30px -16px #120d0bdd,
-    inset 0 1px #fff8;
+    inset 0 1px #fff5,
+    0 13px 22px -12px #130a05;
 }
 .product-checkout-link:focus-visible {
-  outline: 3px solid #f6d797;
+  outline: 2px solid #f6d797;
   outline-offset: 3px;
 }
 .cart-checkout-action {
@@ -19690,11 +19708,6 @@ body:has(.chat-widget[data-open="true"]) .floating-contacts {
 .product-world .product-add-button {
   min-height: 58px;
   border-radius: 13px;
-}
-.product-world .product-checkout-link {
-  min-height: 48px;
-  padding: 9px 16px;
-  font-size: 14px;
 }
 .product-world .product-detail-highlights {
   margin-top: 20px;
@@ -20755,6 +20768,82 @@ body:has(.chat-widget[data-open="true"]) .floating-contacts {
 .product-detail-price {
   display: flex;
   justify-content: center;
+}
+.product-world .product-detail-price {
+  justify-content: flex-start;
+}
+.product-world .product-price--purchase {
+  display: grid;
+  inline-size: min(100%, 470px);
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 10px;
+  text-align: start;
+}
+.product-price--purchase del {
+  font-size: clamp(0.9rem, 2.5vw, 1.02rem);
+}
+.product-price--purchase .product-price__current,
+.product-price--purchase .product-price__stock {
+  justify-self: end;
+}
+.product-price--purchase:not(:has(del)) .product-price__current {
+  justify-self: start;
+}
+.product-price--purchase .product-price__quantity,
+.product-price--purchase .product-price__volume {
+  grid-column: 1 / -1;
+}
+.product-price--purchase .product-price__saving {
+  justify-self: start;
+}
+.product-price--purchase .product-price__stock {
+  grid-column: 2;
+}
+.product-stock-status {
+  position: relative;
+  color: #9ce2b4;
+}
+.product-stock-status[data-delivery="standard"] {
+  color: #f5d477;
+}
+.product-stock-status button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding-inline: 5px;
+  color: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.product-stock-status button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.product-stock-status__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.product-stock-status__hint {
+  position: absolute;
+  z-index: 4;
+  inset-block-start: calc(100% - 1px);
+  inset-inline-end: 0;
+  inline-size: max-content;
+  max-inline-size: min(230px, calc(100vw - 64px));
+  margin: 0;
+  padding: 7px 10px;
+  border: 1px solid currentColor;
+  border-radius: 9px;
+  background: #23201b;
+  box-shadow: 0 6px 20px #0005;
+  font: 650 0.75rem/1.35 var(--font-body);
+  overflow-wrap: anywhere;
 }
 
 .assembly-photo {
