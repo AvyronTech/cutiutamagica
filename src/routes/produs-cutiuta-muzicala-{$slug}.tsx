@@ -233,8 +233,15 @@ function ProductPage() {
     shippingPolicy,
     deliveryReferenceDay,
   } = Route.useLoaderData();
-  const { addToCart, products, itemsDetailed, promotion, extraMagicOptions, fragranceAvailable } =
-    useShop();
+  const {
+    addToCart,
+    products,
+    itemsDetailed,
+    promotion,
+    extraMagicOptions,
+    fragranceAvailable,
+    hydrated,
+  } = useShop();
   const product = products.find((p) => p.id === loadedProduct.id) ?? {
     ...loadedProduct,
     availability: "out_of_stock" as const,
@@ -657,7 +664,7 @@ function ProductPage() {
                   <span className="product-quantity-control__label">{storeText("Bucăți")}</span>
                   <button
                     type="button"
-                    disabled={qty <= 1}
+                    disabled={!hydrated || qty <= 1}
                     onClick={() => setQty((q) => Math.max(1, q - 1))}
                     aria-label={storeText("Scade cantitatea")}
                   >
@@ -666,14 +673,19 @@ function ProductPage() {
                   <output aria-live="polite">{storeText(qty)}</output>
                   <button
                     type="button"
-                    disabled={qty >= MAX_QTY}
+                    disabled={!hydrated || qty >= MAX_QTY}
                     onClick={() => setQty((q) => Math.min(MAX_QTY, q + 1))}
                     aria-label={storeText("Crește cantitatea")}
                   >
                     <Plus className="w-4 h-4" />
                   </button>
                 </div>
-                <button onClick={(event) => addProductToCart(event)} className="product-add-button">
+                <button
+                  type="button"
+                  disabled={!hydrated}
+                  onClick={(event) => addProductToCart(event)}
+                  className="product-add-button"
+                >
                   <span className="product-add-button__icon">
                     <ShoppingBag aria-hidden />
                   </span>

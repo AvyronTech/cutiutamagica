@@ -199,18 +199,14 @@ function Editor({
           verified: 0,
           available: 0,
         }));
-  const [melody, setMelody] = useState(
-    options.find((m) => m.slug === draft?.melody)?.slug ??
-      options.find((m) => m.slug === initialMelody && (m.available || !isWorkshopOrderingEnabled()))
-        ?.slug ??
-      options.find((m) => m.slug === body.slug)?.slug ??
-      options[0]?.slug ??
-      "",
-  );
-  useEffect(() => {
-    if (!melody && options.length)
-      setMelody(options.find((m) => m.slug === body.slug)?.slug ?? options[0].slug);
-  }, [melody, options, body.slug]);
+  const [chosenMelody, setMelody] = useState<string>();
+  const selected =
+    options.find((m) => m.slug === chosenMelody) ??
+    options.find((m) => m.slug === draft?.melody) ??
+    options.find((m) => m.slug === initialMelody && (m.available || !isWorkshopOrderingEnabled())) ??
+    options.find((m) => m.slug === body.slug) ??
+    options[0];
+  const melody = selected?.slug ?? "";
   const [insideDesign, setInsideDesign] = useState(draft?.insideDesign ?? ""),
     [outsideDesign, setOutsideDesign] = useState(draft?.outsideDesign ?? ""),
     [innerArt, setInnerArt] = useState<string | null>(null),
@@ -235,7 +231,6 @@ function Editor({
     outside = outsideDesign ? outerArt : (outsidePhoto ?? (savedOuter ? own(savedOuter) : null));
   const hasExterior = extraIds.includes("studio-exterior"),
     p = body.profile;
-  const selected = options.find((m) => m.slug === melody);
   const audio = useQuery({
     queryKey: ["workshop-audio", melody],
     enabled: !!melody,
@@ -342,8 +337,11 @@ function Editor({
     const compatible = isWorkshopOrderingEnabled()
       ? data.mechanisms.filter((m) => m.body === next && m.verified)
       : options;
-    if (!compatible.some((m) => m.slug === melody))
-      setMelody(compatible.find((m) => m.slug === next)?.slug ?? compatible[0]?.slug ?? "");
+    setMelody(
+      compatible.some((m) => m.slug === melody)
+        ? melody
+        : (compatible.find((m) => m.slug === next)?.slug ?? compatible[0]?.slug),
+    );
     const allowedArt = data.designs.filter((d) =>
       (JSON.parse(d.body_slugs) as string[]).includes(next),
     );
