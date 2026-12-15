@@ -1,5 +1,13 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Redeschiderea comenzilor personalizate și masa fixă — 15 decembrie 2026
+
+Ramura `codex/workshop-order-studio` pornește din `56aafaf`. Elimină pauza comercială din atelier, coș și checkout. Configuratorul prezintă combinațiile verificate din catalog și folosește stocul disponibil al corpului și al mecanismului. Confirmarea rămâne legată de contul clientului, iar checkoutul validează din nou datele și rezervă stocul. O adresă de corespondență diferită este salvată pe comandă fără să schimbe adresa contului. Copy-ul RO/EN de pe landing, din atelier și din ghiduri, metadatele și `llms.txt` nu mai anunță o lansare viitoare. Fără migrare, preț nou sau activare de servicii.
+
+La verificarea D1 read-only, Bej (`kitten`) și Negru (`sunshine`) aveau câte trei melodii compatibile în stoc. Dimensiunile din catalog susțin alegerea produsului și acceptarea comenzii conform migrării 112. Versiunile de profil Bej 2 și Negru 3, precum și profilele de imprimare, sunt încă nevalidate fizic. Pentru aceste comenzi, operatorul folosește imaginea sau specificațiile confirmate din Atelier → Producție și dimensionează manual pe exemplarul fizic. PDF-ul automat rămâne blocat de verificările existente. Nu se marchează profilurile drept măsurate folosind doar dimensiunile publice.
+
+În WebGL glisarea orizontală rotește grupul cutiuței, cu camera, masa și decorul la același azimut. Perspectivele, zoomul și înclinarea rămân disponibile. Sticla are o muchie nouă și reflexii mai precise, iar decorul are lumină și separare cromatică suplimentare, fără descărcări noi. Butonul flotant pentru muzica de pe landing are fundal translucid, iar sigla AVYRON are 106,26 px, cu 15% peste cei 92,4 px anteriori și limită la lățimea coloanei pe mobil. Capturi locale în `.local-artifacts/workshop-order-studio/`. Previzualizare la `http://127.0.0.1:8111/personalizeaza`. Fluxul de configurare, coș și checkout a fost verificat în Chromium desktop și WebKit iPhone. Comanda locală cu ramburs a folosit prețul de server al configurației și o adresă de corespondență diferită de cea a contului.
+
 ## Publicare storefront și emitere Oblio din Comenzi — 15 decembrie 2026
 
 Ramura `codex/dec15-storefront-billing-release` reunește cele cinci loturi locale documentate mai jos, de la caruselele de pe landing la retur și Magic Stars. În detaliile unei comenzi din magazin, administratorii autorizați pot emite factura Oblio cu serviciul fiscal existent. Comenzile anulate, returnate și cele care așteaptă plata cu cardul păstrează traseul către Facturare. Pentru o factură existentă se afișează seria, numărul și linkul PDF. Numărul de telefon al clientului apare sub „Sună”, exclusiv în interfața internă.

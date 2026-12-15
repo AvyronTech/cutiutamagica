@@ -6,7 +6,6 @@ import { RECOVERY_CONSENT_TEXT } from "@/lib/cart-recovery-contracts";
 import { useCheckoutProgress } from "@/lib/use-checkout-progress";
 import { completeCartProgress, flushCartSession } from "@/lib/cart-session-client";
 import { useStorePreferences } from "@/store/store-preferences-context";
-import { isWorkshopOrderingEnabled, workshopComingSoon } from "@/lib/workshop-availability";
 import { googleShopEvent } from "@/lib/google-analytics";
 import { ReturnBenefit } from "@/components/workshop/ReturnBenefit";
 import { storefrontRequest } from "@/lib/storefront-request";
@@ -156,8 +155,12 @@ function OrderPage() {
     totals,
   } = useShop();
   const hasItems = totalQty > 0;
-  const workshopPaused =
-    !isWorkshopOrderingEnabled() && itemsDetailed.some((item) => item.workshop);
+  const hasPersonalization = itemsDetailed.some((item) => item.workshop);
+  const accountMessage = account.data
+    ? "Ești conectat în contul tău."
+    : hasPersonalization
+      ? "Pentru cutiuța personalizată, folosește contul în care ai confirmat configurația."
+      : "Finalizezi ca invitat, fără să creezi cont.";
   const idempotencyKey = useRef<string | null>(null);
   const submissionBody = useRef<string | null>(null);
   const submissionInFlight = useRef(false);
@@ -708,7 +711,6 @@ function OrderPage() {
     setSubmitError("");
     if (!config) return fail("Așteaptă încărcarea opțiunilor de plată și livrare.");
     if (!consent) return fail("Confirmă termenii comenzii și politica de retur.");
-    if (workshopPaused) return fail(workshopComingSoon);
     if (totalQty === 0 && !submissionLocked) return fail("Coșul este gol.");
     if (submissionInFlight.current) return;
     if (shippingOption === "easybox" && (!easyboxLocker || !activeQuote))
@@ -814,7 +816,13 @@ function OrderPage() {
       <CheckoutAtmosphere />
       <CheckoutMobileHeader
         totalQty={totalQty}
-        subtitle={account.data ? "Contul tău · doar 3 pași" : undefined}
+        subtitle={
+          account.data
+            ? "Contul tău · doar 3 pași"
+            : hasPersonalization
+              ? "Comandă din cont · doar 3 pași"
+              : undefined
+        }
       />
       <div
         className={`checkout-shell relative z-[1] mx-auto max-w-5xl px-4 pb-28 pt-16 sm:pt-20 lg:pb-16${hasItems ? "" : " checkout-shell--empty"}`}
@@ -834,12 +842,16 @@ function OrderPage() {
             </h1>
             <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-muted-foreground">
               {totalQty > 0
-                ? `${totalQty} ${totalQty === 1 ? "cutiuță aleasă" : "cutiuțe alese"}. Verifică detaliile, apoi noi pregătim povestea pentru drum. ${account.data ? "Ești conectat în contul tău." : "Finalizezi ca invitat, fără să creezi cont."}`
+                ? `${totalQty} ${totalQty === 1 ? "cutiuță aleasă" : "cutiuțe alese"}. Verifică detaliile, apoi noi pregătim povestea pentru drum. ${accountMessage}`
                 : "Alege o cutiuță muzicală pentru a începe comanda."}
             </p>
             {totalQty > 0 && (
               <div className="checkout-assurances" aria-label="Avantajele comenzii">
-                <span>{account.data ? "✓ conectat în contul tău" : "✓ finalizare fără cont"}</span>
+                {!hasPersonalization || account.data ? (
+                  <span>
+                    {account.data ? "✓ conectat în contul tău" : "✓ finalizare fără cont"}
+                  </span>
+                ) : null}
                 <span>✦ verificare înainte de expediere</span>
                 <span>♩ mecanism manual, fără baterii</span>
               </div>
@@ -904,11 +916,6 @@ function OrderPage() {
                   </div>
                 )}
               </details>
-            )}
-            {workshopPaused && (
-              <p role="note" className="rounded-xl border border-border bg-muted p-4">
-                {workshopComingSoon}
-              </p>
             )}
             {itemsDetailed.length === 0 ? (
               <div className="checkout-empty mt-7 rounded-2xl border border-dashed border-[color:var(--gold)]/40 bg-card/85 p-8 text-center sm:p-10">
@@ -1668,12 +1675,7 @@ function OrderPage() {
                   )}
                   <button
                     ref={inlineSubmitRef}
-                    disabled={
-                      submitting ||
-                      workshopPaused ||
-                      (totalQty === 0 && !submissionLocked) ||
-                      !config
-                    }
+                    disabled={submitting || (totalQty === 0 && !submissionLocked) || !config}
                     type="submit"
                     className="checkout-submit-action w-full disabled:cursor-not-allowed disabled:opacity-50"
                   >
@@ -1795,11 +1797,24 @@ function OrderPage() {
               ✦
             </div>
             <div>
-              <h2>Mai multă magie, mai puțini pași data viitoare</h2>
-              <p>Un cont îți păstrează comenzile și beneficiile Magic Rewards la îndemână.</p>
+              <h2>
+                {hasPersonalization
+                  ? "Intră în contul tău"
+                  : "Mai multă magie, mai puțini pași data viitoare"}
+              </h2>
+              <p>
+                {hasPersonalization
+                  ? "Continuă cu același cont în care ai salvat cutiuța personalizată."
+                  : "Un cont îți păstrează comenzile și beneficiile Magic Rewards la îndemână."}
+              </p>
             </div>
-            <Link to="/cont" search={{ mod: "creare" }} className="checkout-account-invite__link">
-              Creează cont <ArrowRight size={16} aria-hidden />
+            <Link
+              to="/cont"
+              search={hasPersonalization ? {} : { mod: "creare" }}
+              className="checkout-account-invite__link"
+            >
+              {hasPersonalization ? "Conectează-te" : "Creează cont"}{" "}
+              <ArrowRight size={16} aria-hidden />
             </Link>
           </aside>
         )}
@@ -1826,9 +1841,7 @@ function OrderPage() {
               <button
                 form="checkout-form"
                 type="submit"
-                disabled={
-                  submitting || workshopPaused || (totalQty === 0 && !submissionLocked) || !config
-                }
+                disabled={submitting || (totalQty === 0 && !submissionLocked) || !config}
                 aria-label="Finalizează comanda"
                 className="checkout-submit-action checkout-mobile-submit ml-auto min-h-11 flex-1 disabled:cursor-not-allowed disabled:opacity-50"
               >

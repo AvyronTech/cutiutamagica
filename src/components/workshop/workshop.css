@@ -391,9 +391,12 @@
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(ellipse at 50% 44%, transparent 46%, #26171677 100%),
+    radial-gradient(ellipse at 34% 19%, #ffe1a917, transparent 56%),
+    radial-gradient(ellipse at 50% 39%, #21151838 14%, transparent 60%),
+    radial-gradient(ellipse at 50% 47%, transparent 43%, #20131985 100%),
+    linear-gradient(0deg, #1d141766, transparent 34%),
     var(--workroom) 49% 62% / cover no-repeat;
-  translate: var(--work-parallax, 0px 0px);
+  translate: 0 var(--work-parallax, 0px);
 }
 .work-stage > img {
   position: absolute;
@@ -683,27 +686,6 @@
   max-width: 100%;
   font-size: 0.8rem;
 }
-.work-coming-soon {
-  margin-top: 1rem;
-  padding: 16px;
-  border-radius: 16px;
-  background: #eee2ce;
-  border: 1px solid #cbb38e;
-}
-.work-coming-soon > strong {
-  font:
-    1.55rem var(--font-display),
-    Georgia,
-    serif;
-}
-.work-coming-soon p {
-  font-size: 0.9rem;
-  margin-block: 0.45rem 0.8rem;
-}
-.work-coming-soon button:disabled {
-  opacity: 0.65;
-  cursor: default;
-}
 @media (max-width: 760px) {
   .work-choices {
     gap: 12px;
@@ -734,16 +716,6 @@
   .work-design-rail > button {
     transition: none;
   }
-}
-.work-preview-note {
-  display: inline-block;
-  padding: 5px 12px;
-  margin: 4px 12px 4px 0;
-  border: 1px solid #d5b57a66;
-  border-radius: 999px;
-  background: #1b282c99;
-  color: #f0d7ae;
-  font-size: 0.8rem;
 }
 
 .work-lid-actions {
@@ -875,10 +847,4 @@
 }
 .work-controls :focus-visible {
   outline-color: #81572c;
-}
-.work-controls .work-coming-soon {
-  display: block;
-}
-.work-coming-soon > strong {
-  display: block;
 }

@@ -1,5 +1,4 @@
 import { useDisplayMoney } from "@/store/store-preferences-context";
-import { isWorkshopOrderingEnabled, workshopComingSoon } from "@/lib/workshop-availability";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useShop } from "@/store/shop";
@@ -29,7 +28,6 @@ export function SavedWorkshop({ account }: { account: string }) {
       ) : query.data?.length === 0 ? (
         <p>Nu ai configurații confirmate.</p>
       ) : null}
-      {!isWorkshopOrderingEnabled() && <p role="note">{workshopComingSoon}</p>}
       {query.data?.map((s) => (
         <div key={s.id}>
           <strong>
@@ -37,12 +35,7 @@ export function SavedWorkshop({ account }: { account: string }) {
           </strong>{" "}
           · {money(s.total)}{" "}
           <button
-            disabled={!isWorkshopOrderingEnabled()}
             onClick={async () => {
-              if (!isWorkshopOrderingEnabled()) {
-                status(workshopComingSoon);
-                return;
-              }
               const r = await fetch("/api/v1/workshop/configurations/" + s.id + "/availability");
               if (!r.ok) {
                 status("Configurația nu mai este disponibilă integral.");
@@ -52,7 +45,7 @@ export function SavedWorkshop({ account }: { account: string }) {
               status("Configurația a fost adăugată în coș.");
             }}
           >
-            {isWorkshopOrderingEnabled() ? "Adaugă din nou în coș" : "Comandă · În curând"}
+            Adaugă din nou în coș
           </button>
         </div>
       ))}

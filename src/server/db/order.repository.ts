@@ -8,7 +8,6 @@ import {
   normalizeMagicItems,
 } from "@/lib/magic-cart";
 import { readCartFragrance } from "../services/cart-fragrance";
-import { isWorkshopOrderingEnabled, workshopComingSoon } from "@/lib/workshop-availability";
 import { checkoutHomeCourier } from "../services/smartship-couriers";
 import { shippingFingerprint } from "../services/shipping-fingerprint";
 import { MAX_CART_QUANTITY, MAX_ITEM_QUANTITY, STORE_CURRENCY } from "@/lib/pricing";
@@ -156,7 +155,6 @@ async function loadCatalogItems(
 ): Promise<CatalogItem[]> {
   const virtual = slugs.filter((s) => s.startsWith("studio-"));
   if (virtual.length) {
-    if (!isWorkshopOrderingEnabled()) throw new CheckoutError(workshopComingSoon, 409);
     const standard = slugs.filter((s) => !s.startsWith("studio-"));
     const items = standard.length ? await loadCatalogItems(db, standard) : [];
     const rows = await db
@@ -608,17 +606,31 @@ export async function createWebsiteOrder(
     shippingPending: shipping.pending,
   };
   const expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString();
-  const existingCustomer = await db
-    .prepare(
-      `
-    SELECT id FROM customers
-    WHERE status = 'active'
-      AND (email_normalized = ?1 OR lower(email) = ?1)
-    ORDER BY updated_at DESC LIMIT 1
-  `,
-    )
-    .bind(normalizedRequest.customer.email)
-    .first<DbRow>();
+  const hasPersonalization = catalogItems.some((item) => item.workshop);
+  const existingCustomer = hasPersonalization
+    ? await db
+        .prepare(
+          `SELECT cu.id FROM review_accounts a JOIN customers cu
+          ON cu.account_subject = a.id OR cu.id = a.customer_id
+          WHERE a.id = ?1 AND a.status = 'active' AND cu.status = 'active'
+          ORDER BY (cu.account_subject = a.id) DESC, cu.updated_at DESC LIMIT 1`,
+        )
+        .bind(context.customerAccountId ?? null)
+        .first<DbRow>()
+    : await db
+        .prepare(
+          `SELECT id FROM customers WHERE status = 'active'
+          AND (email_normalized = ?1 OR lower(email) = ?1)
+          ORDER BY updated_at DESC LIMIT 1`,
+        )
+        .bind(normalizedRequest.customer.email)
+        .first<DbRow>();
+  if (hasPersonalization && !existingCustomer) {
+    throw new CheckoutError(
+      "Verifică datele contului în care ai confirmat cutiuța personalizată.",
+      409,
+    );
+  }
   const resolvedCustomerId = existingCustomer ? stringValue(existingCustomer.id) : customerId;
 
   const statements: D1PreparedStatement[] = [];
@@ -628,7 +640,9 @@ export async function createWebsiteOrder(
         .prepare(
           `
       UPDATE customers
-      SET full_name = ?1, email = ?2, email_normalized = ?2,
+      SET full_name = ?1,
+          email = CASE WHEN ?7 THEN email ELSE ?2 END,
+          email_normalized = CASE WHEN ?7 THEN email_normalized ELSE ?2 END,
           last_order_at = CASE WHEN ?6='card' THEN last_order_at ELSE ?3 END,
           first_order_at = CASE WHEN ?6='card' THEN first_order_at ELSE COALESCE(first_order_at, ?3) END,
           order_count = order_count + CASE WHEN ?6='card' THEN 0 ELSE 1 END,
@@ -644,6 +658,7 @@ export async function createWebsiteOrder(
           totalBani,
           resolvedCustomerId,
           input.paymentMethod,
+          Number(hasPersonalization),
         ),
     );
   } else {

@@ -1,5 +1,4 @@
 import { MagicVote } from "@/components/site/MagicVote";
-import { isWorkshopOrderingEnabled } from "@/lib/workshop-availability";
 import { LANDING_CHAPTER } from "@/lib/landing-chapters";
 import { storeSchema } from "@/i18n/store-schema";
 import { storeText } from "@/i18n/storefront";
@@ -253,9 +252,7 @@ function Index() {
               ],
               [
                 "Cât durează transportul?",
-                isWorkshopOrderingEnabled()
-                  ? "Cutiuțele standard ajung, de regulă, în 2–3 zile lucrătoare. Pentru modelele speciale și personalizate, termenul estimat este de 4–7 zile lucrătoare, după confirmarea detaliilor."
-                  : "Cutiuțele standard ajung, de regulă, în 2–3 zile lucrătoare. Poți explora configuratorul, iar comenzile pentru cutiuțe personalizate se deschid în curând.",
+                "Cutiuțele standard ajung, de regulă, în 2–3 zile lucrătoare. Pentru modelele speciale și personalizate, termenul estimat este de 4–7 zile lucrătoare, după confirmarea detaliilor.",
               ],
               [
                 "Cum pot plăti?",

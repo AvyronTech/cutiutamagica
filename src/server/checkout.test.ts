@@ -3,7 +3,6 @@ import { handleOrderTracking } from "./api/order-tracking";
 import { orderTrackingLink } from "./services/order-tracking";
 import { handleCartSession, convertCartSession, expireCartSessions } from "./api/cart-session";
 import { readCartFragrance, withCartFragrance } from "./services/cart-fragrance";
-import * as workshopAvailability from "@/lib/workshop-availability";
 import { guardSecurityEdge } from "./security/edge";
 import { beforeEach, afterEach, describe, it, expect, vi } from "vitest";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
@@ -2374,10 +2373,10 @@ it("keeps payment signature checks on compatible historical callbacks", async ()
 });
 
 describe("atelierul comercial", () => {
-  it("keeps personalised checkout closed while the configurator remains a preview", async () => {
+  it("rejects a personalised cart line without a confirmed configuration", async () => {
     await expect(
       checkoutSubtotal(env.DB, [{ productId: "studio-" + crypto.randomUUID(), quantity: 1 }]),
-    ).rejects.toThrow("în curând");
+    ).rejects.toThrow("Un produs nu mai este disponibil.");
     expect(sqlite.prepare("SELECT count(*) n FROM orders").get()?.n).toBe(0);
   });
   it("înregistrează individual și cutiuțele standard după acceptare", async () => {
@@ -2485,8 +2484,6 @@ describe("atelierul comercial", () => {
         const { handleWorkshopFiles } = await import("./api/workshop-configurations");
         return (await handleWorkshopFiles(r, env as Env))!;
       };
-      expect((await post({})).status).toBe(409);
-      vi.spyOn(workshopAvailability, "isWorkshopOrderingEnabled").mockReturnValue(true);
       expect((await post({ total: 1 })).status).toBe(422);
       expect((await post({ melody: "got-winter" })).status).toBe(409);
       expect((await post({ inside: crypto.randomUUID() })).status).toBe(422);
@@ -2509,7 +2506,20 @@ describe("atelierul comercial", () => {
       const cart = { ...input(), items: [{ productId: "studio-" + conf.id, quantity: 2 }] };
       expect(await checkoutSubtotal(env.DB, cart.items)).toBe(51800);
       await expect(createWebsiteOrder(env.DB, cart)).rejects.toThrow("contul");
-      const order = await createWebsiteOrder(env.DB, cart, undefined, { customerAccountId: uid });
+      const order = await createWebsiteOrder(
+        env.DB,
+        { ...cart, customer: { ...cart.customer, email: "facturi@example.test" } },
+        undefined,
+        { customerAccountId: uid },
+      );
+      expect(
+        sqlite
+          .prepare("SELECT customer_id,customer_email FROM orders WHERE id=?")
+          .get(order.orderId),
+      ).toMatchObject({ customer_id: customer, customer_email: "facturi@example.test" });
+      expect(sqlite.prepare("SELECT email FROM customers WHERE id=?").get(customer)).toMatchObject({
+        email: "test@example.test",
+      });
       expect(
         sqlite
           .prepare(

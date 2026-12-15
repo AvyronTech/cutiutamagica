@@ -75,7 +75,8 @@ export function createWorkshopModel(
   const max = Math.max(w, d, h);
   const verticalFov = 36;
   const camera = new T.PerspectiveCamera(verticalFov, 1, max * 0.01, max * 20);
-  const controls = new OrbitControls(camera, canvas);
+  const inspectionCamera = new T.PerspectiveCamera();
+  const controls = new OrbitControls(inspectionCamera, canvas);
   controls.minDistance = max * 0.85;
   controls.maxDistance = max * 4.5;
   controls.enablePan = true;
@@ -319,9 +320,13 @@ export function createWorkshopModel(
   scene.add(rimLight);
   const table = createStoryStudio(max, detailedStudio, { geos, mats, textures });
   scene.add(table);
-  // A small optical shift keeps the photographed room readable through a complete orbit.
   const stage = host.parentElement;
+  const vertical = new T.Vector3(0, 1, 0);
   const cameraOffset = new T.Vector3();
+  const cameraTarget = new T.Vector3();
+  // Match the room's fixed viewing angle. Yaw turns the box, while zoom, pan and pitch
+  // keep their camera behavior so the glass and room do not circle around the product.
+  const roomAzimuth = Math.atan2(0.94, 1.42);
   let parallax = "";
   let lidFrom = 0,
     lidTo = 0,
@@ -366,17 +371,23 @@ export function createWorkshopModel(
       const f = reduced.matches ? 1 : Math.min(1, Math.max(0, (now - cameraStart) / 900)),
         eased = f * f * (3 - 2 * f);
       controls.target.lerpVectors(startTarget, endTarget, eased);
-      camera.position.lerpVectors(startEye, endEye, eased);
+      inspectionCamera.position.lerpVectors(startEye, endEye, eased);
       if (f < 1) invalidate();
       else cameraStart = null;
     }
     last = now;
     controls.update();
+    const turn = roomAzimuth - controls.getAzimuthalAngle();
+    if (base.rotation.y !== turn) {
+      base.rotation.y = turn;
+      renderer.shadowMap.needsUpdate = true;
+    }
+    camera.position.copy(inspectionCamera.position).applyAxisAngle(vertical, turn);
+    cameraTarget.copy(controls.target).applyAxisAngle(vertical, turn);
+    camera.lookAt(cameraTarget);
     table.visible = camera.position.y >= -max * 0.03;
-    cameraOffset.copy(camera.position).sub(controls.target).normalize();
-    const nextParallax = reduced.matches
-      ? "0px 0px"
-      : `${Math.round((0.48 - cameraOffset.x) * 12)}px ${Math.round((cameraOffset.y - 0.38) * 9)}px`;
+    cameraOffset.copy(camera.position).sub(cameraTarget).normalize();
+    const nextParallax = reduced.matches ? "0px" : `${Math.round((cameraOffset.y - 0.38) * 12)}px`;
     if (nextParallax !== parallax) {
       stage?.style.setProperty("--work-parallax", nextParallax);
       parallax = nextParallax;
@@ -409,11 +420,11 @@ export function createWorkshopModel(
       .copy(endTarget)
       .add(new T.Vector3(x, y, z).multiplyScalar(max * (v === "Ansamblu" ? 1.91 : 1.25)));
     if (!hasView || reduced.matches) {
-      camera.position.copy(endEye);
+      inspectionCamera.position.copy(endEye);
       controls.target.copy(endTarget);
       hasView = true;
     } else {
-      startEye.copy(camera.position);
+      startEye.copy(inspectionCamera.position);
       startTarget.copy(controls.target);
       cameraStart = performance.now();
     }
@@ -472,6 +483,10 @@ export function createWorkshopModel(
       2 * Math.atan(Math.tan(halfAngle) * Math.max(1, 0.91 / camera.aspect)),
     );
     camera.updateProjectionMatrix();
+    // OrbitControls uses the inspection camera's projection for pan and pinch gestures.
+    inspectionCamera.aspect = camera.aspect;
+    inspectionCamera.fov = camera.fov;
+    inspectionCamera.updateProjectionMatrix();
     invalidate();
   });
   resize.observe(host);

@@ -1,12 +1,11 @@
 import { playStoreAudio, stopStoreAudio } from "@/lib/store-audio";
 import { useDisplayMoney } from "@/store/store-preferences-context";
-import { isWorkshopOrderingEnabled, workshopComingSoon } from "@/lib/workshop-availability";
 import { Play, Square } from "lucide-react";
 import { isEnglishStore, storeText } from "@/i18n/storefront";
 import { trackGrowthEvent } from "@/lib/growth-events";
 import { ReturnBenefit } from "@/components/workshop/ReturnBenefit";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { seoHead } from "@/lib/seo-head";
 import { useShop } from "@/store/shop";
@@ -28,9 +27,8 @@ export const Route = createFileRoute("/personalizeaza")({
   head: () =>
     seoHead({
       title: "Cutiuță muzicală personalizată cu fotografie și melodie la alegere | Cutiuța Magică",
-      description: isWorkshopOrderingEnabled()
-        ? "Alege corpul, ascultă melodia și încadrează fotografia pe capacul unei cutiuțe muzicale personalizate în atelierul 3D Cutiuța Magică."
-        : "Explorează în 3D cutiuța muzicală personalizată: alege culoarea, fotografia și melodia. Comenzile personalizate se deschid în curând.",
+      description:
+        "Alege corpul, ascultă melodia și încadrează fotografia pe capacul unei cutiuțe muzicale personalizate în atelierul 3D Cutiuța Magică.",
       path: "/personalizeaza",
       image: "/partajare/personalizeaza.jpg",
       imageAlt: "Cutiuță muzicală personalizată în atelierul Cutiuța Magică",
@@ -109,11 +107,6 @@ function WorkshopPage() {
             "Alege o cutiuță din lemn bej sau negru, ascultă melodiile și așază fotografia ta pe capac. Poți încerca și o imagine din colecția atelierului, apoi verifici cadoul în previzualizarea 3D.",
           )}
         </p>
-        {!isWorkshopOrderingEnabled() && (
-          <span className="work-preview-note">
-            {storeText("Comenzi personalizate · În curând")}
-          </span>
-        )}
         <button disabled={!query.data} onClick={() => void resume()}>
           {storeText("Reia ciorna din cont")}
         </button>{" "}
@@ -177,36 +170,26 @@ function Editor({
   photo: string;
 }) {
   const money = useDisplayMoney();
-  const { addWorkshop, products } = useShop();
+  const { addWorkshop, hydrated } = useShop();
+  const queryClient = useQueryClient();
   const [original, setOriginal] = useState<ImageBitmap | null>(null),
     [brief, setBrief] = useState(draft?.insideBrief ?? ""),
     [outerBrief, setOuterBrief] = useState(draft?.outsideBrief ?? ""),
     [status, setStatus] = useState(""),
     [busy, setBusy] = useState(false),
-    [inCart, setInCart] = useState(false);
+    [inCart, setInCart] = useState(false),
+    [needsAccount, setNeedsAccount] = useState(false);
   const extras = data.extras.filter(
     (e) => !e.bodies || !JSON.parse(e.bodies).length || JSON.parse(e.bodies).includes(body.slug),
   );
-  const compatible = data.mechanisms.filter((m) => m.body === body.slug && m.verified);
-  const options = isWorkshopOrderingEnabled()
-    ? compatible
-    : products
-        .filter((p) => ["kitten", "sunshine", "halloween"].includes(p.id))
-        .map((p) => ({
-          body: body.slug,
-          slug: p.id,
-          title: workshopMelodyTitle(p.id, p.melody ?? "Melodie mecanică"),
-          verified: 0,
-          available: 0,
-        }));
+  const options = data.mechanisms.filter((m) => m.body === body.slug && m.verified);
   const [chosenMelody, setMelody] = useState<string>();
   const selected =
     options.find((m) => m.slug === chosenMelody) ??
     options.find((m) => m.slug === draft?.melody) ??
-    options.find(
-      (m) => m.slug === initialMelody && (m.available || !isWorkshopOrderingEnabled()),
-    ) ??
-    options.find((m) => m.slug === body.slug) ??
+    options.find((m) => m.slug === initialMelody && m.available) ??
+    options.find((m) => m.slug === body.slug && m.available) ??
+    options.find((m) => m.available) ??
     options[0];
   const melody = selected?.slug ?? "";
   const [insideDesign, setInsideDesign] = useState(draft?.insideDesign ?? ""),
@@ -245,10 +228,7 @@ function Editor({
     },
   });
   async function submit(saveDraft = false) {
-    if (!saveDraft && !isWorkshopOrderingEnabled()) {
-      setStatus(workshopComingSoon);
-      return;
-    }
+    setNeedsAccount(false);
     setBusy(true);
     setStatus("");
     setInCart(false);
@@ -260,6 +240,7 @@ function Editor({
           body: blob,
         });
         const out = (await r.json()) as { data: { id: string }; error?: string };
+        if (r.status === 401) setNeedsAccount(true);
         if (!r.ok) throw Error(out.error);
         return out.data.id;
       };
@@ -313,12 +294,14 @@ function Editor({
         data: { id: string; slug: string; total: number; revision: number };
         error?: string;
       };
+      if (r.status === 401) setNeedsAccount(true);
       if (!r.ok) throw Error(out.error);
       if (saveDraft) {
         setRevision(out.data.revision);
         setStatus("Ciorna a fost salvată în cont.");
         return;
       }
+      void queryClient.invalidateQueries({ queryKey: ["reviewer"] });
       addWorkshop(out.data.id, out.data.slug, out.data.total);
       setInCart(true);
     } catch (error) {
@@ -336,14 +319,8 @@ function Editor({
     setPlaying(false);
     setInCart(false);
     setStatus("");
-    const compatible = isWorkshopOrderingEnabled()
-      ? data.mechanisms.filter((m) => m.body === next && m.verified)
-      : options;
-    setMelody(
-      compatible.some((m) => m.slug === melody)
-        ? melody
-        : (compatible.find((m) => m.slug === next)?.slug ?? compatible[0]?.slug),
-    );
+    const available = data.mechanisms.filter((m) => m.body === next && m.verified && m.available);
+    setMelody(available.some((m) => m.slug === melody) ? melody : undefined);
     const allowedArt = data.designs.filter((d) =>
       (JSON.parse(d.body_slugs) as string[]).includes(next),
     );
@@ -653,6 +630,11 @@ function Editor({
             {storeText("Salvează ciorna în cont")}
           </button>
           <p role="status">{storeText(status)}</p>
+          {needsAccount && (
+            <Link to="/cont" target="_blank" rel="noopener">
+              {storeText("Deschide contul într-o filă nouă")}
+            </Link>
+          )}
           <p>{name}</p>
           <p>
             {storeText("Interior ·")}{" "}
@@ -688,24 +670,17 @@ function Editor({
             <span>{storeText("Total estimat")}</span>
             <strong>{storeText(money(workshopTotal(data.base, data.extras, extraIds)))}</strong>
           </div>
-          {!isWorkshopOrderingEnabled() ? (
-            <div className="work-coming-soon" role="note">
-              <strong>{storeText("În curând")}</strong>
-              <p>{storeText(workshopComingSoon)}</p>
-              <button type="button" className="magic-button" disabled>
-                {storeText("Comandă · În curând")}
-              </button>
-            </div>
-          ) : body.available &&
-            selected?.available &&
-            extraIds.every((id) => extras.some((e) => e.id === id && e.status === "active")) ? (
+          {body.available &&
+          selected?.available &&
+          extraIds.every((id) => extras.some((e) => e.id === id && e.status === "active")) ? (
             <>
               <button
                 className="magic-button"
                 disabled={
                   busy ||
-                  (!inside && brief.trim().length < 12) ||
-                  (hasExterior && !outside && outerBrief.trim().length < 12)
+                  !hydrated ||
+                  (!inside && !insideDesign && brief.trim().length < 12) ||
+                  (hasExterior && !outside && !outsideDesign && outerBrief.trim().length < 12)
                 }
                 onClick={() => void submit()}
               >

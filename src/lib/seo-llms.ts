@@ -1,5 +1,4 @@
 import { englishPaths, languagePair } from "./store-languages";
-import { isWorkshopOrderingEnabled } from "./workshop-availability";
 import { giftGuides } from "@/data/gift-guides";
 import { productPath } from "@/lib/product-url";
 import { SITE_ORIGIN } from "@/lib/seo-head";
@@ -33,7 +32,7 @@ export function renderLlmsTxt(products: LlmsProduct[]): string {
     link(
       "English store",
       "/en",
-      "Wooden music boxes, gift guides, delivery and returns. Personalised orders are coming soon.",
+      "Wooden music boxes, the personalisation studio, gift guides, delivery and returns.",
     ),
     link("Acasă", "/", "Prezentarea magazinului și a colecției."),
     link("Catalogul de cutiuțe muzicale", "/produse", "Produse și disponibilitate actuală."),
@@ -42,16 +41,12 @@ export function renderLlmsTxt(products: LlmsProduct[]): string {
     link(
       "Personalizează Cutiuța",
       "/personalizeaza",
-      isWorkshopOrderingEnabled()
-        ? "Configurator 3D pentru cutiuțe muzicale personalizate cu fotografie. Alege corpul bej sau negru, ascultă melodia și verifică imaginea de pe capac înainte de comandă."
-        : "Previzualizare 3D: corp bej sau negru, fotografie pe capac și audiție. Configuratorul rămâne deschis; comenzile personalizate sunt în curând disponibile.",
+      "Configurator 3D pentru cutiuțe muzicale personalizate cu fotografie. Alege corpul bej sau negru, ascultă melodia și verifică imaginea de pe capac înainte de comandă.",
     ),
     link(
       "Personalised music boxes",
       "/en/personalised-music-box",
-      isWorkshopOrderingEnabled()
-        ? "Choose a finish, melody and photograph for the lid. Explore the studio and available gift options."
-        : "Explore the 3D preview, colours, photographs and melodies. The configurator stays open; personalised orders are coming soon.",
+      "Choose a finish, melody and photograph for the lid. Explore the studio and available gift options.",
     ),
     link("Magic Rewards", "/magic-rewards", "Regulile programului de fidelitate."),
     link(
@@ -96,12 +91,12 @@ export function renderLlmsTxt(products: LlmsProduct[]): string {
     link(
       "Ghiduri de cadouri și detalii tehnice",
       "/ghid-cadouri-personalizate",
-      "Cadouri după destinatar, sub 150 și 200 lei, după dor, recunoștință, iubire sau nostalgie. Cadouri cu fotografii și melodii, ghiduri despre funcționare, întreținere și mecanisme. Comenzile personalizate sunt în curând disponibile.",
+      "Cadouri după destinatar, sub 150 și 200 lei, după dor, recunoștință, iubire sau nostalgie. Cadouri cu fotografii și melodii, ghiduri despre funcționare, întreținere și mecanisme.",
     ),
     link(
       "Gift and technical guides — English",
       "/en/gift-guides",
-      "Gifts by recipient, budget and feeling; music box mechanisms and care. Personalised orders are coming soon.",
+      "Gifts by recipient, budget and feeling; music box mechanisms and care.",
     ),
     ...giftGuides.map((guide) => link(guide.title, `/cadouri/${guide.slug}`, guide.description)),
     "",

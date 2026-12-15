@@ -1,5 +1,4 @@
 import { BrandMark } from "./BrandMark";
-import { isWorkshopOrderingEnabled } from "@/lib/workshop-availability";
 import { storeText } from "@/i18n/storefront";
 import { Link } from "@tanstack/react-router";
 import { ImagePlus, Palette, Music } from "lucide-react";
@@ -49,11 +48,6 @@ export function PersonalizationSpotlight() {
           <Link to="/personalizeaza" className="magic-button">
             {storeText("Personalizează Cutiuța")}
           </Link>
-          {!isWorkshopOrderingEnabled() && (
-            <p className="personalization-coming-soon">
-              {storeText("Comenzi personalizate · În curând")}
-            </p>
-          )}
         </div>
       </div>
     </section>
