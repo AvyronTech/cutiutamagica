@@ -59,7 +59,10 @@ try {
     const verifyPrice = async (node, product, qty) => {
       const current = selectionTotalBani(product, qty);
       const reference = Math.round(Math.max(product.originalPrice ?? 0, product.price) * 100) * qty;
-      assert.equal(Math.round(amount(await node.locator(".product-price__current").textContent()) * 100), current);
+      assert.equal(
+        Math.round(amount(await node.locator(".product-price__current").textContent()) * 100),
+        current,
+      );
       if (reference > current)
         assert.equal(Math.round(amount(await node.locator("del").textContent()) * 100), reference);
       return current;
@@ -90,8 +93,10 @@ try {
         controls = p.locator(".product-quantity-control");
       const increment = controls.locator("button").last();
       for (const requested of [1, 2, 3, 5]) {
-        while (Number((await controls.locator("output").textContent()).trim()) < requested &&
-          await increment.isEnabled())
+        while (
+          Number((await controls.locator("output").textContent()).trim()) < requested &&
+          (await increment.isEnabled())
+        )
           await increment.click();
         const qty = Number((await controls.locator("output").textContent()).trim());
         const totalBani = await verifyPrice(main, product, qty);
@@ -164,10 +169,18 @@ try {
         assert.equal(qty, lines.find((i) => i.id === id).qty);
         totalBani += await verifyPrice(row.locator(".product-price"), prices.get(id), qty);
       }
-      assert.equal(Math.round(amount(await panel.locator(".cart-summary .font-display").textContent()) * 100), totalBani);
+      assert.equal(
+        Math.round(amount(await panel.locator(".cart-summary .font-display").textContent()) * 100),
+        totalBani,
+      );
       if (en && lines.length === 1 && lines[0].qty === 1)
         await p.screenshot({ path: `${output}/english-single-current-price.png` });
-      results.push({ en, surface: "saved-cart-with-obsolete-price-fields", lines, total: totalBani / 100 });
+      results.push({
+        en,
+        surface: "saved-cart-with-obsolete-price-fields",
+        lines,
+        total: totalBani / 100,
+      });
       await p.keyboard.press("Escape");
     }
     assert.deepEqual(errors, []);
