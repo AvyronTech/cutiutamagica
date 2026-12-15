@@ -89,6 +89,23 @@ function ReturnsPage() {
             {storeText("Termeni și condiții")} <ArrowUpRight size={14} aria-hidden />
           </Link>
         </div>
+        <div className="return-policy__intro">
+          <p>
+            {storeText(
+              "Poate te-ai răzgândit sau cutiuța a ajuns cu o problemă. În ambele situații, poți porni de la aceeași cerere online și alege tipul de solicitare potrivit comenzii tale.",
+            )}
+          </p>
+          <p>
+            {storeText(
+              "Ține la îndemână numărul comenzii din e-mailul de confirmare. Formularul de la finalul paginii te ghidează în trei pași, de la datele comenzii la detaliile de predare.",
+            )}
+          </p>
+          <p>
+            {storeText(
+              "După trimitere, vei vedea numărul de înregistrare al cererii și vei putea descărca o copie a confirmării.",
+            )}
+          </p>
+        </div>
         <div className="return-policy__grid">
           {topics.map(({ Icon, title, text }) => (
             <details key={title} className="return-topic">

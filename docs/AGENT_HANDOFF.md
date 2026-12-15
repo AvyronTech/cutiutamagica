@@ -1,5 +1,15 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Retur și cardurile Magic Stars — 15 decembrie 2026
+
+Ramura `codex/return-rewards-compact` pornește din `31dee68`. Paginile `/retur` și `/en/returns` au trei paragrafe vizibile înaintea condițiilor extensibile. Ele descriu identificarea comenzii, pașii de predare și confirmarea descărcabilă. Formularul în trei pași rămâne ultimul bloc, la ancora `#formular-retur`. Fluxul și condițiile de retur rămân cele existente.
+
+În Magic Stars, pictograma, titlul și numărul dinamic de stele sunt pe același rând al cardului. Descrierea și termenul rămân vizibile. Grila are patru coloane pe desktop la 1440 px, două la 768 px și una la 320/390 px. În probele Chromium, înălțimea grilei a scăzut de la 642 la 291 px pe desktop și de la 2183 la 1140 px pe mobil. CSS-ul păstrează tema și animația orbitală, cu mai puțin spațiu în introducere. Fără migrare, schimbări comerciale sau configurare externă.
+
+Previzualizare la `http://127.0.0.1:8107/retur` și `http://127.0.0.1:8107/magic-rewards`. Capturi înainte și după în `.local-artifacts/return-rewards-compact/`.
+
+Verificate aspectul și ancorele la 320, 390, 768 și 1440 px, inclusiv în WebKit pe profil iPhone. Formularul RO/EN a fost parcurs până la confirmare, inclusiv opțiunea de ridicare prin curier. Nicio cerere reală nu a fost trimisă. Verificate coșul, checkoutul, pagina de autentificare și protecția rutelor private. Typecheck, lint, build, simularea de deploy și 797 de teste au trecut.
+
 ## Scena din Personalizează cutiuța — 15 decembrie 2026
 
 Ramura `codex/workshop-scene-recovery` pornește din `31dee68`. Capturile de producție arătau un decor întunecat și o încadrare prea strânsă, mai ales pe mobil. Configuratorul refolosește acum [decorul anterior cu fereastra arcuită](design/2026-12-12-workshop-story-studio.md), la rezoluția nativă de 1672 × 941 px. Introducerea și scena folosesc aceeași resursă pentru fiecare lățime, 960 px pe mobil și 1672 px pe desktop, cu WebP de rezervă. Camera adaptează câmpul vizual la raportul scenei. Masa rotundă rămâne transparentă, cu suporturi din alamă și umbre pe sticlă și pardoseală.

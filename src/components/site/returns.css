@@ -109,6 +109,18 @@ body:has(.return-page) .page-back-dock {
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
+.return-policy__intro {
+  max-width: 62ch;
+  margin-bottom: clamp(1.05rem, 3vw, 1.65rem);
+  border-inline-start: 2px solid #b79662;
+  padding-inline-start: clamp(0.75rem, 2.5vw, 1.25rem);
+  color: var(--muted-foreground);
+  font-size: clamp(0.93rem, 1.8vw, 1rem);
+  line-height: 1.65;
+}
+.return-policy__intro p + p {
+  margin-top: 0.62rem;
+}
 .return-policy__grid,
 .withdrawal-fields {
   display: grid;

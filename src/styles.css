@@ -2236,13 +2236,12 @@ body:has(.magic-rewards-page) .magic-scroll-rail {
   position: relative;
   isolation: isolate;
   width: min(1240px, calc(100% - 40px));
-  min-height: min(760px, 82svh);
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(350px, 0.95fr);
-  gap: clamp(40px, 7vw, 100px);
+  gap: clamp(32px, 5vw, 72px);
   align-items: center;
   margin: auto;
-  padding: 105px 0 80px;
+  padding: clamp(68px, 7vw, 100px) 0 clamp(40px, 5vw, 68px);
 }
 .magic-rewards-hero::before {
   content: "";
@@ -2326,7 +2325,7 @@ body:has(.magic-rewards-page) .magic-scroll-rail {
 }
 .magic-rewards-orbit {
   position: relative;
-  width: min(480px, 100%);
+  width: min(380px, 100%);
   aspect-ratio: 1;
   place-self: center;
   border-radius: 50%;
@@ -2459,14 +2458,18 @@ body:has(.magic-rewards-page) .magic-scroll-rail {
   margin-inline: auto;
 }
 .magic-rewards-moments {
-  padding: 100px 0 88px;
+  padding: clamp(34px, 5vw, 64px) 0 clamp(30px, 4vw, 54px);
   border-top: 1px solid #e5c0791d;
 }
 .magic-rewards-section-heading {
   display: grid;
   grid-template-columns: 1.1fr 0.9fr;
-  gap: 8%;
+  gap: 0.8rem 5%;
   align-items: end;
+}
+.magic-rewards-section-heading .scene-eyebrow {
+  justify-content: flex-start;
+  margin-bottom: 0;
 }
 .magic-rewards-section-heading h2,
 .magic-rewards-flow h2,
@@ -2486,102 +2489,80 @@ body:has(.magic-rewards-page) .magic-scroll-rail {
 }
 .magic-rewards-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
-  gap: 12px;
-  margin-top: 49px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 10px;
+  margin-top: clamp(18px, 3vw, 29px);
 }
 .magic-rewards-grid article {
-  position: relative;
-  min-height: 315px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  padding: 22px;
-  overflow: hidden;
+  gap: 8px;
+  padding: 13px 15px;
   border: 1px solid #d7b6782c;
-  border-radius: 22px;
+  border-radius: 14px;
   background:
-    radial-gradient(circle at 90% 5%, #aa76c51c, transparent 35%),
+    radial-gradient(ellipse at 94% 0%, #aa76c51c, transparent 64%),
     linear-gradient(150deg, #ffffff08, #ad7e3c05);
   box-shadow: inset 0 1px #fff5dc0b;
-  transition:
-    transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 0.3s ease,
-    background 0.3s ease;
-}
-.magic-rewards-grid article::after {
-  content: "";
-  position: absolute;
-  right: -35px;
-  bottom: -35px;
-  width: 105px;
-  height: 105px;
-  border: 1px solid #d7b67824;
-  border-radius: 50%;
 }
 .magic-rewards-card__top {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
+  gap: 9px;
 }
 .magic-rewards-card__icon {
   display: grid;
-  width: 43px;
-  height: 43px;
+  width: 32px;
+  height: 32px;
   place-items: center;
   border: 1px solid #e1be7a3d;
-  border-radius: 14px;
+  border-radius: 9px;
   color: #edc77e;
   background: #e3b7600b;
 }
 .magic-rewards-card__icon svg {
-  width: 21px;
-  height: 21px;
-  stroke-width: 1.4;
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.5;
 }
 .magic-rewards-card__star {
+  padding: 0.25em 0.52em;
+  border: 1px solid #e1be7a42;
+  border-radius: 99px;
   color: #f2ce89;
-  font: 600 13px var(--font-display);
-  letter-spacing: 0.03em;
-}
-.magic-rewards-card__number {
-  margin-top: 33px;
-  color: #877891;
-  font-size: 9px;
-  letter-spacing: 0.16em;
+  background: #e3b76010;
+  font-size: 0.77rem;
+  font-weight: 700;
+  white-space: nowrap;
 }
 .magic-rewards-grid h3 {
-  margin: 9px 0 10px;
+  margin: 0;
   color: #f0dfca;
-  font: 500 25px/1.05 var(--font-display);
+  font: 600 clamp(1.05rem, 1.7vw, 1.35rem) / 1.05 var(--font-display);
+  overflow-wrap: anywhere;
 }
 .magic-rewards-grid p {
-  color: #b6a7b5;
-  font-size: 11px;
-  line-height: 1.72;
+  margin: 0;
+  color: #c9bcc8;
+  font-size: 0.82rem;
+  line-height: 1.5;
 }
 .magic-rewards-grid small {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   margin-top: auto;
-  padding-top: 20px;
-  color: #d9bc87;
-  font-size: 9px;
+  padding-top: 2px;
+  color: #dfc997;
+  font-size: 0.73rem;
   line-height: 1.4;
-  letter-spacing: 0.055em;
-  text-transform: uppercase;
 }
 .magic-rewards-grid small svg {
-  width: 12px;
-}
-@media (hover: hover) {
-  .magic-rewards-grid article:hover {
-    transform: translateY(-6px);
-    border-color: #dfbd7a61;
-    background:
-      radial-gradient(circle at 90% 5%, #aa76c52a, transparent 37%),
-      linear-gradient(150deg, #ffffff0d, #ad7e3c08);
-  }
+  width: 13px;
+  height: 13px;
+  flex: none;
 }
 .magic-rewards-flow {
   display: grid;
@@ -3014,12 +2995,15 @@ body:has(.magic-rewards-page) .magic-scroll-rail {
     margin-inline: auto;
   }
   .magic-rewards-orbit {
-    width: min(410px, 80vw);
+    width: min(300px, 65vw);
   }
   .magic-rewards-section-heading,
   .magic-rewards-flow {
     grid-template-columns: 1fr;
     gap: 31px;
+  }
+  .magic-rewards-section-heading {
+    gap: 0.65rem;
   }
   .magic-rewards-promise {
     grid-template-columns: auto 1fr;
@@ -3043,9 +3027,8 @@ body:has(.magic-rewards-page) .magic-scroll-rail {
     width: min(100% - 28px, 1180px);
   }
   .magic-rewards-hero {
-    min-height: auto;
-    gap: 46px;
-    padding: 94px 0 58px;
+    gap: 20px;
+    padding: 72px 0 30px;
   }
   .magic-rewards-status {
     margin-bottom: 20px;
@@ -3062,22 +3045,20 @@ body:has(.magic-rewards-page) .magic-scroll-rail {
     width: 100%;
   }
   .magic-rewards-orbit {
-    width: min(330px, 88vw);
+    width: min(220px, 67vw);
   }
   .magic-rewards-orbit__node {
-    width: 32px;
-    height: 32px;
+    width: 25px;
+    height: 25px;
     font-size: 12px;
   }
-  .magic-rewards-moments {
-    padding: 72px 0 65px;
+  .magic-rewards-orbit__core {
+    inset: 30%;
   }
-  .magic-rewards-grid {
-    grid-template-columns: 1fr;
-    margin-top: 35px;
-  }
-  .magic-rewards-grid article {
-    min-height: 255px;
+  .magic-rewards-orbit__core svg {
+    width: 24px;
+    height: 24px;
+    margin-bottom: 3px;
   }
   .magic-rewards-flow {
     padding: 67px 0;
