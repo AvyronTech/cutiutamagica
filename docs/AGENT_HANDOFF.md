@@ -1,5 +1,13 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Scena din Personalizează cutiuța — 15 decembrie 2026
+
+Ramura `codex/workshop-scene-recovery` pornește din `31dee68`. Capturile de producție arătau un decor întunecat și o încadrare prea strânsă, mai ales pe mobil. Configuratorul refolosește acum [decorul anterior cu fereastra arcuită](design/2026-12-12-workshop-story-studio.md), la rezoluția nativă de 1672 × 941 px. Introducerea și scena folosesc aceeași resursă pentru fiecare lățime, 960 px pe mobil și 1672 px pe desktop, cu WebP de rezervă. Camera adaptează câmpul vizual la raportul scenei. Masa rotundă rămâne transparentă, cu suporturi din alamă și umbre pe sticlă și pardoseală.
+
+În `src/components/workshop/model.ts`, capacul se așază între prinderile laterale, iar fețele fotografiate folosesc texturile de catalog pentru Bej și Negru. Geometria prinderilor este o reconstrucție vizuală. Dimensiunile comerciale, opțiunile, starea „În curând”, încărcarea 3D la cerere și alternativa foto folosesc infrastructura existentă. Fără migrare sau configurare externă. Previzualizare la `http://127.0.0.1:8105/personalizeaza`. Capturi din producție și din previzualizare în `.local-artifacts/workshop-scene-recovery/`.
+
+Verificări locale în Chromium desktop și mobil la 320/390 px, WebKit iPhone și iPad și Firefox. Au trecut rotirea, perspectivele, capacul, schimbarea finisajului, fotografia încărcată, audiția în Chromium, varianta fără WebGL și ruta EN. La 320 px scena revine în repaus după interacțiune și comanda păstrează starea „În curând”. Fluxul local produs–coș–checkout, pagina de autentificare și protecția rutelor private au fost verificate pe desktop și iPhone. Typecheck, lint, build, simularea de deploy și 797 de teste au trecut.
+
 ## Încadrarea atelierului din Despre cutiuță — 15 decembrie 2026
 
 Ramura `codex/about-atelier-refinement` pornește din `31dee68`. Decorul este văzut de lângă banc, cu fereastră, lampă și scule de precizie. Masa desenată separat în WebGL a fost înlocuită cu blatul continuu din decor. Modelul Three.js, perspectiva de montaj și umbra de contact sunt integrate peste blat. Punctele de pivot ale capacelor rămân cele ale reconstrucțiilor bazate pe catalog. [Active, brief și verificări](qa/2026-12-15-about-atelier-refinement.md). Fără migrare sau publicare în producție.
