@@ -68,7 +68,6 @@ const navGroups: Array<{ label: string; items: NavItem[] }> = [
       { path: "/admin/billing", label: "Facturare", icon: FileText },
       { path: "/admin/shipping", label: "Livrare", icon: Truck },
       { path: "/admin/financiar", label: "Financiar", icon: Wallet },
-      { path: "/admin/returns", label: "Retururi", icon: RotateCcw },
     ],
   },
   {
@@ -83,6 +82,7 @@ const navGroups: Array<{ label: string; items: NavItem[] }> = [
         icon: QrCode,
       },
       { path: "/admin/chat", label: "Chat clienți", icon: MessageCircle },
+      { path: "/admin/returns", label: "Retururi", icon: RotateCcw },
       { path: "/admin/personalizations", label: "Personalizează cutiuța", icon: WandSparkles },
       { path: "/admin/landing-music", label: "Melodii fundal", icon: Music2 },
     ],

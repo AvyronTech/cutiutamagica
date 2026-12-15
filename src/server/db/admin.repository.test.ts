@@ -7,8 +7,11 @@ import {
   createAdminProduct,
   getAdminSettingsData,
   listAdminProducts,
+  searchAdminOrders,
+  listOrderFilterProducts,
   saveAdminBusinessSettingsData,
 } from "./admin.repository";
+import { listAdminReturns } from "./commerce-operations.repository";
 
 let sqlite: DatabaseSync;
 
@@ -34,7 +37,11 @@ class Statement {
     return this.execute();
   }
   async all<T>() {
-    return { results: sqlite.prepare(this.sql).all(this.args) as T[] };
+    const statement = sqlite.prepare(this.sql);
+    const results = /\?(?!\d)/.test(this.sql)
+      ? statement.all(...Object.values(this.args))
+      : statement.all(this.args);
+    return { results: results as T[] };
   }
   async first<T>() {
     return (sqlite.prepare(this.sql).get(this.args) as T | undefined) ?? null;
@@ -80,6 +87,36 @@ beforeEach(() => {
 });
 
 afterEach(() => sqlite.close());
+
+function seedOrder(channel: string, product: string) {
+  const id = `order-test-${channel}`;
+  sqlite
+    .prepare(
+      "UPDATE products SET storefront_state='available',published_at=CURRENT_TIMESTAMP WHERE id=?",
+    )
+    .run(product);
+  sqlite
+    .prepare("UPDATE product_variants SET inventory_policy='untracked' WHERE product_id=?")
+    .run(product);
+  sqlite
+    .prepare(
+      `INSERT INTO orders(
+    id, order_number, public_token, idempotency_key, channel_id,
+    subtotal_bani, total_bani, customer_name, customer_phone_e164
+  ) VALUES(?1,?1,?1,?1,?2,10000,10000,'Client test','+40712345678')`,
+    )
+    .run(id, `channel_${channel}`);
+  sqlite
+    .prepare(
+      `INSERT INTO order_items(
+    id,order_id,product_id,variant_id,sku,product_name,quantity,unit_price_bani,
+    tax_rate_bps,line_subtotal_bani,line_total_bani
+  ) SELECT ?1,?1,?2,id,sku,'Cutiuță',1,10000,0,10000,10000
+    FROM product_variants WHERE product_id=?2 AND status='active' ORDER BY sort_order LIMIT 1`,
+    )
+    .run(id, product);
+  return id;
+}
 
 describe("admin business settings", () => {
   it("updates business details without rewriting hidden legacy settings", async () => {
@@ -178,5 +215,61 @@ describe("admin creation flows", () => {
       .prepare("SELECT action FROM audit_log WHERE entity_id=?")
       .get(order.id) as { action: string };
     expect(audit.action).toBe("order.manual.create");
+  });
+
+  it("intersects product and platform filters while preserving historical orders", async () => {
+    const ids = ["website", "emag", "vinted", "esteto"].map((channel) =>
+      seedOrder(channel, channel === "emag" ? "product_kitten" : "product_hp_keeper"),
+    );
+    const byProduct = { search: "", status: "Toate", productId: "product_hp_keeper" } as const;
+    const all = await searchAdminOrders(database(), { ...byProduct, section: "all" });
+    expect(all.orders.map((order) => order.id).sort()).toEqual([ids[0], ids[2], ids[3]].sort());
+    const marketplace = await searchAdminOrders(database(), {
+      ...byProduct,
+      section: "marketplaces",
+    });
+    expect(marketplace.orders).toHaveLength(0);
+    const webshop = await searchAdminOrders(database(), {
+      ...byProduct,
+      section: "website",
+      status: "Nouă",
+    });
+    expect(webshop.orders.map((order) => order.id)).toEqual([ids[0]]);
+    expect(await listOrderFilterProducts(database())).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: "product_kitten" }),
+        expect.objectContaining({ id: "product_hp_keeper" }),
+      ]),
+    );
+  });
+
+  it("shows courier-confirmed returns without a customer request and avoids counting the same order twice", async () => {
+    const orderId = seedOrder("website", "product_hp_keeper");
+    sqlite
+      .prepare(
+        "UPDATE orders SET order_status='cancelled',fulfillment_status='returned' WHERE id=?",
+      )
+      .run(orderId);
+    sqlite
+      .prepare("INSERT INTO order_tags(order_id,tag) VALUES(?,'delivery_refused')")
+      .run(orderId);
+    sqlite
+      .prepare(
+        `INSERT INTO shipments(id,order_id,awb,status,updated_at) VALUES
+      ('return-old',?,'TEST-OLD','returned','2026-12-10'),
+      ('return-new',?,'TEST-NEW','returned','2026-12-11')`,
+      )
+      .run(orderId, orderId);
+    const result = await listAdminReturns(database());
+    expect(result.requests).toEqual([]);
+    expect(result.deliveries).toEqual([
+      expect.objectContaining({
+        orderId,
+        awb: "TEST-NEW",
+        refused: true,
+        complete: true,
+        hasRequest: false,
+      }),
+    ]);
   });
 });

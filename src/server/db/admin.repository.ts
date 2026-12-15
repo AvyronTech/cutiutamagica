@@ -292,12 +292,24 @@ export async function orderChannelCounts(db: D1Database) {
   return results;
 }
 
+export async function listOrderFilterProducts(db: D1Database) {
+  const { results } = await db
+    .prepare(
+      `SELECT p.id,p.name FROM products p
+     WHERE EXISTS (SELECT 1 FROM order_items oi WHERE oi.product_id=p.id)
+     ORDER BY p.name COLLATE NOCASE,p.id`,
+    )
+    .all<{ id: string; name: string }>();
+  return results;
+}
+
 export async function searchAdminOrders(
   db: D1Database,
   input: {
     section: string;
     search: string;
     status: AdminOrderStatus | "Toate";
+    productId?: string;
     cursor?: { placedAt: string; id: string };
   },
 ) {
@@ -305,11 +317,17 @@ export async function searchAdminOrders(
   const params: string[] = [];
   if (input.section === "marketplaces") {
     clauses.push(
-      "vo.channel_id IN (SELECT id FROM sales_channels WHERE channel_type='marketplace')",
+      "vo.channel_id IN (SELECT id FROM sales_channels WHERE channel_type='marketplace' AND code NOT IN ('esteto','vinted'))",
     );
   } else if (input.section !== "all") {
     clauses.push("vo.channel_code=?");
     params.push(input.section);
+  }
+  if (input.productId) {
+    clauses.push(
+      "EXISTS (SELECT 1 FROM order_items oi WHERE oi.order_id=vo.id AND oi.product_id=?)",
+    );
+    params.push(input.productId);
   }
   if (input.search) {
     // SQLite lower() folds ASCII only. Preserve Romanian case-insensitive search.

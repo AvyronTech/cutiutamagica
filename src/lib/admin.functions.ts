@@ -6,7 +6,10 @@ import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { assertPermission, requireAdminAuth } from "@/lib/admin-auth";
 import { getBusinessHubData } from "@/server/db/business-hub.repository";
-import { getAdminCommerceOperations } from "@/server/db/commerce-operations.repository";
+import {
+  getAdminCommerceOperations,
+  listAdminReturns,
+} from "@/server/db/commerce-operations.repository";
 import { issueInvoiceForOrder } from "@/server/services/commerce-operations.service";
 import type { CommerceEnv } from "@/server/integrations/provider-runtime";
 import { credentialStatuses, credential } from "@/server/services/growth-settings";
@@ -38,6 +41,7 @@ import {
   listAdminOrders,
   searchAdminOrders,
   orderChannelCounts,
+  listOrderFilterProducts,
   listAdminProducts,
   markAdminNotificationRead,
   markAllAdminNotificationsRead,
@@ -66,7 +70,11 @@ export const getOrderSections = createServerFn({ method: "GET" })
   .middleware([requireAdminAuth])
   .handler(async ({ context }) => {
     assertPermission(context.admin, "orders.read");
-    return orderChannelCounts(env.DB);
+    const [channels, products] = await Promise.all([
+      orderChannelCounts(env.DB),
+      listOrderFilterProducts(env.DB),
+    ]);
+    return { channels, products };
   });
 
 export const getOrderPage = createServerFn({ method: "GET" })
@@ -76,6 +84,7 @@ export const getOrderPage = createServerFn({ method: "GET" })
       section: z.string().min(1).max(80),
       search: z.string().trim().max(160),
       status: z.enum([...ADMIN_ORDER_STATUSES, "Toate"]),
+      productId: z.string().min(1).max(128).optional(),
       cursor: z.object({ placedAt: z.string().max(60), id: z.string().min(1).max(200) }).optional(),
     }),
   )
@@ -197,7 +206,7 @@ export const refreshAdminSmartShipTracking = createServerFn({ method: "POST" })
   });
 
 const createOrderInput = z.object({
-  channelCode: z.enum(["website", "emag", "vinted", "olx", "okazii", "google_merchant"]),
+  channelCode: z.enum(["website", "emag", "olx", "okazii", "google_merchant"]),
   customerName: z.string().trim().min(2).max(120),
   customerPhone: z.string().trim().min(8).max(30),
   customerEmail: z.union([z.literal(""), z.string().trim().email().max(254)]).optional(),
@@ -409,6 +418,14 @@ export const getAdminBusinessHub = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     assertPermission(context.admin, "dashboard.read");
     return getBusinessHubData(env.DB);
+  });
+
+export const getAdminReturns = createServerFn({ method: "GET" })
+  .middleware([requireAdminAuth])
+  .handler(({ context }) => {
+    assertPermission(context.admin, "orders.read");
+    assertPermission(context.admin, "operations.read");
+    return listAdminReturns(env.DB);
   });
 
 export const getCommerceOperations = createServerFn({ method: "GET" })
