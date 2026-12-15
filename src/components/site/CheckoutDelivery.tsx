@@ -35,7 +35,6 @@ export function CheckoutDelivery({
   onSelect,
   selected,
   autoSelectBestOffer = false,
-  freeShipping = false,
 }: {
   request: Pick<
     WebsiteOrderInput,
@@ -50,7 +49,6 @@ export function CheckoutDelivery({
   onSelect: (offer: DeliveryOffer) => void;
   selected: string | undefined;
   autoSelectBestOffer?: boolean;
-  freeShipping?: boolean;
 }) {
   const [offers, setOffers] = useState<DeliveryOffer[]>([]),
     [busy, setBusy] = useState(false),
@@ -162,7 +160,7 @@ export function CheckoutDelivery({
       <div className="mt-2 grid gap-2.5">
         {offers.map((offer) => {
           const isSelected = selected === offer.id;
-          const included = isSelected && (freeShipping || offer.price === 0);
+          const included = isSelected && offer.price === 0;
           const rate = offer.rate ?? offer.price;
           return (
             <label

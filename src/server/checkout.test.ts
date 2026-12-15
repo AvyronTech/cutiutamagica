@@ -2190,97 +2190,64 @@ describe("Stripe saved cards", () => {
   });
 });
 
-describe("registered first-order shipping", () => {
-  function register(id = "shipping-account", email = "test@example.test") {
+describe("delivery threshold for registered customers", () => {
+  function register() {
+    sqlite.exec(
+      "INSERT INTO review_accounts(id,email,display_name,password_hash,password_salt,status,auth_mode) VALUES('shipping-account','test@example.test','Test','unused','unused','active','password')",
+    );
+    return { customerAccountId: "shipping-account" };
+  }
+
+  function configureThreshold(merchandiseBani: number) {
+    sqlite.exec("UPDATE shipping_policy_configs SET free_over_bani=30000 WHERE code='RO_STANDARD'");
     sqlite
       .prepare(
-        "INSERT INTO review_accounts(id,email,display_name,password_hash,password_salt,status,auth_mode) VALUES(?,?,'Test','unused','unused','active','password')",
+        "UPDATE price_list_items SET price_bani=?1, compare_at_bani=NULL WHERE variant_id IN (SELECT id FROM product_variants WHERE product_id='product_hp_keeper')",
       )
-      .run(id, email);
-    return { customerAccountId: id };
+      .run(merchandiseBani);
   }
-  it("applies zero delivery once, preserving totals and idempotent replay", async () => {
+
+  it.each([
+    [29999, 19],
+    [30000, 0],
+  ])(
+    "charges the same shipping for accounts as guests at %i bani",
+    async (merchandiseBani, shippingAmount) => {
+      configureThreshold(merchandiseBani);
+      const context = register();
+      const body = input();
+      const first = await createWebsiteOrder(env.DB, body, undefined, context);
+      expect(first.subtotal - first.discount).toBe(merchandiseBani / 100);
+      expect(first.shipping).toBe(shippingAmount);
+      const replay = await createWebsiteOrder(env.DB, body, undefined, context);
+      expect(replay).toMatchObject({
+        orderId: first.orderId,
+        shipping: shippingAmount,
+        replayed: true,
+      });
+      const guestOrder = await createWebsiteOrder(env.DB, input());
+      expect(guestOrder.shipping).toBe(shippingAmount);
+      expect(
+        sqlite.prepare("SELECT COUNT(*) n FROM first_order_shipping_redemptions").get()!.n,
+      ).toBe(0);
+    },
+  );
+
+  it("rejects a stale checkout total that assumed free shipping below the threshold", async () => {
+    configureThreshold(29999);
     const context = register();
-    const body = input();
-    const first = await createWebsiteOrder(env.DB, body, undefined, context);
-    expect(first.shipping).toBe(0);
-    expect(first.total).toBe(first.subtotal - first.discount);
-    const replay = await createWebsiteOrder(env.DB, body, undefined, context);
-    expect(replay.orderId).toBe(first.orderId);
-    expect(replay.replayed).toBe(true);
-    const second = await createWebsiteOrder(
-      env.DB,
-      { ...body, idempotencyKey: crypto.randomUUID() },
-      undefined,
-      context,
+    const body = { ...input(), expectedTotalBani: 29999 };
+    await expect(createWebsiteOrder(env.DB, body, undefined, context)).rejects.toThrow(
+      "livrarea s-au actualizat",
     );
-    expect(second.shipping).toBe(19);
-    expect(sqlite.prepare("SELECT COUNT(*) n FROM first_order_shipping_redemptions").get()!.n).toBe(
-      1,
-    );
+    expect(sqlite.prepare("SELECT COUNT(*) n FROM orders").get()!.n).toBe(0);
   });
-  it("does not grant the benefit based only on an email or another account's identity", async () => {
-    const context = register("another-account", "other@example.test");
-    const body = input();
-    expect((await createWebsiteOrder(env.DB, body, undefined, context)).shipping).toBe(19);
-    expect(sqlite.prepare("SELECT COUNT(*) n FROM first_order_shipping_redemptions").get()!.n).toBe(
-      0,
-    );
-  });
-  it("ignores a client-supplied account identifier without an authenticated session", async () => {
-    register();
-    const body = input();
-    const response = await handleApiRequest(
-      request("/api/v1/orders", { ...body, customerAccountId: "shipping-account" }),
-      env,
-      { waitUntil: vi.fn() } as unknown as ExecutionContext,
-    );
-    expect(response?.status).toBe(201);
-    const payload = (await response!.json()) as { data: { shipping: number } };
-    expect(payload.data.shipping).toBe(19);
-    expect(sqlite.prepare("SELECT COUNT(*) n FROM first_order_shipping_redemptions").get()!.n).toBe(
-      0,
-    );
-  });
-  it("excludes a customer with an earlier guest order", async () => {
-    const body = input();
-    await createWebsiteOrder(env.DB, body);
+
+  it("still requires a real Easybox selection and quote for orders at the threshold", async () => {
+    configureThreshold(30000);
     const context = register();
-    const next = await createWebsiteOrder(
-      env.DB,
-      { ...body, idempotencyKey: crypto.randomUUID() },
-      undefined,
-      context,
-    );
-    expect(next.shipping).toBe(19);
-  });
-  it("rolls back competing free claims and never grants two first-order deliveries", async () => {
-    const context = register();
-    const body = input();
-    body.expectedTotalBani = await checkoutSubtotal(env.DB, body.items);
-    const results = await Promise.allSettled([
-      createWebsiteOrder(env.DB, body, undefined, context),
-      createWebsiteOrder(
-        env.DB,
-        { ...body, idempotencyKey: crypto.randomUUID() },
-        undefined,
-        context,
-      ),
-    ]);
-    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
-    expect(sqlite.prepare("SELECT COUNT(*) n FROM first_order_shipping_redemptions").get()!.n).toBe(
-      1,
-    );
-    expect(sqlite.prepare("SELECT COUNT(*) n FROM orders").get()!.n).toBe(1);
-  });
-  it("still requires a real Easybox selection and quote before free delivery", async () => {
-    const context = register();
-    const body = input();
-    body.shippingOption = "easybox";
+    const body = { ...input(), shippingOption: "easybox" as const };
     await expect(createWebsiteOrder(env.DB, body, undefined, context)).rejects.toThrow("easybox");
-    expect(sqlite.prepare("SELECT COUNT(*) n FROM first_order_shipping_redemptions").get()!.n).toBe(
-      0,
-    );
   });
 });
 

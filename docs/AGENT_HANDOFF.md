@@ -1,5 +1,53 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Publicare storefront și emitere Oblio din Comenzi — 15 decembrie 2026
+
+Ramura `codex/dec15-storefront-billing-release` reunește cele cinci loturi locale documentate mai jos, de la caruselele de pe landing la retur și Magic Stars. În detaliile unei comenzi din magazin, administratorii autorizați pot emite factura Oblio cu serviciul fiscal existent. Comenzile anulate, returnate și cele care așteaptă plata cu cardul păstrează traseul către Facturare. Pentru o factură existentă se afișează seria, numărul și linkul PDF. Numărul de telefon al clientului apare sub „Sună”, exclusiv în interfața internă.
+
+Schema de producție rămâne la `125`, fără migrare. Versiunea Worker verificată înainte de publicare a fost `0da5f6ed-8098-4bc6-af3f-b6531ceaedf8`, disponibilă pentru rollback. Emiterea sau pregătirea unei comenzi se verifică separat de versiunea Worker.
+
+## Retur și cardurile Magic Stars — 15 decembrie 2026
+
+Ramura `codex/return-rewards-compact` pornește din `31dee68`. Paginile `/retur` și `/en/returns` au trei paragrafe vizibile înaintea condițiilor extensibile. Ele descriu identificarea comenzii, pașii de predare și confirmarea descărcabilă. Formularul în trei pași rămâne ultimul bloc, la ancora `#formular-retur`. Fluxul și condițiile de retur rămân cele existente.
+
+În Magic Stars, pictograma, titlul și numărul dinamic de stele sunt pe același rând al cardului. Descrierea și termenul rămân vizibile. Grila are patru coloane pe desktop la 1440 px, două la 768 px și una la 320/390 px. În probele Chromium, înălțimea grilei a scăzut de la 642 la 291 px pe desktop și de la 2183 la 1140 px pe mobil. CSS-ul păstrează tema și animația orbitală, cu mai puțin spațiu în introducere. Fără migrare, schimbări comerciale sau configurare externă.
+
+Previzualizare la `http://127.0.0.1:8107/retur` și `http://127.0.0.1:8107/magic-rewards`. Capturi înainte și după în `.local-artifacts/return-rewards-compact/`.
+
+Verificate aspectul și ancorele la 320, 390, 768 și 1440 px, inclusiv în WebKit pe profil iPhone. Formularul RO/EN a fost parcurs până la confirmare, inclusiv opțiunea de ridicare prin curier. Nicio cerere reală nu a fost trimisă. Verificate coșul, checkoutul, pagina de autentificare și protecția rutelor private. Typecheck, lint, build, simularea de deploy și 797 de teste au trecut.
+
+## Scena din Personalizează cutiuța — 15 decembrie 2026
+
+Ramura `codex/workshop-scene-recovery` pornește din `31dee68`. Capturile de producție arătau un decor întunecat și o încadrare prea strânsă, mai ales pe mobil. Configuratorul refolosește acum [decorul anterior cu fereastra arcuită](design/2026-12-12-workshop-story-studio.md), la rezoluția nativă de 1672 × 941 px. Introducerea și scena folosesc aceeași resursă pentru fiecare lățime, 960 px pe mobil și 1672 px pe desktop, cu WebP de rezervă. Camera adaptează câmpul vizual la raportul scenei. Masa rotundă rămâne transparentă, cu suporturi din alamă și umbre pe sticlă și pardoseală.
+
+În `src/components/workshop/model.ts`, capacul se așază între prinderile laterale, iar fețele fotografiate folosesc texturile de catalog pentru Bej și Negru. Geometria prinderilor este o reconstrucție vizuală. Dimensiunile comerciale, opțiunile, starea „În curând”, încărcarea 3D la cerere și alternativa foto folosesc infrastructura existentă. Fără migrare sau configurare externă. Previzualizare la `http://127.0.0.1:8105/personalizeaza`. Capturi din producție și din previzualizare în `.local-artifacts/workshop-scene-recovery/`.
+
+Verificări locale în Chromium desktop și mobil la 320/390 px, WebKit iPhone și iPad și Firefox. Au trecut rotirea, perspectivele, capacul, schimbarea finisajului, fotografia încărcată, audiția în Chromium, varianta fără WebGL și ruta EN. La 320 px scena revine în repaus după interacțiune și comanda păstrează starea „În curând”. Fluxul local produs–coș–checkout, pagina de autentificare și protecția rutelor private au fost verificate pe desktop și iPhone. Typecheck, lint, build, simularea de deploy și 797 de teste au trecut.
+
+## Încadrarea atelierului din Despre cutiuță — 15 decembrie 2026
+
+Ramura `codex/about-atelier-refinement` pornește din `31dee68`. Decorul este văzut de lângă banc, cu fereastră, lampă și scule de precizie. Masa desenată separat în WebGL a fost înlocuită cu blatul continuu din decor. Modelul Three.js, perspectiva de montaj și umbra de contact sunt integrate peste blat. Punctele de pivot ale capacelor rămân cele ale reconstrucțiilor bazate pe catalog. [Active, brief și verificări](qa/2026-12-15-about-atelier-refinement.md). Fără migrare sau publicare în producție.
+
+## Alinierea prețurilor și stocului în fișa produsului — 15 decembrie 2026
+
+`codex/product-purchase-inline` continuă lotul local `d21acff`. În `src/styles.css`, fișa folosește un rând flexibil pentru prețul de referință, prețul final, economie și stoc. Dimensiunile răspund la lățimea coloanei de cumpărare, inclusiv în formatul pe două coloane al tabletelor. Textele pentru numărul de bucăți și oferta de cantitate au propriul spațiu. La ecrane foarte înguste, valorile lungi sau textul mărit se pot rearanja. Mesajul de livrare rămâne pe un singur rând, cu aceleași interacțiuni de mouse, atingere și tastatură. În caruselul „Și acestea îți pot plăcea”, fundalul etichetei de economie urmărește lățimea textului, cu margini laterale reduse. Fără migrare, configurare externă sau schimbări de preț.
+
+Typecheck, lint, build, dry run de deploy și 795 de teste au trecut. Verificarea vizuală a acoperit Chromium 320/390/1440 px, iPhone și iPad în WebKit, cantități 1 și 5, afișarea RO/EN în RON și EUR, text mărit, indicatorii verde și galben și eticheta de economie din recomandări. Fluxul local produs–coș–checkout și protejarea rutelor private au fost verificate pe desktop și iPhone.
+
+Previzualizare locală la `http://127.0.0.1:8101/produs-cutiuta-muzicala-halloween` și capturi în `.local-artifacts/product-purchase-inline/`. Lotul este local.
+
+## Carusele, sunet, returnări și prag de livrare — 15 decembrie 2026
+
+Lot local pe `codex/storefront-carousel-shipping`, pornit din `31dee68`. Cloudflare a confirmat că Worker `0da5f6ed-8098-4bc6-af3f-b6531ceaedf8` servește producția de la 05:12 EET. Scurtătura către formular fusese publicată prin commitul `ff961aa`. Filtrul CSS al paginii de start elimina vechea clasă `.return-trigger` împreună cu stilurile paginii dedicate. `CompactReturn` stă acum sub cardul B2B, în `ConnectSection`, și păstrează ancora către formular pentru RO și EN.
+
+Caruselele 01–04 folosesc aceeași limită calculată din dimensiunea și poziția butoanelor plutitoare. Deplasarea se aplică doar când un carusel centrat ar intersecta zona butoanelor. În proba Android la 412 px, marginea caruselului 02 trece de la 324 px la 348 px, unde începe butonul plutitor. Fundalurile și așezarea desktop rămân cele existente.
+
+Butonul de sunet redă numai după apăsare. Dacă biblioteca are o melodie activă, aceasta are prioritate. Altfel, pe landing RO și EN pornește „Ceas de poveste”, o compoziție originală sintetizată pentru acest lot, 19,2 s în AAC, aproximativ 105 KiB. Fișierul se cere doar când începe redarea. Producția avea zero melodii de fundal active la verificare. Înregistrarea artistei cerută anterior rămâne neconfigurată. Nicio activare externă sau încărcare în R2 în acest lot.
+
+Oferta pentru prima comandă este retrasă din fișa produsului, Livrare, coș, checkout și calculul serverului. Pragul existent de 300 lei după reduceri se aplică tuturor. Endpointul vechi răspunde cu eligibilitate falsă pentru sesiunile deja deschise, iar istoricul și răspunsurile comenzilor înregistrate sunt păstrate. Testele acoperă pragul la 299,99 și 300 lei, reluarea idempotentă, totalul vechi și selecția Easybox. Fără migrare D1.
+
+Previzualizare la `http://127.0.0.1:8097/`. Capturi desktop și mobil în `.local-artifacts/storefront-touchup/`. Probe în Chromium la 320/390/412/430/1440 px și WebKit iPhone la 390 px, inclusiv click, redare și pauză, formular RO/EN, catalog, cont și checkout. Probe cu cont autentificat și panoul de administrare la 1440 px și pe profil Android. Lotul este pregătit local pentru publicare autorizată.
+
 ## Verificare finală de release — 15 decembrie 2026
 
 [Inventarul, fluxurile, monitorizarea, porțile de publicare și revenirea](qa/2026-12-15-final-release.md) reunesc schimbările de după PR #169. Validarea CI include dry run Wrangler, iar `npm run release:verify-live` verifică read-only magazinul, sitemapurile și contractele HTTP după publicare.

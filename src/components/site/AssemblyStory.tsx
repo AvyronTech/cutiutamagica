@@ -133,7 +133,7 @@ export default function AssemblyStory() {
         renderer.setClearColor(0x17120f, 0);
         renderer.outputColorSpace = T.SRGBColorSpace;
         renderer.toneMapping = T.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1.18;
+        renderer.toneMappingExposure = 1.08;
         holder.appendChild(renderer.domElement);
         cleanup = () => {
           renderer.dispose();
@@ -141,23 +141,23 @@ export default function AssemblyStory() {
           renderer.domElement.remove();
         };
         const scene = new T.Scene();
-        const camera = new T.PerspectiveCamera(34, 1, 0.1, 100);
-        scene.add(new T.HemisphereLight(0xffedda, 0x4c372d, 1.65));
-        const key = new T.DirectionalLight(0xffe6cb, 3.1);
-        key.position.set(-6, 9, 7);
+        const camera = new T.PerspectiveCamera(33, 1, 0.1, 100);
+        scene.add(new T.HemisphereLight(0xf4eee2, 0x5e493a, 1.34));
+        const key = new T.DirectionalLight(0xffebce, 2.85);
+        key.position.set(-6, 7, 3);
         scene.add(key);
-        const rim = new T.DirectionalLight(0xe0e7e0, 1.8);
-        rim.position.set(5, 6, -6);
+        const rim = new T.DirectionalLight(0xf5dfbe, 1.36);
+        rim.position.set(5, 7, -5);
         scene.add(rim);
-        const warmFill = new T.PointLight(0xe7b77d, 6, 15, 2);
-        warmFill.position.set(-4, 3, 5);
+        const warmFill = new T.PointLight(0xf1c187, 7, 18, 2);
+        warmFill.position.set(5, 4, 3);
         scene.add(warmFill);
         const frame = buildAssemblyModel(
           profile,
           Math.min(8, renderer.capabilities.getMaxAnisotropy()),
         );
-        const { root: model, bench, parts, lid, crank, grip, textures } = frame;
-        scene.add(model, bench);
+        const { root: model, tabletop, parts, lid, crank, grip, textures } = frame;
+        scene.add(model, tabletop);
         const loader = new T.TextureLoader();
         for (const { material, url } of frame.panels) {
           loader.load(url, (map) => {
@@ -284,21 +284,21 @@ export default function AssemblyStory() {
             camera.updateProjectionMatrix();
           }
           const compact = w < 680;
-          const distance = (compact ? 23.2 : 25.6) - p * 1.2;
-          const azimuth = 0.46 - p * 0.13 + currentPointerX * 0.09;
+          const distance = (compact ? 27.1 : 29.5) - p * 1.45;
+          const azimuth = 0.38 - p * 0.07 + currentPointerX * 0.065;
           const elevation =
-            0.59 +
-            assemblyProgress(p, 0.1, 0.37) * 0.24 -
-            assemblyProgress(p, 0.78, 1) * 0.08 -
-            currentPointerY * 0.027;
-          const centerY = 2.35 + assemblyProgress(p, 0.35, 0.65) * 0.92;
+            0.43 +
+            assemblyProgress(p, 0.12, 0.38) * 0.23 -
+            assemblyProgress(p, 0.6, 0.89) * 0.03 -
+            currentPointerY * 0.023;
+          const centerY = 3.05 + assemblyProgress(p, 0.34, 0.65) * 0.78;
           const flatDistance = distance * Math.cos(elevation);
           camera.position.set(
             Math.sin(azimuth) * flatDistance,
             centerY + distance * Math.sin(elevation),
             Math.cos(azimuth) * flatDistance,
           );
-          camera.lookAt(0.15, centerY, 0);
+          camera.lookAt(0.24, centerY, 0);
           renderer.render(scene, camera);
           if (hotspot.current) {
             grip.getWorldPosition(crankPosition).project(camera);

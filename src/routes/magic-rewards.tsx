@@ -194,14 +194,11 @@ function MagicRewards() {
             <p className="scene-eyebrow">Momente Care Contează</p>
             <h2 id="magic-rewards-moments-title">Gesturi mici. Stele cu valoare clară.</h2>
           </div>
-          <p>
-            Activitățile de început au fiecare o valoare clară. Recenziile, distribuirile și ziua ta
-            au propriile valori și limite, mereu vizibile înainte să alegi.
-          </p>
+          <p>Vezi câte stele primești, când se confirmă și ce limite se aplică.</p>
         </div>
 
         <div className="magic-rewards-grid">
-          {rewardMoments.map((moment, index) => {
+          {rewardMoments.map((moment) => {
             const Icon = moment.icon;
             const activity = rewards.activities.find(({ code }) => code === moment.code);
             if (!activity) return null;
@@ -211,10 +208,12 @@ function MagicRewards() {
                   <span className="magic-rewards-card__icon">
                     <Icon aria-hidden />
                   </span>
-                  <span className="magic-rewards-card__star">+{activity.stars} ✦</span>
+                  <h3>{moment.title}</h3>
+                  <span className="magic-rewards-card__star">
+                    +{activity.stars} <span aria-hidden>✦</span>
+                    <span className="sr-only"> {activity.stars === 1 ? "stea" : "stele"}</span>
+                  </span>
                 </div>
-                <span className="magic-rewards-card__number">0{index + 1}</span>
-                <h3>{moment.title}</h3>
                 <p>{moment.text}</p>
                 <small>
                   <Check aria-hidden />{" "}

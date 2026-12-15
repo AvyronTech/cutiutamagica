@@ -10,6 +10,13 @@ export type LandingMusicTrack = {
   duration: number;
 };
 
+export const DEFAULT_LANDING_MUSIC: LandingMusicTrack = {
+  id: "ceas-de-poveste",
+  title: "Ceas de poveste",
+  url: "/audio/ceas-de-poveste.m4a",
+  duration: 19.2,
+};
+
 export type LandingMusicAdminTrack = Omit<LandingMusicTrack, "url"> & {
   active: boolean;
   rightsConfirmed: boolean;

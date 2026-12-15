@@ -4,17 +4,15 @@ import { Link } from "@tanstack/react-router";
 
 export function CompactReturn() {
   return (
-    <section
-      data-world="atelier"
-      id="ajutor"
-      className="landing-return-entry"
-      aria-label={storeText("Retur și ajutor cu o comandă")}
-    >
-      <Link to="/retur" hash="formular-retur" className="return-trigger">
-        <PackageOpen size={19} aria-hidden />
-        {storeText(" Formular de retur ")}
-        <ArrowRight size={16} aria-hidden />
-      </Link>
-    </section>
+    <Link id="ajutor" to="/retur" hash="formular-retur" className="landing-return-entry">
+      <span className="landing-return-entry__icon">
+        <PackageOpen size={17} aria-hidden />
+      </span>
+      <span className="landing-return-entry__copy">
+        <strong>{storeText("Formular de retur")}</strong>
+        <small>{storeText("Trimite online o cerere pentru comanda ta.")}</small>
+      </span>
+      <ArrowRight size={16} aria-hidden />
+    </Link>
   );
 }

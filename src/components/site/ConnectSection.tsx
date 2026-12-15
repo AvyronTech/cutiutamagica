@@ -16,6 +16,7 @@ import {
 import type { ReactNode } from "react";
 import { useLocation } from "@tanstack/react-router";
 import { PHONE_TEL, PHONE_DISPLAY, waLink, messageForPath, B2B_MESSAGE } from "@/lib/whatsapp";
+import { CompactReturn } from "./CompactReturn";
 
 type SocialCard = {
   name: string;
@@ -215,7 +216,7 @@ export function ConnectSection({ children }: { children?: ReactNode }) {
         ))}
       </div>
 
-      {/* B2B partnership strip — placed last just above the footer */}
+      {/* Keep the partnership and order support actions together above the footer. */}
       <a
         href={b2bHref}
         target="_blank"
@@ -241,6 +242,7 @@ export function ConnectSection({ children }: { children?: ReactNode }) {
         </span>
         <ArrowRight className="sm:hidden w-4 h-4 text-[color:var(--gold)] shrink-0" />
       </a>
+      <CompactReturn />
     </section>
   );
 }

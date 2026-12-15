@@ -64,16 +64,17 @@ export function createWorkshopModel(
   host.appendChild(canvas);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, innerWidth < 700 ? 1.45 : 2));
   renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.0;
+  renderer.toneMappingExposure = 0.96;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   const scene = new T.Scene();
   const lightingRequest = new AbortController();
-  scene.environmentIntensity = 0.75;
+  scene.environmentIntensity = 0.62;
   const max = Math.max(w, d, h);
-  const camera = new T.PerspectiveCamera(36, 1, max * 0.01, max * 20);
+  const verticalFov = 36;
+  const camera = new T.PerspectiveCamera(verticalFov, 1, max * 0.01, max * 20);
   const controls = new OrbitControls(camera, canvas);
   controls.minDistance = max * 0.85;
   controls.maxDistance = max * 4.5;
@@ -100,7 +101,6 @@ export function createWorkshopModel(
   wood.bumpMap = woodMap;
   wood.bumpScale = 0.028;
   const steel = material(0xc0c6c6, 0.25, 0.93),
-    brass = material(0xab8860, 0.32, 0.84),
     dark = material(0x484441, 0.42, 0.78);
   const base = new T.Group();
   scene.add(base);
@@ -172,53 +172,72 @@ export function createWorkshopModel(
           (z * (d - t)) / 2,
         );
   }
-  const engraved = material(0xffffff, 0.82);
-  new T.TextureLoader().load(`/atelier/${body.slug}-0.jpg`, (map) => {
-    if (disposed) {
-      map.dispose();
-      return;
-    }
-    map.colorSpace = T.SRGBColorSpace;
-    map.anisotropy = renderer.capabilities.getMaxAnisotropy();
-    textures.add(map);
-    engraved.map = map;
-    engraved.bumpMap = map;
-    engraved.bumpScale = 0.035;
-    engraved.needsUpdate = true;
-    invalidate();
-  });
-  for (let i = 0; i < 4; i++) {
-    const front = i % 2 === 0;
+  const loader = new T.TextureLoader();
+  const catalogSlug = body.slug === "kitten" || body.slug === "sunshine" ? body.slug : null;
+  // Only the faces shown in the public product photographs carry catalog engravings.
+  const sides = [{ width: w, url: `/atelier/${body.slug}-0.jpg`, x: 0, z: d / 2 + 0.03, turn: 0 }];
+  if (catalogSlug)
+    sides.push({
+      width: d,
+      url: `/atelier/construction/${catalogSlug}-side.webp`,
+      x: w / 2 + 0.03,
+      z: 0,
+      turn: Math.PI / 2,
+    });
+  for (const { width, url, x, z, turn } of sides) {
+    const engraved = material(0xf0e3ce, 0.84);
     const panel = mesh(
       base,
-      new T.PlaneGeometry((front ? w : d) - 2 * t, h - t),
+      new T.PlaneGeometry(width - 2 * t, h - t),
       engraved,
-      Math.sin((i * Math.PI) / 2) * (w / 2 + 0.03),
+      x,
       (h + t) / 2,
-      Math.cos((i * Math.PI) / 2) * (d / 2 + 0.03),
+      z,
     );
-    panel.rotation.y = (i * Math.PI) / 2;
+    panel.rotation.y = turn;
+    panel.visible = false;
+    loader.load(url, (map) => {
+      if (disposed) {
+        map.dispose();
+        return;
+      }
+      map.colorSpace = T.SRGBColorSpace;
+      map.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+      textures.add(map);
+      engraved.map = map;
+      engraved.bumpMap = map;
+      engraved.bumpScale = 0.035;
+      engraved.needsUpdate = true;
+      panel.visible = true;
+      invalidate();
+    });
   }
+  // The short axle ends sit inside the rear wooden ears visible in the catalog.
+  const hingeY = h + p.lid / 2;
+  const hingeZ = -d / 2 + t;
+  const insetWidth = w - 2 * t;
+  const lidWidth = insetWidth - Math.min(insetWidth * 0.1, 0.35);
+  const lidDepth = d / 2 - hingeZ - 0.35;
+  const outerWidth = Math.min(p.outerWidth, lidWidth);
+  const outerDepth = Math.min(p.outerDepth, lidDepth);
   const lid = new T.Group();
-  lid.position.set(0, h, -d / 2);
+  lid.position.set(0, hingeY, hingeZ);
   base.add(lid);
-  box(lid, wood, w, p.lid, d, 0, p.lid / 2, d / 2);
+  box(lid, wood, lidWidth, p.lid, lidDepth, 0, 0, lidDepth / 2);
   const art = (outer: boolean) => {
     const m = new T.MeshBasicMaterial({ color: 0xf6f3ef, toneMapped: false });
     mats.add(m);
-    const g = new T.PlaneGeometry(outer ? p.outerWidth : w, outer ? p.outerDepth : d);
-    const o = mesh(lid, g, m, 0, outer ? p.lid + 0.08 : -0.08, d / 2);
+    const g = new T.PlaneGeometry(outer ? outerWidth : lidWidth, outer ? outerDepth : lidDepth);
+    const o = mesh(lid, g, m, 0, (outer ? 1 : -1) * (p.lid / 2 + 0.08), lidDepth / 2);
     o.rotation.x = outer ? -Math.PI / 2 : Math.PI / 2;
     o.visible = false;
     return o;
   };
   const faces = { inside: art(false), outside: art(true) };
-  for (const x of [-w * 0.3, w * 0.3]) {
-    cylinder(base, brass, t * 0.52, w * 0.16, x, h, -d / 2, "x");
-    for (const side of [-1, 1]) {
-      box(base, brass, w * 0.055, h * 0.19, 0.65, x + side * w * 0.03, h * 0.91, -d / 2 - 0.2);
-      cylinder(base, dark, t * 0.24, 0.8, x + side * w * 0.03, h * 0.87, -d / 2 - 0.6, "z");
-    }
+  for (const side of [-1, 1]) {
+    const ear = (side * (w - t)) / 2;
+    box(base, wood, t, p.lid * 1.6, t * 1.55, ear, hingeY - p.lid * 0.18, hingeZ);
+    cylinder(base, dark, Math.min(t, p.lid) * 0.29, t * 1.08, ear, hingeY, hingeZ, "x");
   }
   const movement = catalogMovement();
   const scale = Math.min(w / 64, d / 50);
@@ -273,7 +292,7 @@ export function createWorkshopModel(
     0,
   );
   plate.rotation.x = Math.PI / 2;
-  const light = new T.DirectionalLight(0xfff1de, 2.6);
+  const light = new T.DirectionalLight(0xffead5, 2.18);
   light.position.set(-max, max * 2, max);
   light.castShadow = true;
   Object.assign(light.shadow.camera, {
@@ -286,7 +305,7 @@ export function createWorkshopModel(
   });
   light.shadow.normalBias = 0.09;
   scene.add(light);
-  scene.add(new T.HemisphereLight(0xfff9ea, 0x897964, 1.3));
+  scene.add(new T.HemisphereLight(0xf5ebdf, 0x534633, 0.98));
   const gpuInfo = context.getExtension("WEBGL_debug_renderer_info");
   const software =
     gpuInfo &&
@@ -295,7 +314,7 @@ export function createWorkshopModel(
     );
   const detailedStudio = currentVisualEffectsTier() === "full" && !software;
   light.shadow.mapSize.set(detailedStudio ? 1024 : 512, detailedStudio ? 1024 : 512);
-  const rimLight = new T.DirectionalLight(0xffc28c, 1.15);
+  const rimLight = new T.DirectionalLight(0xffcf9f, 0.86);
   rimLight.position.set(max * 1.5, max * 1.2, -max * 2);
   scene.add(rimLight);
   const table = createStoryStudio(max, detailedStudio, { geos, mats, textures });
@@ -376,7 +395,7 @@ export function createWorkshopModel(
   }
   function view(v: View) {
     const positions: Record<View, number[]> = {
-      Ansamblu: [1, 0.91, 1.42],
+      Ansamblu: [0.94, 0.98, 1.42],
       Interior: [0, 1.17, 1.45],
       Exterior: [0.22, 1.8, 0.72],
       Mecanism: [0.4, 1.37, 0.68],
@@ -384,11 +403,11 @@ export function createWorkshopModel(
       Dedesubt: [0.38, -1.7, 0.6],
     };
     const [x, y, z] = positions[v];
-    endTarget.set(0, h * (v === "Dedesubt" ? 0.2 : v === "Mecanism" ? 0.47 : 0.87), 0);
+    endTarget.set(0, h * (v === "Dedesubt" ? 0.2 : v === "Mecanism" ? 0.47 : 0.96), 0);
     if (v === "Interior") endTarget.set(0, h + d * 0.3, -d * 0.36);
     endEye
       .copy(endTarget)
-      .add(new T.Vector3(x, y, z).multiplyScalar(max * (v === "Ansamblu" ? 1.65 : 1.25)));
+      .add(new T.Vector3(x, y, z).multiplyScalar(max * (v === "Ansamblu" ? 1.91 : 1.25)));
     if (!hasView || reduced.matches) {
       camera.position.copy(endEye);
       controls.target.copy(endTarget);
@@ -448,6 +467,10 @@ export function createWorkshopModel(
     if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
     renderer.setSize(r.width, r.height, false);
     camera.aspect = r.width / r.height;
+    const halfAngle = T.MathUtils.degToRad(verticalFov / 2);
+    camera.fov = T.MathUtils.radToDeg(
+      2 * Math.atan(Math.tan(halfAngle) * Math.max(1, 0.91 / camera.aspect)),
+    );
     camera.updateProjectionMatrix();
     invalidate();
   });
@@ -479,15 +502,18 @@ export function createWorkshopModel(
     }
     face.visible = false;
     invalidate();
-    if (!url) return;
-    new T.TextureLoader().load(
-      url,
+    const source =
+      url ??
+      (side === "outside" && catalogSlug ? `/atelier/construction/${catalogSlug}-top.webp` : null);
+    if (!source) return;
+    loader.load(
+      source,
       (map) => {
         if (disposed || token !== pending[side]) {
           map.dispose();
           return;
         }
-        const panelRatio = side === "inside" ? w / d : p.outerWidth / p.outerDepth;
+        const panelRatio = side === "inside" ? lidWidth / lidDepth : outerWidth / outerDepth;
         const imageRatio = map.image.width / map.image.height;
         // Preserve the confirmed composition. Clamp the outermost texels into the narrow edge allowance.
         map.repeat.set(Math.max(1, panelRatio / imageRatio), Math.max(1, imageRatio / panelRatio));

@@ -17,7 +17,6 @@ import { ConnectSection } from "@/components/site/ConnectSection";
 import { RotatingSpotlight } from "@/components/site/RotatingSpotlight";
 import { UpcomingCollection } from "@/components/site/UpcomingCollection";
 import { PersonalizationSpotlight } from "@/components/site/PersonalizationSpotlight";
-import { CompactReturn } from "@/components/site/CompactReturn";
 import { HeroProductRotator } from "@/components/site/HeroProductRotator";
 import { GiftCalendarSpotlight } from "@/components/site/GiftCalendarSpotlight";
 import { MagicRewardsSpotlight } from "@/components/site/MagicRewardsSpotlight";
@@ -274,7 +273,6 @@ function Index() {
           </div>
         </section>
         <ConnectSection />
-        <CompactReturn />
       </HeroWorld>
     </div>
   );
