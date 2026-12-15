@@ -11,7 +11,7 @@
 | Zonă | Unde se verifică |
 | --- | --- |
 | Vânzări, refuzuri, rambursări și reconciliere | Prezentare generală, Comenzi, Retururi, Livrare și Facturare; verificare server și probe cu furnizori simulați în mediul local |
-| Distribuire, audiții, donație de cadou, extraopțiuni și vot | Evenimentele existente GA4 cu acord; evenimentele proprii pentru vizualizări, audiții, galerie, coș, checkout și comenzi. Sumele comerciale și statisticile reale ale comenzilor provin din backend. |
+| Distribuire, audiții, mod cadou, extraopțiuni și vot | Evenimentele existente GA4 cu acord. Magazinul urmărește vizualizările, audițiile, galeria, coșul, checkoutul și comenzile. Sumele și statisticile reale ale comenzilor provin din backend. |
 | Coșuri abandonate și comunicări | E-mail și rapoarte → Magic Cart Intelligence; pornirea campaniei se validează separat prin acord și configurarea furnizorului. |
 | Sincronizări și conectori | Prezentare generală → Sincronizări cu probleme, Integrări, Securitate și acces, plus jurnalul Workerului. Melodii fundal are secțiune dedicată și jurnal de încărcare, activare și dezactivare. Pentru piesa indicată în brief lipsește fișierul audio autorizat pentru magazin. |
 | Indexare și surse de trafic | SEO și indexare → sitemap și rapoarte; Statistici și trafic → Surse și conexiuni. GA4 și Search Console au surse și întârzieri distincte. Starea din Bing sau Google se confirmă în raportul fiecărui furnizor. |

@@ -18,9 +18,12 @@ async function checkJourney() {
       await p.goto(origin + "/produs-cutiuta-muzicala-pisicuta-si-luna");
       await p.locator(".product-add-button").click();
       await p.locator('a.product-checkout-link[href="/comanda"]').click();
-      await p.locator("#checkout-form").waitFor();
-      assert.equal(await p.locator("input[autocomplete=name]").first().inputValue(), "");
-      assert.equal(await p.locator("#checkout-form").evaluate((f) => f.checkValidity()), false);
+      const checkout = p.locator("#checkout-form");
+      await checkout.waitFor();
+      const buyerName = checkout.locator('input[name="name"]');
+      assert.equal(await buyerName.inputValue(), "");
+      assert.equal(await buyerName.getAttribute("autocomplete"), "section-buyer name");
+      assert.equal(await checkout.evaluate((f) => f.checkValidity()), false);
       await p.reload();
       await p.locator("#checkout-form").waitFor();
       assert.equal(
