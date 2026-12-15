@@ -1,10 +1,10 @@
-import { CartGiftMode } from "@/components/site/GiftMode";
+import { CartDelivery } from "@/components/checkout/CartDelivery";
 import { CartExtraMagic } from "@/components/site/ProductExtraMagic";
 import { CartRecoveryResume } from "@/components/site/CartRecoveryResume";
 import type { CommercePublicConfig } from "@/lib/commerce-operations-contracts";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -215,7 +215,21 @@ function MagicCart() {
         (100 * shippingReferences.reduce((sum, rate) => sum + rate, 0)) / shippingReferences.length,
       )
     : null;
-  const total = merchandise + Math.round((totals.fragrance + totals.extraMagic) * 100);
+  const deliveryKey = JSON.stringify([signature, merchandise, customerEmail, discount?.code]);
+  const [deliveryRate, setDeliveryRate] = useState<{ key: string; bani: number } | null>(null);
+  const onDeliveryPrice = useCallback(
+    (bani: number | null) => setDeliveryRate(bani === null ? null : { key: deliveryKey, bani }),
+    [deliveryKey],
+  );
+  const confirmedDeliveryBani = deliveryRate?.key === deliveryKey ? deliveryRate.bani : null;
+  const hasDeliveryTotal = confirmedDeliveryBani != null || freeShipping;
+  const deliveryLabel = hasDeliveryTotal
+    ? t("Total de plată", "Total to pay")
+    : t("Total fără livrare", "Total before delivery");
+  const total =
+    merchandise +
+    Math.round((totals.fragrance + totals.extraMagic) * 100) +
+    (confirmedDeliveryBani ?? 0);
   const savings = Math.round(
     (totals.productDiscount + totals.discount + (discount?.discount ?? 0)) * 100,
   );
@@ -464,7 +478,6 @@ function MagicCart() {
                 </section>
               );
             })}
-            <CartGiftMode accountId={account.data?.id} />
             <section className="magic-cart-rewards">
               <Star size={21} aria-hidden />
               <div>
@@ -533,6 +546,23 @@ function MagicCart() {
                 )}
               </div>
             </section>
+            <CartDelivery
+              key={account.data?.id ?? "guest"}
+              config={config.data}
+              items={itemsDetailed.map((item) => ({
+                productId: item.id,
+                quantity: item.qty,
+                fragranceUnits: item.fragranceUnits,
+                extras: item.extras,
+              }))}
+              merchandiseBani={merchandise}
+              promotionCode={discount?.code}
+              account={account.data}
+              english={en}
+              onPrice={onDeliveryPrice}
+              onEmailChange={setEmail}
+              money={money}
+            />
           </div>
           <aside className="magic-cart-summary" aria-label={t("Sumarul comenzii", "Order summary")}>
             <p className="magic-cart-eyebrow">{t("O MELODIE. O POVESTE.", "A MELODY. A STORY.")}</p>
@@ -575,30 +605,32 @@ function MagicCart() {
               <div>
                 <dt>{t("Livrare", "Delivery")}</dt>
                 <dd className="magic-cart-shipping-estimate">
-                  {freeShipping ? (
+                  {confirmedDeliveryBani != null ? (
+                    confirmedDeliveryBani === 0 ? (
+                      t("Gratuită", "Free")
+                    ) : (
+                      money(confirmedDeliveryBani)
+                    )
+                  ) : freeShipping ? (
                     t("Gratuită", "Free")
                   ) : shippingEstimateBani != null ? (
                     <>
                       <strong>{money(shippingEstimateBani)}</strong>
                       <small>
                         {t(
-                          "Estimativ, în checkout vezi exact",
-                          "Estimate. See the exact cost at checkout",
+                          "Estimativ până confirmi livrarea",
+                          "Estimate until delivery is confirmed",
                         )}
                       </small>
                     </>
                   ) : (
-                    t("Vezi costul în checkout", "See the cost at checkout")
+                    t("Completează datele de livrare", "Enter your delivery details")
                   )}
                 </dd>
               </div>
               <div className="magic-cart-total">
-                <dt>
-                  {freeShipping
-                    ? t("Total", "Total")
-                    : t("Total fără livrare", "Total before delivery")}
-                </dt>
-                <dd>{money(total)}</dd>
+                <dt>{deliveryLabel}</dt>
+                <dd aria-live="polite">{money(total)}</dd>
               </div>
             </dl>
             {savings > 0 && (
@@ -682,9 +714,7 @@ function MagicCart() {
       {hydrated && itemsDetailed.length > 0 && !footerVisible && !checkoutVisible && (
         <div className="magic-cart-mobile-total">
           <div>
-            <small>
-              {freeShipping ? t("Total", "Total") : t("Fără livrare", "Before delivery")}
-            </small>
+            <small>{deliveryLabel}</small>
             <strong>{money(total)}</strong>
           </div>
           <Link to="/comanda" onClick={checkout}>

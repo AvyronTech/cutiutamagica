@@ -178,6 +178,26 @@ export const websiteOrderInputSchema = z
 
 export type WebsiteOrderInput = z.infer<typeof websiteOrderInputSchema>;
 
+export type DeliveryQuoteRequest = Pick<
+  WebsiteOrderInput,
+  | "gift"
+  | "customer"
+  | "items"
+  | "paymentMethod"
+  | "shippingOption"
+  | "promotionCode"
+  | "easyboxLockerId"
+>;
+
+export function canQuoteDelivery(request: DeliveryQuoteRequest) {
+  return websiteOrderInputSchema.safeParse({
+    ...request,
+    idempotencyKey: "00000000-0000-4000-8000-000000000000",
+    checkoutConsentAccepted: true,
+    checkoutConsentVersion: "quote",
+  }).success;
+}
+
 export interface WebsiteOrderPublicResult {
   orderId: string;
   orderNumber: string;

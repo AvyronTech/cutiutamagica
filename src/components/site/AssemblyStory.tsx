@@ -46,7 +46,13 @@ const steps = [
     detail:
       "Lemnul, capacul, mecanismul: fiecare detaliu are locul lui. Acum povestea poate ajunge în colecția ta sau în mâinile cuiva drag.",
     label: "Emoția",
-    facts: ["fără baterii", "sunet mecanic", "cadou cu poveste"],
+    facts: [
+      "fără baterii",
+      "sunet mecanic",
+      "cadou cu poveste",
+      "capac ilustrat",
+      "cântă și cu capacul închis",
+    ],
   },
 ];
 
@@ -133,7 +139,7 @@ export default function AssemblyStory() {
         renderer.setClearColor(0x17120f, 0);
         renderer.outputColorSpace = T.SRGBColorSpace;
         renderer.toneMapping = T.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1.08;
+        renderer.toneMappingExposure = 0.92;
         holder.appendChild(renderer.domElement);
         cleanup = () => {
           renderer.dispose();
@@ -142,14 +148,14 @@ export default function AssemblyStory() {
         };
         const scene = new T.Scene();
         const camera = new T.PerspectiveCamera(33, 1, 0.1, 100);
-        scene.add(new T.HemisphereLight(0xf4eee2, 0x5e493a, 1.34));
-        const key = new T.DirectionalLight(0xffebce, 2.85);
+        scene.add(new T.HemisphereLight(0xf3ebdf, 0x594637, 1.12));
+        const key = new T.DirectionalLight(0xffeddb, 1.87);
         key.position.set(-6, 7, 3);
         scene.add(key);
-        const rim = new T.DirectionalLight(0xf5dfbe, 1.36);
+        const rim = new T.DirectionalLight(0xf5e2c8, 1.05);
         rim.position.set(5, 7, -5);
         scene.add(rim);
-        const warmFill = new T.PointLight(0xf1c187, 7, 18, 2);
+        const warmFill = new T.PointLight(0xe4bc96, 3.8, 18, 2);
         warmFill.position.set(5, 4, 3);
         scene.add(warmFill);
         const frame = buildAssemblyModel(

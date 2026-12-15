@@ -1,5 +1,11 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Despre Cutiuță și livrare din Magic Cart — 15 decembrie 2026
+
+Pe `codex/workshop-order-studio`, după `fff5eb7`, scena din `/despre-cutiuta` are lumină mai domoală și îmbinări geometrice alternante la colțurile din față și din spate. Toate cele cinci profiluri păstrează proporțiile, materialele și detaliile distincte din catalog. Spatele fără fotografie de referință păstrează finisajul simplu de lemn. Scena, fundalurile și textele suplimentare se folosesc și în traseul în engleză. În etapa finală, lângă „fără baterii” și „sunet mecanic”, apar „capac ilustrat” și „cântă și cu capacul închis”.
+
+În `/cos` și `/en/cart`, „Livrare” se află sub Magic Rewards. După completarea datelor și confirmarea tarifului, sumarul și bara mobilă includ costul livrării. Panoul folosește politica magazinului și selectorul de oferte din checkout. Când magazinul folosește tarife în timp real, o schimbare a adresei, produselor sau beneficiului invalidează oferta precedentă. Datele introduse și preferința de curier se păstrează în sesiunea de checkout existentă. La checkout se verifică din nou disponibilitatea și tariful. Opțiunea de cadou este disponibilă în checkout. Fără migrare, furnizor nou sau schimbare de producție. Previzualizare locală pe portul `8115`, cu date sintetice. Capturi în `.local-artifacts/cart-delivery-and-assembly/`. Verificări locale în Chromium și WebKit iPhone pentru tarif fix, sector, transferul adresei și lipsa opțiunii de cadou din coș. Ofertele de curier și Easybox au fost verificate cu răspunsuri simulate, fără comenzi plasate. Scena a fost verificată în WebGL pentru toate modelele și în modul cu mișcare redusă pe mobil.
+
 ## Comandă directă din configurator — 15 decembrie 2026
 
 Pe `codex/workshop-order-studio`, după `1c3807c`, utilizatorul conectat alege configurația și apasă „Livrare” sau „Plată”. Cele două panouri partajează formularul din `src/components/checkout/CheckoutPage.tsx` cu ruta `/comanda`. „Livrare” afișează datele cumpărătorului și opțiunile de expediere, iar „Plată” afișează metodele active și condițiile. Sumarul calculează totalul după confirmarea transportului. Plata online redirecționează către pagina securizată a procesatorului activ. Rambursul afișează confirmarea în configurator.

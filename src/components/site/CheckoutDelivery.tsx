@@ -1,7 +1,7 @@
 import { recommendedDelivery } from "@/lib/delivery-recommendation";
 import { storefrontRequest } from "@/lib/storefront-request";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { websiteOrderInputSchema, type WebsiteOrderInput } from "@/lib/order-contracts";
+import { canQuoteDelivery, type DeliveryQuoteRequest } from "@/lib/order-contracts";
 export type DeliveryOffer = {
   id: string;
   courier: string;
@@ -35,17 +35,10 @@ export function CheckoutDelivery({
   onSelect,
   selected,
   autoSelectBestOffer = false,
+  preferredCourier,
 }: {
-  request: Pick<
-    WebsiteOrderInput,
-    | "gift"
-    | "customer"
-    | "items"
-    | "paymentMethod"
-    | "shippingOption"
-    | "promotionCode"
-    | "easyboxLockerId"
-  >;
+  request: DeliveryQuoteRequest;
+  preferredCourier?: string;
   onSelect: (offer: DeliveryOffer) => void;
   selected: string | undefined;
   autoSelectBestOffer?: boolean;
@@ -54,16 +47,14 @@ export function CheckoutDelivery({
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const requestKey = JSON.stringify(request);
-  const canCalculate = websiteOrderInputSchema.safeParse({
-    ...request,
-    idempotencyKey: "00000000-0000-4000-8000-000000000000",
-    checkoutConsentAccepted: true,
-    checkoutConsentVersion: "quote",
-  }).success;
+  const canCalculate = canQuoteDelivery(request);
+  const preferred = useRef(preferredCourier);
+  preferred.current = preferredCourier;
+  const manualRequest = useRef<AbortController | null>(null);
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
   const calculate = useCallback(
-    async (signal?: AbortSignal) => {
+    async (signal: AbortSignal) => {
       setBusy(true);
       setError("");
       setOffers([]);
@@ -78,17 +69,19 @@ export function CheckoutDelivery({
         const data = (await r.json()) as { data?: DeliveryOffer[]; error?: { message: string } };
         if (!r.ok || !data.data)
           throw new Error(data.error?.message ?? "Nu am putut calcula livrarea.");
-        if (!signal?.aborted) {
+        if (!signal.aborted) {
           setOffers(data.data);
           if (autoSelectBestOffer) {
-            const bestOffer = recommendedDelivery(data.data);
+            const bestOffer =
+              data.data.find((offer) => offer.courier === preferred.current) ??
+              recommendedDelivery(data.data);
             if (bestOffer) onSelectRef.current(bestOffer);
           }
         }
       } catch (e) {
-        if (!signal?.aborted) setError((e as Error).message);
+        if (!signal.aborted) setError((e as Error).message);
       } finally {
-        if (!signal?.aborted) setBusy(false);
+        if (!signal.aborted) setBusy(false);
       }
     },
     [autoSelectBestOffer, requestKey],
@@ -106,6 +99,7 @@ export function CheckoutDelivery({
     return () => {
       clearTimeout(timer);
       controller.abort();
+      manualRequest.current?.abort();
     };
   }, [calculate, canCalculate]);
   const recommended = recommendedDelivery(offers);
@@ -119,7 +113,12 @@ export function CheckoutDelivery({
       <button
         type="button"
         disabled={busy || !canCalculate}
-        onClick={() => void calculate()}
+        onClick={() => {
+          manualRequest.current?.abort();
+          const controller = new AbortController();
+          manualRequest.current = controller;
+          void calculate(controller.signal);
+        }}
         className="mt-3 min-h-11 rounded-full border border-[color:var(--gold)]/50 px-5 text-sm disabled:opacity-60"
       >
         {busy

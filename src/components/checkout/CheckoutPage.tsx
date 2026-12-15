@@ -207,6 +207,7 @@ export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {})
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash_on_delivery");
   const paymentChoiceTouched = useRef(false);
   const [shippingOption, setShippingOption] = useState<ShippingOption>("home_delivery");
+  const [shippingCourier, setShippingCourier] = useState("");
   const [easyboxLocker, setEasyboxLocker] = useState<EasyboxLocker | null>(null);
   const [recoveryConsent, setRecoveryConsent] = useState(false);
   const [recoveryLanguage, setRecoveryLanguage] = useState<"ro" | "en">("ro");
@@ -266,6 +267,7 @@ export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {})
       paymentMethod,
       paymentProvider,
       shippingOption,
+      shippingCourier,
       easyboxLocker,
       promotionCode,
     },
@@ -288,6 +290,7 @@ export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {})
       }
       if (draft.paymentProvider) setPaymentProvider(draft.paymentProvider);
       if (draft.shippingOption) setShippingOption(draft.shippingOption);
+      if (draft.shippingCourier) setShippingCourier(draft.shippingCourier);
       if (draft.easyboxLocker !== undefined)
         setEasyboxLocker(
           draft.easyboxLocker
@@ -1170,7 +1173,11 @@ export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {})
                 key={deliveryContext}
                 request={deliveryRequest}
                 selected={activeQuote?.id}
-                onSelect={(offer) => setQuote({ offer, context: deliveryContext })}
+                preferredCourier={shippingCourier}
+                onSelect={(offer) => {
+                  setShippingCourier(offer.courier);
+                  setQuote({ offer, context: deliveryContext });
+                }}
                 autoSelectBestOffer
               />
             )}

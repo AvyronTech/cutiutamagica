@@ -69,6 +69,7 @@ export function useCheckoutProgress(
       "paymentMethod",
       "paymentProvider",
       "shippingOption",
+      "shippingCourier",
       "easyboxLocker",
       "promotionCode",
     ] as const)

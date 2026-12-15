@@ -36,12 +36,23 @@ export function buildAssemblyModel(profile: AssemblyProfile, anisotropy: number)
     const context = canvas.getContext("2d");
     if (!context) throw Error("Wood texture unavailable");
     const pixels = context.createImageData(512, 512);
+    function noise(value: number, salt: number) {
+      function sample(row: number) {
+        const bits = Math.imul(row ^ salt, 0x45d9f3b);
+        return (Math.imul(bits ^ (bits >>> 16), 0x45d9f3b) >>> 0) / 0xffffffff;
+      }
+      const row = Math.floor(value);
+      const f = value - row;
+      const smooth = f * f * (3 - 2 * f);
+      return T.MathUtils.lerp(sample(row), sample(row + 1), smooth) - 0.5;
+    }
     for (let y = 0; y < 512; y++) {
       for (let x = 0; x < 512; x++) {
-        const grain = y + Math.sin(x / 113 + y / 71) * 7 + Math.sin(x / 37 + y / 101) * 1.8;
-        const band = Math.sin(grain * 0.14 + Math.sin(grain * 0.042)) * 9;
-        const fibers = Math.sin(grain * 1.17) * 6 + Math.sin(grain * 0.57 + x / 43) * 4;
-        const variation = band + fibers + ((x * 37 + y * 61 + x * y * 7) % 17) / 3;
+        const fiber = y + Math.sin(x / 113 + y / 71) * 5 + Math.sin(x / 43 + y / 117) * 1.7;
+        const tone = noise(fiber / 28 + x / 340, 23) * 14;
+        const bands = noise(fiber / 7, 61) * 12 + noise(fiber / 2.4, 97) * 8;
+        const pores = noise(fiber + x / 95, 173) * 5;
+        const variation = tone + bands + pores;
         const pixel = (y * 512 + x) * 4;
         pixels.data[pixel] = 220 + variation;
         pixels.data[pixel + 1] = 209 + variation;
@@ -65,7 +76,6 @@ export function buildAssemblyModel(profile: AssemblyProfile, anisotropy: number)
     roughness: 0.72,
   });
   const edge = finish({ map: grainMap, color: profile.ply, roughness: 0.76 });
-  const joint = finish({ color: 0x2b1d16, roughness: 0.82 });
   const steel = finish({ color: 0xcdc6b7, metalness: 0.83, roughness: 0.3 });
   const pin = finish({ color: 0x615347, metalness: 0.72, roughness: 0.41 });
 
@@ -78,7 +88,7 @@ export function buildAssemblyModel(profile: AssemblyProfile, anisotropy: number)
   function solid(
     group: T.Group,
     geometry: T.BufferGeometry,
-    material: T.Material,
+    material: T.Material | T.Material[],
     x: number,
     y: number,
     z: number,
@@ -130,8 +140,12 @@ export function buildAssemblyModel(profile: AssemblyProfile, anisotropy: number)
     panel.rotation.set(...rotation);
     panels.push({ material, url });
   }
-  // Body panels assemble onto the floor. Their exterior finger joints remain individually visible.
-  block(root, [width, bottom, depth], [0, bottom / 2, 0], wood);
+  // Alternate full-depth wooden fingers with the shoulders of the adjacent panel.
+  const fingerRows = 6;
+  const fingerHeight = (rim - bottom) / fingerRows;
+  const joinClearance = 0.012;
+  const endFinger = (row: number) => row % 2 === 0;
+  block(root, [width, bottom, depth], [0, bottom / 2, 0], wood, 0.02);
   const front = piece(0.01, 0.19, new T.Vector3(0, 0.5, 1.5), new T.Euler(0.11, 0, 0));
   const back = piece(0.015, 0.18, new T.Vector3(0, 0.6, -1.5), new T.Euler(-0.1, 0, 0));
   const sides: T.Group[] = [];
@@ -141,30 +155,32 @@ export function buildAssemblyModel(profile: AssemblyProfile, anisotropy: number)
   ] as const) {
     const z = direction * (depth / 2 - wall / 2);
     const top = direction === 1 && profile.tab ? rim - 0.13 : rim;
-    block(group, [width, top - bottom, wall], [0, (top + bottom) / 2, z], wood);
-    block(group, [width - 0.04, 0.045, wall + 0.008], [0, top - 0.02, z], edge, 0);
-    if (direction === 1 && profile.tab) {
-      const railWidth = (width - 1.02) / 2;
-      for (const side of [-1, 1]) {
+    const span = width - 2 * wall;
+    block(group, [span, top - bottom, wall], [0, (top + bottom) / 2, z], wood, 0.016);
+    if (top < rim) {
+      const railWidth = (span - 1.02) / 2;
+      for (const side of [-1, 1])
         block(
           group,
           [railWidth, rim - top, wall],
           [side * (0.51 + railWidth / 2), (rim + top) / 2, z],
           wood,
+          0.01,
+        );
+    }
+    for (const side of [-1, 1]) {
+      for (let row = 0; row < fingerRows; row++) {
+        if (!endFinger(row)) continue;
+        const y = bottom + (row + 0.5) * fingerHeight;
+        block(
+          group,
+          [wall, fingerHeight - joinClearance, wall],
+          [side * (width / 2 - wall / 2), y, z],
+          edge,
+          0.008,
         );
       }
     }
-    for (const side of [-1, 1])
-      for (let i = 0; i < 4; i++) {
-        const y = bottom + (i + 0.55) * ((rim - bottom) / 4);
-        block(
-          group,
-          [0.26, 0.17, 0.012],
-          [side * (width / 2 - 0.145), y, direction * (depth / 2 + 0.01)],
-          i % 2 ? edge : joint,
-          0,
-        );
-      }
   }
   artwork(
     front,
@@ -182,22 +198,48 @@ export function buildAssemblyModel(profile: AssemblyProfile, anisotropy: number)
     );
     sides.push(group);
     const shape = new T.Shape();
-    const nose = -depth / 2 + wall;
+    const nose = -depth / 2;
     const tail = depth / 2;
-    shape.moveTo(nose, bottom);
-    shape.lineTo(tail, bottom);
+    const shoulder = (end: number, row: number) =>
+      end * (depth / 2 - (endFinger(row) ? wall + joinClearance : 0));
+    shape.moveTo(shoulder(-1, 0), bottom);
+    shape.lineTo(shoulder(1, 0), bottom);
+    for (let row = 0; row < fingerRows; row++) {
+      const base = bottom + row * fingerHeight;
+      if (row > 0) shape.lineTo(shoulder(1, row), base);
+      shape.lineTo(shoulder(1, row), base + fingerHeight);
+    }
     shape.lineTo(tail, axleY);
     shape.quadraticCurveTo(tail, axleY + 0.24, tail - 0.23, axleY + 0.24);
     shape.quadraticCurveTo(tail - 0.48, axleY + 0.23, tail - 0.55, rim + 0.12);
+    shape.lineTo(nose + wall, rim);
     shape.lineTo(nose, rim);
+    for (let row = fingerRows - 1; row >= 0; row--) {
+      const base = bottom + row * fingerHeight;
+      if (row < fingerRows - 1) shape.lineTo(shoulder(-1, row), base + fingerHeight);
+      shape.lineTo(shoulder(-1, row), base);
+    }
     shape.closePath();
     if (side === 1) {
       const hole = new T.Path();
       hole.absarc(-crankZ, crankY, 0.17, 0, Math.PI * 2, true);
       shape.holes.push(hole);
     }
-    const g = new T.ExtrudeGeometry(shape, { depth: wall, bevelEnabled: false, curveSegments: 10 });
-    solid(group, g.rotateY(Math.PI / 2), wood, side === 1 ? width / 2 - wall : -width / 2, 0, 0);
+    const g = new T.ExtrudeGeometry(shape, { depth: wall, bevelEnabled: false, curveSegments: 12 });
+    // The veneer grain follows the physical face and stays continuous around the ear and cutouts.
+    const positions = g.attributes.position;
+    const uv = g.attributes.uv;
+    for (let i = 0; i < positions.count; i++) {
+      uv.setXY(i, (positions.getX(i) + depth / 2) / depth, positions.getY(i) / height);
+    }
+    solid(
+      group,
+      g.rotateY(Math.PI / 2),
+      [wood, edge],
+      side === 1 ? width / 2 - wall : -width / 2,
+      0,
+      0,
+    );
     const x = side * (width / 2 + 0.013);
     rod(group, 0.092, 0.035, [x, axleY, axleZ], pin);
     rod(group, 0.037, 0.044, [x, axleY, axleZ], steel);
@@ -217,8 +259,6 @@ export function buildAssemblyModel(profile: AssemblyProfile, anisotropy: number)
           [0, Math.PI / 2, 0],
         );
     }
-    for (let i = 0; i < 3; i++)
-      block(group, [0.016, 0.024, depth - 0.53], [x, rim - 0.02 - i * 0.071, 0.03], edge, 0);
   }
   const mechanism = piece(0.2, 0.4, new T.Vector3(0, 4.1, 1.1), new T.Euler(0.17, -0.15, 0.08));
   const movement = catalogMovement();
@@ -231,16 +271,22 @@ export function buildAssemblyModel(profile: AssemblyProfile, anisotropy: number)
   lid.position.set(0, axleY, axleZ);
   lidMount.add(lid);
   const lidWidth = width - 2 * wall - 0.07;
-  const lidDepth = depth - profile.inset - 0.08;
-  const lidCenter = lidDepth / 2;
+  const lidRear = 0.045;
+  const lidDepth = depth - profile.inset - lidRear - 0.08;
+  const lidCenter = lidRear + lidDepth / 2;
+  const lidFront = lidRear + lidDepth;
   block(lid, [lidWidth, profile.lid, lidDepth], [0, 0, lidCenter], wood, 0.04);
   // A continuous, narrow gap stays clear of the ears on both sides when the lid closes.
   for (const y of [-profile.lid / 3, 0, profile.lid / 3])
-    block(lid, [lidWidth - 0.04, 0.024, 0.016], [0, y, lidDepth], edge, 0);
+    block(lid, [lidWidth - 0.04, 0.024, 0.016], [0, y, lidFront], edge, 0);
+  for (const x of [-lidWidth / 2, lidWidth / 2]) {
+    for (const y of [-profile.lid / 3, profile.lid / 3])
+      block(lid, [0.012, 0.019, lidDepth - 0.065], [x, y, lidCenter], edge, 0);
+  }
   for (const side of [-1, 1])
     rod(lid, 0.057, wall + 0.065, [side * (lidWidth / 2 + wall / 2), 0, 0], pin);
   if (profile.tab)
-    block(lid, [0.83, profile.lid * 0.68, 0.23], [0, -0.013, lidDepth - 0.035], wood, 0.04);
+    block(lid, [0.83, profile.lid * 0.68, 0.23], [0, -0.013, lidFront - 0.035], wood, 0.04);
   artwork(
     lid,
     profile.inner,
