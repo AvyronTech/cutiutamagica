@@ -1,5 +1,9 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Încadrarea atelierului din Despre cutiuță — 15 decembrie 2026
+
+Ramura `codex/about-atelier-refinement` pornește din `31dee68`. Decorul este văzut de lângă banc, cu fereastră, lampă și scule de precizie. Masa desenată separat în WebGL a fost înlocuită cu blatul continuu din decor. Modelul Three.js, perspectiva de montaj și umbra de contact sunt integrate peste blat. Punctele de pivot ale capacelor rămân cele ale reconstrucțiilor bazate pe catalog. [Active, brief și verificări](qa/2026-12-15-about-atelier-refinement.md). Fără migrare sau publicare în producție.
+
 ## Alinierea prețurilor și stocului în fișa produsului — 15 decembrie 2026
 
 `codex/product-purchase-inline` continuă lotul local `d21acff`. În `src/styles.css`, fișa folosește un rând flexibil pentru prețul de referință, prețul final, economie și stoc. Dimensiunile răspund la lățimea coloanei de cumpărare, inclusiv în formatul pe două coloane al tabletelor. Textele pentru numărul de bucăți și oferta de cantitate au propriul spațiu. La ecrane foarte înguste, valorile lungi sau textul mărit se pot rearanja. Mesajul de livrare rămâne pe un singur rând, cu aceleași interacțiuni de mouse, atingere și tastatură. În caruselul „Și acestea îți pot plăcea”, fundalul etichetei de economie urmărește lățimea textului, cu margini laterale reduse. Fără migrare, configurare externă sau schimbări de preț.

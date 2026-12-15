@@ -7192,8 +7192,8 @@ body::-webkit-scrollbar,
   inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(ellipse at 50% 49%, #1b1209b3 0%, #2116093d 58%, transparent 76%),
-    linear-gradient(180deg, #1d140b26, #19120c59 60%, #17120f 100%);
+    radial-gradient(ellipse at 50% 49%, #1a120ac9 0%, #1e150b4f 53%, transparent 78%),
+    linear-gradient(180deg, #1b130b26, #18120b47 67%, #17120f 100%);
 }
 .assembly-room {
   position: absolute;
@@ -7210,7 +7210,7 @@ body::-webkit-scrollbar,
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 47%;
+  object-position: 51% 58%;
 }
 .about-opening > * {
   position: relative;
@@ -7313,8 +7313,8 @@ body::-webkit-scrollbar,
   inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(ellipse at 49% 51%, transparent 56%, #17120f88 100%),
-    linear-gradient(90deg, transparent 70%, #17120fba);
+    linear-gradient(180deg, #17120f4d, transparent 21%, transparent 83%, #17120f75),
+    linear-gradient(90deg, transparent 77%, #17120fe6);
 }
 .assembly-stage-index {
   position: absolute;
@@ -7685,7 +7685,7 @@ body::-webkit-scrollbar,
     grid-template-rows: 52% 48%;
   }
   .assembly-stage::after {
-    background: linear-gradient(180deg, #19120d22, transparent 58%, #17120f);
+    background: linear-gradient(180deg, #19120d42, transparent 24%, transparent 79%, #17120f);
   }
   .assembly-copy {
     padding: 8px 28px 20px;
@@ -20849,11 +20849,17 @@ body:has(.chat-widget[data-open="true"]) .floating-contacts {
 
 .assembly-photo {
   position: absolute;
-  inset: 5%;
-  width: 90%;
-  height: 90%;
-  object-fit: contain;
+  top: 53%;
+  left: 50%;
+  width: auto;
+  height: min(74%, 490px);
+  max-width: 82%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  object-fit: cover;
+  border: 1px solid #f0c48245;
   border-radius: 12px;
+  box-shadow: 0 16px 42px #150c07a8;
 }
 
 .site-header .site-header__inner {

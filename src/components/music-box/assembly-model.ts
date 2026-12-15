@@ -15,7 +15,6 @@ export function buildAssemblyModel(profile: AssemblyProfile, anisotropy: number)
   const crankY = bottom + shaft.y * movementScale;
   const crankZ = shaft.z * movementScale;
   const root = new T.Group();
-  const bench = new T.Group();
   const parts: {
     group: T.Group;
     from: T.Vector3;
@@ -36,19 +35,21 @@ export function buildAssemblyModel(profile: AssemblyProfile, anisotropy: number)
     canvas.width = canvas.height = 512;
     const context = canvas.getContext("2d");
     if (!context) throw Error("Wood texture unavailable");
-    context.fillStyle = "#b8936b";
-    context.fillRect(0, 0, 512, 512);
-    for (let i = 0; i < 250; i++) {
-      context.strokeStyle = i % 4 === 0 ? "#fff0c628" : "#3e231833";
-      context.lineWidth = 0.5 + (i % 5) * 0.27;
-      context.beginPath();
-      for (let x = 0; x <= 512; x += 8) {
-        const y = i * 2.08 + Math.sin(x / 104 + i / 23) * 4 + Math.sin(x / 38 + i) * 0.5;
-        if (x === 0) context.moveTo(x, y);
-        else context.lineTo(x, y);
+    const pixels = context.createImageData(512, 512);
+    for (let y = 0; y < 512; y++) {
+      for (let x = 0; x < 512; x++) {
+        const grain = y + Math.sin(x / 113 + y / 71) * 7 + Math.sin(x / 37 + y / 101) * 1.8;
+        const band = Math.sin(grain * 0.14 + Math.sin(grain * 0.042)) * 9;
+        const fibers = Math.sin(grain * 1.17) * 6 + Math.sin(grain * 0.57 + x / 43) * 4;
+        const variation = band + fibers + ((x * 37 + y * 61 + x * y * 7) % 17) / 3;
+        const pixel = (y * 512 + x) * 4;
+        pixels.data[pixel] = 220 + variation;
+        pixels.data[pixel + 1] = 209 + variation;
+        pixels.data[pixel + 2] = 193 + variation;
+        pixels.data[pixel + 3] = 255;
       }
-      context.stroke();
     }
+    context.putImageData(pixels, 0, 0);
     const map = new T.CanvasTexture(canvas);
     map.colorSpace = T.SRGBColorSpace;
     map.anisotropy = anisotropy;
@@ -56,14 +57,17 @@ export function buildAssemblyModel(profile: AssemblyProfile, anisotropy: number)
     return map;
   }
   const grainMap = grain();
-  const wood = finish({ map: grainMap, color: profile.finish, roughness: 0.62 });
-  const edge = finish({ map: grainMap, color: profile.ply, roughness: 0.72 });
+  const wood = finish({
+    map: grainMap,
+    bumpMap: grainMap,
+    bumpScale: 0.025,
+    color: profile.finish,
+    roughness: 0.72,
+  });
+  const edge = finish({ map: grainMap, color: profile.ply, roughness: 0.76 });
   const joint = finish({ color: 0x2b1d16, roughness: 0.82 });
   const steel = finish({ color: 0xcdc6b7, metalness: 0.83, roughness: 0.3 });
   const pin = finish({ color: 0x615347, metalness: 0.72, roughness: 0.41 });
-  const walnut = finish({ map: grainMap, color: 0x5a3723, roughness: 0.65 });
-  const tableLeg = finish({ map: grainMap, color: 0x362217, roughness: 0.79 });
-  const mat = finish({ color: 0x30322a, roughness: 0.95 });
 
   function piece(start: number, end: number, from: T.Vector3, turn = new T.Euler()) {
     const group = new T.Group();
@@ -261,41 +265,29 @@ export function buildAssemblyModel(profile: AssemblyProfile, anisotropy: number)
   const grip = rod(crank, 0.17, 0.64, [1.46, -0.8, 0], steel);
   rod(crank, 0.153, 0.042, [1.79, -0.8, 0], pin);
 
-  // The workshop furniture remains stationary as the camera moves around the model.
-  block(bench, [12.5, 0.47, 9.5], [0, -0.32, 0.2], walnut, 0.16);
-  block(bench, [10.1, 0.34, 7.7], [0, -0.73, 0.2], tableLeg, 0.09);
-  for (const x of [-4.6, 4.6])
-    for (const z of [-3.1, 3.45]) block(bench, [0.59, 4.1, 0.57], [x, -2.91, z], tableLeg, 0.055);
-  block(bench, [8.4, 0.065, 6.75], [0.2, -0.04, 0.03], mat, 0.14);
-  for (const z of [-3.9, 3.9])
-    block(bench, [12.3, 0.012, 0.016], [0, -0.079, z + 0.2], tableLeg, 0);
-  const driver = new T.Group();
-  driver.position.set(-4.83, 0.045, 1.39);
-  driver.rotation.y = Math.PI * 0.33;
-  rod(driver, 0.162, 1.19, [0, 0.1, 0], edge);
-  rod(driver, 0.058, 0.9, [0.96, 0.1, 0], steel);
-  const tip = block(driver, [0.22, 0.034, 0.09], [1.5, 0.1, 0], steel, 0);
-  tip.rotation.x = 0.17;
-  bench.add(driver);
+  // Project a contact shadow onto the tabletop already present in the room artwork.
+  const tabletop = new T.Group();
   const shadows = document.createElement("canvas");
   shadows.width = shadows.height = 128;
   const context = shadows.getContext("2d");
   if (context) {
-    const gradient = context.createRadialGradient(64, 64, 8, 64, 64, 63);
-    gradient.addColorStop(0, "#000b");
-    gradient.addColorStop(0.55, "#0006");
-    gradient.addColorStop(1, "#0000");
+    const gradient = context.createRadialGradient(57, 60, 16, 68, 64, 62);
+    gradient.addColorStop(0, "#241509d9");
+    gradient.addColorStop(0.52, "#2415098c");
+    gradient.addColorStop(0.77, "#24150938");
+    gradient.addColorStop(1, "#24150900");
     context.fillStyle = gradient;
     context.fillRect(0, 0, 128, 128);
     const map = new T.CanvasTexture(shadows);
+    map.colorSpace = T.SRGBColorSpace;
     textures.add(map);
     const shadow = new T.Mesh(
-      new T.PlaneGeometry(width * 1.52, depth * 1.55),
+      new T.PlaneGeometry(width * 1.73, depth * 1.83),
       new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false }),
     );
     shadow.rotation.x = -Math.PI / 2;
-    shadow.position.y = -0.003;
-    bench.add(shadow);
+    shadow.position.set(0.38, -0.02, -0.08);
+    tabletop.add(shadow);
   }
 
   // Batch only static meshes. Movable pieces, artwork and the pointer target keep their transforms.
@@ -321,6 +313,6 @@ export function buildAssemblyModel(profile: AssemblyProfile, anisotropy: number)
       geometries.forEach((g) => g.dispose());
     }
   }
-  [front, back, ...sides, lid, bench, driver].forEach(batch);
-  return { root, bench, parts, lid, crank, grip, panels, materials, textures };
+  [front, back, ...sides, lid].forEach(batch);
+  return { root, tabletop, parts, lid, crank, grip, panels, materials, textures };
 }
