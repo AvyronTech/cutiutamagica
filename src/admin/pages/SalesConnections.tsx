@@ -7,7 +7,11 @@ import { toast } from "sonner";
 import { AdminAccessContext } from "@/admin/access-context";
 import { canOpenAdminPath } from "@/lib/admin-access-policy";
 import { getAdminIntegrations } from "@/lib/admin.functions";
-import { salesChannelDefinitions, type SalesChannelCode } from "@/lib/sales-channels";
+import {
+  salesChannelDefinitions,
+  validChannelUrl,
+  type SalesChannelCode,
+} from "@/lib/sales-channels";
 import type { CredentialProvider } from "@/lib/growth-contracts";
 import { CredentialPanel } from "./GrowthSettings";
 
@@ -102,16 +106,22 @@ const input =
   "mt-1 min-h-10 w-full rounded-lg border border-slate-600 bg-slate-950 px-3 text-white";
 const profileUrl = "/api/v1/admin/sales-channels";
 
-function SellerProfile({ code }: { code: SalesChannelCode }) {
-  const [busy, setBusy] = useState(false);
-  const query = useQuery({
+function useSellerProfiles(enabled: boolean) {
+  return useQuery({
     queryKey: ["admin", "sales-profiles"],
     queryFn: async () => {
       const response = await fetch(profileUrl);
       if (!response.ok) throw new Error("Conturile nu pot fi încărcate.");
       return ((await response.json()) as { data: Profile[] }).data;
     },
+    enabled,
+    staleTime: 60_000,
   });
+}
+
+function SellerProfile({ code }: { code: SalesChannelCode }) {
+  const [busy, setBusy] = useState(false);
+  const query = useSellerProfiles(true);
   const def = salesChannelDefinitions[code];
   const profile = query.data?.find((value) => value.code === code);
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -203,6 +213,7 @@ export default function SalesConnections() {
   const permissions = useContext(AdminAccessContext);
   const canEdit = permissions.includes("integrations.write");
   const [expanded, setExpanded] = useState<string | null>(null);
+  const profiles = useSellerProfiles(expanded !== null);
   const query = useQuery({
     queryKey: ["admin", "integrations"],
     queryFn: () => load(),
@@ -222,7 +233,10 @@ export default function SalesConnections() {
       ) ?? [];
     if (!records.length && !accounts.length) return [];
     const production = accounts.filter((account) => account.environment === "production");
-    const statuses = (production.length ? production : records).map((item) => item.status);
+    const usesCatalogFeed = records.some((record) => record.connectionMode === "catalog_feed");
+    const statuses = (production.length && !usesCatalogFeed ? production : records).map(
+      (item) => item.status,
+    );
     return [
       {
         ...channel,
@@ -274,8 +288,11 @@ export default function SalesConnections() {
         {groups.map((group) => {
           const isOpen = expanded === group.name;
           const id = group.codes[0];
+          const profile = profiles.data?.find((value) => value.code === group.profile);
           const portal = group.profile
-            ? salesChannelDefinitions[group.profile].portal
+            ? profile?.accountUrl && validChannelUrl(group.profile, profile.accountUrl)
+              ? profile.accountUrl
+              : salesChannelDefinitions[group.profile].portal
             : group.portal;
           const metrics = [
             ["Comenzi", "validOrdersCount"],
@@ -302,7 +319,9 @@ export default function SalesConnections() {
                   <span
                     className={`rounded-full border px-2 py-1 text-center text-xs ${ready(group.status) ? "border-emerald-500/30 text-emerald-200" : "border-slate-600 text-slate-300"}`}
                   >
-                    {statusLabel[group.status] ?? group.status}
+                    {id === "google_merchant" && group.status === "active"
+                      ? "Feed activ"
+                      : (statusLabel[group.status] ?? group.status)}
                   </span>
                   <ChevronDown
                     size={16}
@@ -367,9 +386,17 @@ export default function SalesConnections() {
                         </a>
                       )}
                       {id === "google_merchant" && (
-                        <a href="/google-products.xml" className="text-cyan-200 underline">
-                          Feed produse XML
-                        </a>
+                        <>
+                          <a href="/google-products.xml" className="text-cyan-200 underline">
+                            Feed produse XML
+                          </a>
+                          {profile?.dataSourceId && (
+                            <span className="basis-full text-xs text-slate-400">
+                              Sursă de catalog înregistrată în dashboard · #{profile.dataSourceId}.
+                              Verifică ultima preluare în portal.
+                            </span>
+                          )}
+                        </>
                       )}
                       {id === "trendyol" && (
                         <a href="/admin/orders#trendyol" className="text-cyan-200 underline">

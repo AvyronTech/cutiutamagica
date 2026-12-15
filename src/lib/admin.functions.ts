@@ -313,51 +313,6 @@ export const getAdminIntegrations = createServerFn({ method: "GET" })
     return getAdminIntegrationsData(env.DB);
   });
 
-export const saveEstetoAccount = createServerFn({ method: "POST" })
-  .middleware([requireAdminAuth])
-  .validator(
-    z.object({
-      accountId: z.string().trim().min(2).max(120),
-      accountLabel: z.string().trim().min(2).max(120).default("Esteto Marketplace"),
-    }),
-  )
-  .handler(async ({ context, data }) => {
-    const request = getRequest();
-    if (request.headers.get("origin") !== new URL(request.url).origin)
-      throw new Error("Cerere de administrare nepermisă.");
-    assertPermission(context.admin, "integrations.write");
-    const now = new Date().toISOString();
-    await env.DB.batch([
-      env.DB.prepare(
-        `UPDATE integration_accounts
-         SET external_account_id=?1,account_label=?2,
-             config_json=json_set(config_json,'$.account_id',?1,
-               '$.contract_status','credentials_pending_verification'),
-             status='setup_required',updated_at=?3
-         WHERE id='integration_esteto_production'`,
-      ).bind(data.accountId, data.accountLabel, now),
-      env.DB.prepare(
-        `UPDATE provider_configurations
-         SET settings_json=json_set(settings_json,'$.account_id',?1),
-             status='setup_required',updated_at=?2
-         WHERE provider='esteto' AND environment='production'`,
-      ).bind(data.accountId, now),
-      env.DB.prepare(
-        `INSERT INTO audit_log(
-           id,actor_admin_user_id,actor_label,action,entity_type,entity_id,
-           after_json,metadata_json
-         ) VALUES(?1,?2,?3,'integration.esteto_account.update','integration_account',
-           'integration_esteto_production',?4,'{}')`,
-      ).bind(
-        crypto.randomUUID(),
-        context.admin.id,
-        context.admin.email,
-        JSON.stringify({ accountId: data.accountId, accountLabel: data.accountLabel }),
-      ),
-    ]);
-    return { ok: true };
-  });
-
 export const saveAvyronCrmAccount = createServerFn({ method: "POST" })
   .middleware([requireAdminAuth])
   .validator(

@@ -481,7 +481,7 @@ export const getAccountVault = createServerFn({ method: "GET" })
   .middleware([requireAdminAuth])
   .handler(async ({ context }) => {
     assertPermission(context.admin, "accounts.read");
-    const [connections, devices, social] = await Promise.all([
+    const [connections, devices, social, salesProfiles] = await Promise.all([
       env.DB.prepare(
         `SELECT id,owner,provider,label,auth_method AS authMethod,secret_reference AS secretReference,
          status,scopes_json AS scopesJson,last_verified_at AS lastVerifiedAt,expires_at AS expiresAt,notes
@@ -497,11 +497,24 @@ export const getAccountVault = createServerFn({ method: "GET" })
         `SELECT id,provider,label,account_type AS accountType,status,last_synced_at AS lastSyncedAt
          FROM social_accounts ORDER BY provider,label`,
       ).all<Record<string, string | null>>(),
+      env.DB.prepare(
+        `SELECT sc.code,sc.name,p.account_url AS accountUrl,p.seller_id AS sellerId,
+                p.data_source_id AS dataSourceId
+         FROM sales_channel_profiles p JOIN sales_channels sc ON sc.code=p.code
+         WHERE sc.status<>'disabled' ORDER BY sc.name`,
+      ).all<{
+        code: string;
+        name: string;
+        accountUrl: string;
+        sellerId: string;
+        dataSourceId: string;
+      }>(),
     ]);
     return {
       connections: connections.results,
       devices: devices.results,
       social: social.results,
+      salesProfiles: salesProfiles.results,
     };
   });
 

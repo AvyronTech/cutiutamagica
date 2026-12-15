@@ -12,6 +12,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { CredentialPanel } from "@/admin/pages/GrowthSettings";
+import { AdminLink } from "@/admin/access";
+import { salesChannelCodes, validChannelUrl } from "@/lib/sales-channels";
 import {
   getAccountVault,
   revokeAdminDevice,
@@ -44,7 +46,10 @@ export default function AccountVault() {
   if (query.isError)
     return (
       <p role="alert" className="text-rose-200">
-        Seiful de conturi necesită migrația D1 0015.
+        Conturile și dispozitivele nu au putut fi încărcate.{" "}
+        <button type="button" className="underline" onClick={() => void query.refetch()}>
+          Reîncearcă
+        </button>
       </p>
     );
   if (!query.data) return <p role="status">Se încarcă seiful de conturi...</p>;
@@ -115,6 +120,45 @@ export default function AccountVault() {
           </p>
         </article>
       </section>
+
+      {query.data.salesProfiles.length > 0 && (
+        <section className="space-y-3 rounded-lg border border-slate-700 bg-slate-900/40 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-semibold text-white">Conturi comerciale înregistrate</h2>
+            <AdminLink to="/admin/platforms" className="text-sm text-cyan-200 underline">
+              Configurează canalele de vânzare
+            </AdminLink>
+          </div>
+          <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            {query.data.salesProfiles.map((profile) => {
+              const code = salesChannelCodes.find((value) => value === profile.code);
+              return (
+                <li key={profile.code} className="rounded-lg border border-slate-700/80 p-3">
+                  <p className="text-sm font-medium text-white">{profile.name}</p>
+                  {profile.sellerId && (
+                    <p className="mt-1 break-all text-xs text-slate-400">Cont {profile.sellerId}</p>
+                  )}
+                  {profile.dataSourceId && (
+                    <p className="mt-1 break-all text-xs text-slate-400">
+                      Sursă catalog {profile.dataSourceId}
+                    </p>
+                  )}
+                  {code && profile.accountUrl && validChannelUrl(code, profile.accountUrl) && (
+                    <a
+                      className="mt-2 inline-flex text-xs text-cyan-200 underline"
+                      href={profile.accountUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Deschide contul
+                    </a>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
 
       <div className="grid gap-5 xl:grid-cols-[400px_1fr]">
         <form
@@ -208,18 +252,37 @@ export default function AccountVault() {
                       <p className="font-medium text-white">{String(connection.label)}</p>
                       <p className="mt-1 text-xs text-slate-400">
                         {String(connection.owner)} · {String(connection.provider)} ·{" "}
-                        {String(connection.authMethod)}
+                        {connection.authMethod === "device_session"
+                          ? "Sesiune în browser"
+                          : String(connection.authMethod)}
                       </p>
                     </div>
                     <span className="rounded-full bg-amber-300/10 px-2 py-1 text-[10px] text-amber-200">
-                      {String(connection.status)}
+                      {connection.authMethod === "device_session" &&
+                      connection.status === "active" &&
+                      connection.lastVerifiedAt
+                        ? "Acces verificat"
+                        : String(connection.status)}
                     </span>
                   </div>
-                  <p className="mt-2 font-mono text-[11px] text-cyan-200">
-                    {connection.secretReference
-                      ? String(connection.secretReference)
-                      : "fără secret asociat"}
-                  </p>
+                  {connection.authMethod === "device_session" && connection.lastVerifiedAt && (
+                    <p className="mt-2 text-xs text-slate-400">
+                      Verificat în{" "}
+                      {new Date(connection.lastVerifiedAt).toLocaleDateString("ro-RO", {
+                        timeZone: "Europe/Bucharest",
+                      })}
+                    </p>
+                  )}
+                  {connection.secretReference && (
+                    <p className="mt-2 break-all font-mono text-[11px] text-cyan-200">
+                      {connection.secretReference}
+                    </p>
+                  )}
+                  {connection.notes && (
+                    <p className="mt-2 text-xs leading-relaxed text-slate-400">
+                      {connection.notes}
+                    </p>
+                  )}
                 </article>
               ))
             )}
@@ -261,9 +324,9 @@ export default function AccountVault() {
           <CredentialPanel providers={["google", "google_merchant"]} />
         </div>
         <div className="mt-4 flex flex-wrap gap-4 text-xs">
-          <a className="text-cyan-200 underline" href="/admin/traffic">
+          <AdminLink className="text-cyan-200 underline" to="/admin/traffic-sources">
             Proprietăți Search Console și Analytics
-          </a>
+          </AdminLink>
           <a className="text-cyan-200 underline" href="/admin/platforms">
             Cont Merchant și sursă de date
           </a>

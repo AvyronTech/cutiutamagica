@@ -96,7 +96,6 @@ export const credentialProviderSchema = z.enum([
   "brave",
   "google",
   "meta",
-  "esteto",
   "avyron_crm",
 ]);
 export type CredentialProvider = z.infer<typeof credentialProviderSchema>;

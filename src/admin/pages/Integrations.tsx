@@ -38,7 +38,7 @@ const OPERATIONAL_PROVIDERS: Record<
   oblio: { label: "Oblio", route: "/admin/billing" },
   smartship: { label: "SmartShip", route: "/admin/shipping" },
   stripe: { label: "Stripe", route: "/admin/financiar" },
-  revolut_merchant: { label: "Revolut Pay", route: "/admin/financiar" },
+  revolut_merchant: { label: "Revolut Pay · Merchant direct", route: "/admin/financiar" },
   resend: { label: "Resend", route: "/admin/email" },
 };
 
@@ -237,14 +237,9 @@ export default function Integrations() {
             const shownAtCheckout =
               provider.capability === "payments" &&
               checkoutQuery.data?.some((option) => option.id === checkoutId);
-            const effectiveStatus = shownAtCheckout
-              ? "active"
-              : provider.secretConfigured
-                ? provider.status === "degraded"
-                  ? "degraded"
-                  : provider.status === "active"
-                    ? "active"
-                    : "ready_for_test"
+            const effectiveStatus =
+              provider.secretConfigured || provider.status === "disabled"
+                ? provider.status
                 : "setup_required";
             return (
               <article key={provider.id} className="glass-card rounded-xl p-4">
@@ -278,6 +273,11 @@ export default function Integrations() {
                 {provider.lastError && (
                   <p className="mt-3 text-xs text-red-300">{provider.lastError}</p>
                 )}
+                {provider.provider === "revolut_merchant" && (
+                  <p className="mt-3 text-xs text-slate-400">
+                    Portofelul Revolut Pay din Stripe Checkout se configurează în Stripe.
+                  </p>
+                )}
                 <Link
                   to={meta.route}
                   className="mt-4 flex items-center justify-center rounded-lg border border-[#334155] py-2 text-xs font-medium text-slate-300 hover:text-white"
@@ -302,6 +302,12 @@ export default function Integrations() {
           className="inline-flex rounded-lg border border-slate-600 px-4 py-2 text-sm text-cyan-100"
         >
           Configurează sursele de trafic
+        </AdminLink>
+        <AdminLink
+          to="/admin/accounts"
+          className="inline-flex rounded-lg border border-slate-600 px-4 py-2 text-sm text-cyan-100"
+        >
+          Conturi și dispozitive
         </AdminLink>
       </div>
       <details className="rounded-2xl border border-white/10 bg-white/[.035] p-4 md:p-5">

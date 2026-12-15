@@ -81,6 +81,10 @@ export function CheckoutConnections() {
         aplicației: {query.data?.environment ?? "…"}. Datele cardurilor se introduc exclusiv la
         procesator.
       </p>
+      <p className="text-xs text-slate-400">
+        Revolut Pay poate apărea în pagina Stripe când tranzacția este eligibilă. Secțiunea Revolut
+        Merchant de mai jos configurează încasarea directă, printr-un cont separat.
+      </p>
       <CredentialPanel
         providers={[
           "stripe",

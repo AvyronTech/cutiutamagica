@@ -138,6 +138,36 @@ export async function checkConnection(env: CommerceEnv, provider: CredentialProv
       return { ok: false, message };
     }
   }
+  if (provider === "emag" || provider === "revolut_merchant") {
+    let message: string;
+    try {
+      if (provider === "emag") {
+        const { emagCredentials, emagRequest } = await import("@/server/integrations/emag");
+        await emagRequest(await emagCredentials(env), "courier_accounts/read", {});
+        await recordConnectionCheck(env, provider, "verified");
+        return { ok: true, message: "Accesul API eMAG a fost verificat prin lista de curieri." };
+      }
+      const { verifyRevolutMerchantWebhook } =
+        await import("@/server/integrations/revolut-merchant");
+      if (await verifyRevolutMerchantWebhook(env)) {
+        await recordConnectionCheck(env, provider, "verified");
+        return {
+          ok: true,
+          message:
+            "Accesul Revolut Merchant și înregistrarea webhookului sunt verificate. Acceptarea plăților se validează separat.",
+        };
+      }
+      message =
+        "Accesul Revolut Merchant funcționează. Lipsește webhookul ORDER_COMPLETED al magazinului.";
+    } catch {
+      message =
+        provider === "emag"
+          ? "eMAG nu a confirmat accesul. Verifică utilizatorul API, drepturile și IP-ul autorizat."
+          : "Revolut Merchant nu a confirmat accesul. Verifică cheia, permisiunile și mediul.";
+    }
+    await recordConnectionCheck(env, provider, "failed", message);
+    return { ok: false, message };
+  }
   const endpoints: Partial<Record<CredentialProvider, string>> = {
     smartship: "https://api.smartship.ro/account/balance",
     revolut: "https://b2b.revolut.com/api/1.0/accounts",

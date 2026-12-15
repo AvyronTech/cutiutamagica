@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { credential } from "../services/growth-settings";
 import { paymentEnvironment } from "../services/checkout-readiness";
 import {
@@ -33,6 +34,19 @@ async function merchant(env: CommerceEnv, path: string, init: RequestInit = {}) 
     );
   return result;
 }
+
+const webhookList = z.object({
+  webhooks: z.array(z.object({ url: z.string(), events: z.array(z.string()) })),
+});
+
+export async function verifyRevolutMerchantWebhook(env: CommerceEnv) {
+  const result = webhookList.parse(await merchant(env, "/webhooks", { method: "GET" }));
+  const webhookUrl = new URL("/api/v1/webhooks/revolut", env.PUBLIC_SITE_URL).href;
+  return result.webhooks.some(
+    (webhook) => webhook.url === webhookUrl && webhook.events.includes("ORDER_COMPLETED"),
+  );
+}
+
 export async function createRevolutCheckout(env: CommerceEnv, input: StripeCheckoutInput) {
   // A durable local claim permits exactly one create call. An ambiguous timeout requires reconciliation,
   // since the Merchant Create Order endpoint does not document idempotent retries.
