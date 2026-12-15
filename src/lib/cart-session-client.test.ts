@@ -20,12 +20,19 @@ it("debounces merged customer progress into one record update, without card or U
   const client = await import("./cart-session-client");
   client.scheduleCartSession({ checkout: { customer: { email: "a@example.test" } } });
   client.scheduleCartSession({ checkout: { customer: { address: "Private local address" } } });
+  client.scheduleCartSession({
+    checkout: { shippingOption: "home_delivery", shippingCourier: "Cargus" },
+  });
   client.scheduleCartSession({ cart: [{ productId: "kitten", quantity: 2, fragranceUnits: [1] }] });
   await client.flushCartSession();
   const puts = fetcher.mock.calls.filter(([, o]) => o?.method === "PUT");
   expect(puts).toHaveLength(1);
   expect(JSON.parse(String(puts[0][1]?.body))).toMatchObject({
-    checkout: { customer: { email: "a@example.test", address: "Private local address" } },
+    checkout: {
+      customer: { email: "a@example.test", address: "Private local address" },
+      shippingOption: "home_delivery",
+      shippingCourier: "Cargus",
+    },
     cart: [{ quantity: 2, fragranceUnits: [1] }],
   });
   client.clearPrivateCommerceMemory();

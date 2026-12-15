@@ -10,7 +10,6 @@ import { productLink } from "@/lib/product-url";
 import { ProductImage } from "@/components/site/ProductImage";
 import { ProductPrice } from "@/components/site/ProductPrice";
 import { isAvailable } from "@/data/products";
-import { isWorkshopOrderingEnabled } from "@/lib/workshop-availability";
 
 const copy = (ro: string, en: string) => (isEnglishStore() ? en : ro);
 const title = () =>
@@ -322,14 +321,6 @@ function GuidePage() {
                 </p>
               </div>
             </div>
-            {!isWorkshopOrderingEnabled() && (
-              <p className="guide-hub__notice">
-                {copy(
-                  "Comenzile personalizate se deschid în curând. Pagina și configuratorul rămân disponibile pentru explorare.",
-                  "Personalised orders are coming soon. The page and configurator remain available to explore.",
-                )}
-              </p>
-            )}
             <Link to="/personalizeaza" className="guide-hub__action">
               {copy("Explorează Personalizează Cutiuța", "Explore the personalisation studio")} ↗
             </Link>

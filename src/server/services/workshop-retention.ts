@@ -1,3 +1,5 @@
+import { manualWorkshopPhotoKey } from "./workshop-framing";
+
 // Claim expired content in D1 before deleting bytes. A repeated cleanup safely retries R2.
 export async function expireWorkshopImages(env: Env) {
   await env.DB.prepare(
@@ -35,6 +37,34 @@ export async function expireWorkshopImages(env: Env) {
     await env.MEDIA.delete(d.storage_key);
     await env.DB.prepare("UPDATE studio_document_exports SET bytes=0 WHERE storage_key=?1")
       .bind(d.storage_key)
+      .run();
+  }
+  await env.DB.prepare(
+    `UPDATE order_items SET personalization_json=json_set(personalization_json,'$.manual.photoStatus','expired')
+     WHERE id IN (SELECT i.id FROM order_tags t JOIN orders o ON o.id=t.order_id JOIN order_items i ON i.order_id=o.id
+       WHERE t.tag='studio_manual' AND json_extract(i.personalization_json,'$.manual.photoStatus')='ready'
+       AND ((o.order_status='draft' AND julianday('now')-julianday(json_extract(i.personalization_json,'$.manual.photoAttachedAt'))>(SELECT draft_days FROM studio_settings WHERE id=1))
+        OR ((o.order_status IN ('completed','cancelled') OR o.fulfillment_status IN ('returned','delivered'))
+          AND julianday('now')-julianday(o.updated_at)>(SELECT photo_days FROM studio_settings WHERE id=1))) LIMIT 20)`,
+  ).run();
+  const manual = await env.DB.prepare(
+    `SELECT i.id,i.order_id,o.order_status,json_extract(i.personalization_json,'$.manual.photoId') photo_id
+     FROM order_tags t JOIN orders o ON o.id=t.order_id JOIN order_items i ON i.order_id=o.id
+     WHERE t.tag='studio_manual' AND json_extract(i.personalization_json,'$.manual.photoStatus')='expired'
+       AND json_extract(i.personalization_json,'$.manual.photoId') IS NOT NULL LIMIT 20`,
+  ).all<{ id: string; order_id: string; order_status: string; photo_id: string }>();
+  for (const photo of manual.results) {
+    await env.MEDIA.delete(manualWorkshopPhotoKey(photo.order_id, photo.photo_id));
+    await env.DB.prepare(
+      `UPDATE order_items SET personalization_json=json_remove(
+         json_set(personalization_json,'$.manual.photoStatus',?2),'$.manual.photoId')
+       WHERE id=?1 AND json_extract(personalization_json,'$.manual.photoId')=?3`,
+    )
+      .bind(
+        photo.id,
+        photo.order_status === "draft" ? "awaiting_upload" : "expired",
+        photo.photo_id,
+      )
       .run();
   }
   return rows.results.length;

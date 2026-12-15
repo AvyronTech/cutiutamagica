@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileText, Printer, RefreshCw, Truck } from "lucide-react";
 import { CredentialPanel } from "./GrowthSettings";
@@ -76,10 +76,12 @@ export function OrderFiscalActions({
   id,
   channel,
   canIssueDirectInvoice,
+  shippingDocument,
 }: {
   id: string;
   channel: string;
   canIssueDirectInvoice: boolean;
+  shippingDocument: ReactNode;
 }) {
   const queryClient = useQueryClient();
   const [awbId, setAwbId] = useState("");
@@ -93,182 +95,215 @@ export function OrderFiscalActions({
     mutationFn: (action: object) => api("", action),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: orderKey(id) }),
   });
-  if (isPending)
-    return (
-      <p className="mb-4 text-xs text-slate-400" role="status">
-        Verificăm documentele comenzii…
-      </p>
+  const documents = (invoiceCard: ReactNode, shippingCard: ReactNode) => (
+    <div className="mb-4 grid grid-cols-2 items-stretch gap-2.5">
+      <section
+        aria-label="Factură"
+        className="min-w-0 space-y-2 rounded-xl border border-slate-700 bg-slate-900 p-3"
+      >
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
+          <FileText className="size-4 shrink-0 text-cyan-300" aria-hidden="true" /> Factură
+        </h2>
+        {invoiceCard}
+      </section>
+      <section
+        aria-label="Documente de livrare"
+        className="min-w-0 space-y-2 rounded-xl border border-slate-700 bg-slate-900 p-3"
+      >
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
+          <Truck className="size-4 shrink-0 text-cyan-300" aria-hidden="true" /> Livrare
+        </h2>
+        {shippingCard}
+      </section>
+    </div>
+  );
+  if (isPending || isError || !data)
+    return documents(
+      isPending ? (
+        <p className="text-xs text-slate-400" role="status">
+          Verificăm factura…
+        </p>
+      ) : (
+        <button type="button" className={button} onClick={() => void refetch()}>
+          Verifică din nou documentele
+        </button>
+      ),
+      shippingDocument,
     );
-  if (isError || !data)
-    return (
-      <button type="button" className={button + " mb-4"} onClick={() => void refetch()}>
-        Verifică din nou documentele comenzii
-      </button>
-    );
+
   const { invoice, emag, trendyol } = data;
   const marketplace = channel === "trendyol" || Boolean(emag);
-  if (!data.canFinance && !marketplace) return null;
-  return (
-    <section
-      aria-label={marketplace ? "Documente și expediere marketplace" : "Documentele comenzii"}
-      className="mb-4 space-y-3 rounded-xl border border-slate-700 bg-slate-900 p-3"
-    >
-      {data.canFinance && (
-        <div>
-          <div className="mb-1.5 flex items-center gap-2 text-sm font-semibold text-white">
-            <FileText className="size-4 text-cyan-300" aria-hidden="true" /> Factură
-          </div>
-          {invoice ? (
-            <>
-              <p className="mb-2 text-xs text-slate-300">
-                Oblio · <strong>{invoice.number}</strong>
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <a
-                  className={button}
-                  href={base + path + "/invoice"}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <Printer className="size-4" aria-hidden="true" /> Deschide și imprimă PDF
-                </a>
-                {marketplace &&
-                  data.canSend &&
-                  (!invoice.delivery || invoice.delivery.status === "blocked") &&
-                  !emag?.existing_invoice && (
-                    <button
-                      type="button"
-                      className={button}
-                      disabled={mutation.isPending || !!emag?.review_code}
-                      onClick={() => {
-                        const destination = emag ? "eMAG" : "Trendyol";
-                        if (
-                          window.confirm(
-                            `Trimiți factura ${invoice.number} către ${destination} pentru această comandă?`,
-                          )
-                        )
-                          mutation.mutate({ action: "send-invoice", orderId: id });
-                      }}
-                    >
-                      Trimite factura în {emag ? "eMAG" : "Trendyol"}
-                    </button>
-                  )}
-              </div>
-              {invoice.delivery && (
-                <p className="mt-2 text-xs text-slate-300" role="status">
-                  {deliveryStatus[invoice.delivery.status] ?? "Verifică documentul în portal."}
-                </p>
-              )}
-            </>
-          ) : emag?.existing_invoice ? (
-            <p className="text-xs text-slate-300">
-              Factura există deja în eMAG. Deschide documentul din comanda din portal.
-            </p>
-          ) : data.canSend && (canIssueDirectInvoice || (marketplace && !emag?.review_code)) ? (
-            <button
-              type="button"
-              className={button}
-              disabled={mutation.isPending}
-              onClick={() => {
-                if (
-                  window.confirm(
-                    marketplace
-                      ? "Emiți în Oblio factura fiscală pentru această comandă? Dacă transmiterea automată este activă, factura va fi trimisă în marketplace."
-                      : "Emiți în Oblio factura fiscală pentru această comandă?",
-                  )
-                )
-                  mutation.mutate({ action: "issue-invoice", orderId: id });
-              }}
-            >
-              Emite factura în Oblio
-            </button>
-          ) : (
-            <a className={button} href={"/admin/billing#invoice-order-" + encodeURIComponent(id)}>
-              Deschide facturarea
-            </a>
-          )}
-        </div>
-      )}
-      {channel === "trendyol" && (
-        <div>
+  const fiscalActions = data.canFinance ? (
+    <>
+      {invoice ? (
+        <>
           <p className="mb-2 text-xs text-slate-300">
-            Trendyol generează eticheta. FAN Courier ridică pachetul.
+            Oblio · <strong>{invoice.number}</strong>
           </p>
           <div className="flex flex-wrap gap-2">
-            {trendyol.map((pkg) => (
-              <a
-                className={button}
-                key={pkg.external_package_id}
-                target="_blank"
-                rel="noopener noreferrer"
-                href={`/api/v1/admin/trendyol/orders/${encodeURIComponent(id)}/label/${encodeURIComponent(pkg.external_package_id)}`}
-              >
-                <Truck className="size-4" aria-hidden="true" /> Etichetă FAN · {pkg.cargo_number}
-              </a>
-            ))}
-          </div>
-        </div>
-      )}
-      {emag && (
-        <div>
-          <p className="mb-2 text-xs text-slate-300">
-            eMAG #{emag.external_id} · {emagStatus[emag.status]} ·{" "}
-            {emag.delivery_mode === "pickup" ? "Ridicare" : "Curier"}
-            {" · "}
-            {emag.payment_status ? "Plată confirmată de eMAG" : "Plată neconfirmată în eMAG"}
-          </p>
-          {emag.review_code && (
-            <p className="mb-2 text-xs text-amber-200">
-              {issueLabels[emag.review_code] || "Comanda necesită verificare."}
-            </p>
-          )}
-          {emag.awb_id ? (
             <a
               className={button}
-              href={base + path + "/emag-label"}
+              href={base + path + "/invoice"}
               target="_blank"
               rel="noopener noreferrer"
             >
-              <Printer className="size-4" aria-hidden="true" /> Etichetă eMAG{" "}
-              {emag.awb_number ? "· " + emag.awb_number : ""}
+              <Printer className="size-4" aria-hidden="true" /> Deschide și imprimă PDF
             </a>
-          ) : (
-            data.canWrite && (
-              <form
-                className="flex flex-wrap items-end gap-2"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  mutation.mutate({ action: "link-emag-awb", orderId: id, awbId });
-                }}
-              >
-                <label className="grid min-w-0 gap-1 text-xs text-slate-300">
-                  ID-ul AWB din API eMAG
-                  <input
-                    className={input + " w-48 max-w-full"}
-                    inputMode="numeric"
-                    pattern="[0-9]{1,10}"
-                    required
-                    value={awbId}
-                    onChange={(event) => setAwbId(event.target.value)}
-                  />
-                </label>
-                <button className={button} disabled={mutation.isPending}>
-                  Asociază eticheta
+            {marketplace &&
+              data.canSend &&
+              (!invoice.delivery || invoice.delivery.status === "blocked") &&
+              !emag?.existing_invoice && (
+                <button
+                  type="button"
+                  className={button}
+                  disabled={mutation.isPending || !!emag?.review_code}
+                  onClick={() => {
+                    const destination = emag ? "eMAG" : "Trendyol";
+                    if (
+                      window.confirm(
+                        `Trimiți factura ${invoice.number} către ${destination} pentru această comandă?`,
+                      )
+                    )
+                      mutation.mutate({ action: "send-invoice", orderId: id });
+                  }}
+                >
+                  Trimite factura în {emag ? "eMAG" : "Trendyol"}
                 </button>
-                <p className="basis-full text-xs text-slate-400">
-                  Pentru o etichetă disponibilă doar în portal, folosește documentul de acolo.
-                </p>
-              </form>
-            )
+              )}
+          </div>
+          {invoice.delivery && (
+            <p className="mt-2 text-xs text-slate-300" role="status">
+              {deliveryStatus[invoice.delivery.status] ?? "Verifică documentul în portal."}
+            </p>
           )}
-        </div>
+        </>
+      ) : emag?.existing_invoice ? (
+        <p className="text-xs text-slate-300">
+          Factura există deja în eMAG. Deschide documentul din comanda din portal.
+        </p>
+      ) : data.canSend && (canIssueDirectInvoice || (marketplace && !emag?.review_code)) ? (
+        <button
+          type="button"
+          className={button}
+          disabled={mutation.isPending}
+          onClick={() => {
+            if (
+              window.confirm(
+                marketplace
+                  ? "Emiți în Oblio factura fiscală pentru această comandă? Dacă transmiterea automată este activă, factura va fi trimisă în marketplace."
+                  : "Emiți în Oblio factura fiscală pentru această comandă?",
+              )
+            )
+              mutation.mutate({ action: "issue-invoice", orderId: id });
+          }}
+        >
+          Emite factura în Oblio
+        </button>
+      ) : (
+        <a className={button} href={"/admin/billing#invoice-order-" + encodeURIComponent(id)}>
+          Deschide facturarea
+        </a>
       )}
+    </>
+  ) : (
+    <p className="text-xs text-slate-400">Document fiscal disponibil rolurilor autorizate.</p>
+  );
+  const marketplaceShipping =
+    channel === "trendyol" ? (
+      <div>
+        <p className="mb-2 text-xs text-slate-300">Etichete generate de Trendyol.</p>
+        <div className="flex flex-wrap gap-2">
+          {trendyol.map((pkg) => (
+            <a
+              className={button + " text-left"}
+              key={pkg.external_package_id}
+              target="_blank"
+              rel="noopener noreferrer"
+              href={`/api/v1/admin/trendyol/orders/${encodeURIComponent(id)}/label/${encodeURIComponent(pkg.external_package_id)}`}
+            >
+              <Printer className="size-4 shrink-0" aria-hidden="true" />
+              <span>
+                Descarcă AWB colet
+                {pkg.cargo_number && (
+                  <span className="block [overflow-wrap:anywhere]">{pkg.cargo_number}</span>
+                )}
+              </span>
+            </a>
+          ))}
+        </div>
+        {!trendyol.length && (
+          <p className="text-xs text-slate-400">Eticheta nu este disponibilă încă.</p>
+        )}
+      </div>
+    ) : emag ? (
+      <div>
+        <p className="mb-2 text-xs text-slate-300">
+          eMAG #{emag.external_id} · {emagStatus[emag.status]} ·{" "}
+          {emag.delivery_mode === "pickup" ? "Ridicare" : "Curier"}
+        </p>
+        {emag.review_code && (
+          <p className="mb-2 text-xs text-amber-200">
+            {issueLabels[emag.review_code] || "Comanda necesită verificare."}
+          </p>
+        )}
+        {emag.awb_id ? (
+          <a
+            className={button}
+            href={base + path + "/emag-label"}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <Printer className="size-4 shrink-0" aria-hidden="true" />
+            <span>
+              Descarcă AWB colet
+              {emag.awb_number && (
+                <span className="block [overflow-wrap:anywhere]">{emag.awb_number}</span>
+              )}
+            </span>
+          </a>
+        ) : (
+          data.canWrite && (
+            <form
+              className="flex flex-wrap items-end gap-2"
+              onSubmit={(event) => {
+                event.preventDefault();
+                mutation.mutate({ action: "link-emag-awb", orderId: id, awbId });
+              }}
+            >
+              <label className="grid min-w-0 gap-1 text-xs text-slate-300">
+                ID-ul AWB din API eMAG
+                <input
+                  className={input + " w-48 max-w-full"}
+                  inputMode="numeric"
+                  pattern="[0-9]{1,10}"
+                  required
+                  value={awbId}
+                  onChange={(event) => setAwbId(event.target.value)}
+                />
+              </label>
+              <button className={button} disabled={mutation.isPending}>
+                Asociază eticheta
+              </button>
+              <p className="basis-full text-xs text-slate-400">
+                Pentru o etichetă disponibilă doar în portal, folosește documentul de acolo.
+              </p>
+            </form>
+          )
+        )}
+      </div>
+    ) : (
+      shippingDocument
+    );
+  return documents(
+    <>
+      {fiscalActions}
       {mutation.error && (
         <p role="alert" className="text-xs text-amber-200">
           {mutation.error.message}
         </p>
       )}
-    </section>
+    </>,
+    marketplaceShipping,
   );
 }
 

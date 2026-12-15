@@ -1,10 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
 import { readPublicShippingPolicy } from "./services/public-shipping-policy";
-import { freeShippingLabel, offerShippingDetails, shippingServices } from "@/lib/shipping-seo";
+import {
+  estimatedCourierBani,
+  freeShippingLabel,
+  offerShippingDetails,
+  shippingServices,
+} from "@/lib/shipping-seo";
 
 const verified = {
   currency: "RON",
   free_over_bani: 30_000,
+  standard_price_bani: 2500,
+  locker_price_bani: 1500,
   easybox_enabled: 1,
   allowed_countries_json: '["RO"]',
   validation_status: "verified",
@@ -18,7 +25,16 @@ describe("public shipping policy", () => {
     const policy = await readPublicShippingPolicy(
       database({ ...verified, sender_address: "Private test address" }),
     );
-    expect(policy).toEqual({ country: "RO", currency: "RON", freeOverRon: 300, easybox: true });
+    expect(policy).toEqual({
+      country: "RO",
+      currency: "RON",
+      freeOverRon: 300,
+      easybox: true,
+      standardEstimateBani: 2500,
+    });
+    expect(estimatedCourierBani(policy, 29_999)).toBe(2500);
+    expect(estimatedCourierBani(policy, 30_000)).toBe(0);
+    expect(estimatedCourierBani(null, 29_999)).toBeNull();
     const services = shippingServices(policy);
     expect(services).toHaveLength(2);
     for (const service of services) {

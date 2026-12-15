@@ -1,15 +1,18 @@
 import {
   EmailDeliveryUncertainError,
+  EmailQuotaDeferred,
   sendOrderOwnerNotification,
+  sendOrderConfirmation,
   sendOrderShippedNotification,
   sendOrderReviewInvitation,
 } from "../integrations/resend";
 import type { CommerceEnv } from "../integrations/provider-runtime";
 import { safeErrorMetadata } from "../security/logging";
 
-const destinations = "'marketplace.owner_email','customer.shipped','customer.review'";
+const destinations =
+  "'marketplace.owner_email','customer.confirmation','customer.shipped','customer.review'";
 export type OrderEmailDestination =
-  "marketplace.owner_email" | "customer.shipped" | "customer.review";
+  "marketplace.owner_email" | "customer.confirmation" | "customer.shipped" | "customer.review";
 
 // The hourly dispatcher recovers events committed while the queue was unavailable.
 export async function enqueueOrderEmails(env: CommerceEnv, orderId?: string) {
@@ -17,7 +20,8 @@ export async function enqueueOrderEmails(env: CommerceEnv, orderId?: string) {
     const rows = await env.DB.prepare(
       `SELECT aggregate_id,destination FROM outbox_events WHERE
       destination IN (${destinations}) AND status='pending' AND available_at<=strftime('%Y-%m-%dT%H:%M:%fZ','now')
-      AND (?1 IS NULL OR aggregate_id=?1) ORDER BY available_at,id LIMIT 25`,
+      AND (?1 IS NULL OR aggregate_id=?1)
+      ORDER BY CASE WHEN destination='customer.confirmation' THEN 0 ELSE 1 END,available_at,id LIMIT 25`,
     )
       .bind(orderId ?? null)
       .all<{ aggregate_id: string; destination: OrderEmailDestination }>();
@@ -37,6 +41,15 @@ export async function enqueueOrderEmails(env: CommerceEnv, orderId?: string) {
   }
 }
 
+/** Legacy messages already in the queue can predate the durable confirmation job. */
+export async function deliverOrderConfirmation(env: CommerceEnv, orderId: string) {
+  const job = await env.DB.prepare("SELECT 1 FROM outbox_events WHERE id=?1")
+    .bind(`customer-email:confirmation:${orderId}`)
+    .first();
+  if (job) await deliverOrderEmail(env, orderId, "customer.confirmation");
+  else await sendOrderConfirmation(env, orderId);
+}
+
 export async function deliverOrderEmail(
   env: CommerceEnv,
   orderId: string,
@@ -51,14 +64,26 @@ export async function deliverOrderEmail(
     .first<{ id: string }>();
   if (!claim) return;
   const { id } = claim;
+  let outcome: Awaited<ReturnType<typeof sendOrderConfirmation>> | void;
   try {
     const send = {
       "marketplace.owner_email": sendOrderOwnerNotification,
+      "customer.confirmation": sendOrderConfirmation,
       "customer.shipped": sendOrderShippedNotification,
       "customer.review": sendOrderReviewInvitation,
     }[destination];
-    await send(env, orderId);
+    outcome = await send(env, orderId);
   } catch (error) {
+    if (error instanceof EmailQuotaDeferred) {
+      await env.DB.prepare(
+        `UPDATE outbox_events SET status='pending',available_at=?2,
+        attempt_count=attempt_count-1,locked_at=NULL,last_error_code='EMAIL_QUOTA_DEFERRED'
+        WHERE id=?1 AND status='processing'`,
+      )
+        .bind(id, error.retryAt)
+        .run();
+      return;
+    }
     const uncertain = error instanceof EmailDeliveryUncertainError;
     await env.DB.prepare(
       `UPDATE outbox_events SET status=CASE WHEN ?1 OR attempt_count>=5 THEN 'dead_letter' ELSE 'pending' END,
@@ -69,10 +94,25 @@ export async function deliverOrderEmail(
     if (!uncertain) throw error;
     return;
   }
+  if (typeof outcome === "object") {
+    await env.DB.prepare(
+      `UPDATE outbox_events SET status='pending',available_at=?2,
+      attempt_count=attempt_count-1,locked_at=NULL,last_error_code=NULL WHERE id=?1 AND status='processing'`,
+    )
+      .bind(id, outcome.availableAt)
+      .run();
+    return;
+  }
+  const status =
+    outcome === "carrier_missing"
+      ? "EMAIL_CARRIER_NOT_CONFIRMED"
+      : outcome === "skipped"
+        ? "EMAIL_SKIPPED"
+        : null;
   await env.DB.prepare(
     `UPDATE outbox_events SET status='completed',completed_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'),
-    locked_at=NULL,last_error_code=NULL WHERE id=?1 AND status='processing'`,
+    locked_at=NULL,last_error_code=?2 WHERE id=?1 AND status='processing'`,
   )
-    .bind(id)
+    .bind(id, status)
     .run();
 }

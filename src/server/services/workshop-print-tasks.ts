@@ -1,3 +1,4 @@
+import { savedManualWorkshopPhotoKey } from "./workshop-framing";
 import { withCartFragrance } from "./cart-fragrance";
 import type { UnitSnapshot, WorkshopUnit } from "@/lib/workshop-dossier";
 import { printSheets, type PrintTile } from "@/lib/workshop-print";
@@ -25,12 +26,14 @@ async function privateImage(env: Env, id: string) {
   )
     .bind(id)
     .first<{ storage_key: string }>();
-  const obj = row && (await env.MEDIA.get(row.storage_key));
+  const key = row?.storage_key ?? (await savedManualWorkshopPhotoKey(env.DB, id));
+  const obj = key && (await env.MEDIA.get(key));
   if (!obj || obj.size > 8 * 1024 * 1024)
     throw Error("Fotografia de producție este indisponibilă.");
   return new Uint8Array(await obj.arrayBuffer());
 }
 async function designImage(env: Env, url: string) {
+  if (url === "/atelier/kitten-1.jpg" || url === "/atelier/sunshine-1.jpg") return asset(env, url);
   if (/^\/atelier\/designs\/cinema-v1\/[a-z]+\.jpg$/.test(url)) return asset(env, url);
   if (/^\/atelier\/designs\/[a-z]+\.svg$/.test(url))
     return asset(env, url.replace(/\.svg$/, ".png"));
@@ -56,7 +59,8 @@ export async function runWorkshopPrint(env: Env, id: string) {
   try {
     const unit = await env.DB.prepare(
       `SELECT s.id,s.serial_code,s.public_token,s.studio_unit unit,s.created_at issued,o.order_number,oi.personalization_json cartSelections,coalesce(oi.workshop_standard_json,oi.personalization_json) snapshot,
- (SELECT image_id FROM studio_production_images WHERE serial_id=s.id AND side='inside' ORDER BY version DESC LIMIT 1) processedInside,
+ coalesce((SELECT image_id FROM studio_production_images WHERE serial_id=s.id AND side='inside' ORDER BY version DESC LIMIT 1),
+          CASE WHEN json_extract(oi.personalization_json,'$.manual.photoStatus')='ready' THEN json_extract(oi.personalization_json,'$.manual.photoId') END) processedInside,
  (SELECT image_id FROM studio_production_images WHERE serial_id=s.id AND side='outside' ORDER BY version DESC LIMIT 1) processedOutside,
  (SELECT json_object('name',name,'number',number,'total',total,'story',story) FROM studio_edition_units WHERE order_item_id=oi.id AND unit=s.studio_unit) certificate
  FROM product_serials s JOIN order_items oi ON oi.id=s.order_item_id JOIN orders o ON o.id=oi.order_id WHERE s.id=?1 AND o.order_status!='cancelled'
@@ -110,7 +114,7 @@ export async function runWorkshopPrint(env: Env, id: string) {
       ["interior", s.inside, unit.processedInside, s.insideDesign, p.innerWidth, p.innerDepth],
       ["exterior", s.outside, unit.processedOutside, s.outsideDesign, p.outerWidth, p.outerDepth],
     ] as const) {
-      if (s.standard) continue;
+      if (s.standard && !(side === "interior" && processed)) continue;
       if (side === "exterior" && !s.extras.some((e) => e.id === "studio-exterior")) continue;
       const design = s.designs?.find((d) => d.id === designId);
       if (

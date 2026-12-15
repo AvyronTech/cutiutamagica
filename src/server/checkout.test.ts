@@ -1,9 +1,9 @@
+import { registerSamedayAwb } from "./services/sameday-eawb-fulfillment";
 import { getAdminCommerceOperations } from "@/server/db/commerce-operations.repository";
 import { handleOrderTracking } from "./api/order-tracking";
 import { orderTrackingLink } from "./services/order-tracking";
 import { handleCartSession, convertCartSession, expireCartSessions } from "./api/cart-session";
 import { readCartFragrance, withCartFragrance } from "./services/cart-fragrance";
-import * as workshopAvailability from "@/lib/workshop-availability";
 import { guardSecurityEdge } from "./security/edge";
 import { beforeEach, afterEach, describe, it, expect, vi } from "vitest";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
@@ -13,7 +13,7 @@ import { createWebsiteOrder, checkoutSubtotal } from "./db/order.repository";
 import { websiteOrderInputSchema } from "@/lib/order-contracts";
 import { handlePayments, safeCheckoutUrl } from "./api/payments";
 import { handleApiRequest } from "./api/router";
-import { updateOrderStatus } from "./db/admin.repository";
+import { findAdminOrder, updateOrderStatus } from "./db/admin.repository";
 import { digest } from "./review-accounts";
 import { handleCommerceApi } from "./api/commerce";
 import { handleCheckoutAdmin } from "./api/checkout-admin";
@@ -37,7 +37,8 @@ import {
   sendOrderConfirmation,
   sendOrderOwnerNotification,
 } from "./integrations/resend";
-import { deliverOrderEmail } from "./queue/order-email";
+import { deliverOrderConfirmation, deliverOrderEmail } from "./queue/order-email";
+import { customerEmailSummary } from "./services/email-monitoring";
 import { evaluateCheckoutCode, issuePostDeliveryReferral } from "./services/referrals";
 import {
   awardMagicStarsForApprovedReview,
@@ -596,7 +597,7 @@ describe("secure checkout", () => {
       from: { email: "contact@cutiutamagica.eu", name: "Cutiuța Magică" },
       to: "test@example.test",
       replyTo: "contact@cutiutamagica.eu",
-      subject: `Comanda ${created.orderNumber} a ajuns la noi ✨`,
+      subject: `Am primit comanda ta ${created.orderNumber}`,
     });
     expect(send.mock.calls[0][0].text).toContain("În comanda ta");
     expect(send.mock.calls[0][0].text).toContain("\n\n");
@@ -607,6 +608,63 @@ describe("secure checkout", () => {
         )
         .get(`order-confirmation/${created.orderId}`)!.status,
     ).toBe("succeeded");
+  });
+
+  it("queues a durable confirmation for website guests and customers, including the delivery estimate", async () => {
+    const send = vi.fn(async (_message: EmailMessageBuilder) => ({
+      messageId: crypto.randomUUID(),
+    }));
+    env.EMAIL = { send } as unknown as SendEmail;
+    const guest = await createWebsiteOrder(env.DB, {
+      ...input(),
+      paymentMethod: "cash_on_delivery",
+      paymentProvider: undefined,
+    });
+    sqlite.exec(`INSERT INTO customers(id,account_subject,email,email_normalized,full_name,customer_type)
+      VALUES('email-account-customer','email-buyer','registered@example.test','registered@example.test','Client Înregistrat','registered');
+      INSERT INTO review_accounts(id,customer_id,email,display_name,password_hash,password_salt)
+      VALUES('email-buyer','email-account-customer','registered@example.test','Client Înregistrat','test','test');`);
+    const registeredInput = input();
+    const paid = await createWebsiteOrder(
+      env.DB,
+      {
+        ...registeredInput,
+        customer: { ...registeredInput.customer, email: "registered@example.test" },
+      },
+      undefined,
+      { customerAccountId: "email-buyer" },
+    );
+    const jobs = () =>
+      sqlite
+        .prepare(
+          "SELECT aggregate_id FROM outbox_events WHERE destination='customer.confirmation' ORDER BY created_at,id",
+        )
+        .all();
+    expect(jobs()).toEqual([{ aggregate_id: guest.orderId }]);
+    sqlite
+      .prepare("UPDATE orders SET payment_status='paid',paid_bani=total_bani WHERE id=?")
+      .run(paid.orderId);
+    expect(jobs()).toHaveLength(2);
+    await Promise.all([
+      deliverOrderConfirmation(env, guest.orderId),
+      deliverOrderEmail(env, guest.orderId, "customer.confirmation"),
+    ]);
+    await deliverOrderConfirmation(env, paid.orderId);
+    expect(send.mock.calls.map(([message]) => message.to)).toEqual([
+      "test@example.test",
+      "registered@example.test",
+    ]);
+    for (const [email] of send.mock.calls) {
+      expect(email.text).toContain("Livrare estimată de magazin");
+      expect(email.text).toContain("https://shop.test/");
+      expect(email.html).toContain("mailto:contact@cutiutamagica.eu");
+    }
+    const rows = await customerEmailSummary(env.DB);
+    expect(rows.find((row) => row.stage === "customer.confirmation")).toMatchObject({
+      accepted: 2,
+      delivered: 0,
+      pending: 0,
+    });
   });
 
   it("uses courier handover and the final delivered parcel to send each customer update once", async () => {
@@ -626,14 +684,25 @@ describe("secure checkout", () => {
         .run(id, orderId);
     await deliverOrderEmail(env, orderId, "customer.shipped");
     expect(send).not.toHaveBeenCalled();
-    sqlite.exec("UPDATE shipments SET status='in_transit' WHERE id='parcel-1'");
+    sqlite.prepare("UPDATE orders SET fulfillment_status='shipped' WHERE id=?").run(orderId);
+    await deliverOrderEmail(env, orderId, "customer.shipped");
+    expect(send).not.toHaveBeenCalled();
+    const scan = (id: string, transit: boolean, at: string) => {
+      const field = transit ? "shipped_at" : "delivered_at";
+      sqlite
+        .prepare(
+          `UPDATE shipments SET status=?1,${field}=?2,updated_at=?2,tracking_checked_at=?2 WHERE id=?3`,
+        )
+        .run(transit ? "in_transit" : "delivered", at, id);
+    };
+    scan("parcel-1", true, new Date().toISOString());
     await Promise.all([
       deliverOrderEmail(env, orderId, "customer.shipped"),
       deliverOrderEmail(env, orderId, "customer.shipped"),
     ]);
     expect(send).toHaveBeenCalledTimes(1);
     expect(send.mock.calls[0][0].text).toContain("https://smartship.ro/tracking/123");
-    sqlite.exec("UPDATE shipments SET status='delivered' WHERE id='parcel-1'");
+    scan("parcel-1", false, new Date().toISOString());
     const reviewJob = () =>
       sqlite
         .prepare(
@@ -642,9 +711,7 @@ describe("secure checkout", () => {
         .get(orderId);
     expect(reviewJob()).toBeUndefined();
     const delivered = new Date().toISOString();
-    sqlite
-      .prepare("UPDATE shipments SET status='delivered',delivered_at=? WHERE id='parcel-2'")
-      .run(delivered);
+    scan("parcel-2", false, delivered);
     expect(reviewJob()?.available_at).toBe(
       new Date(Date.parse(delivered) + 48 * 3600000).toISOString(),
     );
@@ -653,6 +720,19 @@ describe("secure checkout", () => {
     sqlite
       .prepare(
         "UPDATE outbox_events SET available_at='2000-01-01' WHERE aggregate_id=? AND destination='customer.review'",
+      )
+      .run(orderId);
+    await deliverOrderEmail(env, orderId, "customer.review");
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(reviewJob()?.available_at).toBe(
+      new Date(Date.parse(delivered) + 48 * 3600000).toISOString(),
+    );
+    sqlite
+      .prepare("UPDATE shipments SET delivered_at='2000-01-01T00:00:00Z' WHERE order_id=?")
+      .run(orderId);
+    sqlite
+      .prepare(
+        "UPDATE outbox_events SET available_at='2000-01-03T00:00:00Z' WHERE aggregate_id=? AND destination='customer.review'",
       )
       .run(orderId);
     await deliverOrderEmail(env, orderId, "customer.review");
@@ -675,6 +755,43 @@ describe("secure checkout", () => {
         )
         .get(orderId),
     ).toBeUndefined();
+  });
+
+  it("keeps marketplace buyers outside the store email lifecycle", async () => {
+    const send = vi.fn(async () => ({ messageId: "should-not-send" }));
+    env.EMAIL = { send } as unknown as SendEmail;
+    for (const channel of ["channel_trendyol", "channel_emag"]) {
+      const { orderId } = await order();
+      sqlite
+        .prepare(
+          "UPDATE orders SET channel_id=?1,payment_status='paid',paid_bani=total_bani WHERE id=?2",
+        )
+        .run(channel, orderId);
+      sqlite
+        .prepare(
+          "INSERT INTO shipments(id,order_id,status,provider) VALUES(?1,?2,'label_created','smartship')",
+        )
+        .run(channel, orderId);
+      sqlite
+        .prepare(
+          "UPDATE shipments SET status='in_transit',shipped_at='2026-12-01',tracking_checked_at='2026-12-01',updated_at='2026-12-01' WHERE id=?1",
+        )
+        .run(channel);
+      sqlite
+        .prepare(
+          "UPDATE shipments SET status='delivered',delivered_at='2026-12-03',tracking_checked_at='2026-12-03',updated_at='2026-12-03' WHERE id=?1",
+        )
+        .run(channel);
+      await deliverOrderConfirmation(env, orderId);
+      expect(
+        sqlite
+          .prepare(
+            "SELECT COUNT(*) AS n FROM outbox_events WHERE aggregate_id=? AND destination LIKE 'customer.%'",
+          )
+          .get(orderId)?.n,
+      ).toBe(0);
+    }
+    expect(send).not.toHaveBeenCalled();
   });
 
   it("never emails an unpaid card checkout", async () => {
@@ -1370,12 +1487,12 @@ describe("delivery quote integrity", () => {
         data: Array<{ id: string; price: number; fixedFallback: boolean }>;
       }
     ).data[0];
-    expect(lockerOffer).toMatchObject({ price: 24, fixedFallback: true });
+    expect(lockerOffer).toMatchObject({ price: 24, fixedFallback: false });
     expect(
       sqlite
         .prepare("SELECT provider,courier_id FROM shipping_quotes WHERE id=?")
         .get(lockerOffer.id),
-    ).toMatchObject({ provider: "fixed_fallback", courier_id: 12 });
+    ).toMatchObject({ provider: "sameday_eawb", courier_id: null });
     expect(
       (await createWebsiteOrder(env.DB, { ...locker, shippingQuoteId: lockerOffer.id })).shipping,
     ).toBe(24);
@@ -1386,132 +1503,169 @@ describe("delivery quote integrity", () => {
     );
     expect(fetcher.mock.calls.filter(([url]) => url.includes("/awb/new"))).toHaveLength(1);
   });
-  it("selects an official Easybox, applies the fixed tariff and stores the canonical pickup address", async () => {
-    env.SMARTSHIP_API_KEY = "private";
-    env.SMARTSHIP_COD_IBAN = "RO76REVO0000303947103261";
-    sqlite.exec(
-      "UPDATE shipping_policy_configs SET easybox_enabled=1,sender_name='Atelier Magic',sender_address='Strada Test 2',sender_phone='0712345678',sender_city_id=1",
-    );
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (url: string) =>
-        Response.json(
-          url.includes("/geolocation/easybox")
-            ? {
-                lockers: [
-                  {
-                    locker_id: 7123,
-                    name: "easybox Piața Unirii",
-                    address: "Piața Unirii 1",
-                    city: "Cluj-Napoca",
-                    county: "Cluj",
-                    postal_code: "400015",
-                    lat: 46.77,
-                    long: 23.59,
-                    supportedPayment: true,
-                  },
-                ],
-              }
-            : url.includes("/counties")
-              ? { counties: [{ id: 13, county: "Cluj" }] }
-              : url.includes("/cities")
-                ? { cities: [{ id: 256212, city: "Cluj-Napoca" }] }
-                : {
-                    costs: [
-                      {
-                        courier_id: 12,
-                        courier_name: "SameDay EasyBox",
-                        cost: 13.49,
-                        own_contract: false,
-                      },
-                    ],
-                  },
-        ),
-      ),
-    );
-
-    const listResponse = await handleShippingCheckout(
-      new Request("https://shop.test/api/v1/shipping/easyboxes?q=Cluj", {
-        headers: { origin: "https://shop.test" },
-      }),
-      env,
-    );
-    expect(listResponse!.status).toBe(200);
-    const locker = ((await listResponse!.json()) as { data: Array<{ id: number }> }).data[0];
-    expect(locker.id).toBe(7123);
-
-    const easyboxInput = websiteOrderInputSchema.parse({
-      ...input(),
-      paymentMethod: "cash_on_delivery",
-      paymentProvider: undefined,
-      shippingOption: "easybox",
-      easyboxLockerId: 7123,
-    });
-    const quoteResponse = await handleShippingCheckout(
-      request("/api/v1/shipping/quotes", easyboxInput),
-      env,
-    );
-    expect(quoteResponse!.status).toBe(200);
-    const quote = ((await quoteResponse!.json()) as { data: Array<{ id: string; price: number }> })
-      .data[0];
-    expect(quote.price).toBe(15);
-
-    const created = await createWebsiteOrder(env.DB, {
-      ...easyboxInput,
-      shippingQuoteId: quote.id,
-    });
-    const address = sqlite
-      .prepare(
-        "SELECT line1,city,pickup_point_provider,pickup_point_id FROM order_addresses WHERE order_id=?",
-      )
-      .get(created.orderId)!;
-    expect(address).toMatchObject({
-      line1: "Piața Unirii 1",
-      city: "Cluj-Napoca",
-      pickup_point_provider: "sameday",
-      pickup_point_id: "7123",
-    });
-    expect(
-      sqlite
-        .prepare("SELECT courier_id,own_contract FROM shipping_quotes WHERE id=?")
-        .get(quote.id),
-    ).toMatchObject({ courier_id: 12, own_contract: 0 });
-    const issuance = vi.fn(async (url: string, options?: RequestInit) => {
-      if (url.includes("/counties"))
-        return Response.json({ counties: [{ id: 13, county: "Cluj" }] });
-      if (url.includes("/cities"))
-        return Response.json({ cities: [{ id: 256212, city: "Cluj-Napoca" }] });
-      if (url.includes("/awb/new")) {
-        const payload = JSON.parse(String(options?.body)) as {
-          courier_id: number;
-          use_own_contract: number;
-          content: { locker_id: number; order_id: string };
-        };
-        expect(payload.courier_id).toBe(12);
-        expect(payload.use_own_contract).toBe(0);
-        expect(payload.content.locker_id).toBe(7123);
-        expect(payload.content.order_id).toBe(created.orderNumber);
+  it.each(["card", "cash_on_delivery"] as const)(
+    "stores the same SAMEDAY eAWB locker route for %s and records the external AWB once",
+    async (paymentMethod) => {
+      env.SMARTSHIP_API_KEY = "local-directory-key";
+      sqlite.exec(
+        "UPDATE shipping_policy_configs SET easybox_enabled=1, use_live_quotes=1, locker_price_bani=1500",
+      );
+      const fetcher = vi.fn(async (url: string) => {
+        if (!url.includes("/geolocation/easybox"))
+          throw Error("Unexpected shipping network request");
         return Response.json({
-          status: 200,
-          awb: "874156063267",
-          tracking_link: "https://smartship.ro/t/easybox",
+          lockers: [
+            {
+              locker_id: 7123,
+              name: "easybox Piața Unirii",
+              address: "Piața Unirii 1",
+              city: "Cluj-Napoca",
+              county: "Cluj",
+              postal_code: "400015",
+              lat: 46.77,
+              long: 23.59,
+              supportedPayment: true,
+            },
+            {
+              locker_id: 7124,
+              name: "easybox Plata Online",
+              address: "Adresă de test 1",
+              city: "Cluj-Napoca",
+              county: "Cluj",
+              postal_code: "400015",
+              lat: 46.77,
+              long: 23.59,
+              supportedPayment: false,
+            },
+          ],
         });
+      });
+      vi.stubGlobal("fetch", fetcher);
+      const data = websiteOrderInputSchema.parse({
+        ...input(),
+        paymentMethod,
+        paymentProvider: paymentMethod === "card" ? "stripe" : undefined,
+        shippingOption: "easybox",
+        easyboxLockerId: 7123,
+      });
+      if (paymentMethod === "cash_on_delivery") {
+        const cardOnlyLocker = await handleShippingCheckout(
+          request("/api/v1/shipping/quotes", { ...data, easyboxLockerId: 7124 }),
+          env,
+        );
+        expect(cardOnlyLocker?.status).toBe(409);
       }
-      throw new Error(`Unexpected URL: ${url}`);
-    });
-    vi.stubGlobal("fetch", issuance);
-    const issued = await issueSmartShipAwb(env, created.orderId, "test-admin");
-    expect(issued.awb).toBe("874156063267");
-    expect(issuance.mock.calls.filter(([url]) => url.includes("/awb/new"))).toHaveLength(1);
-    expect(
+      const quoteResponse = await handleShippingCheckout(
+        request("/api/v1/shipping/quotes", data),
+        env,
+      );
+      expect(quoteResponse?.status).toBe(200);
+      const {
+        data: [quote],
+      } = (await quoteResponse!.json()) as {
+        data: { id: string; price: number; courier: string }[];
+      };
+      expect(quote).toMatchObject({ price: 15, courier: "SAMEDAY Easybox" });
+      expect(
+        sqlite
+          .prepare("SELECT provider,courier_id,locker_id FROM shipping_quotes WHERE id=?")
+          .get(quote.id),
+      ).toEqual({ provider: "sameday_eawb", courier_id: null, locker_id: "7123" });
+      await expect(
+        createWebsiteOrder(env.DB, {
+          ...data,
+          paymentMethod: paymentMethod === "card" ? "cash_on_delivery" : "card",
+          shippingQuoteId: quote.id,
+        }),
+      ).rejects.toThrow("Oferta de livrare");
+      const created = await createWebsiteOrder(env.DB, { ...data, shippingQuoteId: quote.id });
+      expect(
+        sqlite
+          .prepare(
+            "SELECT line1,city,pickup_point_provider,pickup_point_id FROM order_addresses WHERE order_id=?",
+          )
+          .get(created.orderId),
+      ).toMatchObject({
+        line1: "Piața Unirii 1",
+        city: "Cluj-Napoca",
+        pickup_point_provider: "sameday",
+        pickup_point_id: "7123",
+      });
+      await expect(issueSmartShipAwb(env, created.orderId, "test-admin")).rejects.toThrow(
+        "SAMEDAY eAWB",
+      );
+
+      const registration = {
+        orderId: created.orderId,
+        awb: "1SM1234567",
+        originLocker: "easybox Atelier",
+        verifiedRouteAndAmount: true as const,
+      };
+      if (paymentMethod === "card") {
+        await expect(registerSamedayAwb(env.DB, registration, "test-admin")).rejects.toThrow(
+          "Verifică plata",
+        );
+        sqlite
+          .prepare("UPDATE orders SET payment_status='paid',paid_bani=total_bani WHERE id=?")
+          .run(created.orderId);
+      }
       sqlite
-        .prepare("SELECT status,awb FROM smartship_awb_requests WHERE order_id=?")
-        .get(created.orderId),
-    ).toMatchObject({ status: "issued", awb: issued.awb });
-    await expect(reconcileSmartShipAwb(env, created.orderId, "test-admin")).rejects.toThrow(
-      "există deja",
-    );
-  });
+        .prepare("INSERT INTO order_tags(order_id,tag) VALUES(?,'studio_payment_unconfirmed')")
+        .run(created.orderId);
+      expect(await findAdminOrder(env.DB, created.orderId)).toMatchObject({ paymentMethod: "" });
+      await expect(registerSamedayAwb(env.DB, registration, "test-admin")).rejects.toThrow(
+        "Verifică plata",
+      );
+      sqlite
+        .prepare("DELETE FROM order_tags WHERE order_id=? AND tag='studio_payment_unconfirmed'")
+        .run(created.orderId);
+      await Promise.all([
+        registerSamedayAwb(env.DB, registration, "test-admin"),
+        registerSamedayAwb(env.DB, registration, "test-admin"),
+      ]);
+      expect(
+        sqlite
+          .prepare("SELECT provider,awb,status FROM shipments WHERE order_id=?")
+          .all(created.orderId),
+      ).toEqual([{ provider: "sameday_eawb", awb: "1SM1234567", status: "label_created" }]);
+      const event = sqlite
+        .prepare(
+          "SELECT metadata_json FROM order_events WHERE order_id=? AND event_type='shipping.awb.recorded'",
+        )
+        .all(created.orderId);
+      expect(event).toHaveLength(1);
+      expect(JSON.parse(String(event[0].metadata_json))).toMatchObject({
+        originLocker: "easybox Atelier",
+        destinationLockerId: "7123",
+        rambursBani: paymentMethod === "card" ? 0 : Math.round(created.total * 100),
+      });
+      expect(await findAdminOrder(env.DB, created.orderId)).toMatchObject({
+        courierName: "SAMEDAY Easybox",
+        pickupPointProvider: "sameday",
+        paymentMethod,
+        shipmentStatus: "label_created",
+      });
+      const trackingEnv = { ...env, INTEGRATION_ENCRYPTION_KEY: "disposable-test-key" };
+      const trackingLink = await orderTrackingLink(trackingEnv, created.orderId);
+      const trackingToken = trackingLink?.split("/").at(-1);
+      expect(trackingToken).toBeTruthy();
+      const tracked = await handleOrderTracking(
+        new Request("https://cutiutamagica.eu/api/v1/order-tracking/" + trackingToken),
+        trackingEnv,
+      );
+      expect(tracked?.status).toBe(200);
+      const trackingPayload = await tracked?.json();
+      expect(trackingPayload).toMatchObject({
+        data: {
+          awb: registration.awb,
+          shipmentStatus: "label_created",
+          trackingUrl: "https://sameday.ro/status-colet/",
+        },
+      });
+      expect(JSON.stringify(trackingPayload)).not.toContain("Piața Unirii 1");
+      expect(fetcher.mock.calls.every(([url]) => url.includes("/geolocation/easybox"))).toBe(true);
+    },
+  );
   it("issues one audited SmartShip AWB after payment and never sends a duplicate request", async () => {
     env.SMARTSHIP_API_KEY = "private";
     sqlite.exec(
@@ -1549,6 +1703,20 @@ describe("delivery quote integrity", () => {
     vi.stubGlobal("fetch", fetcher);
     const result = await issueSmartShipAwb(env, created.orderId, "test-admin");
     expect(result.awb).toBe("874156063265");
+    sqlite
+      .prepare(
+        `INSERT INTO payment_attempts(id,order_id,provider,payment_method,idempotency_key,status,amount_bani,updated_at)
+       SELECT 'attempt-sheet',id,'stripe','card','admin-sheet-test','captured',total_bani,'2026-12-01T10:00:00Z' FROM orders WHERE id=?`,
+      )
+      .run(created.orderId);
+    expect(await findAdminOrder(env.DB, created.orderId)).toMatchObject({
+      courierName: "Cargus",
+      paymentProvider: "stripe",
+      paymentStatus: "paid",
+      paymentConfirmedAt: "2026-12-01T10:00:00Z",
+      shipmentProvider: "smartship",
+      shipmentStatus: "label_created",
+    });
     expect(
       sqlite.prepare("SELECT awb FROM shipments WHERE order_id=?").get(created.orderId)?.awb,
     ).toBe(result.awb);
@@ -2374,10 +2542,103 @@ it("keeps payment signature checks on compatible historical callbacks", async ()
 });
 
 describe("atelierul comercial", () => {
-  it("keeps personalised checkout closed while the configurator remains a preview", async () => {
+  it("takes a direct workshop order to Stripe while preserving the buyer’s separate cart", async () => {
+    const uid = "workshop-direct-buyer";
+    const token = "d".repeat(64);
+    const accountCookie = `cm_reviewer=${token}`;
+    env.INTEGRATION_ENCRYPTION_KEY = btoa("1".repeat(32));
+    sqlite.exec(`INSERT INTO customers(id,email,email_normalized,full_name,customer_type,account_subject)
+      VALUES('workshop-direct-customer','test@example.test','test@example.test','Client local','registered','workshop-direct-buyer');
+      INSERT INTO review_accounts(id,email,display_name,password_hash,password_salt,customer_id)
+      VALUES('workshop-direct-buyer','test@example.test','Client local','test','test','workshop-direct-customer');
+      UPDATE product_variants SET inventory_policy='deny' WHERE id='variant_kitten_standard';
+      UPDATE inventory_levels SET on_hand_quantity=4,reserved_quantity=0,safety_stock_quantity=0 WHERE variant_id='variant_kitten_standard';`);
+    sqlite
+      .prepare("INSERT INTO review_sessions VALUES(?,?,?)")
+      .run(await digest(token), uid, Math.floor(Date.now() / 1000) + 3600);
+    const cartRequest = request(
+      "/api/v1/cart/session",
+      {
+        clientId: crypto.randomUUID(),
+        sequence: 1,
+        cart: [{ productId: "hp-keeper", quantity: 1 }],
+        checkout: { customer: { city: "Cluj-Napoca" } },
+      },
+      "PUT",
+    );
+    cartRequest.headers.set("cookie", accountCookie);
+    const cartSession = await handleCartSession(cartRequest, env);
+    expect(cartSession?.status).toBe(200);
+    const cartCookie = cartSession!.headers.get("set-cookie")!.split(";")[0];
+    const configRequest = request("/api/v1/workshop/configurations", {
+      body: "kitten",
+      version: 2,
+      melody: "kitten",
+      insideDesign: "catalog-kitten",
+      inside: null,
+      outside: null,
+      original: null,
+      insideBrief: "",
+      outsideBrief: "",
+      extras: [],
+      confirmed: true,
+    });
+    configRequest.headers.set("cookie", accountCookie);
+    const { handleWorkshopFiles } = await import("./api/workshop-configurations");
+    const configured = await handleWorkshopFiles(configRequest, env as Env);
+    expect(configured?.status).toBe(201);
+    const { data: config } = (await configured!.json()) as { data: { id: string; total: number } };
+    const orderInput = {
+      ...input(),
+      purchaseSource: "workshop_direct",
+      items: [{ productId: `studio-${config.id}`, quantity: 1 }],
+      expectedTotalBani: config.total + 1900,
+    };
+    expect(websiteOrderInputSchema.safeParse({ ...orderInput, items: input().items }).success).toBe(
+      false,
+    );
+    const renderOrder = () => {
+      const attempt = request("/api/v1/orders", orderInput);
+      attempt.headers.set("cookie", `${accountCookie}; ${cartCookie}`);
+      return handleApiRequest(attempt, env, { waitUntil: vi.fn() } as unknown as ExecutionContext);
+    };
+    const response = await renderOrder();
+    expect(response?.status).toBe(201);
+    const { data: created } = (await response!.json()) as {
+      data: Awaited<ReturnType<typeof order>>;
+    };
+    const retry = await renderOrder();
+    expect(retry?.status).toBe(200);
+    expect(await retry!.json()).toMatchObject({ data: { orderId: created.orderId } });
+    expect(storedPayment(created.orderId)).toBe("unpaid");
+    expect(
+      sqlite.prepare("SELECT status,converted_order_id,checkout_ciphertext FROM carts").get(),
+    ).toMatchObject({
+      status: "active",
+      converted_order_id: null,
+      checkout_ciphertext: expect.any(String),
+    });
+    const provider = stripeFetch();
+    const paymentRequest = request("/api/v1/payments/checkout", {
+      orderId: created.orderId,
+      publicToken: created.publicToken,
+    });
+    paymentRequest.headers.set("cookie", accountCookie);
+    const hosted = await handlePayments(paymentRequest, env);
+    expect(hosted?.status).toBe(200);
+    expect(await hosted!.json()).toEqual({
+      data: { checkoutUrl: "https://checkout.stripe.com/c/pay/cs_test_local" },
+    });
+    const [, options] = provider.mock.calls[0]!;
+    expect(
+      new URLSearchParams(String(options?.body)).get("line_items[0][price_data][unit_amount]"),
+    ).toBe(String(config.total + 1900));
+    expect(storedPayment(created.orderId)).toBe("unpaid");
+  });
+  it("rejects a personalised cart line without a confirmed configuration", async () => {
     await expect(
       checkoutSubtotal(env.DB, [{ productId: "studio-" + crypto.randomUUID(), quantity: 1 }]),
-    ).rejects.toThrow("în curând");
+    ).rejects.toThrow("Un produs nu mai este disponibil.");
     expect(sqlite.prepare("SELECT count(*) n FROM orders").get()?.n).toBe(0);
   });
   it("înregistrează individual și cutiuțele standard după acceptare", async () => {
@@ -2467,6 +2728,9 @@ describe("atelierul comercial", () => {
             "INSERT INTO studio_images(id,account_id,storage_key,width,height,bytes,state) VALUES(?,?,?,?,?,500,'ready')",
           )
           .run(id, uid, id, width, height);
+      const storedPhoto = vi.fn(async (): Promise<R2Object | null> => ({ size: 500 }) as R2Object);
+      env.MEDIA.head = storedPhoto;
+      const framing = { sourceWidth: 410, sourceHeight: 550, x: 0.75, y: -0.5, zoom: 1, angle: 90 };
       const post = async (extra: Record<string, unknown>) => {
         const r = request("/api/v1/workshop/configurations", {
           body: "kitten",
@@ -2485,15 +2749,20 @@ describe("atelierul comercial", () => {
         const { handleWorkshopFiles } = await import("./api/workshop-configurations");
         return (await handleWorkshopFiles(r, env as Env))!;
       };
-      expect((await post({})).status).toBe(409);
-      vi.spyOn(workshopAvailability, "isWorkshopOrderingEnabled").mockReturnValue(true);
       expect((await post({ total: 1 })).status).toBe(422);
       expect((await post({ melody: "got-winter" })).status).toBe(409);
       expect((await post({ inside: crypto.randomUUID() })).status).toBe(422);
-      const saved = await post({});
+      storedPhoto.mockResolvedValueOnce(null);
+      expect((await post({})).status).toBe(422);
+      expect((await post({ insideCrop: { ...framing, zoom: 3 } })).status).toBe(422);
+      const saved = await post({ insideCrop: framing });
       expect(saved.status).toBe(201);
       const conf = ((await saved.json()) as { data: { id: string; total: number } }).data;
       expect(conf.total).toBe(25900);
+      const row = sqlite
+        .prepare("SELECT snapshot_json FROM studio_configurations WHERE id=?")
+        .get(conf.id);
+      expect(JSON.parse(String(row?.snapshot_json)).insideCrop).toEqual(framing);
       sqlite.exec(
         "UPDATE studio_designs SET tier='limited' WHERE id='atelier-universe'; INSERT INTO studio_editions VALUES('limited-qa','Lunar QA','Colecție locală de verificare','product_kitten','atelier-universe',2,'2000-01-01','2099-12-31',1)",
       );
@@ -2509,7 +2778,20 @@ describe("atelierul comercial", () => {
       const cart = { ...input(), items: [{ productId: "studio-" + conf.id, quantity: 2 }] };
       expect(await checkoutSubtotal(env.DB, cart.items)).toBe(51800);
       await expect(createWebsiteOrder(env.DB, cart)).rejects.toThrow("contul");
-      const order = await createWebsiteOrder(env.DB, cart, undefined, { customerAccountId: uid });
+      const order = await createWebsiteOrder(
+        env.DB,
+        { ...cart, customer: { ...cart.customer, email: "facturi@example.test" } },
+        undefined,
+        { customerAccountId: uid },
+      );
+      expect(
+        sqlite
+          .prepare("SELECT customer_id,customer_email FROM orders WHERE id=?")
+          .get(order.orderId),
+      ).toMatchObject({ customer_id: customer, customer_email: "facturi@example.test" });
+      expect(sqlite.prepare("SELECT email FROM customers WHERE id=?").get(customer)).toMatchObject({
+        email: "test@example.test",
+      });
       expect(
         sqlite
           .prepare(
@@ -3754,6 +4036,9 @@ it("Recovery webhook requires a valid Svix signature and maintains terminal boun
   const { verifyRecoveryWebhook, handleRecoveryWebhook } =
     await import("./services/cart-recovery-webhook");
   env.RESEND_WEBHOOK_SECRET = "whsec_" + btoa("w".repeat(32));
+  sqlite.exec(`INSERT INTO provider_operations
+    (id,provider,operation_type,entity_type,idempotency_key,environment,status,external_id)
+    VALUES('mail-history','resend','email.send','order','order-confirmation/mail-history','sandbox','succeeded','provider-recovery-test');`);
   const body = JSON.stringify({
       type: "email.bounced",
       data: { email_id: "provider-recovery-test" },
@@ -3793,6 +4078,16 @@ it("Recovery webhook requires a valid Svix signature and maintains terminal boun
     env,
   );
   expect(response?.status).toBe(200);
+  expect(
+    sqlite
+      .prepare(
+        "SELECT status,email_delivery_status FROM provider_operations WHERE id='mail-history'",
+      )
+      .get(),
+  ).toEqual({
+    status: "succeeded",
+    email_delivery_status: "bounced",
+  });
   const bad = await handleRecoveryWebhook(
     new Request("https://shop.test/api/v1/webhooks/resend", { method: "POST", body }),
     env,

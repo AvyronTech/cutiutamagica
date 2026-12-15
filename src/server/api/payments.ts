@@ -1,3 +1,4 @@
+import { deliverOrderConfirmation } from "../queue/order-email";
 import {
   createNetopiaCheckout,
   verifyNetopia,
@@ -24,7 +25,7 @@ import {
 import { completeStripeCardSetup } from "../services/customer-stripe-cards";
 import { syncPaidInvoiceCollection } from "../services/oblio-payment-sync";
 import { markOrderNotificationQueued } from "../db/order.repository";
-import { sendOrderConfirmation, sendOrderOwnerNotification } from "../integrations/resend";
+import { sendOrderOwnerNotification } from "../integrations/resend";
 import { currentReviewer } from "../review-accounts";
 import {
   createRevolutCheckout,
@@ -629,7 +630,7 @@ async function afterPaymentCapture(
       error: safeErrorMetadata(error),
     });
     const fallback = Promise.all([
-      sendOrderConfirmation(env, orderId),
+      deliverOrderConfirmation(env, orderId),
       sendOrderOwnerNotification(env, orderId),
     ])
       .then(() => undefined)

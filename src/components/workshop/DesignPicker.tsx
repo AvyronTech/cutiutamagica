@@ -114,15 +114,6 @@ export function DesignPicker({
           role="group"
           aria-label={storeText("Alege imaginea")}
         >
-          <button
-            type="button"
-            className="work-design-own"
-            aria-pressed={!value}
-            onClick={() => select("")}
-          >
-            <span aria-hidden>＋</span>
-            <small>{storeText("Fotografia ta")}</small>
-          </button>
           {options.map((d) => (
             <button
               type="button"
@@ -142,6 +133,15 @@ export function DesignPicker({
               />
             </button>
           ))}
+          <button
+            type="button"
+            className="work-design-own"
+            aria-pressed={!value}
+            onClick={() => select("")}
+          >
+            <span aria-hidden>＋</span>
+            <small>{storeText("Fotografia ta")}</small>
+          </button>
         </div>
         <button
           type="button"

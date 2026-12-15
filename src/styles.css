@@ -8324,7 +8324,7 @@ body::-webkit-scrollbar,
   .assembly-story--interactive .assembly-copy > p:not(.scene-eyebrow) {
     display: none;
   }
-  .assembly-story--interactive .assembly-facts span:nth-child(3) {
+  .assembly-story--interactive .assembly-facts:not(:has(> span:nth-child(4))) span:nth-child(3) {
     display: none;
   }
   .assembly-story--interactive .assembly-copy h2 {
@@ -16361,11 +16361,6 @@ body.product-lightbox-open
   gap: 7px;
   text-align: center;
 }
-.personalization-compact-actions .personalization-coming-soon {
-  margin: 0;
-  color: #ddcbb0;
-  font-size: 11px;
-}
 .personalization-compact-copy h2 {
   font-size: clamp(31px, 4vw, 52px);
   line-height: 1;
@@ -20991,7 +20986,7 @@ body:has(.chat-widget[data-open="true"]) .floating-contacts {
   margin: 0;
 }
 .magic-footer-bottom .magic-footer-avyron img {
-  width: 92.4px;
+  width: 106.26px;
   height: auto;
 }
 @media (max-width: 600px) {
@@ -21000,6 +20995,9 @@ body:has(.chat-widget[data-open="true"]) .floating-contacts {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 4px;
     justify-items: center;
+  }
+  .magic-footer-bottom .magic-footer-consumer .magic-footer-avyron {
+    max-width: 100%;
   }
   .magic-footer-consumer .magic-anpc-badge {
     grid-column: 1/-1;
@@ -21206,8 +21204,21 @@ body[data-store-widget-mode="cart"] {
     var(--store-float-base) + (var(--store-float-lanes) + 1) *
       (var(--store-float-size) + var(--store-float-gap))
   );
-  border-color: rgb(245 210 148 / 0.48);
-  background: linear-gradient(145deg, #70553edb, #342720e8);
+  border-color: rgb(250 228 191 / 0.38);
+  color: #fff5e3;
+  background: linear-gradient(145deg, rgb(55 36 32 / 0.67), rgb(39 28 31 / 0.7));
+  box-shadow:
+    inset 0 1px rgb(255 246 222 / 0.3),
+    0 4px 16px rgb(32 18 21 / 0.18);
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .store-music-bubble {
+    background:
+      radial-gradient(ellipse at 28% 1%, rgb(255 232 197 / 0.21), transparent 60%),
+      linear-gradient(145deg, rgb(65 42 39 / 0.44), rgb(37 25 31 / 0.52));
+    -webkit-backdrop-filter: blur(9px) saturate(128%);
+    backdrop-filter: blur(9px) saturate(128%);
+  }
 }
 :is(.store-cart-bubble, .store-music-bubble)[hidden] {
   display: none;

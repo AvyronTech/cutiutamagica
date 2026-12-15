@@ -1,13 +1,14 @@
 import { playStoreAudio, stopStoreAudio } from "@/lib/store-audio";
 import { useDisplayMoney } from "@/store/store-preferences-context";
-import { isWorkshopOrderingEnabled, workshopComingSoon } from "@/lib/workshop-availability";
-import { Play, Square } from "lucide-react";
+import { ChevronRight, CreditCard, Play, Square, Truck } from "lucide-react";
 import { isEnglishStore, storeText } from "@/i18n/storefront";
 import { trackGrowthEvent } from "@/lib/growth-events";
 import { ReturnBenefit } from "@/components/workshop/ReturnBenefit";
+import { getPublicShippingPolicy } from "@/lib/shipping-policy.functions";
+import { estimatedCourierBani, type PublicShippingPolicy } from "@/lib/shipping-seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { seoHead } from "@/lib/seo-head";
 import { useShop } from "@/store/shop";
 import {
@@ -17,20 +18,29 @@ import {
   workshopMelodyTitle,
 } from "@/lib/workshop";
 import Preview from "@/components/workshop/Preview";
+import type { WorkshopCheckout } from "@/components/checkout/CheckoutPage";
 import { DesignPicker } from "@/components/workshop/DesignPicker";
 import PhotoEditor from "@/components/workshop/PhotoEditor";
+import type { WorkshopPhotoPreview } from "@/lib/workshop-image";
+import type { WorkshopCrop } from "@/lib/workshop";
 import "@/components/workshop/workshop.css";
+
+const InlineCheckout = lazy(() =>
+  import("@/components/checkout/CheckoutPage").then(({ CheckoutPage }) => ({
+    default: CheckoutPage,
+  })),
+);
 
 export const Route = createFileRoute("/personalizeaza")({
   validateSearch: (raw: Record<string, unknown>): { model?: string } =>
     typeof raw.model === "string" ? { model: raw.model } : {},
+  loader: () => getPublicShippingPolicy(),
   component: WorkshopPage,
   head: () =>
     seoHead({
-      title: "Cutiuță muzicală personalizată cu fotografie și melodie la alegere | Cutiuța Magică",
-      description: isWorkshopOrderingEnabled()
-        ? "Alege corpul, ascultă melodia și încadrează fotografia pe capacul unei cutiuțe muzicale personalizate în atelierul 3D Cutiuța Magică."
-        : "Explorează în 3D cutiuța muzicală personalizată: alege culoarea, fotografia și melodia. Comenzile personalizate se deschid în curând.",
+      title: "Cutiuță muzicală personalizată cu poză | Cutiuța Magică",
+      description:
+        "Creează un cadou cu fotografia ta și o melodie la alegere. Alege o cutiuță muzicală bej sau neagră și verifică imaginea de pe capac în 3D.",
       path: "/personalizeaza",
       image: "/partajare/personalizeaza.jpg",
       imageAlt: "Cutiuță muzicală personalizată în atelierul Cutiuța Magică",
@@ -43,6 +53,8 @@ type Draft = {
   inside: string | null;
   outside: string | null;
   original: string | null;
+  insideCrop?: WorkshopCrop | null;
+  outsideCrop?: WorkshopCrop | null;
   insideBrief: string;
   outsideBrief: string;
   insideDesign: string | null;
@@ -52,6 +64,7 @@ type Draft = {
   revision: number;
 };
 function WorkshopPage() {
+  const shipping = Route.useLoaderData();
   const { model } = Route.useSearch(),
     { products } = useShop();
   const query = useQuery({
@@ -76,12 +89,35 @@ function WorkshopPage() {
       const restored = out.data;
       const availableIds = new Set(query.data?.extras.map((extra) => extra.id));
       const availableExtras = restored.extras.filter((id) => availableIds.has(id));
-      setDraft({ ...restored, extras: availableExtras });
-      select(out.data.body);
+      const availableDesigns = new Set(
+        query.data?.designs
+          .filter((design) => (JSON.parse(design.body_slugs) as string[]).includes(restored.body))
+          .map((design) => design.id),
+      );
+      const insideDesign =
+        restored.insideDesign && availableDesigns.has(restored.insideDesign)
+          ? restored.insideDesign
+          : null;
+      const outsideDesign =
+        restored.outsideDesign && availableDesigns.has(restored.outsideDesign)
+          ? restored.outsideDesign
+          : null;
+      setDraft({
+        ...restored,
+        extras: availableExtras,
+        insideDesign,
+        outsideDesign,
+        edition: insideDesign ? restored.edition : null,
+      });
+      select(restored.body);
+      const changed =
+        availableExtras.length !== restored.extras.length ||
+        insideDesign !== (restored.insideDesign ?? null) ||
+        outsideDesign !== (restored.outsideDesign ?? null);
       updateDraftMessage(
-        availableExtras.length === restored.extras.length
-          ? "Ciornă încărcată."
-          : "Ciornă încărcată. Unele servicii nu mai sunt disponibile. Verifică noul total.",
+        changed
+          ? "Ciornă încărcată. Verifică imaginile și serviciile disponibile."
+          : "Ciornă încărcată.",
       );
     } catch (e) {
       updateDraftMessage(e instanceof Error ? e.message : "Ciornă indisponibilă.");
@@ -109,11 +145,6 @@ function WorkshopPage() {
             "Alege o cutiuță din lemn bej sau negru, ascultă melodiile și așază fotografia ta pe capac. Poți încerca și o imagine din colecția atelierului, apoi verifici cadoul în previzualizarea 3D.",
           )}
         </p>
-        {!isWorkshopOrderingEnabled() && (
-          <span className="work-preview-note">
-            {storeText("Comenzi personalizate · În curând")}
-          </span>
-        )}
         <button disabled={!query.data} onClick={() => void resume()}>
           {storeText("Reia ciorna din cont")}
         </button>{" "}
@@ -130,6 +161,7 @@ function WorkshopPage() {
           draft={draft?.body === body.slug ? draft : null}
           body={body}
           data={data}
+          shipping={shipping}
           select={select}
           photo={
             products.find((p) => p.id === body.slug)?.image ?? "/brand/music-box-universal.webp"
@@ -158,12 +190,14 @@ function WorkshopPage() {
           .
         </p>
       </details>
+      <ReturnBenefit footer />
     </div>
   );
 }
 function Editor({
   body,
   data,
+  shipping,
   select,
   photo,
   initialMelody,
@@ -173,40 +207,38 @@ function Editor({
   draft: Draft | null;
   body: WorkshopBody;
   data: WorkshopCatalog;
+  shipping: PublicShippingPolicy | null;
   select: (slug: string) => void;
   photo: string;
 }) {
   const money = useDisplayMoney();
-  const { addWorkshop, products } = useShop();
+  const { addWorkshop, hydrated } = useShop();
+  const queryClient = useQueryClient();
+  const [directCheckout, setDirectCheckout] = useState<WorkshopCheckout | null>(null);
+  const confirming = useRef(false);
+  const deliveryTrigger = useRef<HTMLButtonElement>(null);
+  const closeDirectCheckout = useCallback(() => {
+    setDirectCheckout(null);
+    requestAnimationFrame(() => deliveryTrigger.current?.focus());
+  }, []);
   const [original, setOriginal] = useState<ImageBitmap | null>(null),
     [brief, setBrief] = useState(draft?.insideBrief ?? ""),
     [outerBrief, setOuterBrief] = useState(draft?.outsideBrief ?? ""),
     [status, setStatus] = useState(""),
     [busy, setBusy] = useState(false),
-    [inCart, setInCart] = useState(false);
+    [inCart, setInCart] = useState(false),
+    [needsAccount, setNeedsAccount] = useState(false);
   const extras = data.extras.filter(
     (e) => !e.bodies || !JSON.parse(e.bodies).length || JSON.parse(e.bodies).includes(body.slug),
   );
-  const compatible = data.mechanisms.filter((m) => m.body === body.slug && m.verified);
-  const options = isWorkshopOrderingEnabled()
-    ? compatible
-    : products
-        .filter((p) => ["kitten", "sunshine", "halloween"].includes(p.id))
-        .map((p) => ({
-          body: body.slug,
-          slug: p.id,
-          title: workshopMelodyTitle(p.id, p.melody ?? "Melodie mecanică"),
-          verified: 0,
-          available: 0,
-        }));
+  const options = data.mechanisms.filter((m) => m.body === body.slug && m.verified);
   const [chosenMelody, setMelody] = useState<string>();
   const selected =
     options.find((m) => m.slug === chosenMelody) ??
     options.find((m) => m.slug === draft?.melody) ??
-    options.find(
-      (m) => m.slug === initialMelody && (m.available || !isWorkshopOrderingEnabled()),
-    ) ??
-    options.find((m) => m.slug === body.slug) ??
+    options.find((m) => m.slug === initialMelody && m.available) ??
+    options.find((m) => m.slug === body.slug && m.available) ??
+    options.find((m) => m.available) ??
     options[0];
   const melody = selected?.slug ?? "";
   const [insideDesign, setInsideDesign] = useState(draft?.insideDesign ?? ""),
@@ -217,20 +249,32 @@ function Editor({
   const designs = data.designs.filter((d) =>
     (JSON.parse(d.body_slugs) as string[]).includes(body.slug),
   );
-  const [insidePhoto, setInside] = useState<string | null>(null),
-    [outsidePhoto, setOutside] = useState<string | null>(null),
+  const [insidePhoto, setInside] = useState<WorkshopPhotoPreview | null>(null),
+    [outsidePhoto, setOutside] = useState<WorkshopPhotoPreview | null>(null),
+    [innerPending, setInnerPending] = useState(false),
+    [outerPending, setOuterPending] = useState(false),
     [extraIds, setExtras] = useState<string[]>(() =>
       (draft?.extras ?? []).filter((id) => extras.some((e) => e.id === id)),
     ),
     [playing, setPlaying] = useState(false),
     [compact, setCompact] = useState(false);
+  const uploadedPhotos = useRef(new WeakMap<Blob, string>());
+  const uploadedOriginals = useRef(new WeakMap<ImageBitmap, string>());
   const [savedOriginal, keepOriginal] = useState(draft?.original ?? null);
   const [savedInner, keepInner] = useState(draft?.inside ?? null),
     [savedOuter, keepOuter] = useState(draft?.outside ?? null),
+    [savedInnerCrop, keepInnerCrop] = useState(draft?.insideCrop ?? null),
+    [savedOuterCrop, keepOuterCrop] = useState(draft?.outsideCrop ?? null),
     [revision, setRevision] = useState(draft?.revision ?? 0);
   const own = (id: string) => "/api/v1/workshop/images/" + id;
-  const inside = insideDesign ? innerArt : (insidePhoto ?? (savedInner ? own(savedInner) : null)),
-    outside = outsideDesign ? outerArt : (outsidePhoto ?? (savedOuter ? own(savedOuter) : null));
+  const inside = insideDesign
+      ? innerArt
+      : (insidePhoto?.url ?? (savedInner ? own(savedInner) : null)),
+    outside = outsideDesign
+      ? outerArt
+      : (outsidePhoto?.url ?? (savedOuter ? own(savedOuter) : null));
+  const configurationTotal = workshopTotal(data.base, data.extras, extraIds);
+  const shippingEstimate = estimatedCourierBani(shipping, data.base);
   const hasExterior = extraIds.includes("studio-exterior"),
     p = body.profile;
   const audio = useQuery({
@@ -244,48 +288,71 @@ function Editor({
       return ((await r.json()) as { data: { audio: { url: string } | null } }).data.audio;
     },
   });
-  async function submit(saveDraft = false) {
-    if (!saveDraft && !isWorkshopOrderingEnabled()) {
-      setStatus(workshopComingSoon);
+  async function submit(intent: "cart" | "draft" | WorkshopCheckout["initialPanel"] = "cart") {
+    if (
+      confirming.current ||
+      (!insideDesign && innerPending) ||
+      (hasExterior && !outsideDesign && outerPending)
+    )
       return;
-    }
+    confirming.current = true;
+    const saveDraft = intent === "draft";
+    setNeedsAccount(false);
     setBusy(true);
     setStatus("");
     setInCart(false);
     try {
       const upload = async (blob: Blob) => {
+        const previous = uploadedPhotos.current.get(blob);
+        if (previous) return previous;
         const r = await fetch("/api/v1/workshop/images", {
           method: "POST",
           headers: { "content-type": "image/png" },
           body: blob,
         });
         const out = (await r.json()) as { data: { id: string }; error?: string };
+        if (r.status === 401) setNeedsAccount(true);
         if (!r.ok) throw Error(out.error);
+        uploadedPhotos.current.set(blob, out.data.id);
         return out.data.id;
       };
-      const read = async (url: string | null) =>
-        url?.startsWith("/api/v1/workshop/images/")
-          ? url.split("/").pop()!
-          : url
-            ? await upload(await (await fetch(url)).blob())
-            : null;
-      let originalId: string | null = savedOriginal;
-      if (extraIds.includes("studio-restore") && (original || (!saveDraft && !originalId))) {
-        if (!original) throw Error("Alege fotografia originală pentru restaurare.");
-        const c = document.createElement("canvas");
-        if (original.width * original.height > 6_000_000)
-          throw Error(
-            "Restaurarea acceptă un original de maximum 6 megapixeli. Alege o versiune potrivită înainte de confirmare.",
+      const restore = extraIds.includes("studio-restore");
+      let originalId = restore ? savedOriginal : null;
+      if (restore && original) {
+        originalId = uploadedOriginals.current.get(original) ?? null;
+        if (!originalId) {
+          const c = document.createElement("canvas");
+          if (original.width * original.height > 6_000_000)
+            throw Error(
+              "Restaurarea acceptă un original de maximum 6 megapixeli. Alege o versiune potrivită înainte de confirmare.",
+            );
+          c.width = original.width;
+          c.height = original.height;
+          c.getContext("2d")!.drawImage(original, 0, 0, c.width, c.height);
+          originalId = await upload(
+            await new Promise<Blob>((ok, no) =>
+              c.toBlob(
+                (b) => (b ? ok(b) : no(Error("Imaginea nu poate fi salvată."))),
+                "image/png",
+              ),
+            ),
           );
-        c.width = original.width;
-        c.height = original.height;
-        c.getContext("2d")!.drawImage(original, 0, 0, c.width, c.height);
-        originalId = await upload(
-          await new Promise<Blob>((ok, no) =>
-            c.toBlob((b) => (b ? ok(b) : no(Error("Imaginea nu poate fi salvată."))), "image/png"),
-          ),
-        );
+          uploadedOriginals.current.set(original, originalId);
+        }
       }
+      if (restore && !saveDraft && !originalId)
+        throw Error("Alege fotografia originală pentru restaurare.");
+      const insideId = insideDesign
+        ? null
+        : insidePhoto
+          ? await upload(insidePhoto.blob)
+          : savedInner;
+      const outsideId =
+        !hasExterior || outsideDesign
+          ? null
+          : outsidePhoto
+            ? await upload(outsidePhoto.blob)
+            : savedOuter;
       const payload = {
         body: body.slug,
         version: body.version,
@@ -293,8 +360,10 @@ function Editor({
         insideDesign: insideDesign || null,
         outsideDesign: hasExterior && outsideDesign ? outsideDesign : null,
         edition: edition || null,
-        inside: insideDesign ? null : await read(inside),
-        outside: hasExterior && !outsideDesign ? await read(outside) : null,
+        inside: insideId,
+        outside: outsideId,
+        insideCrop: insideId ? (insidePhoto?.crop ?? savedInnerCrop) : null,
+        outsideCrop: outsideId ? (outsidePhoto?.crop ?? savedOuterCrop) : null,
         original: originalId,
         insideBrief: brief,
         outsideBrief: hasExterior ? outerBrief : "",
@@ -313,17 +382,30 @@ function Editor({
         data: { id: string; slug: string; total: number; revision: number };
         error?: string;
       };
+      if (r.status === 401) setNeedsAccount(true);
       if (!r.ok) throw Error(out.error);
       if (saveDraft) {
         setRevision(out.data.revision);
         setStatus("Ciorna a fost salvată în cont.");
         return;
       }
-      addWorkshop(out.data.id, out.data.slug, out.data.total);
-      setInCart(true);
+      void queryClient.invalidateQueries({ queryKey: ["reviewer"] });
+      if (intent === "cart") {
+        addWorkshop(out.data.id, out.data.slug, out.data.total);
+        setInCart(true);
+      } else {
+        setDirectCheckout({
+          configurationId: out.data.id,
+          totalBani: out.data.total,
+          title: name,
+          initialPanel: intent,
+          onEdit: closeDirectCheckout,
+        });
+      }
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "Configurația nu a putut fi salvată.");
     } finally {
+      confirming.current = false;
       setBusy(false);
     }
   }
@@ -336,20 +418,30 @@ function Editor({
     setPlaying(false);
     setInCart(false);
     setStatus("");
-    const compatible = isWorkshopOrderingEnabled()
-      ? data.mechanisms.filter((m) => m.body === next && m.verified)
-      : options;
-    setMelody(
-      compatible.some((m) => m.slug === melody)
-        ? melody
-        : (compatible.find((m) => m.slug === next)?.slug ?? compatible[0]?.slug),
-    );
+    const available = data.mechanisms.filter((m) => m.body === next && m.verified && m.available);
+    setMelody(available.some((m) => m.slug === melody) ? melody : undefined);
     const allowedArt = data.designs.filter((d) =>
       (JSON.parse(d.body_slugs) as string[]).includes(next),
     );
     if (!allowedArt.some((d) => d.id === insideDesign)) setInsideDesign("");
     if (!allowedArt.some((d) => d.id === outsideDesign)) setOutsideDesign("");
     if (!data.editions.some((e) => e.id === edition && e.body === next)) setEdition("");
+    const nextProfile = data.bodies.find((entry) => entry.slug === next)?.profile;
+    if (
+      nextProfile &&
+      (nextProfile.innerWidth !== p.innerWidth || nextProfile.innerDepth !== p.innerDepth)
+    ) {
+      keepInner(null);
+      keepInnerCrop(null);
+      if (!insidePhoto) keepOriginal(null);
+    }
+    if (
+      nextProfile &&
+      (nextProfile.outerWidth !== p.outerWidth || nextProfile.outerDepth !== p.outerDepth)
+    ) {
+      keepOuter(null);
+      keepOuterCrop(null);
+    }
     setExtras((existing) =>
       existing.filter((id) =>
         data.extras.some(
@@ -363,6 +455,17 @@ function Editor({
   }
   const finish = storeText(body.slug === "kitten" ? "Bej" : "Negru");
   const name = `${storeText("Cutiuță Muzicală Personalizată")} (${finish}) (${storeText(selected?.title ?? "Alege melodia")})`;
+  const availableToBuy =
+    Boolean(body.available && selected?.available) &&
+    extraIds.every((id) => extras.some((extra) => extra.id === id && extra.status === "active"));
+  const canConfirm =
+    availableToBuy &&
+    hydrated &&
+    !busy &&
+    !(!insideDesign && innerPending) &&
+    !(hasExterior && !outsideDesign && outerPending) &&
+    Boolean(inside || insideDesign || brief.trim().length >= 12) &&
+    (!hasExterior || Boolean(outside || outsideDesign || outerBrief.trim().length >= 12));
   const [progress, setProgress] = useState(0);
   const player = useRef<HTMLAudioElement>(null);
   const toggleMelody = () => {
@@ -415,7 +518,7 @@ function Editor({
           <strong>{name}</strong>
         </div>
       </div>
-      <div className="work-controls">
+      <div className="work-controls" hidden={Boolean(directCheckout)}>
         <div className="work-choices">
           <section className="work-body-choice">
             <h2>{storeText("Corpul cutiuței")}</h2>
@@ -515,6 +618,7 @@ function Editor({
             <button
               onClick={() => {
                 keepInner(null);
+                keepInnerCrop(null);
                 keepOriginal(null);
               }}
             >
@@ -553,19 +657,21 @@ function Editor({
             width={p.innerWidth}
             height={p.innerDepth}
             inactive={!!insideDesign}
-            onSelect={() => setInsideDesign("")}
+            onSelect={() => {
+              setInsideDesign("");
+              setEdition("");
+              keepInner(null);
+              keepInnerCrop(null);
+              keepOriginal(null);
+            }}
             onOriginal={setOriginal}
+            onPending={setInnerPending}
             onRemove={() => {
               keepOriginal(null);
               keepInner(null);
+              keepInnerCrop(null);
             }}
-            onChange={(url) => {
-              if (url) {
-                keepInner(null);
-                keepOriginal(null);
-              }
-              setInside(url);
-            }}
+            onChange={setInside}
           />
         </section>
         <section className="work-finishing">
@@ -595,7 +701,12 @@ function Editor({
               </label>
             ))}
             {hasExterior && savedOuter && (
-              <button onClick={() => keepOuter(null)}>
+              <button
+                onClick={() => {
+                  keepOuter(null);
+                  keepOuterCrop(null);
+                }}
+              >
                 {storeText("Elimină imaginea exterioară salvată")}
               </button>
             )}
@@ -614,10 +725,12 @@ function Editor({
                 label={storeText("Fotografia de pe exterior")}
                 width={p.outerWidth}
                 height={p.outerDepth}
-                onChange={(url) => {
-                  if (url) keepOuter(null);
-                  setOutside(url);
+                onSelect={() => {
+                  keepOuter(null);
+                  keepOuterCrop(null);
                 }}
+                onPending={setOuterPending}
+                onChange={setOutside}
               />
             )}
           </details>
@@ -648,19 +761,29 @@ function Editor({
         </section>
         <section className="work-total">
           <h2>{storeText("Configurația ta")}</h2>
-          <ReturnBenefit />
-          <button disabled={busy} onClick={() => void submit(true)}>
+          <button
+            disabled={
+              busy ||
+              (!insideDesign && innerPending) ||
+              (hasExterior && !outsideDesign && outerPending)
+            }
+            onClick={() => void submit("draft")}
+          >
             {storeText("Salvează ciorna în cont")}
           </button>
-          <p role="status">{storeText(status)}</p>
-          <p>{name}</p>
+          {status && <p role="status">{storeText(status)}</p>}
+          {needsAccount && (
+            <Link to="/cont" target="_blank" rel="noopener">
+              {storeText("Deschide contul într-o filă nouă")}
+            </Link>
+          )}
           <p>
             {storeText("Interior ·")}{" "}
             {insideDesign
               ? storeText(designs.find((d) => d.id === insideDesign)?.name)
               : inside
                 ? storeText("fotografie proprie")
-                : brief || storeText("design de ales")}
+                : storeText(brief.trim() ? "Design în atelier" : "Alege o imagine")}
           </p>
           {hasExterior && (
             <p>
@@ -669,7 +792,7 @@ function Editor({
                 ? storeText(designs.find((d) => d.id === outsideDesign)?.name)
                 : outside
                   ? storeText("fotografie proprie")
-                  : outerBrief || storeText("fotografie de ales")}
+                  : storeText(outerBrief.trim() ? "Design în atelier" : "Alege o imagine")}
             </p>
           )}
           <div>
@@ -684,34 +807,49 @@ function Editor({
                 <strong>{storeText(money(e.price))}</strong>
               </div>
             ))}
-          <div className="work-price">
-            <span>{storeText("Total estimat")}</span>
-            <strong>{storeText(money(workshopTotal(data.base, data.extras, extraIds)))}</strong>
+          <div>
+            <span>{storeText("Transport estimat")}</span>
+            <strong>
+              {shippingEstimate == null
+                ? storeText("La checkout")
+                : shippingEstimate === 0
+                  ? storeText("Gratuit")
+                  : money(shippingEstimate)}
+            </strong>
           </div>
-          {!isWorkshopOrderingEnabled() ? (
-            <div className="work-coming-soon" role="note">
-              <strong>{storeText("În curând")}</strong>
-              <p>{storeText(workshopComingSoon)}</p>
-              <button type="button" className="magic-button" disabled>
-                {storeText("Comandă · În curând")}
-              </button>
-            </div>
-          ) : body.available &&
-            selected?.available &&
-            extraIds.every((id) => extras.some((e) => e.id === id && e.status === "active")) ? (
+          <div className="work-price">
+            <span>{storeText(shippingEstimate == null ? "Subtotal" : "Total estimat")}</span>
+            <strong>{money(configurationTotal + (shippingEstimate ?? 0))}</strong>
+          </div>
+          {shippingEstimate !== 0 && (
+            <small>{storeText("Tariful final de livrare apare la checkout.")}</small>
+          )}
+          {availableToBuy ? (
             <>
+              <div className="work-checkout-actions" aria-label={storeText("Comandă din atelier")}>
+                <button
+                  ref={deliveryTrigger}
+                  type="button"
+                  disabled={!canConfirm}
+                  onClick={() => void submit("delivery")}
+                >
+                  <Truck size={19} aria-hidden />
+                  <span>{storeText("Livrare")}</span>
+                  <ChevronRight size={16} aria-hidden />
+                </button>
+                <button type="button" disabled={!canConfirm} onClick={() => void submit("payment")}>
+                  <CreditCard size={19} aria-hidden />
+                  <span>{storeText("Plată")}</span>
+                  <ChevronRight size={16} aria-hidden />
+                </button>
+              </div>
               <button
                 className="magic-button"
-                disabled={
-                  busy ||
-                  (!inside && brief.trim().length < 12) ||
-                  (hasExterior && !outside && outerBrief.trim().length < 12)
-                }
-                onClick={() => void submit()}
+                disabled={!canConfirm}
+                onClick={() => void submit("cart")}
               >
                 {storeText(busy ? "Se salvează…" : "Confirm configurația și adaug în coș")}
               </button>
-
               {inCart && <Link to="/comanda">{storeText("Continuă la comandă")}</Link>}
             </>
           ) : (
@@ -721,6 +859,17 @@ function Editor({
           )}
         </section>
       </div>
+      {directCheckout && (
+        <Suspense
+          fallback={
+            <p role="status" className="work-checkout-status">
+              {storeText("Pregătim comanda…")}
+            </p>
+          }
+        >
+          <InlineCheckout workshop={directCheckout} />
+        </Suspense>
+      )}
     </div>
   );
 }

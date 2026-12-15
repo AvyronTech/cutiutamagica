@@ -1,3 +1,4 @@
+import { savedManualWorkshopPhotoKey } from "../services/workshop-framing";
 import { withCartFragrance } from "../services/cart-fragrance";
 import type { WorkshopUnit } from "@/lib/workshop-dossier";
 import { sanitizeWorkshopPng } from "../services/workshop-png";
@@ -26,7 +27,7 @@ const change = z.discriminatedUnion("action", [
   z.object({ action: z.literal("retryPrint"), serial: z.string().regex(/^[a-f0-9]{32}$/) }),
   z.object({
     action: z.literal("approveReturns"),
-    version: z.literal("atelier-14-v1"),
+    version: z.enum(["atelier-14-v1", "atelier-3-v2"]),
     confirmed: z.literal(true),
   }),
   z.object({
@@ -317,7 +318,8 @@ export async function handleWorkshopProduction(request: Request, env: Env) {
       )
         .bind(file[1])
         .first<{ storage_key: string }>();
-      const obj = image && (await env.MEDIA.get(image.storage_key));
+      const key = image?.storage_key ?? (await savedManualWorkshopPhotoKey(env.DB, file[1]));
+      const obj = key && (await env.MEDIA.get(key));
       if (!obj) return reviewJson({ error: "Imagine indisponibilă." }, 404);
       return new Response(obj.body, {
         headers: {
@@ -333,7 +335,8 @@ export async function handleWorkshopProduction(request: Request, env: Env) {
       const items = await env.DB.prepare(
         `SELECT s.id,s.serial_code,s.public_token,s.studio_unit unit,s.created_at issued,(SELECT count(*) FROM studio_production_images WHERE serial_id=s.id) docRevision,o.order_number,EXISTS(SELECT 1 FROM order_items px WHERE px.order_id=o.id AND px.service_offering_id='extra-priority') priority,oi.personalization_json cartSelections,coalesce(oi.workshop_standard_json,oi.personalization_json) snapshot,(SELECT detail FROM studio_print_tasks WHERE serial_id=s.id) printNote,(SELECT state FROM studio_print_tasks WHERE serial_id=s.id) printState,
    (SELECT json_group_array(json_object('revision',revision,'material',material)) FROM studio_document_exports WHERE serial_id=s.id AND erased_at IS NULL) archive,
-   (SELECT image_id FROM studio_production_images WHERE serial_id=s.id AND side='inside' ORDER BY version DESC LIMIT 1) processedInside,
+   coalesce((SELECT image_id FROM studio_production_images WHERE serial_id=s.id AND side='inside' ORDER BY version DESC LIMIT 1),
+          CASE WHEN json_extract(oi.personalization_json,'$.manual.photoStatus')='ready' THEN json_extract(oi.personalization_json,'$.manual.photoId') END) processedInside,
    (SELECT image_id FROM studio_production_images WHERE serial_id=s.id AND side='outside' ORDER BY version DESC LIMIT 1) processedOutside,
    (SELECT json_object('name',name,'number',number,'total',total,'story',story) FROM studio_edition_units WHERE order_item_id=oi.id AND unit=s.studio_unit) certificate,
    coalesce((SELECT stage FROM studio_operations WHERE serial_id=s.id ORDER BY id DESC LIMIT 1),'validation') stage,
@@ -392,7 +395,7 @@ export async function handleWorkshopProduction(request: Request, env: Env) {
           recipes: recipes.results,
           printProfiles: printProfiles.results,
           returnPolicy: await env.DB.prepare(
-            "SELECT version,status,json_extract(content_json,'$.workshopBenefit') text FROM policy_versions WHERE id='workshop-return-benefit-v1'",
+            "SELECT version,status,json_extract(content_json,'$.workshopBenefit') text FROM policy_versions WHERE id IN ('workshop-return-benefit-v1','workshop-return-benefit-v2') ORDER BY (id='workshop-return-benefit-v2') DESC LIMIT 1",
           ).first(),
           collections: (
             await env.DB.prepare(
@@ -505,11 +508,11 @@ export async function handleWorkshopProduction(request: Request, env: Env) {
         throw reviewFailure("Doar proprietarul magazinului poate aproba politica.", 403);
       writes.push(
         env.DB.prepare(
-          "UPDATE policy_versions SET status='retired' WHERE policy_type='returns' AND locale='ro-RO' AND status='active' AND version=(SELECT json_extract(content_json,'$.sourceVersion') FROM policy_versions WHERE id='workshop-return-benefit-v1' AND status='draft')",
-        ),
+          "UPDATE policy_versions SET status='retired' WHERE policy_type='returns' AND locale='ro-RO' AND status='active' AND version=(SELECT json_extract(content_json,'$.sourceVersion') FROM policy_versions WHERE policy_type='returns' AND locale='ro-RO' AND version=?1 AND status='draft')",
+        ).bind(d.version),
         env.DB.prepare(
-          "UPDATE policy_versions SET status='active',reviewed_by=?1,reviewed_at=CURRENT_TIMESTAMP,effective_at=CURRENT_TIMESTAMP WHERE id='workshop-return-benefit-v1' AND status='draft' AND changes()>0",
-        ).bind(admin.id),
+          "UPDATE policy_versions SET status='active',reviewed_by=?1,reviewed_at=CURRENT_TIMESTAMP,effective_at=CURRENT_TIMESTAMP WHERE policy_type='returns' AND locale='ro-RO' AND version=?2 AND status='draft' AND changes()>0",
+        ).bind(admin.id, d.version),
       );
     }
     if (d.action === "retryPrint")

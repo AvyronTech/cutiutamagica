@@ -1,10 +1,10 @@
 # Infrastructură comercială și integrări
 
-Actualizat: 2026-10-19
+Actualizat: 2026-12-15
 
 Verificarea live din 19 octombrie a confirmat Oblio Nelimitat, SMS 2FA și cota de 0% pentru neplătitor prin API. Oblio vede șase conturi Revolut; titularul a decis să nu restrângem integrarea acum. Stripe Account ID a fost salvat și cheia a fost reverificată; checkoutul cu cardul rămâne oprit până la testul complet.
 
-## Decizie curentă
+## Starea integrărilor verificată la 19 octombrie 2026
 
 - FGO este retras din fluxul activ. Istoricul facturilor și jurnalelor rămâne intact.
 - Oblio are cheia configurată pentru DIGITAL ECOTECH SOLUTIONS S.R.L.; seria CM începe de la 0001. Verificarea API a contului, firmei, seriei și cotei de 0% a reușit la 19 octombrie, 02:56; nu s-a emis o factură de acceptanță. Numărul Registrului Comerțului corectat a fost confirmat prin e-mail de titular și verificat după reîncărcarea fișei firmei.
@@ -71,7 +71,7 @@ Documentație oficială:
 
 Autorizarea OAuth2 folosește emailul contului drept `client_id` și secretul API drept `client_secret`. Tokenul de acces este temporar. Emiterea se face prin `POST /api/docs/invoice`, cu `idempotencyKey`; produsele fizice și serviciile sunt diferențiate în payload. Conectorul nu emite nimic până când profilul juridic, CIF-ul, seria și secretul nu sunt configurate și aprobate.
 
-## SmartShip și Sameday
+## SmartShip și SAMEDAY eAWB
 
 Documentație oficială:
 
@@ -79,7 +79,26 @@ Documentație oficială:
 - [Integrare API SmartShip](https://smartship.ro/integrari/api)
 - [eMAG Marketplace API](https://marketplace-api.emag.ro/api-doc)
 
-Pentru magazinul propriu, fluxul folosește cotație, localități/lockere, creare AWB, status, anulare și etichetă prin SmartShip. Easybox necesită `locker_id`. Pentru comenzile eMAG, contul de curier și AWB-ul sunt gestionate separat prin API-ul Marketplace.
+- [Condiții de transport Easybox](https://sameday.ro/restrictii-si-conditii-de-transport-in-easybox/)
+- [Portalul SAMEDAY eAWB](https://eawb.sameday.ro/awb)
+- [Urmărire colet SAMEDAY](https://sameday.ro/status-colet/)
+
+Pe 15 decembrie, configurarea publică a magazinului indica Stripe, cotații de curier și Easybox active, tariful Easybox de 24 lei și transport gratuit de la 300 lei eligibili. Această verificare a citit configurarea magazinului. Tabelul descrie fluxul implementat local.
+
+Metoda de plată și opțiunea de livrare sunt salvate separat pentru comenzile din magazin.
+
+| Livrare | Plată | Emitere AWB | Ramburs |
+| --- | --- | --- | --- |
+| La adresă | Online, după confirmarea plății | SmartShip, pe curierul selectat | 0 lei |
+| La adresă | La livrare | SmartShip, pe curierul selectat | Totalul restant din comandă |
+| Easybox | Online, după confirmarea plății | Contul SAMEDAY eAWB, cu predare la locker și ridicare din lockerul salvat | 0 lei |
+| Easybox | Cu cardul la ridicare, la lockerele compatibile | Contul SAMEDAY eAWB, pe același traseu | Totalul final din comandă |
+
+Easybox utilizează catalogul de lockere din SmartShip ca sursă de date și tariful Easybox configurat în magazin. Pragul de gratuitate este cel comun magazinului și se aplică valorii eligibile a produselor. Oferta Easybox salvează furnizorul `sameday_eawb`, identificatorul lockerului și metoda de plată, iar o schimbare a oricăreia dintre alegeri cere o ofertă nouă. SmartShip continuă să gestioneze cotațiile și AWB-urile de curier la adresă.
+
+În Admin → Comenzi, transmite expedierea din portalul eAWB al magazinului pe serviciul cu predare la locker și ridicare din lockerul ales de client. Folosește destinatarul și suma de ramburs afișate în comandă. După emitere, introdu AWB-ul și lockerul de predare în Comenzi. Acțiunea salvează și auditează o singură etichetă. După salvare, linkul securizat de urmărire afișează AWB-ul și trimite către pagina de status SAMEDAY. Confirmările de predare și livrare pentru aceste AWB-uri se consultă în portal până la conectarea unui API SAMEDAY autorizat. Înainte de utilizare se verifică dacă serviciul Locker2Locker este disponibil pe contractul eAWB al magazinului.
+
+AWB-urile SmartShip istorice rămân în fluxul lor. Cererile SmartShip deja inițiate pot fi verificate înainte de orice emitere nouă. Pentru eMAG și Trendyol rămân valabile contractele și fluxurile marketplace.
 
 ## NETOPIA — plată găzduită
 

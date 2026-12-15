@@ -5,7 +5,14 @@ export type PublicShippingPolicy = {
   currency: "RON";
   freeOverRon: number | null;
   easybox: boolean;
+  standardEstimateBani?: number | null;
 };
+
+export function estimatedCourierBani(policy: PublicShippingPolicy | null, merchandiseBani: number) {
+  if (policy?.freeOverRon != null && merchandiseBani >= Math.round(policy.freeOverRon * 100))
+    return 0;
+  return policy?.standardEstimateBani ?? null;
+}
 
 export function freeShippingLabel(policy: PublicShippingPolicy | null) {
   if (policy?.freeOverRon == null) return null;

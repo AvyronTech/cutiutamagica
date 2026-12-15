@@ -36,7 +36,7 @@ async function orderForAwb(env: CommerceEnv, orderId: string, mode: "issue" | "r
      LEFT JOIN shipping_quotes q ON q.id=o.shipping_quote_id AND q.order_id=o.id
      JOIN shipping_policy_configs p ON p.code='RO_STANDARD'
      WHERE o.id=?1 AND o.channel_id='channel_website'
-       AND (q.provider IN ('smartship','fixed_fallback') OR (
+       AND (o.shipping_option_requested='easybox' OR q.provider IN ('smartship','fixed_fallback') OR (
          o.shipping_quote_id IS NULL AND o.shipping_option_requested='home_delivery'
          AND NOT EXISTS (
            SELECT 1 FROM order_tags t WHERE t.order_id=o.id AND t.tag='shipping_quote_required'
@@ -46,6 +46,10 @@ async function orderForAwb(env: CommerceEnv, orderId: string, mode: "issue" | "r
     .bind(orderId)
     .first<Row>();
   if (!row) throw new FulfillmentError("Comanda nu are o ofertă SmartShip selectată.");
+  if (mode === "issue" && row.shipping_option_requested === "easybox")
+    throw new FulfillmentError(
+      "Expedierea Easybox se creează în SAMEDAY eAWB, cu predare la locker.",
+    );
   if (
     mode === "issue" &&
     !["pending", "confirmed", "processing"].includes(String(row.order_status))
@@ -73,7 +77,7 @@ async function orderForAwb(env: CommerceEnv, orderId: string, mode: "issue" | "r
   if (!(await credential(env, "smartship")))
     throw new FulfillmentError("Cheia SmartShip nu este configurată.");
   const existing = await env.DB.prepare(
-    "SELECT awb FROM shipments WHERE order_id=?1 AND provider='smartship' AND awb IS NOT NULL LIMIT 1",
+    "SELECT awb FROM shipments WHERE order_id=?1 AND awb IS NOT NULL LIMIT 1",
   )
     .bind(orderId)
     .first<{ awb: string }>();
@@ -260,14 +264,11 @@ export async function reconcileSmartShipAwb(env: CommerceEnv, orderId: string, a
   )
     .bind(orderId)
     .first<{ status: string }>();
-  const manualEasybox =
-    !request && row.shipping_option_requested === "easybox" && Number(row.courier_id) === 0;
   const manualHome =
     !request && row.shipping_option_requested === "home_delivery" && row.courier_id == null;
-  if (!request && !manualEasybox && !manualHome)
-    throw new FulfillmentError("Nu există o cerere AWB de verificat.");
+  if (!request && !manualHome) throw new FulfillmentError("Nu există o cerere AWB de verificat.");
   if (
-    (manualEasybox || manualHome) &&
+    manualHome &&
     (!["pending", "confirmed", "processing"].includes(String(row.order_status)) ||
       (row.payment_method === "card" && row.payment_status !== "paid") ||
       !["card", "cash_on_delivery"].includes(String(row.payment_method)))
@@ -278,7 +279,7 @@ export async function reconcileSmartShipAwb(env: CommerceEnv, orderId: string, a
     throw new FulfillmentError(
       "SmartShip nu confirmă încă un AWB. Verifică manual înainte de orice reemitere.",
     );
-  if (manualEasybox || manualHome) {
+  if (manualHome) {
     const claim = await env.DB.prepare(
       `INSERT INTO smartship_awb_requests(order_id,status,requested_by)
        VALUES(?1,'issuing',?2) ON CONFLICT(order_id) DO NOTHING`,

@@ -31,6 +31,7 @@ import { Route as RetragereRouteImport } from './routes/retragere'
 import { Route as ReturRouteImport } from './routes/retur'
 import { Route as SitemapProductsDotxmlRouteImport } from './routes/sitemap-products[.]xml'
 import { Route as SitemapDottxtRouteImport } from './routes/sitemap[.]txt'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermeniDeUtilizareRouteImport } from './routes/termeni-de-utilizare'
 import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authenticated/admin/route'
 import { Route as CadouriIndexRouteImport } from './routes/cadouri.index'
@@ -189,6 +190,11 @@ const SitemapProductsDotxmlRoute = SitemapProductsDotxmlRouteImport.update({
 const SitemapDottxtRoute = SitemapDottxtRouteImport.update({
   id: '/sitemap.txt',
   path: '/sitemap.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TermeniDeUtilizareRoute = TermeniDeUtilizareRouteImport.update({
@@ -482,6 +488,7 @@ export interface FileRoutesByFullPath {
   '/retur': typeof ReturRoute
   '/sitemap-products.xml': typeof SitemapProductsDotxmlRoute
   '/sitemap.txt': typeof SitemapDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/termeni-de-utilizare': typeof TermeniDeUtilizareRoute
   '/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/cadouri/$ocazie': typeof CadouriOcazieRoute
@@ -552,6 +559,7 @@ export interface FileRoutesByTo {
   '/retur': typeof ReturRoute
   '/sitemap-products.xml': typeof SitemapProductsDotxmlRoute
   '/sitemap.txt': typeof SitemapDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/termeni-de-utilizare': typeof TermeniDeUtilizareRoute
   '/cadouri/$ocazie': typeof CadouriOcazieRoute
   '/dar/$token': typeof DarTokenRoute
@@ -622,6 +630,7 @@ export interface FileRoutesById {
   '/retur': typeof ReturRoute
   '/sitemap-products.xml': typeof SitemapProductsDotxmlRoute
   '/sitemap.txt': typeof SitemapDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/termeni-de-utilizare': typeof TermeniDeUtilizareRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/cadouri/$ocazie': typeof CadouriOcazieRoute
@@ -694,6 +703,7 @@ export interface FileRouteTypes {
     | '/retur'
     | '/sitemap-products.xml'
     | '/sitemap.txt'
+    | '/sitemap.xml'
     | '/termeni-de-utilizare'
     | '/admin'
     | '/cadouri/$ocazie'
@@ -764,6 +774,7 @@ export interface FileRouteTypes {
     | '/retur'
     | '/sitemap-products.xml'
     | '/sitemap.txt'
+    | '/sitemap.xml'
     | '/termeni-de-utilizare'
     | '/cadouri/$ocazie'
     | '/dar/$token'
@@ -833,6 +844,7 @@ export interface FileRouteTypes {
     | '/retur'
     | '/sitemap-products.xml'
     | '/sitemap.txt'
+    | '/sitemap.xml'
     | '/termeni-de-utilizare'
     | '/_authenticated/admin'
     | '/cadouri/$ocazie'
@@ -905,6 +917,7 @@ export interface RootRouteChildren {
   ReturRoute: typeof ReturRoute
   SitemapProductsDotxmlRoute: typeof SitemapProductsDotxmlRoute
   SitemapDottxtRoute: typeof SitemapDottxtRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermeniDeUtilizareRoute: typeof TermeniDeUtilizareRoute
   CadouriOcazieRoute: typeof CadouriOcazieRoute
   DarTokenRoute: typeof DarTokenRoute
@@ -1068,6 +1081,13 @@ declare module '@tanstack/react-router' {
       path: '/sitemap.txt'
       fullPath: '/sitemap.txt'
       preLoaderRoute: typeof SitemapDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/termeni-de-utilizare': {
@@ -1542,6 +1562,7 @@ const rootRouteChildren: RootRouteChildren = {
   ReturRoute: ReturRoute,
   SitemapProductsDotxmlRoute: SitemapProductsDotxmlRoute,
   SitemapDottxtRoute: SitemapDottxtRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermeniDeUtilizareRoute: TermeniDeUtilizareRoute,
   CadouriOcazieRoute: CadouriOcazieRoute,
   DarTokenRoute: DarTokenRoute,

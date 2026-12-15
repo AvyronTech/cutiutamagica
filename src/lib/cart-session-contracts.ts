@@ -35,6 +35,7 @@ export const checkoutDraftSchema = z
     paymentMethod: z.enum(["card", "cash_on_delivery", "bank_transfer"]).optional(),
     paymentProvider: z.enum(["stripe", "netopia", "revolut_pay"]).optional(),
     shippingOption: z.enum(["home_delivery", "easybox"]).optional(),
+    shippingCourier: z.string().max(120).optional(),
     easyboxLocker: lockerSchema.nullable().optional(),
     promotionCode: z.string().max(40).optional(),
   })

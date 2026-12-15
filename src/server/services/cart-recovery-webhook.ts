@@ -65,13 +65,22 @@ export async function handleRecoveryWebhook(
       !["email.delivered", "email.bounced", "email.complained"].includes(event.type)
     )
       return reply(200);
+    const now = new Date().toISOString();
+    const deliveryStatus = event.type.slice("email.".length);
+    await env.DB.prepare(
+      `UPDATE provider_operations SET email_delivery_status=?2,email_delivery_at=?3
+       WHERE provider='resend' AND operation_type='email.send' AND external_id=?1
+       AND CASE ?2 WHEN 'complained' THEN 3 WHEN 'bounced' THEN 2 ELSE 1 END >
+           CASE email_delivery_status WHEN 'complained' THEN 3 WHEN 'bounced' THEN 2 WHEN 'delivered' THEN 1 ELSE 0 END`,
+    )
+      .bind(event.data.email_id, deliveryStatus, now)
+      .run();
     const row = await env.DB.prepare(
       "SELECT d.id,c.recovery_consent_email_hash hash FROM cart_recovery_deliveries d LEFT JOIN carts c ON c.id=d.cart_id WHERE d.provider_id=?1",
     )
       .bind(event.data.email_id)
       .first<{ id: string; hash: string | null }>();
     if (!row) return reply(200);
-    const now = new Date().toISOString();
     if (event.type === "email.delivered")
       await env.DB.prepare(
         "UPDATE cart_recovery_deliveries SET delivered_at=COALESCE(delivered_at,?2) WHERE id=?1 AND status NOT IN('bounced','complained')",

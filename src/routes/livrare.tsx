@@ -24,7 +24,7 @@ export const Route = createFileRoute("/livrare")({
   loader: () => getPublicShippingPolicy(),
   head: ({ loaderData }) => {
     const seo = seoHead({
-      title: "Livrarea comenzii | Cutiuța Magică",
+      title: "Livrare prin curier sau SAMEDAY easybox | Cutiuța Magică",
       description:
         "Livrare în România prin curier la adresă sau SAMEDAY easybox. Află cum alegi curierul, cât costă transportul și cum plătești online ori la primire.",
       path: "/livrare",

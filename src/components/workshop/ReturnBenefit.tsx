@@ -1,6 +1,6 @@
 import { storeText } from "@/i18n/storefront";
 import { useQuery } from "@tanstack/react-query";
-export function ReturnBenefit() {
+export function ReturnBenefit({ footer = false }: { footer?: boolean }) {
   const query = useQuery({
     queryKey: ["workshop-return-benefit"],
     staleTime: 60000,
@@ -10,5 +10,14 @@ export function ReturnBenefit() {
       return ((await r.json()) as { data: string | null }).data;
     },
   });
-  return query.data ? <p>{storeText(query.data)}</p> : null;
+  if (!query.data) return null;
+  if (footer) {
+    return (
+      <section className="work-return" aria-labelledby="work-return-heading">
+        <h2 id="work-return-heading">{storeText("Returul unei cutiuțe personalizate")}</h2>
+        <p>{storeText(query.data)}</p>
+      </section>
+    );
+  }
+  return <p>{storeText(query.data)}</p>;
 }

@@ -1,4 +1,3 @@
-import { isWorkshopOrderingEnabled, workshopComingSoon } from "@/lib/workshop-availability";
 import { workshopMelodyTitle } from "@/lib/workshop";
 import { mediaApprovalSql, localMediaPreview } from "../media-policy";
 import { z } from "zod";
@@ -12,6 +11,7 @@ import {
 } from "../review-accounts";
 import { boundedBytes, boundedJson } from "./bounded-json";
 import { sanitizeWorkshopPng } from "../services/workshop-png";
+import { matchesWorkshopFraming, workshopFramingSchema } from "../services/workshop-framing";
 import { PERSONALIZATION_BASE_PRICE_BANI } from "@/lib/personalization";
 import { profileShape, type WorkshopExtra } from "@/lib/workshop";
 const photo = z.string().uuid().nullable();
@@ -23,6 +23,8 @@ const schema = z
     inside: photo,
     outside: photo,
     original: photo,
+    insideCrop: workshopFramingSchema.nullable().optional(),
+    outsideCrop: workshopFramingSchema.nullable().optional(),
     insideBrief: z.string().trim().max(1000),
     outsideBrief: z.string().trim().max(1000),
     extras: z
@@ -54,8 +56,6 @@ export async function handleWorkshopFiles(request: Request, env: Env) {
       throw reviewFailure("Autentifică-te în contul tău pentru a salva configurația.", 401);
     if (availability) {
       if (request.method !== "GET") throw reviewFailure("Metodă nepermisă.", 405);
-      if (!isWorkshopOrderingEnabled())
-        return reviewJson({ error: workshopComingSoon, code: "coming_soon" }, 409);
       const item = await env.DB.prepare(
         `SELECT 1 FROM studio_configurations c JOIN products p ON p.id=c.body_id AND p.status='active' AND p.storefront_state='available' JOIN studio_compatibility cp ON cp.body_product_id=c.body_id AND cp.mechanism_variant_id=c.mechanism_id AND cp.verified=1 JOIN product_variants v ON v.product_id=p.id AND v.status='active' AND v.inventory_policy='deny'
        WHERE c.account_id=?1 AND c.id=?2 AND c.profile_version=(SELECT max(version) FROM studio_profile_versions WHERE product_id=c.body_id)
@@ -118,8 +118,6 @@ export async function handleWorkshopFiles(request: Request, env: Env) {
     }
     if (request.method !== "POST") throw reviewFailure("Metodă nepermisă.", 405);
     sameOrigin(request);
-    if (path.endsWith("configurations") && !isWorkshopOrderingEnabled())
-      throw reviewFailure(workshopComingSoon, 409);
     await reviewRate(env, ["studio:" + user.id, "studio-ip:" + requestIP(request)], 60);
     if (path.endsWith("images")) {
       if (request.headers.get("content-type") !== "image/png")
@@ -208,7 +206,7 @@ export async function handleWorkshopFiles(request: Request, env: Env) {
       );
     const designIds = [d.insideDesign, d.outsideDesign].filter(Boolean);
     const designs = await env.DB.prepare(
-      `SELECT d.id,d.name,CASE WHEN d.built_in IS NOT NULL THEN '/atelier/designs/cinema-v1/'||d.built_in||'.jpg' ELSE '/media/'||d.media_id END url FROM studio_designs d LEFT JOIN product_media pm ON pm.id=d.media_id WHERE d.id IN(SELECT value FROM json_each(?1)) AND d.state='active' AND ?2 IN(SELECT value FROM json_each(d.body_slugs)) AND (d.built_in IS NOT NULL OR (pm.public_access=1 AND pm.status='active' AND pm.rights_status='cleared' AND ${mediaApprovalSql("pm", localMediaPreview(env))}))`,
+      `SELECT d.id,d.name,a.url FROM studio_designs d JOIN studio_design_asset_paths a ON a.id=d.id LEFT JOIN product_media pm ON pm.id=d.media_id WHERE d.id IN(SELECT value FROM json_each(?1)) AND d.state='active' AND ?2 IN(SELECT value FROM json_each(d.body_slugs)) AND (d.built_in IS NOT NULL OR (pm.public_access=1 AND pm.status='active' AND pm.rights_status='cleared' AND ${mediaApprovalSql("pm", localMediaPreview(env))}))`,
     )
       .bind(JSON.stringify(designIds), d.body)
       .all<{ id: string; name: string; url: string }>();
@@ -229,23 +227,25 @@ export async function handleWorkshopFiles(request: Request, env: Env) {
       throw reviewFailure("Ediție indisponibilă.", 409);
     const ids = [d.inside, d.outside, d.original].filter((x) => x != null);
     const images = await env.DB.prepare(
-      "SELECT id,width,height FROM studio_images WHERE account_id=?1 AND state='ready' AND erased_at IS NULL AND id IN(SELECT value FROM json_each(?2))",
+      "SELECT id,width,height,storage_key,bytes FROM studio_images WHERE account_id=?1 AND state='ready' AND erased_at IS NULL AND id IN(SELECT value FROM json_each(?2))",
     )
       .bind(user.id, JSON.stringify(ids))
-      .all<{ id: string; width: number; height: number }>();
+      .all<{ id: string; width: number; height: number; storage_key: string; bytes: number }>();
     if (images.results.length !== new Set(ids).size)
       throw reviewFailure("Fotografie indisponibilă.", 422);
-    for (const [id, w, h] of [
-      [d.inside, profile.innerWidth, profile.innerDepth],
-      [d.outside, profile.outerWidth, profile.outerDepth],
+    const stored = await Promise.all(
+      images.results.map((image) => env.MEDIA.head(image.storage_key)),
+    );
+    if (stored.some((asset, index) => !asset || asset.size !== images.results[index].bytes))
+      throw reviewFailure("Fotografia nu mai este disponibilă. Încarc-o din nou.", 422);
+    for (const [id, w, h, framing] of [
+      [d.inside, profile.innerWidth, profile.innerDepth, d.insideCrop],
+      [d.outside, profile.outerWidth, profile.outerDepth, d.outsideCrop],
     ] as const) {
       if (!id) continue;
       const img = images.results.find((i) => i.id === id)!;
-      if (
-        Math.abs(img.width / img.height / (w / h) - 1) > 0.012 ||
-        Math.min(img.width / w, img.height / h) * 25.4 < 80
-      )
-        throw reviewFailure("Rezoluția sau proporția fotografiei nu permite imprimarea.", 422);
+      if (!matchesWorkshopFraming(img, w, h, framing))
+        throw reviewFailure("Încadrarea sau rezoluția fotografiei nu permite imprimarea.", 422);
     }
     const id = crypto.randomUUID(),
       total = PERSONALIZATION_BASE_PRICE_BANI + rows.results.reduce((n, e) => n + e.price, 0);
@@ -285,6 +285,8 @@ export async function handleWorkshopFiles(request: Request, env: Env) {
       inside: d.inside,
       outside: d.outside,
       original: restore ? d.original : null,
+      insideCrop: d.inside ? (d.insideCrop ?? null) : null,
+      outsideCrop: d.outside ? (d.outsideCrop ?? null) : null,
       insideBrief: d.insideBrief,
       outsideBrief: d.outsideBrief,
       extras: rows.results.map((extra) => ({ ...extra, sku: extra.code, internalCode: extra.id })),

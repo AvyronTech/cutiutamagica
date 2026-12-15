@@ -104,6 +104,18 @@ export function cropGeometry(width: number, height: number, w: number, h: number
 export function effectivePpi(width: number, height: number, wMm: number, hMm: number, crop: Crop) {
   return 25.4 / cropGeometry(width, height, wMm, hMm, crop).scale;
 }
+export type WorkshopCrop = Crop & { sourceWidth: number; sourceHeight: number };
+export function workshopCropSize(crop: WorkshopCrop, widthMm: number, heightMm: number) {
+  const ratio = widthMm / heightMm;
+  const sourcePixels =
+    widthMm / cropGeometry(crop.sourceWidth, crop.sourceHeight, widthMm, heightMm, crop).scale;
+  const width = Math.max(
+    1,
+    Math.floor(Math.min(sourcePixels, 1800, 1800 * ratio, Math.sqrt(2_000_000 * ratio))),
+  );
+  return { width, height: Math.max(1, Math.round(width / ratio)) };
+}
+
 export function workshopTotal(base: number, extras: WorkshopExtra[], ids: string[]) {
   return base + extras.filter((e) => ids.includes(e.id)).reduce((n, e) => n + e.price, 0);
 }

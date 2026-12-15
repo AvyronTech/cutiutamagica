@@ -40,7 +40,9 @@ Pe mobil, Model și finisaj ocupă 94 px, lângă Melodia. Numele lungi ale melo
 
 Imaginile Atelierului sunt într-un singur rând cu derulare tactilă, tastatură și săgeți. Se încarcă miniaturi, nu toate originalele. Încărcarea fotografiei rămâne imediat sub rând, inclusiv după alegerea unui design. Selectarea unui fișier comută pe fotografia proprie; eliminarea golește și inputul. Instrumentele de decupare se ascund când este activă o imagine din atelier și redevin disponibile pentru fotografia proprie. Brief-ul pentru design manual și detaliile suplimentare sunt pliante, pentru economie de spațiu.
 
-## Personalizarea este temporar „În curând”
+## Pauza comercială din publicarea inițială
+
+Starea de mai jos descrie publicarea inițială. Redeschiderea comenzilor din 15 decembrie este documentată în [handoff](../AGENT_HANDOFF.md#redeschiderea-comenzilor-personalizate-și-masa-fixă--15-decembrie-2026).
 
 `src/lib/workshop-availability.ts` este sursa comună a pauzei comerciale. Pagina, configurațiile locale, audițiile și ciornele autentificate rămân accesibile. CTA-ul, contul și eventualele configurații existente în coș arată „În curând”.
 

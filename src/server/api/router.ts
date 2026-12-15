@@ -1,3 +1,4 @@
+import { deliverOrderConfirmation } from "../queue/order-email";
 import { handleOrderTracking } from "./order-tracking";
 import { handleAdminManifest } from "./admin-pwa";
 import { handleGiftMode } from "./gift-mode";
@@ -48,7 +49,7 @@ import { handlePromotionCodes } from "@/server/api/promotions";
 import { getPublicProductExperience } from "@/server/api/product-experience";
 import { handleCommerceApi } from "@/server/api/commerce";
 import { handleChatApi } from "@/server/api/chat";
-import { sendOrderConfirmation, sendOrderOwnerNotification } from "@/server/integrations/resend";
+import { sendOrderOwnerNotification } from "@/server/integrations/resend";
 import type { CommerceEnv } from "@/server/integrations/provider-runtime";
 import { handleGrowthEvents, recordPurchaseGrowthEvent } from "./growth-events";
 import { handleCustomerLoyalty } from "./customer-loyalty";
@@ -157,9 +158,11 @@ async function createOrder(request: Request, env: Env, ctx: ExecutionContext): P
       },
       { customerAccountId: customerAccount?.id, giftEnv: env as CommerceEnv },
     );
-    await convertCartSession(request, env as CommerceEnv, result.orderId).catch(() =>
-      console.warn("cart.convert_failed"),
-    );
+    if (parsed.data.purchaseSource !== "workshop_direct") {
+      await convertCartSession(request, env as CommerceEnv, result.orderId).catch(() =>
+        console.warn("cart.convert_failed"),
+      );
+    }
     // Card checkout creates a provisional record. Only a signed, captured
     // payment event may turn it into an accepted order.
     if (parsed.data.paymentMethod !== "card" && result.outboxId) {
@@ -198,7 +201,7 @@ async function createOrder(request: Request, env: Env, ctx: ExecutionContext): P
         });
         ctx.waitUntil(
           Promise.all([
-            sendOrderConfirmation(commerceEnv, result.orderId),
+            deliverOrderConfirmation(commerceEnv, result.orderId),
             sendOrderOwnerNotification(commerceEnv, result.orderId),
           ])
             .then(() => undefined)
@@ -248,6 +251,11 @@ export async function handleApiRequest(
   const reviewsResponse = await handleReviews(request, env);
   if (reviewsResponse) return reviewsResponse;
 
+  if (url.pathname.startsWith("/api/v1/admin/workshop/orders/")) {
+    const { handleAdminWorkshopOrderPhoto } = await import("./admin-workshop-order-photo");
+    const orderPhotoResponse = await handleAdminWorkshopOrderPhoto(request, env);
+    if (orderPhotoResponse) return orderPhotoResponse;
+  }
   const productionResponse = await handleWorkshopProduction(request, env);
   if (productionResponse) return productionResponse;
   const fileResponse = await handleWorkshopFiles(request, env);

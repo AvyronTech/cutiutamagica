@@ -21,13 +21,13 @@ export function createStoryStudio(
   }
 
   const glass = new T.MeshStandardMaterial({
-    color: 0xdfd5c9,
+    color: 0xe7eee8,
     transparent: true,
-    opacity: 0.085,
-    roughness: 0.26,
-    metalness: 0.08,
+    opacity: 0.075,
+    roughness: 0.15,
+    metalness: 0.16,
     depthWrite: false,
-    envMapIntensity: 0.65,
+    envMapIntensity: 0.95,
   });
   const top = mesh(
     new T.CylinderGeometry(size * radius, size * radius, size * 0.017, segments),
@@ -53,6 +53,21 @@ export function createStoryStudio(
     0,
   );
   ring.rotation.x = Math.PI / 2;
+  const bevel = mesh(
+    new T.TorusGeometry(size * (radius - 0.005), size * 0.0016, 6, segments),
+    new T.MeshStandardMaterial({
+      color: 0xf2e5cf,
+      metalness: 0.38,
+      roughness: 0.12,
+      transparent: true,
+      opacity: 0.54,
+      depthWrite: false,
+      envMapIntensity: 1.05,
+    }),
+    0,
+    -0.003,
+  );
+  bevel.rotation.x = Math.PI / 2;
 
   const brass = new T.MeshStandardMaterial({ color: 0x6a4830, roughness: 0.44, metalness: 0.7 });
   const leg = new T.CylinderGeometry(size * 0.024, size * 0.031, size * 1.44, 12);

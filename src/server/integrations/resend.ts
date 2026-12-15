@@ -20,6 +20,7 @@ import {
   getEmailTemplate,
   renderEmailTemplate,
 } from "@/server/services/email-center";
+import { resendStoreLimits, resendStoreUsage } from "../services/email-monitoring";
 import type { EmailChannel } from "@/lib/email-contracts";
 
 type SendEmailInput = {
@@ -41,6 +42,19 @@ export class EmailDeliveryUncertainError extends Error {
   constructor() {
     super("Starea trimiterii este incertă. Verifică furnizorul înainte de retrimitere.");
     this.name = "EmailDeliveryUncertainError";
+  }
+}
+
+export class EmailQuotaDeferred extends Error {
+  readonly retryAt: string;
+
+  constructor(window: "daily" | "monthly", now = new Date()) {
+    super("Plafonul de e-mail a fost atins. Trimiterea se reia după resetare.");
+    this.retryAt = new Date(
+      window === "monthly"
+        ? Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1, 0, 5)
+        : Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1, 0, 5),
+    ).toISOString();
   }
 }
 
@@ -165,19 +179,9 @@ export async function sendEmail(env: CommerceEnv, input: SendEmailInput): Promis
   const resend = async () => {
     const apiKey = await credential(env, "resend");
     if (!apiKey) throw new SafeTransportFallback("Resend nu are o cheie configurată.");
-    const usage = await env.DB.prepare(
-      `SELECT
-         SUM(CASE WHEN substr(created_at,1,10)=substr(strftime('%Y-%m-%dT%H:%M:%fZ','now'),1,10)
-           THEN 1 ELSE 0 END) AS today,
-         COUNT(*) AS month
-       FROM provider_operations
-       WHERE provider='resend' AND operation_type='email.send' AND status='succeeded'
-         AND substr(created_at,1,7)=substr(strftime('%Y-%m-%dT%H:%M:%fZ','now'),1,7)`,
-    ).first<{ today: number | null; month: number }>();
-    // Keep a small buffer below Resend Free (100/day, 3,000/month). The
-    // provider's disabled pay-as-you-go setting remains the final cost gate.
-    if (Number(usage?.today ?? 0) >= 95 || Number(usage?.month ?? 0) >= 2900)
-      throw new Error("Limita gratuită Resend este aproape atinsă; trimiterea a fost amânată.");
+    const usage = await resendStoreUsage(env.DB);
+    if (usage.monthly >= resendStoreLimits.monthly) throw new EmailQuotaDeferred("monthly");
+    if (usage.daily >= resendStoreLimits.daily) throw new EmailQuotaDeferred("daily");
     let response: Response;
     try {
       response = await fetchWithTimeout("https://api.resend.com/emails", {
@@ -222,6 +226,7 @@ export async function sendEmail(env: CommerceEnv, input: SendEmailInput): Promis
     const result = (await response.json().catch(() => null)) as {
       id?: string;
       message?: string;
+      name?: string;
     } | null;
     await logProviderOperation(env.DB, {
       provider: "resend",
@@ -245,6 +250,10 @@ export async function sendEmail(env: CommerceEnv, input: SendEmailInput): Promis
           : "Resend a răspuns fără identificator de mesaj."
         : result?.message || `HTTP ${response.status}`,
     });
+    if (!response.ok && result?.name === "daily_quota_exceeded")
+      throw new EmailQuotaDeferred("daily");
+    if (!response.ok && result?.name === "monthly_quota_exceeded")
+      throw new EmailQuotaDeferred("monthly");
     if (response.ok && !result?.id) throw new EmailDeliveryUncertainError();
     if (!response.ok || !result?.id)
       throw new Error(`Resend HTTP ${response.status}: trimitere neconfirmată`);
@@ -267,42 +276,55 @@ export async function sendEmail(env: CommerceEnv, input: SendEmailInput): Promis
   }
 }
 
+type CustomerEmailResult = "sent" | "skipped" | "carrier_missing" | { availableAt: string };
+
 async function sendCustomerOrderEmail(
   env: CommerceEnv,
   orderId: string,
   kind: "order_confirmation" | "order_shipped" | "order_review",
-) {
+): Promise<CustomerEmailResult> {
   const [settings, template, order] = await Promise.all([
     getEmailSettings(env.DB),
     getEmailTemplate(env.DB, kind),
     customerOrderSnapshot(env.DB, orderId),
   ]);
-  if (!settings.customerEmailsEnabled || !template?.enabled || !order?.customer_email) return;
-  if (
-    kind === "order_shipped" &&
-    ((order.fulfillment_status !== "shipped" && !order.in_transit) ||
-      order.arrived ||
-      ["returned", "delivered"].includes(order.fulfillment_status))
-  )
-    return;
-  if (
-    kind === "order_review" &&
-    (order.declined ||
+  if (!settings.customerEmailsEnabled || !template?.enabled || !order?.customer_email?.trim())
+    return "skipped";
+  if (kind === "order_shipped") {
+    if (
+      (order.arrived && !order.outstanding) ||
+      order.returned ||
+      ["returned", "delivered"].includes(order.fulfillment_status)
+    )
+      return "skipped";
+    if (!order.in_transit) return "carrier_missing";
+  }
+  if (kind === "order_review") {
+    if (
+      order.declined ||
       order.suppressed ||
       order.return_requested ||
       order.returned ||
-      order.fulfillment_status === "returned" ||
-      (order.fulfillment_status !== "delivered" && (!order.arrived || order.outstanding)))
-  )
-    return;
+      order.fulfillment_status === "returned"
+    )
+      return "skipped";
+    if (!order.arrived || order.outstanding || !order.delivered_at) return "carrier_missing";
+    const due = Date.parse(order.delivered_at) + 48 * 60 * 60 * 1000;
+    if (!Number.isFinite(due)) return "carrier_missing";
+    if (due > Date.now()) return { availableAt: new Date(due).toISOString() };
+  }
   const items = await customerOrderItems(env.DB, orderId);
   const products = items.filter((item) => item.item_type !== "service");
   const quantity = products.reduce((sum, i) => sum + i.quantity, 0);
   const melody = products.length === 1 ? products[0].melody_name?.trim() : "";
-  let listeningNote = "Ne bucurăm că ai ales să duci o bucățică din atelierul nostru mai departe.";
+  const customerName = order.customer_name.trim().replace(/\s+/g, " ") || "dragă client";
+  let listeningNote =
+    kind === "order_review"
+      ? "Cum a fost momentul în care ai deschis coletul?"
+      : "Ne bucurăm că ai ales să duci o bucățică din atelierul nostru mai departe.";
   if (kind === "order_review") {
     listeningNote = melody
-      ? `Ai apucat să asculți „${melody}”? Suntem curioși cum ți s-a părut la prima rotire a manivelei.`
+      ? `Ai apucat să asculți „${melody}”? Suntem curioși ce ai simțit la prima rotire a manivelei.`
       : products.length === 1
         ? `Cum ți s-a părut „${products[0].product_name}” când ai deschis coletul?`
         : "Sperăm că deschiderea coletului ți-a adus un moment frumos.";
@@ -319,14 +341,14 @@ async function sendCustomerOrderEmail(
   const benefit = items.find((i) => i.workshop_benefit)?.workshop_benefit;
   if (kind === "order_confirmation" && benefit) listeningNote += " " + benefit;
   const rendered = renderEmailTemplate(template, {
-    customer_name: order.customer_name.trim(),
+    customer_name: customerName,
     order_number: order.order_number,
     total,
     listening_note: listeningNote,
     delivery_note:
       order.shipping_option_requested === "easybox"
-        ? "Pentru ridicarea din easybox, așteaptă mesajul curierului cu instrucțiunile de acces."
-        : "Curierul îți va aduce coletul la adresa aleasă. Sperăm să te bucure de la prima notă.",
+        ? "Când coletul ajunge la Easybox, vei primi de la curier codul și instrucțiunile de ridicare."
+        : "Îl vei primi la adresa aleasă.",
   });
   const key = {
     order_confirmation: "order-confirmation",
@@ -341,7 +363,7 @@ async function sendCustomerOrderEmail(
     rendered.text,
     env.PUBLIC_SITE_URL,
     gift,
-    await orderTrackingLink(env, orderId),
+    kind === "order_review" ? null : await orderTrackingLink(env, orderId),
   );
   await sendEmail(env, {
     to: order.customer_email,
@@ -353,6 +375,7 @@ async function sendCustomerOrderEmail(
     entityType: kind === "order_confirmation" ? "order" : kind,
     entityId: orderId,
   });
+  return "sent";
 }
 
 export function sendOrderConfirmation(env: CommerceEnv, orderId: string) {

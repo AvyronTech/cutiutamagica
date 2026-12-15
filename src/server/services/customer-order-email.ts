@@ -1,5 +1,6 @@
 import { smartShipTrackingUrl } from "../integrations/smartship";
 import { productPath } from "@/lib/product-url";
+import { bucharestDay, formatMagicExpressDay, magicExpressDeliveryDay } from "@/lib/magic-express";
 import { PHONE_DISPLAY, PHONE_TEL } from "@/lib/whatsapp";
 import { escapeEmailHtml } from "./email-center";
 
@@ -10,13 +11,18 @@ export async function customerOrderSnapshot(db: D1Database, orderId: string) {
     .prepare(
       `SELECT o.order_number,o.customer_name,o.customer_email,o.currency,o.total_bani,
       o.subtotal_bani,o.discount_bani,o.shipping_bani,o.payment_method_requested,o.shipping_option_requested,
-      o.fulfillment_status,q.locker_name,
+      o.fulfillment_status,q.locker_name,q.courier_name,q.delivery_estimate,
+      COALESCE((SELECT MIN(created_at) FROM order_events WHERE order_id=o.id AND event_type='payment.captured'),o.created_at) AS accepted_at,
+      (SELECT MAX(s.delivered_at) FROM shipments s WHERE s.order_id=o.id
+        AND s.status='delivered') AS delivered_at,
       (SELECT tracking_url FROM shipments WHERE order_id=o.id AND provider='smartship'
        AND status IN ('picked_up','in_transit') AND tracking_url IS NOT NULL ORDER BY updated_at DESC,id LIMIT 1) AS tracking_url,
       EXISTS(SELECT 1 FROM order_tags WHERE order_id=o.id AND tag='shipping_quote_required') AS shipping_pending,
-      EXISTS(SELECT 1 FROM shipments WHERE order_id=o.id AND status IN ('picked_up','in_transit')) AS in_transit,
-      EXISTS(SELECT 1 FROM shipments WHERE order_id=o.id AND status IN ('delivered','returned')) AS arrived,
-      EXISTS(SELECT 1 FROM shipments WHERE order_id=o.id AND status NOT IN ('delivered','cancelled')) AS outstanding,
+      EXISTS(SELECT 1 FROM shipments WHERE order_id=o.id AND provider='smartship'
+        AND status IN ('picked_up','in_transit') AND shipped_at IS NOT NULL AND tracking_checked_at IS NOT NULL) AS in_transit,
+      EXISTS(SELECT 1 FROM shipments WHERE order_id=o.id AND provider='smartship'
+        AND status='delivered' AND delivered_at IS NOT NULL AND tracking_checked_at IS NOT NULL) AS arrived,
+      EXISTS(SELECT 1 FROM shipments WHERE order_id=o.id AND (status NOT IN ('delivered','cancelled') OR (status='delivered' AND delivered_at IS NULL))) AS outstanding,
       EXISTS(SELECT 1 FROM shipments WHERE order_id=o.id AND status='returned') AS returned,
       EXISTS(SELECT 1 FROM return_requests WHERE order_id=o.id AND status NOT IN ('cancelled','rejected')) AS return_requested,
       EXISTS(SELECT 1 FROM order_tags WHERE order_id=o.id AND tag='review_email_declined') AS declined,
@@ -43,6 +49,10 @@ export async function customerOrderSnapshot(db: D1Database, orderId: string) {
       shipping_option_requested: string;
       fulfillment_status: string;
       locker_name: string | null;
+      courier_name: string | null;
+      delivery_estimate: string | null;
+      accepted_at: string;
+      delivered_at: string | null;
       tracking_url: string | null;
       shipping_pending: number;
       in_transit: number;
@@ -59,7 +69,8 @@ export async function customerOrderSnapshot(db: D1Database, orderId: string) {
 export async function customerOrderItems(db: D1Database, orderId: string) {
   const { results } = await db
     .prepare(
-      `SELECT oi.item_type,json_extract(oi.personalization_json,'$.returns.benefit') AS workshop_benefit,oi.product_name,oi.variant_name,oi.melody_name,oi.quantity,oi.line_total_bani,
+      `SELECT oi.item_type,oi.service_offering_id,oi.studio_configuration_id,
+      json_extract(oi.personalization_json,'$.returns.benefit') AS workshop_benefit,oi.product_name,oi.variant_name,oi.melody_name,oi.quantity,oi.line_total_bani,
      CASE WHEN p.status='active' AND p.published_at IS NOT NULL AND p.product_type='music_box'
        THEN p.slug END AS slug FROM order_items oi LEFT JOIN products p ON p.id=oi.product_id
      WHERE oi.order_id=?1 ORDER BY oi.created_at,oi.id`,
@@ -70,6 +81,8 @@ export async function customerOrderItems(db: D1Database, orderId: string) {
       variant_name: string | null;
       workshop_benefit?: string | null;
       item_type?: string;
+      service_offering_id: string | null;
+      studio_configuration_id: string | null;
       melody_name: string | null;
       quantity: number;
       line_total_bani: number;
@@ -86,6 +99,18 @@ type Section = {
   links?: Array<{ label: string; href: string }>;
 };
 
+function deliveryEstimate(value: string | null) {
+  const match = /^(\d{4}-\d{2}-\d{2})(?:T.*)?$/.exec(value ?? "");
+  if (!match) return null;
+  const date = new Date(match[1] + "T12:00:00Z");
+  if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== match[1]) return null;
+  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Bucharest" }).format(
+    new Date(),
+  );
+  if (match[1] < today) return null;
+  return formatMagicExpressDay(match[1], "ro");
+}
+
 export function customerOrderContent(
   kind: "order_confirmation" | "order_shipped" | "order_review",
   order: CustomerOrder,
@@ -100,14 +125,39 @@ export function customerOrderContent(
     new Intl.NumberFormat("ro-RO", { style: "currency", currency: order.currency }).format(
       bani / 100,
     );
+  const estimate = deliveryEstimate(order.delivery_estimate);
   if (kind === "order_confirmation") {
+    const products = items.filter((item) => item.item_type !== "service");
+    const reference = new Date(order.accepted_at);
+    const standardEstimate =
+      !order.shipping_pending &&
+      order.shipping_option_requested === "home_delivery" &&
+      products.length > 0 &&
+      products.every((item) => item.slug && !item.studio_configuration_id) &&
+      Number.isFinite(reference.getTime())
+        ? deliveryEstimate(
+            magicExpressDeliveryDay(
+              bucharestDay(reference),
+              items.some((item) => item.service_offering_id === "extra-priority")
+                ? 1
+                : products.some((item) => item.slug === "kitten")
+                  ? 4
+                  : 2,
+            ),
+          )
+        : null;
     sections.push({
       heading: "În comanda ta",
       lines: items.map((item) =>
         [
           `${item.quantity} × ${item.product_name}`,
           item.variant_name && item.variant_name !== "Standard" ? item.variant_name : "",
-          item.melody_name,
+          item.melody_name &&
+          !item.product_name
+            .toLocaleLowerCase("ro")
+            .includes(item.melody_name.toLocaleLowerCase("ro"))
+            ? `Melodie: ${item.melody_name}`
+            : "",
           money(item.line_total_bani),
         ]
           .filter(Boolean)
@@ -136,12 +186,26 @@ export function customerOrderContent(
         `${order.shipping_pending ? "Total înainte de confirmarea transportului" : "Total comandă"} · ${money(order.total_bani)}`,
         payment[order.payment_method_requested] ?? "Plată conform comenzii",
         delivery,
+        ...(order.courier_name ? [`Curier · ${order.courier_name}`] : []),
+        estimate
+          ? `Livrare estimată · ${estimate}`
+          : standardEstimate
+            ? `Livrare estimată de magazin · ${standardEstimate}. Curierul confirmă termenul.`
+            : "Termenul estimat va fi disponibil după confirmarea curierului.",
       ],
     });
   }
   if (kind === "order_shipped") {
     const tracking = smartShipTrackingUrl(order.tracking_url);
-    if (tracking) sections.push({ links: [{ label: "Urmărește coletul", href: tracking }] });
+    sections.push({
+      heading: "Detalii de livrare",
+      lines: [
+        ...(order.courier_name ? [`Curier · ${order.courier_name}`] : []),
+        ...(order.locker_name ? [`Punct de ridicare · ${order.locker_name}`] : []),
+        ...(estimate ? [`Livrare estimată · ${estimate}`] : []),
+      ],
+      ...(tracking ? { links: [{ label: "Urmărește coletul la curier", href: tracking }] } : {}),
+    });
   }
   if (kind === "order_review") {
     const links = Array.from(
@@ -154,6 +218,11 @@ export function customerOrderContent(
           ]),
       ).values(),
     );
+    if (items.some((item) => item.studio_configuration_id))
+      links.push({
+        label: "Cutiuța personalizată din atelier",
+        href: new URL("/personalizeaza", site).href,
+      });
     if (links.length)
       sections.push({
         heading:
@@ -195,6 +264,7 @@ export function customerOrderContent(
       links: [{ label: "Urmărește comanda fără cont", href: trackingUrl }],
       lines: ["Link personal. Păstrează-l doar pentru tine."],
     });
+  const home = new URL("/", site).href;
   const footer = "Cu drag,\nEchipa Cutiuța Magică";
   const help = "Ne poți răspunde direct la acest e-mail.";
   const text = [
@@ -205,7 +275,7 @@ export function customerOrderContent(
     ),
     footer,
     help,
-    STORE_CONTACT + " · " + PHONE_DISPLAY,
+    STORE_CONTACT + " · " + PHONE_DISPLAY + "\n" + home,
   ].join("\n\n");
   const e = escapeEmailHtml;
   const html = `<div lang="ro" style="max-width:580px;margin:auto;font:16px/1.55 Arial,sans-serif;color:#35291f"><div style="background:#35271f;color:#fff4dc;padding:18px 22px"><b>Cutiuța Magică</b><br><span style="font-size:13px">Comanda ${e(order.order_number)}</span></div><div style="padding:8px 22px 18px">${sections
@@ -222,6 +292,6 @@ export function customerOrderContent(
           .join(""),
     )
     .join("")}
-    <p style="margin-top:24px">${e(footer).replace("\n", "<br>")}</p><div style="border-top:1px solid #d8c6b3;padding-top:12px;font-size:14px">${help}<br><a href="mailto:${STORE_CONTACT}">${STORE_CONTACT}</a> · <a href="tel:${PHONE_TEL}">${PHONE_DISPLAY}</a></div></div></div>`;
+    <p style="margin-top:24px">${e(footer).replace("\n", "<br>")}</p><div style="border-top:1px solid #d8c6b3;padding-top:12px;font-size:14px">${help}<br><a href="mailto:${STORE_CONTACT}">${STORE_CONTACT}</a> · <a href="tel:${PHONE_TEL}">${PHONE_DISPLAY}</a><br><a href="${e(home)}">cutiutamagica.eu</a></div></div></div>`;
   return { text, html };
 }

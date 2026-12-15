@@ -42,6 +42,7 @@ const userAgents = [
   "Googlebot/2.1 (+http://www.google.com/bot.html)",
   "Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)",
   "CutiutaMagica-SEO-Audit/1.0",
+  "Mozilla/5.0 (compatible; OAI-SearchBot/1.4; +https://openai.com/searchbot)",
 ];
 for (const agent of userAgents) {
   for (const path of ["/sitemap.xml", "/sitemap-products.xml"]) {
@@ -57,7 +58,7 @@ for (const agent of userAgents) {
       assert.equal(response.headers.get("cf-mitigated"), null);
       if (method === "GET") {
         const xml = await response.text();
-        assert.ok(xml.includes(path === "/sitemap.xml" ? "</sitemapindex>" : "</urlset>"));
+        assert.ok(xml.includes("</urlset>"));
       }
       sitemapChecks++;
     }

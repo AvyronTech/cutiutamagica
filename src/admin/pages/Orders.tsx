@@ -1,6 +1,8 @@
-import { OrderGiftPanel } from "./OrderGiftPanel";
+import { SAMEDAY_EAWB_PROVIDER, SAMEDAY_EAWB_URL } from "@/lib/sameday-eawb";
+import { SamedayOrderFulfillment } from "./SamedayOrderFulfillment";
+import { OrderContact, OrderDelivery, OrderPayment } from "./OrderDetailSummary";
 import * as Dialog from "@radix-ui/react-dialog";
-import { useState, useEffect } from "react";
+import { lazy, Suspense, useState, useEffect } from "react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
@@ -8,11 +10,10 @@ import {
   CheckCircle2,
   Copy,
   Download,
+  ExternalLink,
   Eye,
   Filter,
-  MapPin,
   Package,
-  Phone,
   QrCode,
   RefreshCw,
   RotateCcw,
@@ -46,6 +47,12 @@ import {
 import { TrendyolOperations } from "./TrendyolOperations";
 import { MarketplaceFiscalOperations, OrderFiscalActions } from "./MarketplaceFiscal";
 import { canTransitionOrderStatus } from "@/lib/order-status";
+
+const OrderWorkshopPhoto = lazy(() =>
+  import("./OrderWorkshopPhoto").then(({ OrderWorkshopPhoto }) => ({
+    default: OrderWorkshopPhoto,
+  })),
+);
 
 const localDateTime = (value: string) => {
   const date = new Date(value);
@@ -150,20 +157,36 @@ function PlatformBadge({ platform }: { platform: string }) {
   );
 }
 
+const SHIPMENT_STATES: Record<string, { label: string; tone: string }> = {
+  draft: { label: "În pregătire", tone: "text-slate-300" },
+  label_created: { label: "AWB emis", tone: "text-blue-300" },
+  picked_up: { label: "Preluat de curier", tone: "text-cyan-300" },
+  in_transit: { label: "În tranzit", tone: "text-violet-300" },
+  delivered: { label: "Livrat", tone: "text-emerald-300" },
+  returned: { label: "Returnat", tone: "text-rose-300" },
+  cancelled: { label: "Anulat", tone: "text-slate-300" },
+  exception: { label: "Necesită verificare", tone: "text-amber-300" },
+};
+
 function OrderDetailPanel({
   order,
   onClose,
   onUpdateStatus,
   onAwbAction,
+  onSamedayAwbRegistered,
   onTrackingRefresh,
+  onWorkshopPhotoSaved,
 }: {
   order: AdminOrder;
   onClose: () => void;
   onUpdateStatus: (status: AdminOrderStatus) => Promise<void>;
   onAwbAction: (mode: "issue" | "reconcile" | "retry") => Promise<void>;
   onTrackingRefresh: () => Promise<void>;
+  onWorkshopPhotoSaved: () => void;
+  onSamedayAwbRegistered: (result: { awb: string; trackingUrl: string }) => void;
 }) {
-  const [currentStatus, setCurrentStatus] = useState(order.status);
+  const [statusChoice, setStatusChoice] = useState<AdminOrderStatus | null>(null);
+  const currentStatus = statusChoice ?? order.status;
   const [isSaving, setIsSaving] = useState(false);
   const [copied, setCopied] = useState(false);
   const [awbBusy, setAwbBusy] = useState(false);
@@ -171,6 +194,13 @@ function OrderDetailPanel({
   const marketplaceManaged =
     order.channelCode === "trendyol" ||
     (order.channelCode === "emag" && order.id.startsWith("emag-"));
+  const directEasybox = order.channelCode === "website" && order.shippingOption === "easybox";
+  const samedayShipment = order.shipmentProvider === SAMEDAY_EAWB_PROVIDER;
+  const smartshipShipment = order.shipmentProvider === "smartship";
+  const canRefreshTracking = smartshipShipment && Boolean(order.shipmentId);
+  const shipmentState = order.shipmentStatus ? SHIPMENT_STATES[order.shipmentStatus] : undefined;
+  const trackingActionCount =
+    Number(Boolean(order.awb)) + Number(Boolean(order.trackingUrl)) + Number(canRefreshTracking);
   const awaitingOnlinePayment =
     !marketplaceManaged &&
     order.paymentMethod === "card" &&
@@ -232,7 +262,7 @@ function OrderDetailPanel({
     >
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm" />
-        <Dialog.Content className="fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[92dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-xl border border-[#334155] bg-[#1E293B] p-4 focus:outline-none sm:p-5 md:bottom-auto md:top-1/2 md:-translate-y-1/2 md:rounded-xl md:p-6">
+        <Dialog.Content className="fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[92dvh] w-full max-w-xl overflow-y-auto overscroll-contain rounded-t-xl border border-[#334155] bg-[#1E293B] p-4 focus:outline-none sm:p-5 md:bottom-auto md:top-1/2 md:-translate-y-1/2 md:rounded-xl md:p-6">
           <Dialog.Description className="sr-only">
             Detaliile, livrarea și documentele comenzii.
           </Dialog.Description>
@@ -245,9 +275,10 @@ function OrderDetailPanel({
                 <Dialog.Title className="text-base font-bold text-white">
                   {order.orderNumber}
                 </Dialog.Title>
-                <div className="flex items-center gap-2">
+                <div className="mt-1 flex flex-wrap items-center gap-2">
                   <PlatformBadge platform={order.platform} />
-                  <span className="text-[10px] text-slate-500">{order.date}</span>
+                  <span className="text-[10px] text-slate-400">{order.date}</span>
+                  <StatusBadge status={order.status} />
                 </div>
               </div>
             </div>
@@ -259,34 +290,7 @@ function OrderDetailPanel({
             </Dialog.Close>
           </div>
 
-          <section className="mb-4 rounded-xl border border-[#334155]/50 bg-[#0F172A] p-3">
-            <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-              Client
-            </p>
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-medium text-white">{order.customer}</span>
-              {order.phone && (
-                <div className="flex shrink-0 flex-col items-center gap-1">
-                  <a
-                    href={`tel:${order.phone}`}
-                    aria-label={`Sună la ${order.phone}`}
-                    className="inline-flex min-h-8 items-center gap-1.5 rounded-md bg-emerald-500/20 px-2 text-xs text-emerald-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
-                  >
-                    <Phone className="h-3 w-3" aria-hidden /> Sună
-                  </a>
-                  <span className="text-[11px] text-slate-400 tabular-nums">{order.phone}</span>
-                </div>
-              )}
-            </div>
-            <OrderGiftPanel orderId={order.id} />
-            {(order.address || order.city) && (
-              <p className="mt-2 flex items-start gap-2 text-xs text-slate-400">
-                <MapPin className="mt-0.5 h-3 w-3 flex-shrink-0" />
-                {[order.address, order.city, order.county].filter(Boolean).join(", ")}
-              </p>
-            )}
-            {order.email && <p className="mt-1 text-xs text-slate-500">{order.email}</p>}
-          </section>
+          <OrderContact order={order} marketplaceManaged={marketplaceManaged} />
 
           <section className="mb-4 rounded-xl border border-[#334155]/50 bg-[#0F172A] p-3 text-sm">
             {awaitingOnlinePayment && (
@@ -305,42 +309,20 @@ function OrderDetailPanel({
                 {order.total.toLocaleString("ro-RO")} {order.currency}
               </strong>
             </div>
-            {marketplaceManaged ? (
-              <div className="mt-2 flex items-center justify-between gap-3 text-xs">
-                <span className="text-slate-400">Livrare</span>
-                <span className="text-slate-200">
-                  {order.channelCode === "trendyol"
-                    ? "FAN Courier prin Trendyol"
-                    : "Gestionată în eMAG"}
-                </span>
-              </div>
-            ) : (
+            <dl className="mt-3">
+              <OrderDelivery order={order} marketplaceManaged={marketplaceManaged} />
+              <OrderPayment
+                order={order}
+                marketplaceManaged={marketplaceManaged}
+                confirmedAt={
+                  order.paymentConfirmedAt ? localDateTime(order.paymentConfirmedAt) : undefined
+                }
+              />
+            </dl>
+            {!marketplaceManaged && (
               <>
-                <div className="mt-2 flex items-center justify-between">
-                  <span className="text-xs text-slate-400">Livrare</span>
-                  <span className="text-xs text-slate-200">{order.deliveryMethod}</span>
-                </div>
-                {order.awb && (
-                  <button
-                    type="button"
-                    onClick={copyAwb}
-                    className="mt-2 flex w-full items-center justify-end gap-1.5 text-xs font-mono text-purple-300"
-                  >
-                    {order.awb} <Copy className="h-3 w-3" /> {copied && "Copiat"}
-                  </button>
-                )}
-                {order.trackingUrl && (
-                  <a
-                    href={order.trackingUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-2 inline-flex min-h-10 items-center text-xs font-medium text-cyan-300 underline underline-offset-4"
-                  >
-                    Urmărește coletul la SmartShip
-                  </a>
-                )}
                 {order.deliveryRefused && (
-                  <p className="mt-2 text-xs text-rose-200">
+                  <p className="mt-3 text-xs text-rose-200">
                     Refuzată la primire.{" "}
                     {order.fulfillmentStatus === "returned"
                       ? "Returul coletului este confirmat de curier."
@@ -348,50 +330,78 @@ function OrderDetailPanel({
                     E-mailurile automate pentru această comandă sunt oprite.
                   </p>
                 )}
-                {order.shipmentStatus && (
-                  <p className="mt-2 text-xs text-slate-300">
-                    Status SmartShip:{" "}
-                    <strong className="text-white">
-                      {{
-                        label_created: "AWB emis",
-                        picked_up: "Ridicat",
-                        in_transit: "În tranzit",
-                        delivered: "Livrat",
-                        returned: "Returnat",
-                        cancelled: "Anulat",
-                        exception: "Necesită verificare",
-                      }[order.shipmentStatus] ?? order.shipmentStatus}
-                    </strong>
-                    {order.shipmentUpdatedAt
-                      ? ` · actualizat ${localDateTime(order.shipmentUpdatedAt)}`
-                      : ""}
-                  </p>
+                {shipmentState && (
+                  <div className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs">
+                    <span className="text-slate-400">
+                      {samedayShipment ? "Status SAMEDAY" : "Status SmartShip"}
+                    </span>
+                    <strong className={shipmentState.tone}>{shipmentState.label}</strong>
+                    {order.shipmentUpdatedAt && (
+                      <span className="text-slate-400">
+                        · {localDateTime(order.shipmentUpdatedAt)}
+                      </span>
+                    )}
+                  </div>
                 )}
-                {order.shipmentId && (
-                  <button
-                    type="button"
-                    disabled={trackingBusy}
-                    onClick={async () => {
-                      setTrackingBusy(true);
-                      try {
-                        await onTrackingRefresh();
-                      } finally {
-                        setTrackingBusy(false);
-                      }
-                    }}
-                    className="mt-2 inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-cyan-300/30 px-3 text-xs font-semibold text-cyan-200 disabled:opacity-50"
+                {trackingActionCount > 0 && (
+                  <div
+                    aria-label="Acțiuni de urmărire"
+                    className={`mt-2 grid gap-1.5 ${trackingActionCount === 3 ? "grid-cols-3" : trackingActionCount === 2 ? "grid-cols-2" : "grid-cols-1"}`}
                   >
-                    <RefreshCw className="h-3.5 w-3.5" />{" "}
-                    {trackingBusy ? "Verificăm…" : "Actualizează trackingul"}
-                  </button>
-                )}
-                {order.awbRequestStatus === "issued" && order.awb && (
-                  <a
-                    href={`/api/v1/admin/shipping/orders/${order.id}/label`}
-                    className="mt-2 inline-flex min-h-10 items-center gap-2 rounded-lg border border-cyan-300/30 px-3 text-xs font-medium text-cyan-200"
-                  >
-                    <Download className="h-3.5 w-3.5" /> Descarcă eticheta AWB
-                  </a>
+                    {order.awb && (
+                      <button
+                        type="button"
+                        onClick={copyAwb}
+                        aria-label={`Copiază AWB ${order.awb}`}
+                        className="grid min-h-11 min-w-0 place-content-center gap-0.5 rounded-lg border border-slate-600 px-1 text-center text-xs text-violet-200 hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-cyan-300"
+                      >
+                        <span className="inline-flex items-center justify-center gap-1">
+                          <Copy className="size-3 shrink-0" aria-hidden="true" />{" "}
+                          {copied ? "Copiat" : "AWB"}
+                        </span>
+                        <span className="text-[10px] tabular-nums [overflow-wrap:anywhere]">
+                          {order.awb}
+                        </span>
+                      </button>
+                    )}
+                    {order.trackingUrl && (
+                      <a
+                        href={order.trackingUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex min-h-11 items-center justify-center gap-1 rounded-lg border border-cyan-300/30 px-1.5 text-center text-xs font-medium text-cyan-200 hover:bg-cyan-400/10 focus-visible:outline-2 focus-visible:outline-cyan-300"
+                      >
+                        <ExternalLink
+                          className="hidden size-3.5 shrink-0 sm:block"
+                          aria-hidden="true"
+                        />
+                        {samedayShipment
+                          ? "Urmărește la SAMEDAY"
+                          : "Urmărește coletul la SmartShip"}
+                      </a>
+                    )}
+                    {canRefreshTracking && (
+                      <button
+                        type="button"
+                        disabled={trackingBusy}
+                        onClick={async () => {
+                          setTrackingBusy(true);
+                          try {
+                            await onTrackingRefresh();
+                          } finally {
+                            setTrackingBusy(false);
+                          }
+                        }}
+                        className="flex min-h-11 items-center justify-center gap-1 rounded-lg border border-cyan-300/30 px-1.5 text-center text-xs font-semibold text-cyan-200 hover:bg-cyan-400/10 focus-visible:outline-2 focus-visible:outline-cyan-300 disabled:opacity-50"
+                      >
+                        <RefreshCw
+                          className="hidden size-3.5 shrink-0 sm:block"
+                          aria-hidden="true"
+                        />
+                        {trackingBusy ? "Verificăm…" : "Actualizează trackingul"}
+                      </button>
+                    )}
+                  </div>
                 )}
                 {!order.awb && order.awbRequestStatus && (
                   <p className="mt-3 rounded-lg border border-amber-400/20 bg-amber-400/5 p-2.5 text-xs text-amber-200">
@@ -410,7 +420,7 @@ function OrderDetailPanel({
                     {awbBusy ? "Verificăm…" : "Verifică AWB după numărul comenzii"}
                   </button>
                 )}
-                {!order.awb && order.awbRequestStatus === "needs_review" && (
+                {!directEasybox && !order.awb && order.awbRequestStatus === "needs_review" && (
                   <button
                     type="button"
                     disabled={awbBusy || awaitingOnlinePayment}
@@ -420,7 +430,15 @@ function OrderDetailPanel({
                     {awbBusy ? "Verificăm…" : "Verifică și reîncearcă emiterea AWB"}
                   </button>
                 )}
-                {!order.awb &&
+                {directEasybox && order.shipmentProvider !== "smartship" && (
+                  <SamedayOrderFulfillment
+                    key={order.id}
+                    order={order}
+                    onRegistered={onSamedayAwbRegistered}
+                  />
+                )}
+                {!directEasybox &&
+                  !order.awb &&
                   !order.awbRequestStatus &&
                   (Boolean(order.smartshipCourierId) ||
                     (order.channelCode === "website" &&
@@ -441,34 +459,48 @@ function OrderDetailPanel({
                           : "Alege curierul disponibil și emite AWB"}
                     </button>
                   )}
-                {!order.awb && !order.awbRequestStatus && order.smartshipCourierId === 0 && (
-                  <div className="mt-3 rounded-lg border border-amber-400/20 bg-amber-400/5 p-2.5 text-xs text-amber-200">
-                    <p>
-                      Pentru acest Easybox, creează AWB-ul în SmartShip cu numărul comenzii{" "}
-                      <strong>{order.orderNumber}</strong>, apoi sincronizează-l aici.
-                    </p>
-                    <button
-                      type="button"
-                      disabled={
-                        awbBusy ||
-                        (order.paymentMethod === "card" && order.paymentStatus !== "paid")
-                      }
-                      onClick={() => void handleAwb("reconcile")}
-                      className="mt-2 min-h-10 w-full rounded-lg border border-amber-400/30 px-3 font-medium disabled:opacity-50"
-                    >
-                      {awbBusy ? "Verificăm…" : "Sincronizează AWB-ul SmartShip"}
-                    </button>
-                  </div>
-                )}
               </>
             )}
           </section>
 
+          {order.manualWorkshop && (
+            <Suspense
+              fallback={
+                <p role="status" className="mb-4 text-xs text-slate-400">
+                  Verificăm personalizarea…
+                </p>
+              }
+            >
+              <OrderWorkshopPhoto orderId={order.id} onSaved={onWorkshopPhotoSaved} />
+            </Suspense>
+          )}
           <OrderFiscalActions
             key={order.id}
             id={order.id}
             channel={order.channelCode}
             canIssueDirectInvoice={canIssueDirectInvoice}
+            shippingDocument={
+              smartshipShipment && order.awb ? (
+                <a
+                  href={`/api/v1/admin/shipping/orders/${encodeURIComponent(order.id)}/label`}
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-cyan-300/30 px-2 text-xs font-medium text-cyan-200 hover:bg-cyan-400/10 focus-visible:outline-2 focus-visible:outline-cyan-300"
+                >
+                  <Download className="size-3.5 shrink-0" aria-hidden="true" /> Descarcă AWB colet
+                </a>
+              ) : samedayShipment && order.awb ? (
+                <a
+                  href={SAMEDAY_EAWB_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-10 items-center gap-1.5 text-xs font-medium text-cyan-200 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-cyan-300"
+                >
+                  <ExternalLink className="size-3.5 shrink-0" aria-hidden="true" /> Deschide
+                  eticheta în eAWB
+                </a>
+              ) : (
+                <p className="text-xs text-slate-400">Eticheta AWB nu este disponibilă încă.</p>
+              )
+            }
           />
 
           {marketplaceManaged ? (
@@ -483,13 +515,16 @@ function OrderDetailPanel({
                 {ADMIN_ORDER_STATUSES.map((status) => {
                   const allowed =
                     canTransitionOrderStatus(order.status, status) &&
+                    (!order.manualWorkshopPhotoPending ||
+                      status === "Anulată" ||
+                      status === order.status) &&
                     (!awaitingOnlinePayment || status === "Anulată" || status === order.status);
                   return (
                     <button
                       key={status}
                       type="button"
                       disabled={!allowed || isSaving}
-                      onClick={() => setCurrentStatus(status)}
+                      onClick={() => setStatusChoice(status)}
                       className={`flex items-center justify-center gap-1 rounded-lg border px-2 py-2 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-30 ${
                         currentStatus === status
                           ? "border-purple-500/50 bg-purple-600/30 text-purple-200"
@@ -851,14 +886,16 @@ export default function Orders({
   });
 
   const orders = ordersQuery.data?.pages.flatMap((page) => page.orders) ?? [];
-  const listedOrder = orderId ? orders.find((order) => order.id === orderId) : null;
-  const linkedOrder = useQuery({
-    queryKey: ["admin", "order", orderId],
-    queryFn: () => fetchOrder({ data: { orderId: orderId! } }),
-    enabled: Boolean(orderId && !listedOrder && !ordersQuery.isPending),
+  const openedOrderId = activeOrder?.id ?? orderId;
+  const detailKey = ["admin", "order", openedOrderId];
+  const orderDetail = useQuery({
+    queryKey: detailKey,
+    queryFn: () => fetchOrder({ data: { orderId: openedOrderId! } }),
+    enabled: Boolean(openedOrderId),
     retry: false,
   });
-  const selectedOrder = activeOrder ?? listedOrder ?? linkedOrder.data;
+  const selectedOrder =
+    orderDetail.data ?? activeOrder ?? orders.find((order) => order.id === orderId);
   const closeOrder = () => {
     setSelectedOrder(null);
     if (orderId) clearOrderLink();
@@ -918,7 +955,7 @@ export default function Orders({
         </div>
       </div>
 
-      {orderId && !selectedOrder && (linkedOrder.isError || linkedOrder.data === null) && (
+      {orderId && !selectedOrder && (orderDetail.isError || orderDetail.data === null) && (
         <p className="text-sm text-amber-200" role="alert">
           Comanda din notificare nu poate fi deschisă. Reîncarcă pagina sau verifică lista.
         </p>
@@ -1069,10 +1106,24 @@ export default function Orders({
 
       {selectedOrder && (
         <OrderDetailPanel
+          key={selectedOrder.id}
           order={selectedOrder}
           onClose={closeOrder}
+          onWorkshopPhotoSaved={() => {
+            void orderDetail.refetch();
+          }}
           onUpdateStatus={async (status) => {
             await statusMutation.mutateAsync({ order: selectedOrder, status });
+          }}
+          onSamedayAwbRegistered={(result) => {
+            queryClient.setQueryData(detailKey, {
+              ...selectedOrder,
+              ...result,
+              shipmentProvider: SAMEDAY_EAWB_PROVIDER,
+              shipmentStatus: "label_created",
+            });
+            void orderDetail.refetch();
+            void ordersQuery.refetch();
           }}
           onAwbAction={async (mode) => {
             try {
@@ -1081,7 +1132,14 @@ export default function Orders({
               const result = await action({
                 data: { orderId: selectedOrder.id },
               });
-              setSelectedOrder({ ...selectedOrder, awb: result.awb, awbRequestStatus: "issued" });
+              queryClient.setQueryData(detailKey, {
+                ...selectedOrder,
+                ...result,
+                awbRequestStatus: "issued",
+                shipmentProvider: "smartship",
+                shipmentStatus: "label_created",
+              });
+              void orderDetail.refetch();
               await queryClient.invalidateQueries({ queryKey: ["admin", "orders"] });
               await queryClient.invalidateQueries({ queryKey: ["admin", "business-hub"] });
               toast.success(`AWB ${result.awb} a fost înregistrat.`);
@@ -1099,7 +1157,7 @@ export default function Orders({
               const result = await refreshTracking({
                 data: { shipmentId: selectedOrder.shipmentId },
               });
-              setSelectedOrder({
+              queryClient.setQueryData(detailKey, {
                 ...selectedOrder,
                 status: result.orderState?.status ?? selectedOrder.status,
                 fulfillmentStatus:

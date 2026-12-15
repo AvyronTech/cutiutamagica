@@ -1,14 +1,5 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Gift, QrCode } from "lucide-react";
 import { emptyGift, type GiftDraft } from "@/lib/gift-mode";
-import {
-  cartSessionSnapshot,
-  loadCartSession,
-  pendingCartGift,
-  scheduleCartSession,
-  serverCartSessionSnapshot,
-  subscribeCartSession,
-} from "@/lib/cart-session-client";
 import { isEnglishStore } from "@/i18n/storefront";
 import { googleShopEvent } from "@/lib/google-analytics";
 import "@/styles/gift-vote.css";
@@ -163,58 +154,5 @@ export function GiftModeFields({
         </div>
       )}
     </section>
-  );
-}
-export function CartGiftMode({ accountId }: { accountId?: string }) {
-  const [value, setValue] = useState(emptyGift);
-  const [error, setError] = useState(false);
-  const edited = useRef(false);
-  const session = useSyncExternalStore(
-    subscribeCartSession,
-    cartSessionSnapshot,
-    serverCartSessionSnapshot,
-  );
-
-  useEffect(() => {
-    let active = true;
-    edited.current = false;
-    const saved = cartSessionSnapshot();
-    setValue(
-      pendingCartGift() ??
-        (saved.accountId === (accountId ?? null) ? saved.checkout?.gift : undefined) ??
-        emptyGift(),
-    );
-    void loadCartSession(true)
-      .then((data) => {
-        if (!active) return;
-        if (!edited.current) setValue(pendingCartGift() ?? data.checkout?.gift ?? emptyGift());
-        setError(false);
-      })
-      .catch(() => {
-        if (active) setError(true);
-      });
-    return () => {
-      active = false;
-    };
-  }, [accountId]);
-
-  return (
-    <div>
-      <GiftModeFields
-        value={value}
-        onChange={(gift) => {
-          edited.current = true;
-          setValue(gift);
-          scheduleCartSession({ checkout: { gift } });
-        }}
-      />
-      {(error || session.saveUnavailable) && (
-        <p role="status">
-          {isEnglishStore()
-            ? "Saving for later is temporarily unavailable. You can continue in this tab."
-            : "Salvarea pentru mai târziu este momentan indisponibilă. Poți continua în această filă."}
-        </p>
-      )}
-    </div>
   );
 }

@@ -36,6 +36,9 @@ describe("sitemap availability", () => {
       1_000_001,
     );
     expect(second).toEqual(first);
+    expect([...second.xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1])).toEqual(
+      second.text.trim().split("\n"),
+    );
     expect(second.productsXml).toContain("/produs-cutiuta-muzicala-winter-is-coming</loc>");
     expect(second.text).toContain(
       "https://cutiutamagica.eu/produs-cutiuta-muzicala-winter-is-coming\n",
@@ -52,7 +55,12 @@ describe("sitemap availability", () => {
       },
       2_000_000,
     );
-    expect(fallback).toEqual({ productsXml: first.productsXml, text: first.text, stale: true });
+    expect(fallback).toEqual({
+      xml: first.xml,
+      productsXml: first.productsXml,
+      text: first.text,
+      stale: true,
+    });
     const recovered = await loadSitemap(cache, async () => [], 2_000_001);
     expect(recovered.stale).toBe(false);
     expect(recovered.productsXml).not.toContain("/produs-cutiuta-muzicala-winter-is-coming</loc>");
@@ -60,7 +68,7 @@ describe("sitemap availability", () => {
 
   it("does not treat a corrupt cache value as a valid sitemap", async () => {
     const cache = memoryCache();
-    cache.values.set("seo:sitemap:documents:v9", '{"generatedAt":1000000,"productsXml":"broken"}');
+    cache.values.set("seo:sitemap:documents:v10", '{"generatedAt":1000000,"productsXml":"broken"}');
     const result = await loadSitemap(cache, async () => products, 1_000_001);
     expect(result.stale).toBe(false);
     expect(result.productsXml).toContain("<urlset ");

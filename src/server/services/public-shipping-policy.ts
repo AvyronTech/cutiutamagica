@@ -5,12 +5,14 @@ export async function readPublicShippingPolicy(
 ): Promise<PublicShippingPolicy | null> {
   const row = await db
     .prepare(
-      `SELECT currency,free_over_bani,easybox_enabled,allowed_countries_json,validation_status
+      `SELECT currency,free_over_bani,standard_price_bani,locker_price_bani,easybox_enabled,allowed_countries_json,validation_status
      FROM shipping_policy_configs WHERE code='RO_STANDARD'`,
     )
     .first<{
       currency: string;
       free_over_bani: number | null;
+      standard_price_bani: number | null;
+      locker_price_bani: number | null;
       easybox_enabled: number;
       allowed_countries_json: string;
       validation_status: string;
@@ -28,6 +30,12 @@ export async function readPublicShippingPolicy(
     currency: "RON",
     freeOverRon:
       freeOver != null && Number.isSafeInteger(freeOver) && freeOver >= 0 ? freeOver / 100 : null,
-    easybox: row.easybox_enabled === 1,
+    standardEstimateBani:
+      row.standard_price_bani != null &&
+      Number.isSafeInteger(row.standard_price_bani) &&
+      row.standard_price_bani >= 0
+        ? row.standard_price_bani
+        : null,
+    easybox: row.easybox_enabled === 1 && row.locker_price_bani != null,
   };
 }

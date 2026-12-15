@@ -1,3 +1,4 @@
+import { SAMEDAY_EAWB_PROVIDER } from "@/lib/sameday-eawb";
 import { giftShippingCustomer } from "@/lib/gift-mode";
 import { websiteOrderInputSchema } from "@/lib/order-contracts";
 import { boundedJson } from "./bounded-json";
@@ -150,7 +151,8 @@ export async function handleShippingCheckout(
       !policy ||
       policy.validation_status !== "verified" ||
       (input.data.shippingOption === "home_delivery" && policy.use_live_quotes !== 1) ||
-      (input.data.shippingOption === "easybox" && policy.easybox_enabled !== 1) ||
+      (input.data.shippingOption === "easybox" &&
+        (policy.easybox_enabled !== 1 || policy.locker_price_bani == null)) ||
       !(await credential(env, "smartship"))
     )
       return json({ error: { message: "Estimarea livrării nu este disponibilă momentan." } }, 409);
@@ -221,7 +223,19 @@ export async function handleShippingCheckout(
       ownContract: boolean;
     }>;
     let fixedFallback = false;
-    if (Number(policy.use_live_quotes) === 1) {
+    if (selectedLocker) {
+      // The store's configured Easybox tariff is independent of the merchant's
+      // eAWB contract. SmartShip supplies the locker directory for now.
+      quotes = [
+        {
+          courierId: 0,
+          courierName: "SAMEDAY Easybox",
+          costRon: Number(policy.locker_price_bani) / 100,
+          deliveryDate: null,
+          ownContract: false,
+        },
+      ];
+    } else {
       if (
         !policy.sender_name ||
         !policy.sender_address ||
@@ -247,7 +261,7 @@ export async function handleShippingCheckout(
           },
           recipient: {
             name: customer.name,
-            address: selectedLocker?.address ?? customer.address,
+            address: customer.address,
             email: customer.email,
             phone: customer.phone,
             cityId,
@@ -263,44 +277,25 @@ export async function handleShippingCheckout(
             heightCm: Number(policy.default_height_cm) * qty,
             cashOnDeliveryRon:
               input.data.paymentMethod === "cash_on_delivery" ? (total + fragranceTotal) / 100 : 0,
-            lockerId: selectedLocker?.id,
           },
         });
       } catch (error) {
         if (!(error instanceof ProviderError) || !RECOVERABLE_QUOTE_ERRORS.has(error.code))
           throw error;
-        const fallbackBani = selectedLocker ? policy.locker_price_bani : policy.standard_price_bani;
+        const fallbackBani = policy.standard_price_bani;
         if (fallbackBani == null || Number(fallbackBani) < 0) throw error;
         fixedFallback = true;
         console.warn("shipping.quote_fixed_fallback", { code: error.code });
         quotes = [
           {
-            courierId: selectedLocker ? 12 : 0,
-            courierName: selectedLocker ? "SAMEDAY Easybox" : "Curier la adresă",
+            courierId: 0,
+            courierName: "Curier la adresă",
             costRon: Number(fallbackBani) / 100,
             deliveryDate: null,
             ownContract: false,
           },
         ];
       }
-    } else if (selectedLocker && policy.locker_price_bani != null) {
-      quotes = [
-        {
-          // SmartShip's standard-contract courier for SAMEDAY Easybox. Retaining
-          // its real ID lets fulfillment issue an AWB after a fixed-price order.
-          courierId: 12,
-          courierName: "SAMEDAY Easybox",
-          costRon: Number(policy.locker_price_bani) / 100,
-          deliveryDate: null,
-          ownContract: false,
-        },
-      ];
-    } else {
-      throw new ProviderError(
-        "Tariful de livrare nu este configurat pentru opțiunea aleasă.",
-        "SHIPPING_PRICE_MISSING",
-        409,
-      );
     }
     const expiresAt = new Date(Date.now() + 10 * 60_000).toISOString();
     const hash = await shippingFingerprint(input.data, total);
@@ -359,7 +354,7 @@ export async function handleShippingCheckout(
            )`,
         ).bind(
           o.id,
-          fixedFallback ? "fixed_fallback" : "smartship",
+          selectedLocker ? SAMEDAY_EAWB_PROVIDER : fixedFallback ? "fixed_fallback" : "smartship",
           input.data.shippingOption,
           o.courierId || null,
           o.courier,
