@@ -44,7 +44,7 @@ export default function Preview({
     const canvas = document.createElement("canvas");
     const context = canvas.getContext("webgl2", {
       antialias: true,
-      alpha: false,
+      alpha: true,
       powerPreference: "low-power",
       failIfMajorPerformanceCaveat: !requested3d.current,
     });
@@ -117,12 +117,13 @@ export default function Preview({
   }, [playing, ready, mode]);
   const active = mode && ready;
   return (
-    <div ref={panel} className="work-preview" data-scene="storybook-studio">
+    <div ref={panel} className="work-preview" data-scene="atelier-cinema">
       <div
         className="work-stage"
         role="group"
         aria-label={storeText("Previzualizarea cutiuței în atelier")}
       >
+        <div className="work-stage__room" aria-hidden="true" />
         <img hidden={active} src={photo} alt={storeText(body.name)} />
         {!mode && (
           <button

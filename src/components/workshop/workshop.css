@@ -303,6 +303,9 @@
 /* A quiet storybook atelier surrounds the working surfaces. Images are responsive,
    decorative, and local; only this route loads the styling and the 3D engine. */
 .workshop {
+  --workroom-webp: url("/scenes/atelier-cinema/workroom-1672.webp");
+  --workroom-avif: url("/scenes/atelier-cinema/workroom-1672.avif");
+  --workroom: var(--workroom-webp);
   position: relative;
   isolation: isolate;
   max-width: none;
@@ -316,16 +319,20 @@
   content: "";
   position: absolute;
   inset: 0 0 auto;
-  height: min(1350px, 150vh);
+  height: clamp(530px, 85vw, 1100px);
   z-index: -1;
   pointer-events: none;
   background:
-    linear-gradient(180deg, #101c2380 0%, #111b2266 40%, #172027 100%),
-    image-set(
-        url("/scenes/workshop-native-v2-page-2048.avif") type("image/avif"),
-        url("/scenes/workshop-native-v2-page-2048.webp") type("image/webp")
-      )
-      center top / cover no-repeat;
+    linear-gradient(180deg, #121c23a6, #121c2366 40%, #172027 100%),
+    var(--workroom) center 30% / cover no-repeat;
+}
+@supports (background-image: image-set(url("room.avif") type("image/avif"))) {
+  .workshop {
+    --workroom: image-set(
+      var(--workroom-avif) type("image/avif"),
+      var(--workroom-webp) type("image/webp")
+    );
+  }
 }
 .workshop .work-intro {
   max-width: 1200px;
@@ -374,14 +381,19 @@
     inset 0 1px #fff3d51a;
 }
 .work-stage {
+  isolation: isolate;
   overflow: hidden;
+  background: #10191a;
+}
+.work-stage__room {
+  position: absolute;
+  inset: -23px -24px;
+  z-index: -1;
+  pointer-events: none;
   background:
-    linear-gradient(#17232a30, #101c2366),
-    image-set(
-        url("/scenes/workshop-native-v2-page-960.avif") type("image/avif"),
-        url("/scenes/workshop-native-v2-page-960.webp") type("image/webp")
-      )
-      center / cover;
+    radial-gradient(ellipse at 50% 45%, transparent 42%, #0c141561 100%),
+    var(--workroom) 53% 52% / cover no-repeat;
+  translate: var(--work-parallax, 0px 0px);
 }
 .work-stage > img {
   position: absolute;
@@ -484,14 +496,14 @@
   .workshop {
     padding: 26px 16px 40px;
   }
+  .workshop {
+    --workroom-webp: url("/scenes/atelier-cinema/workroom-768.webp");
+    --workroom-avif: url("/scenes/atelier-cinema/workroom-768.avif");
+  }
   .workshop::before {
-    height: 1100px;
-    background-image:
-      linear-gradient(180deg, #101c2380, #172027),
-      image-set(
-        url("/scenes/workshop-native-v2-page-960.avif") type("image/avif"),
-        url("/scenes/workshop-native-v2-page-960.webp") type("image/webp")
-      );
+    background-position:
+      center,
+      60% 30%;
   }
   .workshop h1 {
     font-size: clamp(2.7rem, 10.5vw, 3.5rem);
@@ -518,25 +530,6 @@
     min-height: 40px;
   }
 }
-@media (max-width: 420px) {
-  .workshop::before {
-    background-image:
-      linear-gradient(180deg, #101c23b3, #172027),
-      image-set(
-        url("/scenes/workshop-native-v2-page-640.avif") type("image/avif"),
-        url("/scenes/workshop-native-v2-page-640.webp") type("image/webp")
-      );
-  }
-  .work-stage {
-    background-image:
-      linear-gradient(#17232a30, #101c2366),
-      image-set(
-        url("/scenes/workshop-native-v2-page-640.avif") type("image/avif"),
-        url("/scenes/workshop-native-v2-page-640.webp") type("image/webp")
-      );
-  }
-}
-
 /* Compact, tactile controls: one image row and paired body/melody selectors. */
 .work-choices {
   display: grid;
@@ -747,14 +740,10 @@
   display: flex;
   gap: 6px;
 }
-@media (min-width: 1800px) {
-  .workshop::before {
-    background-image:
-      linear-gradient(180deg, #101c2380 0%, #111b2266 40%, #172027 100%),
-      image-set(
-        url("/scenes/workshop-native-v2-page-3840.avif") type("image/avif"),
-        url("/scenes/workshop-native-v2-page-3840.webp") type("image/webp")
-      );
+@media (min-width: 2200px) {
+  .workshop {
+    --workroom-webp: url("/scenes/atelier-cinema/workroom-3840.webp");
+    --workroom-avif: url("/scenes/atelier-cinema/workroom-3840.avif");
   }
 }
 @media (max-width: 760px) {
@@ -888,15 +877,4 @@
 }
 .work-coming-soon > strong {
   display: block;
-}
-@supports not (
-  background-image: image-set(url("/scenes/workshop-native-v2-page-960.webp") type("image/webp"))
-) {
-  .workshop::before,
-  .work-stage {
-    background-image:
-      linear-gradient(#101c2380, #172027aa), url("/scenes/workshop-native-v2-page-960.webp");
-    background-position: center;
-    background-size: cover;
-  }
 }

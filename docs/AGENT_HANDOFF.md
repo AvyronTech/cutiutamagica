@@ -1,5 +1,13 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## Cardurile editoriale și scena configuratorului — 15 decembrie 2026
+
+Lot local peste `c1e2fad`, în ramura `codex/storefront-detail-refinement`. Cele trei carduri de pe Despre cutiuță folosesc decupaje din catalog: capacul gravat și mecanismul modelului Pisicuța și luna, plus fotografia de colecție Harry Potter. Imaginile de 420/840 px în AVIF, cu WebP de rezervă, se încarcă la apropierea de secțiune.
+
+Pe Personalizează cutiuța, decorul fotografic generat este compus în spatele canvasului cu o deplasare discretă la orbitare. Cutiuța, masa de sticlă și umbra de contact rămân în Three.js. Au fost eliminate textura de panoramă și randarea suplimentară de transmisie a mesei. Umbrele se actualizează când se mișcă piesele, iar rotirea camerei reutilizează harta de umbre. Se folosește un singur decor în fiecare dimensiune de ecran, comun paginii și scenei. Dimensiunile AVIF sunt 34 KiB la 768 px, 115 KiB la 1672 px și 299 KiB la 3840 px. Varianta UHD este redimensionată din originalul de 1672 × 941 px. Preferința de mișcare redusă anulează paralaxa și inerția. Previzualizare foto disponibilă fără WebGL.
+
+Verificări locale în Chromium și WebKit, inclusiv tabletă, ecran de 320 px cu WebGL dezactivat, ecran de 2400 px, pagini EN, repausul randării, rotirea, capacul, audiția și schimbarea finisajului și a imaginii. Typecheck, lint, build și dry run trecute. Suita generală a dat 784/788 cu patru expirări la limita de 5 s. Reluarea celor patru suite și a verificărilor pentru atelier și localizare a trecut 73/73 cu limită de 20 s pentru testele reluate. Previzualizare izolată pe `http://127.0.0.1:8095/personalizeaza` și `/despre-cutiuta`. Capturi în `.local-artifacts/atelier-cinema/`. Fără migrare, costuri sau publicare în producție pentru acest lot.
+
 ## Atelierul din Despre cutiuță — 15 decembrie 2026
 
 Lot local peste `4a32679`, în ramura `codex/storefront-detail-refinement`. Cinci reconstrucții bazate pe catalog, prinderi laterale, capac încadrat, banc de lucru real în Three.js și decor AVIF cu variante 768–4096 px. Etapele de scroll, închiderea controlată, audio, fallbackul și traducerea EN sunt verificate. Modelul și poziția axelor sunt aproximări vizuale. [Referințe, măsuri și verificări](qa/2026-12-15-assembly-workshop.md). Fără migrare sau publicare în producție.
