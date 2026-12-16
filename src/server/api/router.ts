@@ -15,6 +15,7 @@ import { handleWorkshop } from "./workshop";
 import { handlePersonalization } from "./personalization";
 import { currentReviewer, handleReviewAccount } from "../review-accounts";
 import { handleCustomerBilling } from "./customer-billing";
+import { handleCustomerProfile } from "./customer-profile";
 import { localMediaPreview } from "@/server/media-policy";
 import { handleCheckoutAdmin } from "./checkout-admin";
 import { handleStoryScene } from "./story-scene";
@@ -244,6 +245,8 @@ export async function handleApiRequest(
 
   const reviewAccountResponse = await handleReviewAccount(request, env);
   if (reviewAccountResponse) return reviewAccountResponse;
+  const customerProfileResponse = await handleCustomerProfile(request, env);
+  if (customerProfileResponse) return customerProfileResponse;
   const customerBillingResponse = await handleCustomerBilling(request, env);
   if (customerBillingResponse) return customerBillingResponse;
   const loyaltyResponse = await handleCustomerLoyalty(request, env);

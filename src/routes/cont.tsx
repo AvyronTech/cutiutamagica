@@ -10,6 +10,8 @@ import {
   CreditCard,
   ChevronDown,
   LogOut,
+  Package,
+  ShoppingBag,
   Repeat2,
   ShieldCheck,
   Sparkles,
@@ -29,6 +31,11 @@ import {
   isCurrentCustomer,
   updateCurrentCustomer,
 } from "@/lib/customer-session";
+import {
+  CustomerProfileAvatar,
+  CustomerProfilePanel,
+} from "@/components/site/CustomerProfilePanel";
+import { customerProfilePath, type CustomerProfile } from "@/lib/customer-profile";
 import { CustomerMagicCenter } from "@/components/site/CustomerMagicCenter";
 import { seoHead } from "@/lib/seo-head";
 import { PreviousPageLink } from "@/components/site/PreviousPageLink";
@@ -136,6 +143,14 @@ const orderLabels: Record<string, string> = {
   returned: "returnată",
 };
 
+const sectionIcons = {
+  comenzi: Package,
+  beneficii: Star,
+  calendar: CalendarDays,
+  portofel: CreditCard,
+  profil: UserRound,
+};
+
 function CustomerAccount() {
   const { auth, card, facebook } = Route.useSearch();
   const locationHash = useRouterState({ select: (state) => state.location.hash });
@@ -146,6 +161,13 @@ function CustomerAccount() {
   const account = useQuery({
     queryKey: ["reviewer"],
     queryFn: () => reviewApi<Reviewer | null>("/api/v1/reviewer"),
+    retry: false,
+    staleTime: 30_000,
+  });
+  const profile = useQuery({
+    queryKey: ["customer-profile", account.data?.id],
+    queryFn: () => reviewApi<CustomerProfile>(customerProfilePath),
+    enabled: Boolean(account.data?.id),
     retry: false,
     staleTime: 30_000,
   });
@@ -179,32 +201,15 @@ function CustomerAccount() {
   const [securityBusy, setSecurityBusy] = useState(false);
   const [securitySaved, setSecuritySaved] = useState(false);
   const [securityError, setSecurityError] = useState("");
-  const [profileBusy, setProfileBusy] = useState(false);
-  const [profileFeedback, setProfileFeedback] = useState("");
-  const [profileError, setProfileError] = useState("");
 
   useEffect(() => {
     if (locationHash.replace(/^#/, "") === "securitatea-contului") setSecurityOpen(true);
   }, [locationHash]);
 
-  async function saveDisplayName(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    setProfileBusy(true);
-    setProfileFeedback("");
-    setProfileError("");
-    try {
-      const updated = await reviewApi<Reviewer>("/api/v1/reviewer/profile", {
-        method: "POST",
-        body: JSON.stringify({ displayName: form.get("displayName") }),
-      });
-      if (!updateCurrentCustomer(queryClient, updated)) return;
-      setProfileFeedback("Numele afișat a fost actualizat.");
-    } catch (caught) {
-      setProfileError(caught instanceof Error ? caught.message : "Profilul nu a putut fi salvat.");
-    } finally {
-      setProfileBusy(false);
-    }
+  function saveProfileInAccount(updated: CustomerProfile) {
+    if (!account.data || !isCurrentCustomer(queryClient, updated.accountId)) return;
+    queryClient.setQueryData(["customer-profile", updated.accountId], updated);
+    updateCurrentCustomer(queryClient, { ...account.data, displayName: updated.displayName });
   }
 
   async function saveCustomerPassword(event: React.FormEvent<HTMLFormElement>) {
@@ -417,17 +422,33 @@ function CustomerAccount() {
   return (
     <div className="customer-account-page customer-dashboard" data-account-section={section}>
       <header className="customer-dashboard-header">
-        <div>
-          <p className="catalog-eyebrow">Contul meu</p>
-          <h1>Bun venit, {account.data.displayName}.</h1>
-          <p>{account.data.email}</p>
+        <div className="customer-dashboard-identity">
+          <Link to="/cont" hash="profil" hashScrollIntoView={false} aria-label="Editează profilul">
+            <CustomerProfileAvatar avatar={profile.data?.avatar} name={account.data.displayName} />
+          </Link>
+          <div>
+            <p className="catalog-eyebrow">Contul meu</p>
+            <h1>Bun venit, {account.data.displayName}.</h1>
+            <p>{account.data.email}</p>
+          </div>
         </div>
         <div className="customer-dashboard-header__actions">
-          <Link to="/produse" className="magic-button magic-button--outline">
-            Vezi colecția <ArrowRight size={16} />
+          {totalQty > 0 && (
+            <Link to="/cos" className="customer-dashboard-cart">
+              <ShoppingBag size={16} aria-hidden /> Coșul meu ({totalQty})
+            </Link>
+          )}
+          <Link to={totalQty > 0 ? "/comanda" : "/produse"} className="magic-button">
+            {totalQty > 0 ? "Continuă comanda" : "Vezi cutiuțele"}
+            <ArrowRight size={16} aria-hidden />
           </Link>
-          <button className="customer-signout" onClick={() => void logout()} disabled={busy}>
-            <LogOut size={16} /> {busy ? "Se închide…" : "Deconectare"}
+          <button
+            type="button"
+            className="customer-signout"
+            onClick={() => void logout()}
+            disabled={busy}
+          >
+            <LogOut size={16} aria-hidden /> {busy ? "Se închide…" : "Deconectare"}
           </button>
         </div>
       </header>
@@ -451,19 +472,23 @@ function CustomerAccount() {
       )}
 
       <nav className="customer-account-nav" aria-label="Secțiunile contului">
-        {customerAccountSections.map((item) => (
-          <Link
-            key={item.id}
-            to="/cont"
-            hash={item.id}
-            activeOptions={{ exact: true, includeHash: true, includeSearch: false }}
-            resetScroll={false}
-            hashScrollIntoView={false}
-            aria-current={section === item.id ? "location" : undefined}
-          >
-            {item.label}
-          </Link>
-        ))}
+        {customerAccountSections.map((item) => {
+          const Icon = sectionIcons[item.id];
+          return (
+            <Link
+              key={item.id}
+              to="/cont"
+              hash={item.id}
+              activeOptions={{ exact: true, includeHash: true, includeSearch: false }}
+              resetScroll={false}
+              hashScrollIntoView={false}
+              aria-current={section === item.id ? "page" : undefined}
+            >
+              <Icon size={17} aria-hidden />
+              {item.label}
+            </Link>
+          );
+        })}
         {requests.data?.length || requests.isError ? (
           <Link
             to="/cont"
@@ -471,68 +496,47 @@ function CustomerAccount() {
             activeOptions={{ exact: true, includeHash: true, includeSearch: false }}
             resetScroll={false}
             hashScrollIntoView={false}
-            aria-current={section === "cereri" ? "location" : undefined}
+            aria-current={section === "cereri" ? "page" : undefined}
           >
+            <Box size={17} aria-hidden />
             Cererile mele
           </Link>
         ) : null}
       </nav>
 
       <section
+        id="profil"
         className="customer-profile-panel"
         hidden={section !== "profil"}
         aria-label="Profil și acces"
       >
-        <div className="customer-profile-identity">
-          <h2>Dispozitive conectate</h2>
-          <p>Închide toate sesiunile contului, inclusiv pe acest dispozitiv.</p>
-          <button
-            type="button"
-            className="customer-signout customer-signout--light"
-            disabled={busy}
-            onClick={() => void logout(true)}
-          >
-            Deconectare de pe toate dispozitivele
-          </button>
-        </div>
-        <form
-          className="customer-profile-identity"
-          onSubmit={(event) => void saveDisplayName(event)}
-        >
-          <h2>Datele contului</h2>
-          <label>
-            Nume afișat
-            <input
-              name="displayName"
-              defaultValue={account.data.displayName}
-              onChange={() => {
-                setProfileFeedback("");
-                setProfileError("");
-              }}
-              key={account.data.id}
-              autoComplete="nickname"
-              required
-              minLength={2}
-              maxLength={60}
-            />
-          </label>
-          <label>
-            E-mail pentru conectare
-            <input type="email" value={account.data.email} autoComplete="username" readOnly />
-          </label>
-          <button className="magic-button" disabled={profileBusy}>
-            {profileBusy ? "Se salvează…" : "Salvează numele"}
-          </button>
-          {profileFeedback && <p role="status">{profileFeedback}</p>}
-          {profileError && (
-            <p className="personalization-error" role="alert">
-              {profileError}
-            </p>
-          )}
-        </form>
+        {profile.data ? (
+          <CustomerProfilePanel
+            key={account.data.id}
+            profile={profile.data}
+            email={account.data.email}
+            onSave={saveProfileInAccount}
+          />
+        ) : profile.isError ? (
+          <div className="customer-profile-identity" role="alert">
+            <p>Datele profilului nu au putut fi încărcate.</p>
+            <button
+              type="button"
+              className="customer-account-control"
+              disabled={profile.isFetching}
+              onClick={() => void profile.refetch()}
+            >
+              Reîncearcă
+            </button>
+          </div>
+        ) : (
+          <p className="customer-account-notice" role="status">
+            Se încarcă profilul…
+          </p>
+        )}
 
         <details
-          id="profil"
+          id="securitatea-contului"
           className="customer-security customer-security--compact"
           open={securityOpen}
           onToggle={(event) => setSecurityOpen(event.currentTarget.open)}
@@ -597,7 +601,7 @@ function CustomerAccount() {
               </small>
             </label>
             <label>
-              Telefon pentru conectare (opțional)
+              Telefon pentru conectare
               <input
                 type="tel"
                 value={accountPhone}
@@ -632,9 +636,26 @@ function CustomerAccount() {
             </form>
           )}
         </details>
+
+        <details className="customer-security customer-security--compact">
+          <summary>
+            <span>
+              <h2>Dispozitive conectate</h2>
+              <small>Închide sesiunile contului de pe toate dispozitivele.</small>
+            </span>
+            <ChevronDown size={18} aria-hidden />
+          </summary>
+          <button
+            type="button"
+            className="customer-signout customer-signout--light"
+            disabled={busy}
+            onClick={() => void logout(true)}
+          >
+            Deconectare de pe toate dispozitivele
+          </button>
+        </details>
       </section>
 
-      {section === "comenzi" && <SavedWorkshop account={account.data.id} />}
       <CustomerMagicCenter key={account.data.id} accountId={account.data.id} section={section} />
 
       <section
@@ -723,7 +744,7 @@ function CustomerAccount() {
                 <div className="mt-4 flex items-center gap-3 text-sm">
                   <button
                     type="button"
-                    className="text-amber-800 underline disabled:opacity-40"
+                    className="customer-account-control"
                     disabled={orderPage === 0 || billing.isFetching}
                     onClick={() => setOrderPage((page) => page - 1)}
                   >
@@ -732,7 +753,7 @@ function CustomerAccount() {
                   <span>Pagina {orderPage + 1}</span>
                   <button
                     type="button"
-                    className="text-amber-800 underline disabled:opacity-40"
+                    className="customer-account-control"
                     disabled={!billing.data?.hasMoreOrders || billing.isFetching}
                     onClick={() => setOrderPage((page) => page + 1)}
                   >
@@ -744,6 +765,8 @@ function CustomerAccount() {
           </div>
         )}
       </section>
+
+      {section === "comenzi" && <SavedWorkshop account={account.data.id} />}
 
       <section
         id="portofel"
@@ -803,7 +826,7 @@ function CustomerAccount() {
                         type="button"
                         disabled={cardBusy}
                         onClick={() => void removeCard(method.id)}
-                        className="text-xs font-semibold text-rose-700 hover:underline"
+                        className="customer-profile-text-button"
                       >
                         Elimină
                       </button>

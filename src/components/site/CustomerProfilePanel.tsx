@@ -1,0 +1,400 @@
+import { useId, useRef, useState, type FormEvent } from "react";
+import { Camera, Check, ChevronDown, ImagePlus, MapPin, Trash2, UserRound } from "lucide-react";
+import {
+  avatarEdge,
+  avatarUploadLimit,
+  customerAvatarPath,
+  customerAvatarPresetUrl,
+  customerAvatars,
+  customerProfilePath,
+  isCustomerAvatarPreset,
+  type CustomerAvatar,
+  type CustomerAvatarPreset,
+  type CustomerProfile,
+} from "@/lib/customer-profile";
+import { isBucharest } from "@/lib/bucharest-sector";
+import { reviewApi } from "@/lib/reviews";
+import { imageDimensions } from "@/lib/workshop-image";
+
+export function CustomerProfileAvatar({
+  avatar,
+  name,
+}: {
+  avatar?: CustomerAvatar | null;
+  name: string;
+}) {
+  const src = avatar && ("preset" in avatar ? customerAvatarPresetUrl(avatar.preset) : avatar.url);
+  const initials = name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase();
+  return (
+    <span className="customer-avatar" aria-hidden="true">
+      {src ? (
+        <img src={src} alt="" width={avatarEdge} height={avatarEdge} decoding="async" />
+      ) : (
+        initials || <UserRound size={23} />
+      )}
+    </span>
+  );
+}
+
+async function prepareAvatar(file: File) {
+  if (
+    !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
+    file.size > 10 * 1024 * 1024
+  )
+    throw new Error("Alege o fotografie JPG, PNG sau WebP de cel mult 10 MB.");
+  if (file.type !== "image/webp")
+    imageDimensions(new Uint8Array(await file.arrayBuffer()), file.type);
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const { naturalWidth: width, naturalHeight: height } = image;
+    const edge = Math.min(width, height);
+    if (!edge || width * height > 32_000_000)
+      throw new Error("Alege o imagine de până la 32 megapixeli.");
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = avatarEdge;
+    const context = canvas.getContext("2d", { alpha: false });
+    if (!context) throw new Error("Browserul nu a putut pregăti imaginea.");
+    context.fillStyle = "#fff6e8";
+    context.fillRect(0, 0, avatarEdge, avatarEdge);
+    context.drawImage(
+      image,
+      (width - edge) / 2,
+      (height - edge) / 2,
+      edge,
+      edge,
+      0,
+      0,
+      avatarEdge,
+      avatarEdge,
+    );
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, "image/jpeg", 0.88),
+    );
+    if (!blob || blob.size > avatarUploadLimit)
+      throw new Error("Poza nu a putut fi pregătită pentru profil.");
+    return blob;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+export function CustomerProfilePanel({
+  profile,
+  email,
+  onSave,
+}: {
+  profile: CustomerProfile;
+  email: string;
+  onSave: (profile: CustomerProfile) => void;
+}) {
+  const fileInput = useRef<HTMLInputElement>(null);
+  const galleryId = useId();
+  const [galleryOpen, setGalleryOpen] = useState(false);
+  const [busy, setBusy] = useState<"avatar" | "details" | null>(null);
+  const [feedback, setFeedback] = useState<{
+    area: "avatar" | "details";
+    text: string;
+    error?: boolean;
+  }>();
+  const [city, setCity] = useState(profile.address?.city ?? "");
+  const [county, setCounty] = useState(profile.address?.county ?? "");
+  const [addressVersion, setAddressVersion] = useState(0);
+  const inBucharest = isBucharest(city, county);
+  const preset = profile.avatar && "preset" in profile.avatar ? profile.avatar.preset : null;
+
+  async function saveAvatar(value: File | CustomerAvatarPreset | null) {
+    setBusy("avatar");
+    setFeedback(undefined);
+    try {
+      const updated = await reviewApi<CustomerProfile>(
+        customerAvatarPath,
+        value instanceof File
+          ? {
+              method: "POST",
+              headers: { "content-type": "image/jpeg" },
+              body: await prepareAvatar(value),
+            }
+          : { method: "PUT", body: JSON.stringify({ preset: value }) },
+      );
+      onSave(updated);
+      setFeedback({
+        area: "avatar",
+        text: value ? "Imaginea de profil a fost salvată." : "Imaginea de profil a fost eliminată.",
+      });
+    } catch (error) {
+      setFeedback({
+        area: "avatar",
+        text: error instanceof Error ? error.message : "Imaginea nu a putut fi salvată.",
+        error: true,
+      });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function saveDetails(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const action = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value");
+    const text = (name: string) => String(form.get(name) ?? "").trim();
+    const line1 = text("address"),
+      postalCode = text("postalCode");
+    const address =
+      action === "remove-address" || ![line1, city.trim(), county.trim(), postalCode].some(Boolean)
+        ? null
+        : { line1, city, county, postalCode, sector: Number(form.get("sector") ?? 0) };
+    setBusy("details");
+    setFeedback(undefined);
+    try {
+      const updated = await reviewApi<CustomerProfile>(customerProfilePath, {
+        method: "PUT",
+        body: JSON.stringify({ displayName: text("displayName"), phone: text("phone"), address }),
+      });
+      onSave(updated);
+      if (action === "remove-address") {
+        setCity("");
+        setCounty("");
+        setAddressVersion((version) => version + 1);
+      }
+      setFeedback({
+        area: "details",
+        text:
+          action === "remove-address"
+            ? "Adresa salvată a fost eliminată."
+            : "Datele profilului au fost salvate.",
+      });
+    } catch (error) {
+      setFeedback({
+        area: "details",
+        text: error instanceof Error ? error.message : "Datele nu au putut fi salvate.",
+        error: true,
+      });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <>
+      <section
+        className="customer-profile-identity customer-avatar-panel"
+        aria-labelledby="customer-avatar-title"
+      >
+        <div className="customer-avatar-panel__intro">
+          <CustomerProfileAvatar avatar={profile.avatar} name={profile.displayName} />
+          <div>
+            <h2 id="customer-avatar-title">Imagine de profil</h2>
+            <p>Alege un personaj din atelier sau folosește o fotografie.</p>
+          </div>
+        </div>
+        <div className="customer-profile-actions">
+          <button
+            type="button"
+            className="customer-account-control"
+            aria-expanded={galleryOpen}
+            aria-controls={galleryOpen ? galleryId : undefined}
+            onClick={() => setGalleryOpen(!galleryOpen)}
+          >
+            <Camera size={16} aria-hidden /> Avatarele atelierului{" "}
+            <ChevronDown size={14} aria-hidden />
+          </button>
+          <button
+            type="button"
+            disabled={busy !== null}
+            className="customer-account-control"
+            onClick={() => fileInput.current?.click()}
+          >
+            <ImagePlus size={16} aria-hidden /> Încarcă fotografie
+          </button>
+          <input
+            ref={fileInput}
+            hidden
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            aria-label="Fotografie de profil"
+            onChange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              event.currentTarget.value = "";
+              if (file) void saveAvatar(file);
+            }}
+          />
+          {profile.avatar && (
+            <button
+              type="button"
+              disabled={busy !== null}
+              className="customer-profile-text-button"
+              onClick={() => void saveAvatar(null)}
+            >
+              Elimină imaginea
+            </button>
+          )}
+        </div>
+        {galleryOpen && (
+          <ul id={galleryId} className="customer-avatar-gallery" aria-label="Avatarele atelierului">
+            {Object.entries(customerAvatars).map(([id, label]) => {
+              if (!isCustomerAvatarPreset(id)) return null;
+              return (
+                <li key={id}>
+                  <button
+                    type="button"
+                    title={label}
+                    aria-label={label}
+                    aria-pressed={preset === id}
+                    disabled={busy !== null}
+                    onClick={() => void saveAvatar(id)}
+                  >
+                    <img
+                      loading="lazy"
+                      decoding="async"
+                      src={customerAvatarPresetUrl(id)}
+                      alt=""
+                      width={72}
+                      height={72}
+                    />
+                    {preset === id && <Check size={16} aria-hidden />}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <p>Fotografia ta rămâne privată. JPG, PNG sau WebP, până la 10 MB.</p>
+        {busy === "avatar" && <p role="status">Se salvează imaginea…</p>}
+        {feedback?.area === "avatar" && (
+          <p role={feedback.error ? "alert" : "status"}>{feedback.text}</p>
+        )}
+      </section>
+
+      <form
+        className="customer-profile-identity customer-profile-form"
+        onSubmit={(event) => void saveDetails(event)}
+      >
+        <h2>Datele profilului</h2>
+        <fieldset disabled={busy !== null}>
+          <div className="customer-profile-fields">
+            <label>
+              Nume afișat
+              <input
+                name="displayName"
+                defaultValue={profile.displayName}
+                autoComplete="nickname"
+                required
+                minLength={2}
+                maxLength={60}
+              />
+            </label>
+            <label>
+              Număr de telefon
+              <input
+                name="phone"
+                type="tel"
+                defaultValue={profile.phone}
+                autoComplete="tel"
+                required
+                maxLength={32}
+                placeholder="07… sau +40…"
+              />
+            </label>
+            <label className="customer-profile-fields__wide">
+              E-mail
+              <input type="email" value={email} readOnly autoComplete="email" />
+            </label>
+          </div>
+        </fieldset>
+        <fieldset
+          className="customer-profile-address"
+          disabled={busy !== null}
+          key={addressVersion}
+        >
+          <legend>
+            <MapPin size={16} aria-hidden /> Adresă de livrare
+          </legend>
+          <div className="customer-profile-fields">
+            <label className="customer-profile-fields__wide">
+              Stradă și număr
+              <input
+                name="address"
+                defaultValue={profile.address?.line1}
+                autoComplete="shipping street-address"
+                maxLength={300}
+                placeholder="Stradă, număr, bloc, apartament"
+              />
+            </label>
+            <label>
+              Localitate
+              <input
+                name="city"
+                value={city}
+                onChange={(event) => setCity(event.target.value)}
+                autoComplete="shipping address-level2"
+                maxLength={120}
+              />
+            </label>
+            <label>
+              Județ
+              <input
+                name="county"
+                value={county}
+                onChange={(event) => setCounty(event.target.value)}
+                autoComplete="shipping address-level1"
+                maxLength={120}
+              />
+            </label>
+            {inBucharest && (
+              <label>
+                Sector
+                <select name="sector" defaultValue={profile.address?.sector ?? 0} required>
+                  <option value="">Alege sectorul</option>
+                  {[1, 2, 3, 4, 5, 6].map((sector) => (
+                    <option key={sector} value={sector}>
+                      Sector {sector}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <label>
+              Cod poștal
+              <input
+                name="postalCode"
+                defaultValue={profile.address?.postalCode}
+                autoComplete="shipping postal-code"
+                inputMode="numeric"
+                pattern="[0-9]{6}"
+                maxLength={6}
+              />
+            </label>
+          </div>
+        </fieldset>
+        <div className="customer-profile-actions">
+          <button type="submit" className="magic-button" disabled={busy !== null}>
+            {busy === "details" ? "Se salvează…" : "Salvează profilul"}
+          </button>
+          {profile.address && (
+            <button
+              type="submit"
+              value="remove-address"
+              formNoValidate
+              className="customer-profile-text-button"
+              disabled={busy !== null}
+            >
+              <Trash2 size={15} aria-hidden /> Elimină adresa
+            </button>
+          )}
+        </div>
+        {feedback?.area === "details" && (
+          <p role={feedback.error ? "alert" : "status"}>{feedback.text}</p>
+        )}
+      </form>
+    </>
+  );
+}

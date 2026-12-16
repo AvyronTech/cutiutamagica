@@ -59,6 +59,7 @@ import type { EasyboxLocker } from "@/lib/easybox";
 import { trackGrowthEvent } from "@/lib/growth-events";
 import { productLink } from "@/lib/product-url";
 import { reviewApi, type Reviewer } from "@/lib/reviews";
+import { customerProfilePath, type CustomerProfile } from "@/lib/customer-profile";
 
 type PaymentMethod = "cash_on_delivery" | "card";
 type ShippingOption = "home_delivery" | "easybox";
@@ -150,6 +151,13 @@ export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {})
   } = useShop();
   const totalQty = workshop ? 1 : cartQuantity;
   const hasItems = totalQty > 0;
+  const savedProfile = useQuery({
+    queryKey: ["customer-profile", account.data?.id],
+    queryFn: () => reviewApi<CustomerProfile>(customerProfilePath),
+    enabled: Boolean(account.data?.id && hasItems),
+    retry: false,
+    staleTime: 30_000,
+  });
   const hasPersonalization = Boolean(workshop) || itemsDetailed.some((item) => item.workshop);
   const orderLines = workshop
     ? [{ productId: `studio-${workshop.configurationId}`, quantity: 1 }]
@@ -892,6 +900,29 @@ export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {})
                 </small>
               </span>
             </h2>
+            {!gift.enabled && shippingOption === "home_delivery" && savedProfile.data?.address && (
+              <button
+                type="button"
+                className="checkout-use-profile"
+                onClick={() => {
+                  const saved = savedProfile.data;
+                  if (saved?.accountId !== account.data?.id || !saved?.address) return;
+                  const { line1, city, county, postalCode, sector } = saved.address;
+                  restoreTouched.current = true;
+                  setForm((current) => ({
+                    ...current,
+                    phone: saved.phone || current.phone,
+                    address: line1,
+                    city,
+                    county,
+                    postalCode,
+                    sector,
+                  }));
+                }}
+              >
+                <MapPin size={16} aria-hidden /> Folosește telefonul și adresa din profil
+              </button>
+            )}
             <div className="checkout-fields mt-3 grid grid-cols-2 gap-x-2.5 gap-y-2 sm:gap-x-3">
               <label className="col-span-2 block text-xs font-medium text-muted-foreground sm:col-span-1">
                 Nume complet

@@ -444,7 +444,7 @@ async function setCustomerPassword(request: Request, env: Env) {
   return reviewJson({ data: { saved: true } });
 }
 
-async function ensureCommerceCustomer(env: Env, account: Reviewer) {
+export async function ensureCommerceCustomer(env: Env, account: Reviewer) {
   const now = new Date().toISOString();
   const normalizedEmail = account.email.trim().toLowerCase();
   await env.DB.batch([
