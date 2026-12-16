@@ -2,7 +2,12 @@ import { boundedFormData } from "./bounded-json";
 import { z } from "zod";
 import { awardMagicStarsForApprovedReview } from "@/server/services/magic-rewards";
 import { authenticateAdminRequest } from "@/lib/admin-auth";
-import { reviewInput, validReviewSource, type PublicReview } from "@/lib/reviews";
+import {
+  reviewInput,
+  validReviewSource,
+  type PublicReview,
+  type PublicReviewRating,
+} from "@/lib/reviews";
 import { boundedJson } from "./bounded-json";
 import {
   currentReviewer,
@@ -71,6 +76,18 @@ async function product(env: Env, slug: string) {
   if (!p) throw reviewFailure("Cutiuța nu este disponibilă.", 404);
   return p;
 }
+export async function listPublicReviewRatings(
+  env: Env,
+): Promise<Record<string, PublicReviewRating>> {
+  const { results } = await env.DB.prepare(
+    `SELECT p.slug,COUNT(*) AS total,AVG(r.rating) AS average
+     FROM product_reviews r JOIN products p ON p.id=r.product_id
+     WHERE ${visible} AND r.status='approved'
+     GROUP BY p.slug`,
+  ).all<PublicReviewRating & { slug: string }>();
+  return Object.fromEntries(results.map(({ slug, total, average }) => [slug, { total, average }]));
+}
+
 export async function listReviews(env: Env, slug: string | null, offset = 0, limit = 20) {
   if (slug) await product(env, slug);
   const where = `${visible} AND r.status='approved' AND (?1 IS NULL OR p.slug=?1)`;

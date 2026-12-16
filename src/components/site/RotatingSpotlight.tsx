@@ -32,6 +32,8 @@ import { MAX_QTY, isAvailable } from "@/data/products";
 import { productLink } from "@/lib/product-url";
 
 import { MelodySample } from "./MelodySample";
+import { ProductRating } from "./ProductRating";
+import type { PublicReviewRating } from "@/lib/reviews";
 
 const responsiveCards = {
   "/produse/got-winter/card": [winterSmall, winterMedium],
@@ -42,9 +44,11 @@ const responsiveCards = {
 function SpotlightCard({
   product,
   onQuantityEdit,
+  rating,
 }: {
   product: Product;
   onQuantityEdit: () => void;
+  rating?: PublicReviewRating;
 }) {
   const { addToCart, products, promotion } = useShop();
   const [quantity, setQuantity] = useState(1);
@@ -82,6 +86,7 @@ function SpotlightCard({
           <Link {...productLink(product.id)}>{storeText(product.shortName || product.name)}</Link>
         </h3>
         <p>{storeText(product.tagline)}</p>
+        {rating && <ProductRating rating={rating} />}
         <div className="spotlight-card__meta">
           {available ? (
             <div className="spotlight-quantity" role="group" aria-label={storeText("Cantitate")}>
@@ -165,9 +170,11 @@ function SpotlightCard({
 export function RotatingSpotlight({
   products,
   eyebrow,
+  ratings,
 }: {
   products: Product[];
   eyebrow?: string;
+  ratings?: Record<string, PublicReviewRating>;
 }) {
   const reduced = useReducedMotion();
   const [viewport, api] = useEmblaCarousel({
@@ -272,7 +279,11 @@ export function RotatingSpotlight({
               key={product.id}
               data-selected={selected === i || undefined}
             >
-              <SpotlightCard product={product} onQuantityEdit={pauseForQuantity} />
+              <SpotlightCard
+                product={product}
+                onQuantityEdit={pauseForQuantity}
+                rating={ratings?.[product.id]}
+              />
             </div>
           ))}
         </div>

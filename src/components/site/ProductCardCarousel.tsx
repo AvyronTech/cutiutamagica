@@ -6,6 +6,7 @@ import { currentVisualEffectsTier } from "@/lib/visual-performance";
 import { useReducedMotion } from "framer-motion";
 import AutoScroll from "embla-carousel-auto-scroll";
 import { ArrowLeft, ArrowRight, Pause, Play } from "lucide-react";
+import type { PublicReviewRating } from "@/lib/reviews";
 import type { Product } from "@/data/products";
 import { ProductCard } from "./ProductCard";
 
@@ -13,6 +14,7 @@ export function ProductCardCarousel({
   products,
   ariaLabel,
   renderMeta,
+  ratings,
   compact = false,
   continuous = false,
   hideArrows = false,
@@ -21,6 +23,7 @@ export function ProductCardCarousel({
   products: Product[];
   ariaLabel: string;
   renderMeta?: (product: Product) => ReactNode;
+  ratings?: Record<string, PublicReviewRating>;
   compact?: boolean;
   continuous?: boolean;
   hideArrows?: boolean;
@@ -201,7 +204,13 @@ export function ProductCardCarousel({
           {products.map((product, index) => (
             <div className="product-card-rail__slide" key={product.id}>
               {storeText(renderMeta?.(product))}
-              <ProductCard product={product} index={index} variant="solid" compact={compact} />
+              <ProductCard
+                product={product}
+                index={index}
+                variant="solid"
+                compact={compact}
+                rating={ratings?.[product.id]}
+              />
             </div>
           ))}
         </div>

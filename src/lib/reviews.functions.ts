@@ -14,3 +14,8 @@ export const getPublicReviews = createServerFn({ method: "GET" })
     const { listReviews } = await import("@/server/api/reviews");
     return listReviews(env, data.slug);
   });
+
+export const getPublicReviewRatings = createServerFn({ method: "GET" }).handler(async () => {
+  const { listPublicReviewRatings } = await import("@/server/api/reviews");
+  return listPublicReviewRatings(env);
+});

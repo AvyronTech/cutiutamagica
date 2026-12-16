@@ -2,7 +2,7 @@ import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
-import { handleReviews, listReviews } from "./api/reviews";
+import { handleReviews, listPublicReviewRatings, listReviews } from "./api/reviews";
 import { handleReviewAccount, currentReviewer, digest } from "./review-accounts";
 import { authenticateAdminRequest } from "@/lib/admin-auth";
 import { validReviewSource } from "@/lib/reviews";
@@ -136,6 +136,24 @@ async function reviewId() {
 }
 
 describe("reviews and moderation using real SQLite", () => {
+  it("only exposes approved ratings grouped by visible product", async () => {
+    const id = await reviewId();
+    expect((await moderate(id)).ok).toBe(true);
+    sqlite
+      .prepare(
+        `INSERT INTO product_reviews(id,product_id,display_name,rating,body,language,origin,status)
+         SELECT 'approved-second',product_id,'Second reviewer',5,'A verified local test review.','ro','guest','approved'
+         FROM product_reviews WHERE id=?
+         UNION ALL
+         SELECT 'pending-review',product_id,'Third reviewer',1,'This review is not published.','ro','guest','pending'
+         FROM product_reviews WHERE id=?`,
+      )
+      .run(id, id);
+    expect(await listPublicReviewRatings(env)).toEqual({ "hp-keeper": { total: 2, average: 4.5 } });
+    sqlite.exec("UPDATE products SET published_at=NULL WHERE slug='hp-keeper'");
+    expect(await listPublicReviewRatings(env)).toEqual({});
+  });
+
   it("keeps imported ratings out of Google aggregates while retaining visible source attribution", async () => {
     const id = await reviewId();
     await moderate(id);

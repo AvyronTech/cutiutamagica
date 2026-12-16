@@ -5,7 +5,7 @@ import { isEnglishStore, storeHref, storeText } from "@/i18n/storefront";
 import { ReviewCarousel } from "@/components/site/ReviewCarousel";
 import { getLandingMusic } from "@/lib/landing-music.functions";
 import { DEFAULT_LANDING_MUSIC } from "@/lib/landing-music";
-import { getPublicReviews } from "@/lib/reviews.functions";
+import { getPublicReviewRatings, getPublicReviews } from "@/lib/reviews.functions";
 import { HeroWorld, HeroStoryBridge } from "@/components/site/HeroWorld";
 import { SceneAtmosphere } from "@/components/site/SceneAtmosphere";
 import { BrandMark } from "@/components/site/BrandMark";
@@ -30,12 +30,13 @@ import { productPath } from "@/lib/product-url";
 export const Route = createFileRoute("/")({
   component: Index,
   loader: async () => {
-    const [reviews, rewards, backgroundMusic] = await Promise.all([
+    const [reviews, ratings, rewards, backgroundMusic] = await Promise.all([
       getPublicReviews({ data: { slug: null } }),
+      getPublicReviewRatings().catch(() => ({})),
       getPublicMagicRewards(),
       getLandingMusic().catch(() => DEFAULT_LANDING_MUSIC),
     ]);
-    return { reviews, rewards, backgroundMusic };
+    return { reviews, ratings, rewards, backgroundMusic };
   },
   head: () =>
     seoHead({
@@ -50,7 +51,7 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   const { products } = useShop();
-  const { reviews, rewards } = Route.useLoaderData();
+  const { reviews, ratings, rewards } = Route.useLoaderData();
   const english = isEnglishStore();
   const homeUrl = SITE_ORIGIN + storeHref("/");
   const heroProducts = products
@@ -178,7 +179,9 @@ function Index() {
           sharedWorld
           bgImage="/scenes/library.webp"
           mobileImage="/scenes/library-mobile.webp"
-          spotlight={<RotatingSpotlight products={collectionProducts(products, "story")} />}
+          spotlight={
+            <RotatingSpotlight products={collectionProducts(products, "story")} ratings={ratings} />
+          }
         />
         <ProductCarouselSection
           id="emotii"
@@ -190,7 +193,12 @@ function Index() {
             "Uneori, «mă gândesc la tine» încape într-o melodie. Un dar mic, cu un loc mare în suflet.",
           )}
           bgImage={bgEmotie}
-          spotlight={<RotatingSpotlight products={collectionProducts(products, "emotion")} />}
+          spotlight={
+            <RotatingSpotlight
+              products={collectionProducts(products, "emotion")}
+              ratings={ratings}
+            />
+          }
         />
         <ProductCarouselSection
           id="dedicate"
@@ -203,7 +211,12 @@ function Index() {
           )}
           bgImage="/scenes/landing-dedicated-v2.webp"
           mobileImage="/scenes/landing-dedicated-mobile-v2.webp"
-          spotlight={<RotatingSpotlight products={collectionProducts(products, "dedicated")} />}
+          spotlight={
+            <RotatingSpotlight
+              products={collectionProducts(products, "dedicated")}
+              ratings={ratings}
+            />
+          }
         />
         <UpcomingCollection products={upcoming} />
         <MagicVote />
