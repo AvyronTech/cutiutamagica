@@ -396,7 +396,6 @@
     radial-gradient(ellipse at 50% 47%, transparent 43%, #20131985 100%),
     linear-gradient(0deg, #1d141766, transparent 34%),
     var(--workroom) 49% 62% / cover no-repeat;
-  translate: 0 var(--work-parallax, 0px);
 }
 .work-stage > img {
   position: absolute;
@@ -855,7 +854,9 @@
   padding-top: 0.75rem;
   border-top: 1px solid #d5b57a44;
 }
-.work-return h2 {
+.work-return summary,
+.work-return-inline summary {
+  cursor: pointer;
   font-family: var(--font-display), Georgia, serif;
   font-size: 1.15rem;
 }
@@ -863,8 +864,18 @@
   max-width: 66ch;
   margin-top: 0.6rem;
 }
-
-body:has(.work-checkout, .work-checkout-result) :is(.magic-scroll-rail, .store-widget-trigger, .page-back-dock) {
+.work-save-personalization {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  text-align: center;
+}
+.work-save-personalization p {
+  margin: 0;
+  max-width: 48ch;
+}
+body:has(.work-checkout, .work-checkout-result)
+  :is(.magic-scroll-rail, .store-widget-trigger, .page-back-dock) {
   display: none;
 }
 

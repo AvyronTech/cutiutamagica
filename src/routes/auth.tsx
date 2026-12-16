@@ -3,7 +3,7 @@ import { createFileRoute, Link, useSearch } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { motion, useReducedMotion } from "framer-motion";
-import { useState, type FormEvent, type PointerEvent } from "react";
+import { useEffect, useState, type FormEvent, type PointerEvent } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -19,12 +19,13 @@ import {
 } from "lucide-react";
 import { z } from "zod";
 import { loginAdminAccount } from "@/lib/admin-auth.functions";
-import { reviewApi, type Reviewer } from "@/lib/reviews";
+import { reviewApi, type CustomerAuthProviders, type Reviewer } from "@/lib/reviews";
 import { authDestination, isAdminDestination } from "@/lib/customer-account";
 
 const authSearchSchema = z.object({
   redirect: z.string().optional(),
   role: z.enum(["client", "admin"]).optional(),
+  facebook: z.enum(["neconfigurat", "eroare", "asociere"]).optional(),
 });
 
 export const Route = createFileRoute("/auth")({
@@ -55,7 +56,7 @@ function AuthPage() {
   const search = useSearch({ from: "/auth" });
   const customerMode =
     search.role === "client" || (search.role !== "admin" && !isAdminDestination(search.redirect));
-  if (customerMode) return <CustomerAuth redirect={search.redirect} />;
+  if (customerMode) return <CustomerAuth redirect={search.redirect} facebook={search.facebook} />;
   return <AdminAuth redirect={search.redirect} />;
 }
 
@@ -223,18 +224,19 @@ function AdminAuth({ redirect }: { redirect?: string }) {
   );
 }
 
-function CustomerAuth({ redirect }: { redirect?: string }) {
+function CustomerAuth({
+  redirect,
+  facebook,
+}: {
+  redirect?: string;
+  facebook?: "neconfigurat" | "eroare" | "asociere";
+}) {
   const providers = useQuery({
     queryKey: ["reviewer-auth-providers"],
-    queryFn: () =>
-      reviewApi<{
-        google: { enabled: boolean };
-        apple: { enabled: boolean };
-        email: { enabled: boolean };
-      }>("/api/v1/reviewer/providers"),
+    queryFn: () => reviewApi<CustomerAuthProviders>("/api/v1/reviewer/providers"),
     retry: false,
   });
-  const [mode, setMode] = useState<"password" | "email" | "forgot">("email");
+  const [mode, setMode] = useState<"password" | "email" | "forgot">("password");
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -242,310 +244,351 @@ function CustomerAuth({ redirect }: { redirect?: string }) {
   const [email, setEmail] = useState("");
   const [challengeId, setChallengeId] = useState("");
   const [code, setCode] = useState("");
+  const [link, setLink] = useState<{ challengeId: string; token: string }>();
+  const [confirmLinkEmail, setConfirmLinkEmail] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(
+    facebook === "asociere"
+      ? "Conectează-te mai întâi cu parola sau prin e-mail, apoi asociază Facebook din setările contului."
+      : facebook
+        ? "Conectarea cu Facebook nu a reușit. Poți continua prin e-mail."
+        : "",
+  );
 
-  async function loginWithPassword(event: FormEvent<HTMLFormElement>) {
+  useEffect(() => {
+    const fragment = window.location.hash;
+    if (!fragment.startsWith("#email-login=")) return;
+    const match = /^#email-login=([0-9a-f-]{36})\.([0-9a-f]{64})$/.exec(fragment);
+    window.history.replaceState(
+      window.history.state,
+      "",
+      window.location.pathname + window.location.search,
+    );
+    if (match) setLink({ challengeId: match[1], token: match[2] });
+    else setError("Linkul este incomplet. Cere un link nou prin e-mail.");
+  }, []);
+
+  const destination =
+    mode === "forgot" ? "/cont#securitatea-contului" : authDestination(redirect, "client");
+  const available = providers.data;
+  const oauthProviders = (["google", "apple", "facebook"] as const).filter(
+    (provider) => available?.[provider]?.enabled,
+  );
+
+  function changeMode(next: typeof mode) {
+    setMode(next);
+    setChallengeId("");
+    setCode("");
+    setLink(undefined);
+    setConfirmLinkEmail(false);
+    setError("");
+    if (next !== "password") {
+      setPassword("");
+      setShowPassword(false);
+      if (identifier.includes("@")) setEmail(identifier.trim());
+    }
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
     setError("");
     try {
-      await reviewApi<Reviewer>("/api/v1/reviewer/login", {
-        method: "POST",
-        body: JSON.stringify({ identifier, password, remember }),
-      });
-      window.location.assign(authDestination(redirect, "client"));
+      if (link) {
+        const result = await reviewApi<{ redirect: string } | { needsEmail: true }>(
+          "/api/v1/reviewer/email/link",
+          {
+            method: "POST",
+            body: JSON.stringify({
+              ...link,
+              remember,
+              email: confirmLinkEmail ? email : undefined,
+            }),
+          },
+        );
+        if ("needsEmail" in result) {
+          setConfirmLinkEmail(true);
+          setBusy(false);
+          return;
+        }
+        window.location.assign(authDestination(result.redirect, "client"));
+      } else if (mode === "password") {
+        await reviewApi<Reviewer>("/api/v1/reviewer/login", {
+          method: "POST",
+          body: JSON.stringify({ identifier, password, remember }),
+        });
+        window.location.assign(destination);
+      } else if (challengeId) {
+        await reviewApi<Reviewer>("/api/v1/reviewer/email/verify", {
+          method: "POST",
+          body: JSON.stringify({ email, challengeId, code, remember }),
+        });
+        window.location.assign(destination);
+      } else {
+        const result = await reviewApi<{ challengeId: string }>("/api/v1/reviewer/email/start", {
+          method: "POST",
+          body: JSON.stringify({ email, redirect: destination }),
+        });
+        setChallengeId(result.challengeId);
+        setBusy(false);
+      }
     } catch (cause) {
       setError(readableError(cause));
       setBusy(false);
     }
   }
 
-  async function requestCode(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setBusy(true);
-    setError("");
-    try {
-      const result = await reviewApi<{ challengeId: string }>("/api/v1/reviewer/email/start", {
-        method: "POST",
-        body: JSON.stringify({ email }),
-      });
-      setChallengeId(result.challengeId);
-    } catch (cause) {
-      setError(readableError(cause));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function verifyCode(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setBusy(true);
-    setError("");
-    try {
-      await reviewApi<Reviewer>("/api/v1/reviewer/email/verify", {
-        method: "POST",
-        body: JSON.stringify({ email, challengeId, code, remember }),
-      });
-      window.location.assign(
-        mode === "forgot" ? "/cont#securitatea-contului" : authDestination(redirect, "client"),
-      );
-    } catch (cause) {
-      setError(readableError(cause));
-      setBusy(false);
-    }
-  }
+  const passwordMode = mode === "password" && !link;
+  const title = link
+    ? "Confirmă conectarea"
+    : challengeId
+      ? "Verifică-ți e-mailul"
+      : mode === "forgot"
+        ? "Recuperează accesul"
+        : mode === "email"
+          ? "Conectare prin e-mail"
+          : "Intră în cont";
+  const primaryText =
+    link || challengeId
+      ? "Deschide contul"
+      : passwordMode
+        ? "Conectează-te"
+        : "Trimite linkul de acces";
+  const workingText =
+    link || challengeId ? "Se verifică…" : passwordMode ? "Se conectează…" : "Se trimite…";
 
   return (
     <main className="customer-login">
-      <img
-        className="customer-login__scene"
-        src="/scenes/music-box-world.webp"
-        alt=""
-        aria-hidden="true"
-      />
+      <picture aria-hidden="true">
+        <source media="(max-width: 599px)" srcSet="/scenes/atelier-cinema/workroom-768.avif" />
+        <img
+          className="customer-login__scene"
+          src="/scenes/atelier-cinema/workroom-1672.avif"
+          srcSet="/scenes/atelier-cinema/workroom-768.avif 768w, /scenes/atelier-cinema/workroom-1672.avif 1672w, /scenes/atelier-cinema/workroom-3840.avif 3840w"
+          sizes="100vw"
+          width={1672}
+          height={941}
+          fetchPriority="high"
+          alt=""
+        />
+      </picture>
       <div className="customer-login__shade" aria-hidden="true" />
       <div className="customer-login__layout">
-        <section className="customer-login__story">
+        <section className="customer-login__story" aria-labelledby="customer-login-story">
           <Link className="customer-login__back" to="/">
-            <ArrowLeft size={16} /> Înapoi la magazin
+            <ArrowLeft size={16} aria-hidden /> Înapoi la magazin
           </Link>
-          <span className="customer-login__eyebrow">
-            <Sparkles size={15} /> Contul Cutiuța Magică
-          </span>
-          <h1>
+          <p id="customer-login-story" className="customer-login__story-title">
             Toate poveștile tale, <em>într-un singur loc.</em>
-          </h1>
-          <p>Urmărești comenzile, păstrezi momentele importante și vezi fiecare stea câștigată.</p>
+          </p>
+          <p>Urmărește comenzile, păstrează datele importante și vezi stelele Magic Rewards.</p>
           <div className="customer-login__benefits">
             <span>
-              <Gift size={18} /> Comenzi și cadouri
+              <Gift size={18} aria-hidden /> Comenzi și cadouri
             </span>
             <span>
-              <CalendarDays size={18} /> Calendar personal
+              <CalendarDays size={18} aria-hidden /> Calendar personal
             </span>
             <span>
-              <Sparkles size={18} /> Magic Rewards
+              <Sparkles size={18} aria-hidden /> Magic Rewards
             </span>
           </div>
         </section>
+
         <section className="customer-login__card" aria-labelledby="customer-login-title">
-          <div className="customer-login__icon">
-            <Mail size={23} />
+          <div className="customer-login__heading">
+            <div className="customer-login__icon" aria-hidden>
+              {passwordMode ? <KeyRound size={22} /> : <Mail size={22} />}
+            </div>
+            <div>
+              <p className="customer-login__kicker">Contul Cutiuța Magică</p>
+              <h1 id="customer-login-title">{title}</h1>
+            </div>
           </div>
-          <p className="customer-login__kicker">Bine ai revenit</p>
-          <h2 id="customer-login-title">
-            {challengeId
-              ? "Verifică-ți e-mailul"
-              : mode === "forgot"
-                ? "Recuperează accesul"
-                : "Intră în povestea ta"}
-          </h2>
-          <p className="customer-login__intro">
-            {challengeId
-              ? `Am trimis un cod de 8 cifre la ${email}. Este valabil 10 minute.`
-              : mode === "forgot"
-                ? "Primești un cod pe e-mail. După confirmare poți seta o parolă nouă în cont."
-                : mode === "email"
-                  ? "Intră rapid cu un cod pe e-mail. Dacă ești nou, contul se creează la prima conectare."
-                  : "Conectează-te cu e-mailul sau numărul de telefon și parola contului."}
-          </p>
-          {!challengeId &&
-            mode !== "forgot" &&
-            (providers.data?.google.enabled || providers.data?.apple.enabled) && (
-              <div className="customer-login__alternate customer-login__alternate--first">
-                {providers.data?.google.enabled && (
-                  <a href={`/api/v1/reviewer/oauth/google${remember ? "?remember=1" : ""}`}>
-                    Continuă cu Google <ArrowRight size={16} />
-                  </a>
-                )}
-                {providers.data?.apple.enabled && (
-                  <a href={`/api/v1/reviewer/oauth/apple${remember ? "?remember=1" : ""}`}>
-                    Continuă cu Apple <ArrowRight size={16} />
-                  </a>
-                )}
-                <span>{mode === "email" ? "sau continuă cu e-mailul" : "sau intră cu parola"}</span>
-              </div>
-            )}
-          {mode === "password" ? (
-            <form
-              method="post"
-              onSubmit={(event) => void loginWithPassword(event)}
-              className="customer-login__form"
-            >
-              <label htmlFor="customer-login-identifier">E-mail sau număr de telefon</label>
-              <input
-                id="customer-login-identifier"
-                value={identifier}
-                onChange={(event) => setIdentifier(event.target.value)}
-                autoComplete="username"
-                maxLength={254}
-                required
-                placeholder="nume@exemplu.ro sau 07…"
-              />
-              <label htmlFor="customer-login-password">Parolă</label>
-              <span className="customer-login__password-field">
-                <input
-                  id="customer-login-password"
-                  type={showPassword ? "text" : "password"}
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  autoComplete="current-password"
-                  maxLength={128}
-                  required
-                  placeholder="Parola contului"
-                />
-                <button
-                  type="button"
-                  className="customer-login__reveal"
-                  onClick={() => setShowPassword(!showPassword)}
-                  aria-label={showPassword ? "Ascunde parola" : "Arată parola"}
-                >
-                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
-              </span>
-              <label className="customer-login__remember">
-                <input
-                  type="checkbox"
-                  checked={remember}
-                  onChange={(event) => setRemember(event.target.checked)}
-                />
-                Păstrează-mă conectat
-              </label>
-              <button disabled={busy}>
-                {busy ? "Se conectează…" : "Intră în cont"} <ArrowRight size={17} />
-              </button>
-              <button
-                type="button"
-                className="customer-login__text-button"
-                onClick={() => {
-                  setMode("forgot");
-                  setError("");
-                }}
-              >
-                Am uitat parola
-              </button>
-            </form>
-          ) : challengeId ? (
-            <form
-              method="post"
-              onSubmit={(event) => void verifyCode(event)}
-              className="customer-login__form"
-            >
-              <label htmlFor="customer-login-code">Codul de acces</label>
-              <input
-                id="customer-login-code"
-                value={code}
-                onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 8))}
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                pattern="[0-9]{8}"
-                maxLength={8}
-                required
-                placeholder="00000000"
-                autoFocus
-              />
-              <button disabled={busy || code.length !== 8}>
-                {busy ? "Se verifică…" : "Deschide contul"} <ArrowRight size={17} />
-              </button>
-              <label className="customer-login__remember">
-                <input
-                  type="checkbox"
-                  checked={remember}
-                  onChange={(event) => setRemember(event.target.checked)}
-                />
-                Păstrează-mă conectat
-              </label>
-              <button
-                type="button"
-                className="customer-login__text-button"
-                onClick={() => {
-                  setChallengeId("");
-                  setCode("");
-                  setError("");
-                }}
-              >
-                Schimbă adresa de e-mail
-              </button>
-            </form>
-          ) : (
-            <form
-              method="post"
-              onSubmit={(event) => void requestCode(event)}
-              className="customer-login__form"
-            >
-              <label htmlFor="customer-login-email">Adresa ta de e-mail</label>
-              <input
-                id="customer-login-email"
-                type="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                autoComplete="email"
-                inputMode="email"
-                maxLength={254}
-                required
-                placeholder="nume@exemplu.ro"
-              />
-              <button
-                disabled={busy || providers.isLoading || providers.data?.email.enabled === false}
-              >
-                {busy ? "Se trimite…" : "Trimite codul de acces"} <ArrowRight size={17} />
-              </button>
-              <label className="customer-login__remember">
-                <input
-                  type="checkbox"
-                  checked={remember}
-                  onChange={(event) => setRemember(event.target.checked)}
-                />
-                Păstrează-mă conectat
-              </label>
-            </form>
-          )}
-          <div className="customer-login__options">
-            {mode !== "password" && (
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("password");
-                  setChallengeId("");
-                  setError("");
-                }}
-              >
-                Intră cu parolă
-              </button>
-            )}
-            {mode !== "email" && (
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("email");
-                  setChallengeId("");
-                  setError("");
-                }}
-              >
-                Creează cont / intră cu cod pe e-mail
-              </button>
-            )}
-          </div>
-          {error && (
-            <p className="customer-login__error" role="alert">
-              {error}
+          {!passwordMode && (
+            <p className="customer-login__intro" aria-live="polite">
+              {link
+                ? confirmLinkEmail
+                  ? "Confirmă adresa la care ai primit linkul."
+                  : "Folosește linkul pe care l-ai solicitat pentru a deschide contul în acest browser."
+                : challengeId
+                  ? `Ți-am trimis un link și un cod la ${email}. Le poți folosi o singură dată, în 10 minute.`
+                  : mode === "forgot"
+                    ? "După ce te conectezi prin e-mail, poți seta o parolă nouă în cont."
+                    : "Primești un link și un cod de rezervă. Dacă ești la prima vizită, contul se creează când confirmi adresa."}
             </p>
           )}
-          {providers.data?.email.enabled === false &&
-            !providers.data.google.enabled &&
-            !providers.data.apple.enabled && (
-              <p className="customer-login__error" role="status">
-                Accesul prin e-mail este în configurare. Poți continua cumpărăturile fără cont.
+
+          <form
+            method="post"
+            className="customer-login__form"
+            onSubmit={(event) => void submit(event)}
+            aria-busy={busy}
+          >
+            {passwordMode ? (
+              <>
+                <label htmlFor="customer-login-identifier">
+                  E-mail, telefon sau nume de utilizator
+                </label>
+                <input
+                  id="customer-login-identifier"
+                  name="username"
+                  value={identifier}
+                  onChange={(event) => setIdentifier(event.target.value)}
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  minLength={3}
+                  maxLength={254}
+                  required
+                />
+                <label htmlFor="customer-login-password">Parolă</label>
+                <span className="customer-login__password-field">
+                  <input
+                    id="customer-login-password"
+                    name="password"
+                    type={showPassword ? "text" : "password"}
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    autoComplete="current-password"
+                    maxLength={128}
+                    required
+                  />
+                  <button
+                    type="button"
+                    className="customer-login__reveal"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? "Ascunde parola" : "Arată parola"}
+                  >
+                    {showPassword ? (
+                      <EyeOff size={18} aria-hidden />
+                    ) : (
+                      <Eye size={18} aria-hidden />
+                    )}
+                  </button>
+                </span>
+              </>
+            ) : challengeId ? (
+              <>
+                <label htmlFor="customer-login-code">Codul de acces</label>
+                <input
+                  id="customer-login-code"
+                  value={code}
+                  onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 8))}
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  pattern="[0-9]{8}"
+                  maxLength={8}
+                  required
+                  autoFocus
+                />
+              </>
+            ) : !link || confirmLinkEmail ? (
+              <>
+                <label htmlFor="customer-login-email">Adresa ta de e-mail</label>
+                <input
+                  id="customer-login-email"
+                  type="email"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  autoComplete="email"
+                  inputMode="email"
+                  maxLength={254}
+                  required
+                  autoFocus
+                />
+              </>
+            ) : null}
+            <div className="customer-login__form-options">
+              <label className="customer-login__remember">
+                <input
+                  type="checkbox"
+                  checked={remember}
+                  onChange={(event) => setRemember(event.target.checked)}
+                />
+                Rămâi conectat
+              </label>
+              {passwordMode && (
+                <button
+                  type="button"
+                  className="customer-login__text-button"
+                  disabled={busy}
+                  onClick={() => changeMode("forgot")}
+                >
+                  Ai uitat parola?
+                </button>
+              )}
+            </div>
+            {error && (
+              <p className="customer-login__error" role="alert">
+                {error}
               </p>
             )}
-          <p className="customer-login__privacy">
-            Continuând, confirmi că ai citit{" "}
-            <Link to="/politica-de-confidentialitate">Politica de confidențialitate</Link>.
-          </p>
-          <Link className="customer-login__guest" to="/comanda">
-            Cumpără fără cont <ArrowRight size={15} aria-hidden />
-          </Link>
+            {available?.email.enabled === false && !passwordMode && !link && !challengeId && (
+              <p className="customer-login__error" role="status">
+                Conectarea prin e-mail este momentan indisponibilă.
+              </p>
+            )}
+            <button
+              type="submit"
+              disabled={
+                busy ||
+                Boolean(challengeId && code.length !== 8) ||
+                (!passwordMode && !link && !challengeId && available?.email.enabled === false)
+              }
+            >
+              {busy ? workingText : primaryText} <ArrowRight size={17} aria-hidden />
+            </button>
+          </form>
+
+          {passwordMode && (available?.email.enabled !== false || oauthProviders.length > 0) ? (
+            <div className="customer-login__alternate">
+              <p className="customer-login__divider">sau continuă cu</p>
+              <div className="customer-login__providers">
+                {available?.email.enabled !== false && (
+                  <button type="button" disabled={busy} onClick={() => changeMode("email")}>
+                    <Mail size={17} aria-hidden /> Link prin e-mail
+                  </button>
+                )}
+                {oauthProviders.map((provider) => (
+                  <a
+                    key={provider}
+                    href={`/api/v1/reviewer/oauth/${provider}${remember ? "?remember=1" : ""}`}
+                  >
+                    {provider === "google" ? "Google" : provider === "apple" ? "Apple" : "Facebook"}
+                    <ArrowRight size={16} aria-hidden />
+                  </a>
+                ))}
+              </div>
+            </div>
+          ) : !passwordMode ? (
+            <div className="customer-login__options">
+              <button type="button" disabled={busy} onClick={() => changeMode("password")}>
+                Înapoi la conectarea cu parolă
+              </button>
+              {(link || challengeId) && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => changeMode(mode === "forgot" ? "forgot" : "email")}
+                >
+                  Cere un link nou
+                </button>
+              )}
+            </div>
+          ) : null}
+
+          <div className="customer-login__footer">
+            {passwordMode && available?.email.enabled !== false && (
+              <button type="button" disabled={busy} onClick={() => changeMode("email")}>
+                Creează cont
+              </button>
+            )}
+            <Link to="/politica-de-confidentialitate">Confidențialitate</Link>
+            <Link to="/comanda">
+              Cumpără fără cont <ArrowRight size={14} aria-hidden />
+            </Link>
+          </div>
         </section>
       </div>
     </main>

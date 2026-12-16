@@ -191,11 +191,11 @@ export async function getWorkshopOrderDetails(
 
 export async function listWorkshopProjects(db: D1Database) {
   const [projects, labels] = await db.batch([
-    db.prepare(`SELECT id,kind,updatedAt,revision,totalBani,detail FROM (
-      SELECT account_id AS id,'draft' AS kind, updated_at AS updatedAt, revision, NULL AS totalBani, details AS detail
+    db.prepare(`SELECT id,kind,updatedAt,revision,totalBani,detail,cartPending FROM (
+      SELECT account_id AS id,'draft' AS kind, updated_at AS updatedAt, revision, NULL AS totalBani, details AS detail,cart_pending AS cartPending
       FROM studio_drafts WHERE julianday(updated_at)>=${draftCutoff}
       UNION ALL
-      SELECT c.id,'configuration',c.created_at,NULL,c.total_bani,c.snapshot_json FROM studio_configurations c
+      SELECT c.id,'configuration',c.created_at,NULL,c.total_bani,c.snapshot_json,0 FROM studio_configurations c
       WHERE julianday(c.created_at)>=${draftCutoff}
         AND NOT EXISTS(SELECT 1 FROM order_items oi WHERE oi.studio_configuration_id=c.id)
     ) ORDER BY julianday(updatedAt) DESC, id LIMIT 50`),
@@ -207,9 +207,13 @@ export async function listWorkshopProjects(db: D1Database) {
     (labels.results as { id: string; name: string }[]).map(({ id, name }) => [id, name]),
   );
   return (
-    projects.results as (Omit<WorkshopProject, keyof WorkshopSavedSelection> & { detail: string })[]
-  ).map(({ detail, ...project }): WorkshopProject => ({
+    projects.results as (Omit<WorkshopProject, keyof WorkshopSavedSelection | "cartPending"> & {
+      detail: string;
+      cartPending: number;
+    })[]
+  ).map(({ detail, cartPending, ...project }): WorkshopProject => ({
     ...project,
+    cartPending: cartPending === 1,
     ...summarizeSelection(JSON.parse(detail) as Selection, names, false),
   }));
 }

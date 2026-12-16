@@ -14,7 +14,6 @@ export function CookieConsent({ english = false }: { english?: boolean }) {
   const [visible, setVisible] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [experience, setExperience] = useState(false);
-  const [marketing, setMarketing] = useState(false);
   const returnFocus = useRef<HTMLElement | null>(null);
   const title = useRef<HTMLHeadingElement>(null);
 
@@ -25,12 +24,11 @@ export function CookieConsent({ english = false }: { english?: boolean }) {
       returnFocus.current =
         document.activeElement instanceof HTMLElement ? document.activeElement : null;
       setExperience(choice?.experience ?? false);
-      setMarketing(choice?.marketing ?? false);
       setSettingsOpen(true);
       setVisible(true);
     };
     window.addEventListener(CONSENT_OPEN_EVENT, open);
-    const unsubscribe = subscribeConsent(() => setVisible(false));
+    const unsubscribe = subscribeConsent(() => setVisible(!readConsent()));
     return () => {
       window.removeEventListener(CONSENT_OPEN_EVENT, open);
       unsubscribe();
@@ -41,17 +39,31 @@ export function CookieConsent({ english = false }: { english?: boolean }) {
     if (visible && settingsOpen && returnFocus.current) title.current?.focus();
   }, [visible, settingsOpen]);
 
+  function closeSettings() {
+    setSettingsOpen(false);
+    setVisible(!readConsent());
+    returnFocus.current?.focus();
+    returnFocus.current = null;
+  }
+
   if (!visible) return null;
 
   const choose = (choice: Omit<ConsentChoice, "savedAt">) => {
     saveConsent(choice);
-    setVisible(false);
-    returnFocus.current?.focus();
-    returnFocus.current = null;
+    closeSettings();
   };
 
   return (
-    <aside className="cookie-story" aria-labelledby="cookie-story-title">
+    <aside
+      className="cookie-story"
+      aria-labelledby="cookie-story-title"
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && settingsOpen) {
+          event.stopPropagation();
+          closeSettings();
+        }
+      }}
+    >
       <div className="cookie-story__mark" aria-hidden>
         <Sparkles />
       </div>
@@ -63,8 +75,8 @@ export function CookieConsent({ english = false }: { english?: boolean }) {
         <span>
           {storeText(
             english
-              ? "Essential cookies are always on. You can allow usage statistics through Google Analytics and Metricool. Marketing has a separate setting."
-              : "Cele necesare funcționării sunt mereu active. Poți permite statistici de utilizare prin Google Analytics și Metricool. Marketingul are o setare separată.",
+              ? "We use essential storage for the cart, sign-in and your choice. Usage statistics are optional. You can change your choice from the footer."
+              : "Stocarea necesară păstrează coșul, conectarea și alegerea ta. Statisticile de utilizare sunt opționale. Poți reveni oricând la setări din subsol.",
           )}
         </span>
 
@@ -78,20 +90,14 @@ export function CookieConsent({ english = false }: { english?: boolean }) {
             </div>
             <label>
               <span>
-                {storeText(english ? "Experience and analytics" : "Experiență și analiză")}
+                {storeText(
+                  english ? "Usage statistics (optional)" : "Statistici de utilizare (opțional)",
+                )}
               </span>
               <input
                 type="checkbox"
                 checked={experience}
                 onChange={(event) => setExperience(event.target.checked)}
-              />
-            </label>
-            <label>
-              <span>{storeText("Marketing")}</span>
-              <input
-                type="checkbox"
-                checked={marketing}
-                onChange={(event) => setMarketing(event.target.checked)}
               />
             </label>
           </div>
@@ -101,7 +107,7 @@ export function CookieConsent({ english = false }: { english?: boolean }) {
           <button
             type="button"
             className="cookie-story__accept"
-            onClick={() => choose({ necessary: true, experience: true, marketing: true })}
+            onClick={() => choose({ necessary: true, experience: true, marketing: false })}
           >
             <Check aria-hidden /> {storeText(english ? "Accept all" : "Acceptă toate")}
           </button>
@@ -116,18 +122,34 @@ export function CookieConsent({ english = false }: { english?: boolean }) {
             type="button"
             className="cookie-story__preferences"
             aria-expanded={settingsOpen}
-            aria-controls="cookie-story-settings"
-            onClick={() => setSettingsOpen((value) => !value)}
+            aria-controls={settingsOpen ? "cookie-story-settings" : undefined}
+            onClick={(event) => {
+              if (settingsOpen) {
+                closeSettings();
+              } else {
+                returnFocus.current = event.currentTarget;
+                setExperience(readConsent()?.experience ?? false);
+                setSettingsOpen(true);
+              }
+            }}
           >
             <SlidersHorizontal aria-hidden />
-            {storeText(english ? "Settings" : "Setări")}
+            {storeText(
+              settingsOpen
+                ? english
+                  ? "Close settings"
+                  : "Închide setările"
+                : english
+                  ? "Settings"
+                  : "Setări",
+            )}
             <ChevronDown aria-hidden />
           </button>
           {settingsOpen && (
             <button
               type="button"
               className="cookie-story__save"
-              onClick={() => choose({ necessary: true, experience, marketing })}
+              onClick={() => choose({ necessary: true, experience, marketing: false })}
             >
               {storeText(english ? "Save preferences" : "Salvează alegerea")}
             </button>

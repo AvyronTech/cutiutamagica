@@ -1,9 +1,8 @@
 import { storeSchema } from "@/i18n/store-schema";
-import { storeText } from "@/i18n/storefront";
+import { isEnglishStore, storeText } from "@/i18n/storefront";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import AssemblyStory from "@/components/site/AssemblyStory";
-import { AtelierRoom } from "@/components/site/AtelierRoom";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowDown, ArrowUpRight } from "lucide-react";
 
 import { seoHead } from "@/lib/seo-head";
 import { FeatureBoundary } from "@/components/FeatureBoundary";
@@ -40,28 +39,62 @@ export const Route = createFileRoute("/despre-cutiuta")({
   },
 });
 function AboutBox() {
+  const title = isEnglishStore()
+    ? ["How a music box ", "comes to life"]
+    : ["Cum prinde viață ", "o cutiuță muzicală"];
   return (
     <div className="about-box">
       <header className="about-opening">
-        <AtelierRoom priority />
-        <p className="scene-eyebrow">{storeText("Despre cutiuță")}</p>
-        <h1>
-          {storeText("O cutiuță mică.")}
-          <br />
-          <em>{storeText("Un întreg univers.")}</em>
-        </h1>
-        <p>
-          {storeText(
-            "Intră în atelierul poveștii. Derulează ca să descoperi cutiuța, piesă cu piesă. La final, apasă manivela: tu îi dai viață.",
-          )}
-        </p>
-        <a href="#constructie" className="scene-link">
-          {storeText("Derulează și descoperă ↓")}
-        </a>
-        <Link to="/produse" className="about-skip">
-          {storeText("Mergi direct la cutiuțe ")}
-          <ArrowUpRight size={14} />
-        </Link>
+        <picture className="about-opening__photo">
+          <source
+            media="(max-width: 680px)"
+            type="image/avif"
+            srcSet="/atelier/about-hero/mobile-480.avif 480w, /atelier/about-hero/mobile-768.avif 768w, /atelier/about-hero/mobile-960.avif 960w, /atelier/about-hero/mobile-1440.avif 1440w, /atelier/about-hero/mobile-2160.avif 2160w"
+            sizes="100vw"
+            width={768}
+            height={1365}
+          />
+          <source
+            media="(max-width: 680px)"
+            srcSet="/atelier/about-hero/mobile-768.webp"
+            width={768}
+            height={1365}
+          />
+          <source
+            type="image/avif"
+            srcSet="/atelier/about-hero/desktop-960.avif 960w, /atelier/about-hero/desktop-1440.avif 1440w, /atelier/about-hero/desktop-1920.avif 1920w, /atelier/about-hero/desktop-2560.avif 2560w, /atelier/about-hero/desktop-3840.avif 3840w"
+            sizes="100vw"
+          />
+          <img
+            src="/atelier/about-hero/desktop-1440.webp"
+            alt=""
+            width={1440}
+            height={810}
+            fetchPriority="high"
+          />
+        </picture>
+        <div className="about-opening__copy">
+          <p className="scene-eyebrow">{storeText("Despre cutiuță")}</p>
+          <h1>
+            {title[0]}
+            <em>{title[1]}</em>
+          </h1>
+          <p className="about-opening__intro">
+            {storeText(
+              "Urmărește cum se îmbină piesele de lemn, cum se așază mecanismul și cum pornește melodia dintr-o rotire de manivelă.",
+            )}
+          </p>
+          <div className="about-opening__actions">
+            <a href="#constructie" className="about-opening__primary">
+              {storeText("Urmărește construcția")}
+              <ArrowDown size={16} aria-hidden />
+            </a>
+            <Link to="/produse" className="about-skip">
+              {storeText("Vezi cutiuțele")}
+              <ArrowUpRight size={15} aria-hidden />
+            </Link>
+          </div>
+        </div>
       </header>
       <FeatureBoundary name="Prezentarea cutiuței">
         <AssemblyStory />

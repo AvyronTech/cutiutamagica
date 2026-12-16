@@ -2,7 +2,7 @@ import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { catalogMovement, crankRod, shaft } from "./catalog-movement";
-import type { AssemblyProfile } from "./assembly-profiles";
+import { assemblySequence, type AssemblyProfile } from "./assembly-profiles";
 
 export function buildAssemblyModel(profile: AssemblyProfile, anisotropy: number) {
   const [width, depth, height] = profile.dimensions;
@@ -21,6 +21,7 @@ export function buildAssemblyModel(profile: AssemblyProfile, anisotropy: number)
     turn: T.Euler;
     start: number;
     end: number;
+    lift: number;
   }[] = [];
   const textures = new Set<T.Texture>();
   const materials = new Set<T.MeshStandardMaterial>();
@@ -79,10 +80,17 @@ export function buildAssemblyModel(profile: AssemblyProfile, anisotropy: number)
   const steel = finish({ color: 0xcdc6b7, metalness: 0.83, roughness: 0.3 });
   const pin = finish({ color: 0x615347, metalness: 0.72, roughness: 0.41 });
 
-  function piece(start: number, end: number, from: T.Vector3, turn = new T.Euler()) {
+  function piece(
+    id: keyof typeof assemblySequence,
+    from: T.Vector3,
+    turn = new T.Euler(),
+    lift = 0,
+  ) {
     const group = new T.Group();
+    group.name = id;
     root.add(group);
-    parts.push({ group, from, turn, start, end });
+    const { start, end } = assemblySequence[id];
+    parts.push({ group, from, turn, start, end, lift });
     return group;
   }
   function solid(
@@ -145,9 +153,10 @@ export function buildAssemblyModel(profile: AssemblyProfile, anisotropy: number)
   const fingerHeight = (rim - bottom) / fingerRows;
   const joinClearance = 0.012;
   const endFinger = (row: number) => row % 2 === 0;
-  block(root, [width, bottom, depth], [0, bottom / 2, 0], wood, 0.02);
-  const front = piece(0.01, 0.19, new T.Vector3(0, 0.5, 1.5), new T.Euler(0.11, 0, 0));
-  const back = piece(0.015, 0.18, new T.Vector3(0, 0.6, -1.5), new T.Euler(-0.1, 0, 0));
+  const base = piece("base", new T.Vector3(0, 0.9, 0.24), new T.Euler(0.13, 0.05, -0.07));
+  block(base, [width, bottom, depth], [0, bottom / 2, 0], wood, 0.02);
+  const back = piece("back", new T.Vector3(0, 1.18, -1.25), new T.Euler(-0.45, 0, 0), 0.32);
+  const front = piece("front", new T.Vector3(0, 1.18, 1.38), new T.Euler(0.45, 0, 0), 0.3);
   const sides: T.Group[] = [];
   for (const [direction, group] of [
     [1, front],
@@ -191,10 +200,10 @@ export function buildAssemblyModel(profile: AssemblyProfile, anisotropy: number)
   );
   for (const side of [-1, 1]) {
     const group = piece(
-      0.04,
-      0.23,
-      new T.Vector3(side * 1.7, 0.55, 0),
-      new T.Euler(0, 0, side * -0.13),
+      side < 0 ? "left" : "right",
+      new T.Vector3(side * 1.65, 1.02, 0),
+      new T.Euler(0, side * 0.12, side * -0.48),
+      0.33,
     );
     sides.push(group);
     const shape = new T.Shape();
@@ -260,13 +269,22 @@ export function buildAssemblyModel(profile: AssemblyProfile, anisotropy: number)
         );
     }
   }
-  const mechanism = piece(0.2, 0.4, new T.Vector3(0, 4.1, 1.1), new T.Euler(0.17, -0.15, 0.08));
+  const mechanism = piece(
+    "mechanism",
+    new T.Vector3(0.52, 4.0, 0.58),
+    new T.Euler(0.31, -0.24, 0.14),
+  );
   const movement = catalogMovement();
   movement.position.y = bottom;
   movement.scale.setScalar(movementScale);
   mechanism.add(movement);
 
-  const lidMount = piece(0.39, 0.54, new T.Vector3(0, 2.85, -1.38), new T.Euler(-0.16, 0.1, 0));
+  const lidMount = piece(
+    "lid",
+    new T.Vector3(-0.25, 2.65, -1.4),
+    new T.Euler(-0.48, 0.17, 0.13),
+    0.23,
+  );
   const lid = new T.Group();
   lid.position.set(0, axleY, axleZ);
   lidMount.add(lid);
@@ -303,7 +321,11 @@ export function buildAssemblyModel(profile: AssemblyProfile, anisotropy: number)
       [-Math.PI / 2, 0, 0],
     );
 
-  const crankMount = piece(0.58, 0.73, new T.Vector3(3.9, 0.7, 0.15), new T.Euler(0, 0.25, -0.25));
+  const crankMount = piece(
+    "crank",
+    new T.Vector3(2.48, 0.78, 0.27),
+    new T.Euler(0.64, -0.3, -0.46),
+  );
   const crank = new T.Group();
   crank.position.set(width / 2, crankY, crankZ);
   crankMount.add(crank);

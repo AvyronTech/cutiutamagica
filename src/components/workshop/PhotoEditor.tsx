@@ -1,6 +1,6 @@
 import { Upload } from "lucide-react";
 import { storeText } from "@/i18n/storefront";
-import { useState, useRef, useEffect, useId } from "react";
+import { useState, useRef, useEffect, useId, type RefObject } from "react";
 import { cropGeometry, effectivePpi, initialCrop, workshopCropSize } from "@/lib/workshop";
 import { imageDimensions, type WorkshopPhotoPreview } from "@/lib/workshop-image";
 
@@ -14,6 +14,7 @@ type Props = {
   onOriginal?: (image: ImageBitmap | null) => void;
   onChange: (preview: WorkshopPhotoPreview | null) => void;
   onPending?: (pending: boolean) => void;
+  fileInput?: RefObject<HTMLInputElement | null>;
 };
 export default function PhotoEditor({
   width,
@@ -25,6 +26,7 @@ export default function PhotoEditor({
   onRemove,
   onSelect,
   inactive = false,
+  fileInput,
 }: Props) {
   const id = useId(),
     sequence = useRef(0),
@@ -125,7 +127,8 @@ export default function PhotoEditor({
       }
     }
   }
-  const inputRef = useRef<HTMLInputElement>(null);
+  const ownInput = useRef<HTMLInputElement>(null);
+  const inputRef = fileInput ?? ownInput;
   function clear() {
     sequence.current++;
     pendingDecode.current = false;
@@ -153,6 +156,9 @@ export default function PhotoEditor({
         <span id={id + "-help"}>
           {storeText("Alege sau trage o fotografie · JPG, PNG · maximum 8 MB")}
         </span>
+        <small>
+          {width} × {height} mm · {storeText("Încadrare la dimensiunea capacului")}
+        </small>
         <span className="work-file-action">
           <Upload size={16} aria-hidden />
           {storeText("Încarcă fotografia")}
@@ -169,7 +175,7 @@ export default function PhotoEditor({
           aria-label={label}
           aria-describedby={id + "-help"}
           accept="image/png,image/jpeg"
-          onChange={(e) => (e.target.files?.[0] ? void accept(e.target.files[0]) : clear())}
+          onChange={(e) => void accept(e.target.files?.[0])}
         />
       </label>
       {error && <p role="alert">{storeText(error)}</p>}

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
+import { handleCustomerProfile } from "./api/customer-profile";
 import { handleCustomerBilling } from "./api/customer-billing";
 import { handleCustomerLoyalty } from "./api/customer-loyalty";
 import { handlePersonalization } from "./api/personalization";
@@ -300,5 +301,125 @@ describe("customer account access boundaries", () => {
       sql.prepare("SELECT display_name FROM review_accounts WHERE id='a'").get()?.display_name,
     ).toBe(displayName);
     expect(sql.prepare("SELECT COUNT(*) AS n FROM review_accounts").get()?.n).toBe(2);
+  });
+});
+
+describe("customer contact details and avatars", () => {
+  const profilePath = "/api/v1/customer/profile";
+  const avatarPath = profilePath + "/avatar";
+  const details = {
+    displayName: "Client editat",
+    phone: "031 234 5678",
+    address: {
+      line1: "Strada Exemplului 12",
+      city: "București",
+      county: "București",
+      sector: 3,
+      postalCode: "030000",
+    },
+  };
+
+  it("saves only the authenticated customer's profile and upserts one address", async () => {
+    sql.exec("UPDATE review_accounts SET phone_e164='+40711700100' WHERE id='a'");
+    expect((await handleCustomerProfile(request(profilePath, null), env))?.status).toBe(401);
+    expect(
+      (
+        await handleCustomerProfile(
+          request(profilePath, tokenA, "PUT", details, "https://other.test"),
+          env,
+        )
+      )?.status,
+    ).toBe(403);
+    const forged = await handleCustomerProfile(
+      request(profilePath, tokenA, "PUT", { ...details, accountId: "b" }),
+      env,
+    );
+    expect(forged?.status).toBe(400);
+    const missingSector = { ...details, address: { ...details.address, sector: 0 } };
+    expect(
+      (await handleCustomerProfile(request(profilePath, tokenA, "PUT", missingSector), env))
+        ?.status,
+    ).toBe(400);
+    for (const displayName of ["Client editat", "Client actualizat"]) {
+      const updated = (await handleCustomerProfile(
+        request(profilePath, tokenA, "PUT", { ...details, displayName }),
+        env,
+      ))!;
+      expect(updated.status).toBe(200);
+      expect(await updated.json()).toMatchObject({
+        data: { displayName, phone: "+40312345678", address: details.address },
+      });
+    }
+    expect(sql.prepare("SELECT COUNT(*) AS n FROM customer_addresses").get()?.n).toBe(1);
+    expect(
+      sql.prepare("SELECT phone_e164 FROM review_accounts WHERE id='a'").get()?.phone_e164,
+    ).toBe("+40711700100");
+    const other = (await handleCustomerProfile(
+      request(profilePath + "?accountId=a", tokenB),
+      env,
+    ))!;
+    expect(other.headers.get("cache-control")).toBe("private, no-store");
+    expect(await other.json()).toMatchObject({
+      data: { accountId: "b", address: null, displayName: "Client b" },
+    });
+    expect(
+      (
+        await handleCustomerProfile(
+          request(profilePath, tokenA, "PUT", { ...details, address: null }),
+          env,
+        )
+      )?.status,
+    ).toBe(200);
+    expect(sql.prepare("SELECT count(*) AS n FROM customer_addresses").get()?.n).toBe(0);
+    expect(sql.prepare("SELECT count(*) AS n FROM orders").get()?.n).toBe(2);
+  });
+
+  it("keeps uploaded avatars private and retires a replaced photo", async () => {
+    const storage = new Map<string, Uint8Array<ArrayBuffer>>();
+    const jpeg = new Uint8Array(readFileSync("public/brand/avatare/cutiuta.jpg"));
+    Object.assign(env, {
+      MEDIA: {
+        put: async (key: string, value: Uint8Array<ArrayBuffer>) => storage.set(key, value),
+        get: async (key: string) => {
+          const value = storage.get(key);
+          return value ? { body: new Blob([value]).stream() } : null;
+        },
+        delete: async (key: string) => storage.delete(key),
+      },
+    });
+    const avatarRequest = request(avatarPath, tokenA, "PUT", { preset: "vulpea" });
+    expect((await handleCustomerProfile(avatarRequest, env))?.status).toBe(200);
+    const upload = (bytes: Uint8Array<ArrayBuffer>) =>
+      new Request(`https://cutiutamagica.eu${avatarPath}`, {
+        method: "POST",
+        headers: {
+          origin: "https://cutiutamagica.eu",
+          "content-type": "image/jpeg",
+          cookie: `cm_reviewer=${tokenA}`,
+        },
+        body: bytes,
+      });
+    expect((await handleCustomerProfile(upload(new Uint8Array(300000)), env))?.status).toBe(413);
+    expect((await handleCustomerProfile(upload(jpeg.slice(0, -2)), env))?.status).toBe(415);
+    const saved = (await handleCustomerProfile(upload(jpeg), env))!;
+    expect(saved.status).toBe(200);
+    const {
+      data: { avatar },
+    } = (await saved.json()) as { data: { avatar: { url: string } } };
+    expect(avatar.url).toMatch(/^\/api\/v1\/customer\/profile\/avatar\?v=/);
+    expect(avatar.url).not.toContain("private/");
+    const photo = (await handleCustomerProfile(request(avatar.url), env))!;
+    expect(photo.status).toBe(200);
+    expect(photo.headers.get("cache-control")).toBe("private, no-store");
+    expect(new Uint8Array(await photo.arrayBuffer())).toEqual(jpeg);
+    expect((await handleCustomerProfile(request(avatar.url, tokenB), env))?.status).toBe(404);
+    expect((await handleCustomerProfile(request(avatar.url, null), env))?.status).toBe(401);
+    const changed = (await handleCustomerProfile(
+      request(avatarPath, tokenA, "PUT", { preset: "bufnita" }),
+      env,
+    ))!;
+    expect(await changed.json()).toMatchObject({ data: { avatar: { preset: "bufnita" } } });
+    expect(storage.size).toBe(0);
+    expect((await handleCustomerProfile(request(avatar.url), env))?.status).toBe(404);
   });
 });

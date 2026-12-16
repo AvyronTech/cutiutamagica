@@ -70,11 +70,19 @@ export function createWorkshopModel(
   renderer.shadowMap.needsUpdate = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   const scene = new T.Scene();
+  const tableScene = new T.Scene();
+  renderer.autoClear = false;
   const lightingRequest = new AbortController();
   scene.environmentIntensity = 0.62;
   const max = Math.max(w, d, h);
   const verticalFov = 34;
   const camera = new T.PerspectiveCamera(verticalFov, 1, max * 0.01, max * 20);
+  // Use one display table in both finishes, even when the box's dimensions change.
+  const tableScale = 64;
+  const tableCamera = new T.PerspectiveCamera(verticalFov, 1, tableScale * 0.01, tableScale * 20);
+  const tableFocus = tableScale * 0.48;
+  tableCamera.position.set(tableScale * 1.88, tableFocus + tableScale * 1.96, tableScale * 2.84);
+  tableCamera.lookAt(0, tableFocus, 0);
   const inspectionCamera = new T.PerspectiveCamera();
   const controls = new OrbitControls(inspectionCamera, canvas);
   controls.minDistance = max * 1.08;
@@ -230,8 +238,10 @@ export function createWorkshopModel(
   const insetWidth = w - 2 * t;
   const lidWidth = insetWidth - Math.min(insetWidth * 0.1, 0.35);
   const lidDepth = d / 2 - hingeZ - 0.35;
-  const outerWidth = Math.min(p.outerWidth, lidWidth);
-  const outerDepth = Math.min(p.outerDepth, lidDepth);
+  const printableArea = (width: number, depth: number) => {
+    const fit = Math.min(1, lidWidth / width, lidDepth / depth);
+    return new T.PlaneGeometry(width * fit, depth * fit);
+  };
   const lid = new T.Group();
   lid.position.set(0, hingeY, hingeZ);
   base.add(lid);
@@ -239,7 +249,9 @@ export function createWorkshopModel(
   const art = (outer: boolean) => {
     const m = new T.MeshBasicMaterial({ color: 0xf6f3ef, toneMapped: false });
     mats.add(m);
-    const g = new T.PlaneGeometry(outer ? outerWidth : lidWidth, outer ? outerDepth : lidDepth);
+    const g = outer
+      ? printableArea(p.outerWidth, p.outerDepth)
+      : printableArea(p.innerWidth, p.innerDepth);
     const o = mesh(lid, g, m, 0, (outer ? 1 : -1) * (p.lid / 2 + 0.08), lidDepth / 2);
     o.rotation.x = outer ? -Math.PI / 2 : Math.PI / 2;
     o.visible = false;
@@ -342,16 +354,19 @@ export function createWorkshopModel(
   const rimLight = new T.DirectionalLight(0xffcf9f, 0.86);
   rimLight.position.set(max * 1.5, max * 1.2, -max * 2);
   scene.add(rimLight);
-  const table = createStoryStudio(max, detailedStudio, { geos, mats, textures });
-  scene.add(table);
-  const stage = host.parentElement;
+  const table = createStoryStudio(tableScale, detailedStudio, { geos, mats, textures });
+  tableScene.add(table);
+  tableScene.environmentIntensity = scene.environmentIntensity;
+  const tableLight = light.clone();
+  tableLight.castShadow = false;
+  tableLight.position.multiplyScalar(tableScale / max);
+  const tableRim = rimLight.clone();
+  tableRim.position.multiplyScalar(tableScale / max);
+  tableScene.add(tableLight, tableRim, new T.HemisphereLight(0xf5ebdf, 0x534633, 0.98));
   const vertical = new T.Vector3(0, 1, 0);
-  const cameraOffset = new T.Vector3();
   const cameraTarget = new T.Vector3();
-  // Match the room's fixed viewing angle. Yaw turns the box, while zoom, pan and pitch
-  // keep their camera behavior so the glass and room do not circle around the product.
+  // The glass and backdrop use a fixed composition, independent of the inspection camera.
   const roomAzimuth = Math.atan2(0.94, 1.42);
-  let parallax = "";
   let lidFrom = 0,
     lidTo = 0,
     lidStart = 0;
@@ -409,13 +424,11 @@ export function createWorkshopModel(
     camera.position.copy(inspectionCamera.position).applyAxisAngle(vertical, turn);
     cameraTarget.copy(controls.target).applyAxisAngle(vertical, turn);
     camera.lookAt(cameraTarget);
-    table.visible = camera.position.y >= -max * 0.03;
-    cameraOffset.copy(camera.position).sub(cameraTarget).normalize();
-    const nextParallax = reduced.matches ? "0px" : `${Math.round((cameraOffset.y - 0.38) * 12)}px`;
-    if (nextParallax !== parallax) {
-      stage?.style.setProperty("--work-parallax", nextParallax);
-      parallax = nextParallax;
-    }
+    const updateShadows = renderer.shadowMap.needsUpdate;
+    renderer.clear();
+    renderer.render(tableScene, tableCamera);
+    renderer.clearDepth();
+    renderer.shadowMap.needsUpdate = updateShadows;
     renderer.render(scene, camera);
     if (playing && !reduced.matches) invalidate();
   };
@@ -488,6 +501,7 @@ export function createWorkshopModel(
     texture.needsUpdate = true;
     textures.add(texture);
     scene.environment = texture;
+    tableScene.environment = texture;
     invalidate();
   }
   void loadLighting().catch(() => {
@@ -511,6 +525,9 @@ export function createWorkshopModel(
       2 * Math.atan(Math.tan(halfAngle) * Math.max(1, 0.91 / camera.aspect)),
     );
     camera.updateProjectionMatrix();
+    tableCamera.aspect = camera.aspect;
+    tableCamera.fov = camera.fov;
+    tableCamera.updateProjectionMatrix();
     // OrbitControls uses the inspection camera's projection for pan and pinch gestures.
     inspectionCamera.aspect = camera.aspect;
     inspectionCamera.fov = camera.fov;
@@ -556,7 +573,8 @@ export function createWorkshopModel(
           map.dispose();
           return;
         }
-        const panelRatio = side === "inside" ? lidWidth / lidDepth : outerWidth / outerDepth;
+        const panelRatio =
+          side === "inside" ? p.innerWidth / p.innerDepth : p.outerWidth / p.outerDepth;
         const imageRatio = map.image.width / map.image.height;
         // Center-crop to the lid plane without stretching or extending its outer texels.
         map.repeat.set(Math.min(1, panelRatio / imageRatio), Math.min(1, imageRatio / panelRatio));
@@ -590,7 +608,6 @@ export function createWorkshopModel(
       document.removeEventListener("visibilitychange", invalidate);
       reduced.removeEventListener("change", updateMotionPreference);
       canvas.removeEventListener("webglcontextlost", onLost);
-      stage?.style.removeProperty("--work-parallax");
       geos.forEach((g) => g.dispose());
       mats.forEach((m) => m.dispose());
       textures.forEach((t) => t.dispose());

@@ -71,7 +71,11 @@ export type ReviewList = {
   nativeTotal?: number;
   nativeAverage?: number | null;
 };
-export type Reviewer = { id: string; displayName: string; email: string };
+export type Reviewer = { id: string; displayName: string; email: string; username?: string | null };
+export type CustomerAuthProviders = Record<
+  "google" | "apple" | "email" | "facebook",
+  { enabled: boolean }
+>;
 const sourceHosts: Record<ReviewSource, string[]> = {
   store: ["cutiutamagica.eu"],
   facebook: ["facebook.com"],

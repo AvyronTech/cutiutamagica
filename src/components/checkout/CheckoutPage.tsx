@@ -1,3 +1,4 @@
+import { WorkshopCartPending } from "@/components/workshop/WorkshopCartPending";
 import { GiftModeFields } from "@/components/site/GiftMode";
 import { emptyGift, giftShippingCustomer } from "@/lib/gift-mode";
 import { storeText } from "@/i18n/storefront";
@@ -5,7 +6,6 @@ import { CartExtraMagic } from "@/components/site/ProductExtraMagic";
 import { RECOVERY_CONSENT_TEXT } from "@/lib/cart-recovery-contracts";
 import { useCheckoutProgress } from "@/lib/use-checkout-progress";
 import { completeCartProgress, flushCartSession } from "@/lib/cart-session-client";
-import { useStorePreferences } from "@/store/store-preferences-context";
 import { googleShopEvent } from "@/lib/google-analytics";
 import { ReturnBenefit } from "@/components/workshop/ReturnBenefit";
 import { storefrontRequest } from "@/lib/storefront-request";
@@ -60,6 +60,7 @@ import type { EasyboxLocker } from "@/lib/easybox";
 import { trackGrowthEvent } from "@/lib/growth-events";
 import { productLink } from "@/lib/product-url";
 import { reviewApi, type Reviewer } from "@/lib/reviews";
+import { customerProfilePath, type CustomerProfile } from "@/lib/customer-profile";
 
 type PaymentMethod = "cash_on_delivery" | "card";
 type ShippingOption = "home_delivery" | "easybox";
@@ -127,7 +128,6 @@ export type WorkshopCheckout = {
 };
 
 export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {}) {
-  const displayPreferences = useStorePreferences();
   const queryClient = useQueryClient();
   const account = useQuery({
     queryKey: ["reviewer"],
@@ -152,6 +152,13 @@ export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {})
   } = useShop();
   const totalQty = workshop ? 1 : cartQuantity;
   const hasItems = totalQty > 0;
+  const savedProfile = useQuery({
+    queryKey: ["customer-profile", account.data?.id],
+    queryFn: () => reviewApi<CustomerProfile>(customerProfilePath),
+    enabled: Boolean(account.data?.id && hasItems),
+    retry: false,
+    staleTime: 30_000,
+  });
   const hasPersonalization = Boolean(workshop) || itemsDetailed.some((item) => item.workshop);
   const orderLines = workshop
     ? [{ productId: `studio-${workshop.configurationId}`, quantity: 1 }]
@@ -894,6 +901,29 @@ export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {})
                 </small>
               </span>
             </h2>
+            {!gift.enabled && shippingOption === "home_delivery" && savedProfile.data?.address && (
+              <button
+                type="button"
+                className="checkout-use-profile"
+                onClick={() => {
+                  const saved = savedProfile.data;
+                  if (saved?.accountId !== account.data?.id || !saved?.address) return;
+                  const { line1, city, county, postalCode, sector } = saved.address;
+                  restoreTouched.current = true;
+                  setForm((current) => ({
+                    ...current,
+                    phone: saved.phone || current.phone,
+                    address: line1,
+                    city,
+                    county,
+                    postalCode,
+                    sector,
+                  }));
+                }}
+              >
+                <MapPin size={16} aria-hidden /> Folosește telefonul și adresa din profil
+              </button>
+            )}
             <div className="checkout-fields mt-3 grid grid-cols-2 gap-x-2.5 gap-y-2 sm:gap-x-3">
               <label className="col-span-2 block text-xs font-medium text-muted-foreground sm:col-span-1">
                 Nume complet
@@ -1517,6 +1547,7 @@ export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {})
                 ? `${totalQty} ${totalQty === 1 ? "cutiuță aleasă" : "cutiuțe alese"}. Verifică detaliile, apoi noi pregătim povestea pentru drum. ${accountMessage}`
                 : "Alege o cutiuță muzicală pentru a începe comanda."}
             </p>
+            <WorkshopCartPending />
             {totalQty > 0 && (
               <div className="checkout-assurances" aria-label="Avantajele comenzii">
                 {!hasPersonalization || account.data ? (
@@ -1532,12 +1563,6 @@ export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {})
               <p role="status" className="mt-2 text-xs text-muted-foreground">
                 Salvarea temporară nu este disponibilă acum. Poți continua comanda; păstrează
                 această pagină deschisă.
-              </p>
-            )}
-            {displayPreferences?.preferences.currency === "EUR" && (
-              <p className="mt-2 text-xs text-muted-foreground" role="note">
-                Prețurile în EUR din magazin sunt orientative. Comanda și plata se finalizează în
-                RON, la sumele afișate aici.
               </p>
             )}
 

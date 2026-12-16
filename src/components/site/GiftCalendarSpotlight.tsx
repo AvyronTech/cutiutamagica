@@ -1,17 +1,8 @@
 import { storeText } from "@/i18n/storefront";
 import { Link } from "@tanstack/react-router";
-import {
-  ArrowRight,
-  BellRing,
-  CalendarHeart,
-  Gift,
-  Mail,
-  Pause,
-  Play,
-  Sparkles,
-} from "lucide-react";
+import { ArrowRight, CalendarHeart, Gift, Mail, Sparkles } from "lucide-react";
 import { useInView, useReducedMotion } from "framer-motion";
-import { useRef, useState, type CSSProperties } from "react";
+import { useRef, type CSSProperties } from "react";
 
 const occasions = [
   [
@@ -31,7 +22,6 @@ export function GiftCalendarSpotlight() {
   const preview = useRef<HTMLDivElement>(null);
   const inView = useInView(preview, { amount: 0.25 });
   const reduced = useReducedMotion();
-  const [paused, setPaused] = useState(false);
 
   return (
     <section className="gift-calendar" data-world="atelier" aria-labelledby="gift-calendar-title">
@@ -56,10 +46,6 @@ export function GiftCalendarSpotlight() {
             aria-label={storeText("Opțiuni pentru mementouri")}
           >
             <span>
-              <BellRing size={14} aria-hidden="true" />
-              {storeText(" În cont")}
-            </span>
-            <span>
               <Mail size={14} aria-hidden="true" />
               {storeText(" Pe e-mail, dacă alegi")}
             </span>
@@ -82,19 +68,11 @@ export function GiftCalendarSpotlight() {
               <CalendarHeart size={16} aria-hidden="true" />
               {storeText(" Un moment care se apropie")}
             </span>
-            <button
-              type="button"
-              className="gift-calendar-pause"
-              aria-label={storeText(paused ? "Reia exemplele" : "Oprește exemplele")}
-              onClick={() => setPaused((value) => !value)}
-            >
-              {paused ? <Play size={14} aria-hidden /> : <Pause size={14} aria-hidden />}
-            </button>
           </div>
           <p className="sr-only">{occasions[0].map((line) => storeText(line)).join(" ")}</p>
           <div
             className="gift-calendar-examples"
-            data-running={inView && !paused && !reduced}
+            data-running={inView && !reduced}
             aria-hidden="true"
           >
             {occasions.map(([occasion, reminder, note], index) => (

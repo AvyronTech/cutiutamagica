@@ -1,3 +1,4 @@
+import { WorkshopCartPending } from "@/components/workshop/WorkshopCartPending";
 import { CartDelivery } from "@/components/checkout/CartDelivery";
 import { CartExtraMagic } from "@/components/site/ProductExtraMagic";
 import { CartRecoveryResume } from "@/components/site/CartRecoveryResume";
@@ -18,7 +19,7 @@ import {
   Wind,
 } from "lucide-react";
 import { useShop } from "@/store/shop";
-import { useDisplayMoney, useStorePreferences } from "@/store/store-preferences-context";
+import { useDisplayMoney } from "@/store/store-preferences-context";
 import { ProductImage } from "@/components/site/ProductImage";
 import { isAvailable } from "@/data/products";
 import { productLink } from "@/lib/product-url";
@@ -70,7 +71,6 @@ function MagicCart() {
     fragranceAvailable,
   } = useShop();
   const money = useDisplayMoney(),
-    preferences = useStorePreferences(),
     en = isEnglishStore();
   const t = (ro: string, english: string) => (en ? english : ro);
   const account = useQuery({
@@ -266,6 +266,7 @@ function MagicCart() {
           )}
         </p>
       </header>
+      <WorkshopCartPending />
       {!hydrated ? (
         <p className="magic-cart-loading" role="status">
           {t("Pregătim cutiuțele alese…", "Preparing your selection…")}
@@ -651,14 +652,6 @@ function MagicCart() {
                 "No account required. Checkout is in Romanian and payment is in RON.",
               )}
             </p>
-            {preferences?.currency === "EUR" && (
-              <p className="magic-cart-summary-note">
-                {t(
-                  "EUR orientativ. Comanda și plata se finalizează în RON.",
-                  "EUR is indicative. Orders and payments are in RON.",
-                )}
-              </p>
-            )}
           </aside>
         </div>
       ) : (

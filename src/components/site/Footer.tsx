@@ -1,12 +1,12 @@
-import { storeText } from "@/i18n/storefront";
-import { isEnglishStore } from "@/i18n/storefront";
+import { isEnglishStore, storeText } from "@/i18n/storefront";
 import { languagePair } from "@/lib/store-languages";
 import { useSyncExternalStore } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { BrandMark } from "./BrandMark";
 import { FooterScene } from "./FooterScene";
 import avyronLogo from "@/assets/avyron-footer.webp";
-import { PHONE_DISPLAY, PHONE_TEL } from "@/lib/whatsapp";
+import { messageForPath, PHONE_TEL, waLink } from "@/lib/whatsapp";
+import { Mail, MessageCircle, Phone } from "lucide-react";
 import { openConsentSettings } from "@/lib/cookie-consent";
 
 const navGroups = [
@@ -22,11 +22,9 @@ const navGroups = [
   {
     title: "Comanda ta",
     items: [
-      { to: "/cos", label: "Coșul meu" },
+      { to: "/cos", label: "Coșul Meu" },
       { to: "/livrare", label: "Livrare" },
-      { to: "/retur", label: "Retur și garanție" },
-      { to: "/cont", label: "Contul meu" },
-      { to: "/magic-rewards", label: "Magic Rewards" },
+      { to: "/retur", label: "Retur" },
     ],
   },
   {
@@ -34,10 +32,15 @@ const navGroups = [
     items: [
       { to: "/despre-cutiuta", label: "Despre cutiuță" },
       { to: "/termeni-de-utilizare", label: "Termeni de utilizare" },
-      { to: "/politica-de-confidentialitate", label: "Confidențialitate" },
-      { to: "/despre-noi", label: "Despre noi" },
+      { to: "/politica-de-confidentialitate", label: "Confidențialitate & GDPR" },
     ],
   },
+] as const;
+
+const workshopLinks = [
+  { to: "/cont", label: "Contul Tău" },
+  { to: "/despre-noi", label: "Despre Noi" },
+  { to: "/magic-rewards", label: "Magic Stars" },
 ] as const;
 
 const invitations = {
@@ -94,7 +97,8 @@ export function Footer({ pathname }: { pathname: string }) {
     () => window.location.hash,
     () => "",
   );
-  const otherLanguage = isEnglishStore() ? "ro" : "en";
+  const english = isEnglishStore();
+  const otherLanguage = english ? "ro" : "en";
   const invitation = footerInvitation(pathname);
   const year = new Date().getFullYear();
   return (
@@ -120,20 +124,32 @@ export function Footer({ pathname }: { pathname: string }) {
               </Link>
             </div>
           </div>
-          <address className="magic-footer-contact">
-            <div>
-              <span>{storeText("Întrebări")}</span>
-              <a href="mailto:contact@cutiutamagica.eu">{storeText("contact@cutiutamagica.eu")}</a>
-            </div>
-            <div>
-              <span>{storeText("Comenzi")}</span>
-              <a href="mailto:comenzi@cutiutamagica.eu">{storeText("comenzi@cutiutamagica.eu")}</a>
-            </div>
-            <div>
-              <span>{storeText("Telefon")}</span>
-              <a href={`tel:${PHONE_TEL}`}>{storeText(PHONE_DISPLAY)}</a>
-            </div>
-          </address>
+          <div className="magic-footer-shortcuts">
+            <nav className="magic-footer-workshop" aria-labelledby="footer-workshop-title">
+              <strong id="footer-workshop-title">{storeText("Atelierul")}</strong>
+              {workshopLinks.map(({ to, label }) => (
+                <Link key={to} to={to}>
+                  {storeText(label)}
+                  {english ? " (RO)" : ""}
+                </Link>
+              ))}
+            </nav>
+            <address className="magic-footer-contact">
+              <a href={`tel:${PHONE_TEL}`}>
+                <Phone aria-hidden /> {storeText("Telefon")}
+              </a>
+              <a href="mailto:contact@cutiutamagica.eu">
+                <Mail aria-hidden /> {storeText("E-mail")}
+              </a>
+              <a
+                href={waLink(messageForPath(pathname, english))}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <MessageCircle aria-hidden /> WhatsApp
+              </a>
+            </address>
+          </div>
         </div>
 
         <nav className="magic-footer-nav" aria-label={storeText("Navigare subsol")}>
@@ -154,7 +170,7 @@ export function Footer({ pathname }: { pathname: string }) {
                     }
                   >
                     {storeText(item.label)}
-                    {isEnglishStore() && !languagePair(item.to) ? " (RO)" : ""}
+                    {english && !languagePair(item.to) ? " (RO)" : ""}
                   </Link>
                 ))}
               {group.title === "Informații" && (

@@ -62,6 +62,7 @@ export type WorkshopOrderDetails = {
 export type WorkshopProject = WorkshopSavedSelection & {
   id: string;
   kind: "draft" | "configuration";
+  cartPending: boolean;
   updatedAt: string;
   revision?: number;
   totalBani: number | null;

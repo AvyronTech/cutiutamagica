@@ -53,7 +53,7 @@ type ShopCtx = {
   promotion: { unitPrice: number; minQuantity: number } | null;
   cart: CartItem[];
   hydrated: boolean;
-  addWorkshop: (id: string, slug: string, total: number) => void;
+  addWorkshop: (id: string, slug: string, total: number, replaceId?: string | null) => void;
   addToCart: (
     id: string,
     qty?: number,
@@ -406,10 +406,11 @@ export function ShopProvider({
       },
       cart,
       hydrated,
-      addWorkshop: (id, slug, total) => {
+      addWorkshop: (id, slug, total, replaceId) => {
         const key = "studio-" + id;
+        const previous = replaceId ? "studio-" + replaceId : null;
         updateCart((items) => [
-          ...items.filter((i) => i.id !== key),
+          ...items.filter((i) => i.id !== key && i.id !== previous),
           { id: key, qty: 1, addedAt: Date.now(), workshop: { slug, total } },
         ]);
         recordCartInteraction();

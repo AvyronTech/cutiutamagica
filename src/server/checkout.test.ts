@@ -2543,6 +2543,88 @@ it("keeps payment signature checks on compatible historical callbacks", async ()
 });
 
 describe("atelierul comercial", () => {
+  it("keeps a saved workshop project private and converts it to a single priced configuration", async () => {
+    const { handleWorkshopFiles } = await import("./api/workshop-configurations");
+    const accounts = ["workshop-cart-owner", "workshop-cart-other"];
+    const tokens = ["3".repeat(64), "7".repeat(64)];
+    for (const [index, account] of accounts.entries()) {
+      sqlite
+        .prepare(
+          "INSERT INTO review_accounts(id,email,display_name,password_hash,password_salt) VALUES(?,?,'Client QA','test','test')",
+        )
+        .run(account, account + "@example.test");
+      sqlite
+        .prepare("INSERT INTO review_sessions VALUES(?,?,?)")
+        .run(await digest(tokens[index]), account, Math.floor(Date.now() / 1000) + 3600);
+    }
+    sqlite.exec(`UPDATE product_variants SET inventory_policy='deny' WHERE id='variant_kitten_standard';
+      UPDATE inventory_levels SET on_hand_quantity=4,reserved_quantity=0,safety_stock_quantity=0 WHERE variant_id='variant_kitten_standard';`);
+    const draftPath = "/api/v1/workshop/draft";
+    const configPath = "/api/v1/workshop/configurations";
+    const origin = "https://cutiutamagica.eu";
+    const call = (path: string, method: string, body?: object, other = false, sameOrigin = true) =>
+      handleWorkshopFiles(
+        new Request(origin + path, {
+          method,
+          headers: {
+            cookie: "cm_reviewer=" + tokens[other ? 1 : 0],
+            "content-type": "application/json",
+            origin: sameOrigin ? origin : "https://example.test",
+          },
+          body: body && JSON.stringify(body),
+        }),
+        env as Env,
+      );
+    const unfinished = {
+      body: "kitten",
+      version: 2,
+      melody: "kitten",
+      inside: null,
+      outside: null,
+      original: null,
+      insideBrief: "",
+      outsideBrief: "",
+      extras: [],
+    };
+    expect(
+      (await call(draftPath, "POST", { ...unfinished, revision: 0, cartPending: true }))?.status,
+    ).toBe(200);
+    expect(await (await call(draftPath, "GET", undefined, true))?.json()).toEqual({ data: null });
+    expect((await call(draftPath, "PATCH", { revision: 1 }, false, false))?.status).toBe(403);
+    expect((await call(draftPath, "PATCH", { revision: 1 }, true))?.status).toBe(409);
+    expect(
+      (await call(configPath, "POST", { ...unfinished, confirmed: true, draftRevision: 1 }))
+        ?.status,
+    ).toBe(422);
+    const complete = { ...unfinished, insideDesign: "catalog-kitten" };
+    expect((await call(draftPath, "POST", { ...complete, revision: 1 }))?.status).toBe(200);
+    expect(await (await call(draftPath, "GET"))?.json()).toMatchObject({
+      data: { cartPending: true, revision: 2 },
+    });
+    const data = { ...complete, confirmed: true, draftRevision: 2 };
+    expect(
+      (await call(configPath, "POST", { ...data, insideBrief: "Altă compoziție" }))?.status,
+    ).toBe(409);
+    expect((await call(configPath, "POST", data))?.status).toBe(201);
+    expect((await call(configPath, "POST", data))?.status).toBe(409);
+    expect(await (await call(draftPath, "GET"))?.json()).toMatchObject({
+      data: { cartPending: false },
+    });
+    expect(
+      sqlite
+        .prepare("SELECT count(*) n FROM studio_configurations WHERE account_id=?")
+        .get(accounts[0])?.n,
+    ).toBe(1);
+    expect(sqlite.prepare("SELECT count(*) n FROM orders").get()?.n).toBe(0);
+    expect(
+      (await call(draftPath, "POST", { ...unfinished, revision: 2, cartPending: true }))?.status,
+    ).toBe(200);
+    expect((await call(draftPath, "PATCH", { revision: 3 }))?.status).toBe(200);
+    expect(await (await call(draftPath, "GET"))?.json()).toMatchObject({
+      data: { cartPending: false, revision: 3 },
+    });
+  });
+
   it("takes a direct workshop order to Stripe while preserving the buyer’s separate cart", async () => {
     const uid = "workshop-direct-buyer";
     const token = "d".repeat(64);

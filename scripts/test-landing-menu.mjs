@@ -80,7 +80,7 @@ for (const [name, width, engine, english, low] of [
       glass.background.includes("radial-gradient") && glass.background.includes("linear-gradient"),
     );
     assert.ok(glass.left >= 0 && glass.right <= width && glass.bottom <= 900);
-    assert.equal(glass.filter, low ? "none" : "blur(14px) saturate(1.25)");
+    assert.equal(glass.filter, low ? "none" : "blur(12px) saturate(1.2)");
     await p.waitForTimeout(500);
     assert.equal(await menu.isVisible(), true);
     assert.equal(await p.evaluate(() => scrollY), glass.scrollY);
@@ -98,6 +98,54 @@ for (const [name, width, engine, english, low] of [
     await menu.waitFor();
     await p.mouse.click(1, 300);
     await menu.waitFor({ state: "hidden" });
+    if (name === "low-power") {
+      const hero = p.locator(".hero-photo--rotator");
+      const link = hero.locator(".hero-product-link").last();
+      const initial = await link.getAttribute("href");
+      assert.ok(initial, "Hero must show an available product");
+      const cdp = await p.context().newCDPSession(p);
+      const swipe = async (dx, dy) => {
+        await hero.scrollIntoViewIfNeeded();
+        const box = await hero.boundingBox();
+        assert.ok(box);
+        const x = box.x + box.width / 2;
+        const y = box.y + box.height * 0.4;
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+        for (let i = 1; i <= 5; i++)
+          await cdp.send("Input.dispatchTouchEvent", {
+            type: "touchMove",
+            touchPoints: [{ x: x + (dx * i) / 5, y: y + (dy * i) / 5 }],
+          });
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      };
+      const expectProduct = (same) =>
+        p.waitForFunction(
+          ({ initial, same }) => {
+            const links = document.querySelectorAll(".hero-photo--rotator .hero-product-link");
+            return links.length === 1 && (links[0].getAttribute("href") === initial) === same;
+          },
+          { initial, same },
+        );
+      await swipe(-88, 4);
+      await expectProduct(false);
+      assert.equal(p.url(), home, "A swipe does not open the product link");
+      await swipe(88, 4);
+      await expectProduct(true);
+      await hero.scrollIntoViewIfNeeded();
+      const before = await p.evaluate(() => scrollY);
+      await swipe(4, -105);
+      await p.waitForFunction((y) => scrollY > y + 20, before);
+      assert.equal(
+        await link.getAttribute("href"),
+        initial,
+        "Vertical scrolling preserves the slide",
+      );
+      await link.tap();
+      await p.waitForURL(new URL(initial, home).href);
+      await cdp.detach();
+      await p.goto(home);
+      await ready();
+    }
     const calendar = p.locator(".gift-calendar-cta");
     // Let the review carousel enter/leave view before navigating. Three reviews
     // fit on desktop, so autoplay must not start an uninitialized plugin there.
@@ -125,6 +173,27 @@ for (const [name, width, engine, english, low] of [
       english ? "Create your account" : "Creează-ți contul",
     );
     assert.equal(await calendar.getAttribute("href"), "/cont");
+    const channels = p.locator(".gift-calendar-channels > span");
+    assert.equal(await channels.count(), 3);
+    const preview = p.locator(".gift-calendar-preview");
+    await preview.scrollIntoViewIfNeeded();
+    assert.equal(await preview.getByRole("button").count(), 0);
+    if (!low) {
+      const firstExample = p.locator('.gift-calendar-examples[data-running="true"] > div').first();
+      await firstExample.waitFor();
+      assert.equal(
+        await firstExample.evaluate((n) => getComputedStyle(n).animationPlayState),
+        "running",
+      );
+    }
+    if (width >= 390) {
+      const tops = await channels.evaluateAll((items) => items.map((item) => item.offsetTop));
+      assert.ok(
+        tops.every((top) => top === tops[0]),
+        "Calendar benefits fit in a row",
+      );
+    }
+    await p.screenshot({ path: `${output}/${name}-calendar.png` });
     await calendar.click();
     await p.waitForURL("**/cont");
     await p.locator(".customer-account-page").waitFor();
