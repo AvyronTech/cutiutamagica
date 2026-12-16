@@ -13,6 +13,8 @@ const outsideHome =
 const laterChapter =
   /^\.(?:collection-scene|scene-|spotlight-|upcoming-|personalization-compact|personalization-scene|personalization-coming|gift-calendar|landing-rewards|landing-faq|landing-about-entry|review-carousel|review-empty|story-invitation|ecosystem-)/;
 export default defineConfig({
+  // Wrangler uploads the framework output without re-bundling the server modules.
+  environments: { ssr: { build: { minify: true } } },
   css: {
     postcss: {
       plugins: [
