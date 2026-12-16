@@ -15,6 +15,7 @@ import {
 import type { EasyboxLocker } from "@/lib/easybox";
 import { deliverySector, isBucharest, sectorFromPostalCode } from "@/lib/bucharest-sector";
 import { checkoutHomeCourier } from "../services/smartship-couriers";
+import { currentReviewer } from "../review-accounts";
 const json = (data: unknown, status = 200) =>
   Response.json(data, { status, headers: { "cache-control": "no-store" } });
 
@@ -164,12 +165,11 @@ export async function handleShippingCheckout(
         429,
       );
     await env.CACHE.put(rateKey, String(count + 1), { expirationTtl: 120 });
-    const total = await checkoutSubtotal(
-      env.DB,
-      input.data.items,
-      input.data.promotionCode,
-      input.data.customer,
-    );
+    const account = await currentReviewer(request, env);
+    const total = await checkoutSubtotal(env.DB, input.data.items, input.data.promotionCode, {
+      ...input.data.customer,
+      reviewAccountId: account?.id,
+    });
     const fragranceTotal = await checkoutFragranceTotal(env.DB, input.data.items);
     const customer = giftShippingCustomer(input.data.customer, input.data.gift);
     const selectedLocker =

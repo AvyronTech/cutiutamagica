@@ -489,6 +489,7 @@ export async function createWebsiteOrder(
       email: normalizedRequest.customer.email,
       phone: phoneE164,
       cartItems: normalizedItems,
+      reviewAccountId: context.customerAccountId,
     });
   } catch (error) {
     if (error instanceof PromotionCodeError) throw new CheckoutError(error.message, 409);
@@ -611,7 +612,7 @@ export async function createWebsiteOrder(
   };
   const expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString();
   const hasPersonalization = catalogItems.some((item) => item.workshop);
-  const existingCustomer = hasPersonalization
+  const accountCustomer = context.customerAccountId
     ? await db
         .prepare(
           `SELECT cu.id FROM review_accounts a JOIN customers cu
@@ -619,16 +620,21 @@ export async function createWebsiteOrder(
           WHERE a.id = ?1 AND a.status = 'active' AND cu.status = 'active'
           ORDER BY (cu.account_subject = a.id) DESC, cu.updated_at DESC LIMIT 1`,
         )
-        .bind(context.customerAccountId ?? null)
+        .bind(context.customerAccountId)
         .first<DbRow>()
-    : await db
-        .prepare(
-          `SELECT id FROM customers WHERE status = 'active'
+    : null;
+  const existingCustomer =
+    accountCustomer ??
+    (hasPersonalization
+      ? null
+      : await db
+          .prepare(
+            `SELECT id FROM customers WHERE status = 'active'
           AND (email_normalized = ?1 OR lower(email) = ?1)
           ORDER BY updated_at DESC LIMIT 1`,
-        )
-        .bind(normalizedRequest.customer.email)
-        .first<DbRow>();
+          )
+          .bind(normalizedRequest.customer.email)
+          .first<DbRow>());
   if (hasPersonalization && !existingCustomer) {
     throw new CheckoutError(
       "Verifică datele contului în care ai confirmat cutiuța personalizată.",
@@ -662,7 +668,7 @@ export async function createWebsiteOrder(
           totalBani,
           resolvedCustomerId,
           input.paymentMethod,
-          Number(hasPersonalization),
+          Number(Boolean(accountCustomer)),
         ),
     );
   } else {
@@ -1187,6 +1193,8 @@ export async function createWebsiteOrder(
       );
     if (message.includes("SHIPPING_QUOTE_EXPIRED"))
       throw new CheckoutError("Oferta de livrare a expirat. Recalculează livrarea.", 409);
+    if (message.includes("MAGIC_STAR_REWARD_UNAVAILABLE"))
+      throw new CheckoutError("Beneficiul Magic Stars nu mai este disponibil pentru comandă.", 409);
     throw error;
   }
 
@@ -1211,7 +1219,9 @@ export async function checkoutSubtotal(
   db: D1Database,
   items: WebsiteOrderInput["items"],
   promotionCode?: string,
-  customer?: Pick<WebsiteOrderInput["customer"], "email" | "phone">,
+  customer?: Partial<Pick<WebsiteOrderInput["customer"], "email" | "phone">> & {
+    reviewAccountId?: string;
+  },
 ) {
   if (
     items.reduce((sum, item) => sum + item.quantity, 0) > MAX_CART_QUANTITY ||
@@ -1221,7 +1231,7 @@ export async function checkoutSubtotal(
   const merged = new Map<string, number>();
   for (const item of items)
     merged.set(item.productId, (merged.get(item.productId) ?? 0) + item.quantity);
-  const catalog = await loadCatalogItems(db, [...merged.keys()]);
+  const catalog = await loadCatalogItems(db, [...merged.keys()], customer?.reviewAccountId);
   if (catalog.length !== merged.size || catalog.some((p) => p.currency !== STORE_CURRENCY))
     throw new CheckoutError("Un produs nu mai este disponibil.", 409);
   const promotion = await loadBasketPromotion(

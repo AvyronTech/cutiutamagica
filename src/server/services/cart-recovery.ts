@@ -263,6 +263,7 @@ export async function recoverySelection(env: CommerceEnv, cart: RecoveryCart) {
       eligibleMerchandise = await checkoutSubtotal(env.DB, items, draft.promotionCode, {
         email: draft.customer?.email ?? "",
         phone: draft.customer?.phone ?? "",
+        reviewAccountId: cart.account_id ?? undefined,
       });
     } catch {
       // An expired or ineligible code never becomes a promised discount in a reminder.

@@ -3,9 +3,9 @@ import { CartDelivery } from "@/components/checkout/CartDelivery";
 import { CartExtraMagic } from "@/components/site/ProductExtraMagic";
 import { CartRecoveryResume } from "@/components/site/CartRecoveryResume";
 import type { CommercePublicConfig } from "@/lib/commerce-operations-contracts";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -27,6 +27,7 @@ import { productSelectionPrice } from "@/lib/product-price";
 import { ATELIER_FRAGRANCE_BANI, fragranceUnits } from "@/lib/magic-cart";
 import { isEnglishStore, storeText } from "@/i18n/storefront";
 import { reviewApi, type Reviewer } from "@/lib/reviews";
+import { isCurrentCustomer } from "@/lib/customer-session";
 import { loadCartSession, scheduleCartSession, flushCartSession } from "@/lib/cart-session-client";
 import { googleShopEvent } from "@/lib/google-analytics";
 import { seoHead } from "@/lib/seo-head";
@@ -56,6 +57,8 @@ type Rewards = {
   }>;
 };
 function MagicCart() {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const {
     products,
     itemsDetailed,
@@ -114,19 +117,25 @@ function MagicCart() {
   }, []);
   const [code, setCode] = useState(""),
     [email, setEmail] = useState(""),
-    [discount, setDiscount] = useState<{ code: string; label: string; discount: number } | null>(
-      null,
-    ),
+    [validation, setDiscount] = useState<{
+      context: string;
+      code: string;
+      label: string;
+      discount: number;
+    } | null>(null),
     [codeError, setCodeError] = useState("");
+  const [leaving, setLeaving] = useState(false);
+  const selectionVersion = useRef(0);
   const signature = JSON.stringify(
     itemsDetailed.map((i) => [i.id, i.qty, i.fragranceUnits, i.extras]),
   );
   useEffect(() => {
     let active = true;
+    const version = selectionVersion.current;
     void loadCartSession(true)
       .then((data) => {
         if (active) {
-          setCode(data.checkout?.promotionCode ?? "");
+          if (version === selectionVersion.current) setCode(data.checkout?.promotionCode ?? "");
           setEmail(data.checkout?.customer?.email ?? "");
         }
       })
@@ -136,6 +145,8 @@ function MagicCart() {
     };
   }, [account.data?.id]);
   const customerEmail = email || account.data?.email || "";
+  const codeContext = JSON.stringify([code, customerEmail, account.data?.id, signature]);
+  const discount = validation?.context === codeContext ? validation : null;
   useEffect(() => {
     setDiscount(null);
     setCodeError("");
@@ -163,7 +174,7 @@ function MagicCart() {
           error?: { message: string };
         };
         if (!r.ok || !p.data) throw Error(p.error?.message ?? "Benefit unavailable");
-        setDiscount(p.data);
+        if (!controller.signal.aborted) setDiscount({ ...p.data, context: codeContext });
       })
       .catch(() => {
         if (!controller.signal.aborted)
@@ -177,7 +188,7 @@ function MagicCart() {
     return () => controller.abort();
     // Values represented by the stable cart signature; no request for perfume-only changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [code, customerEmail, signature]);
+  }, [codeContext]);
   const viewed = useRef(false);
   useEffect(() => {
     if (!hydrated || !itemsDetailed.length || viewed.current) return;
@@ -240,8 +251,46 @@ function MagicCart() {
     rewards.data?.rewards.filter(
       (r) => r.status === "active" && Date.parse(r.expires_at) > Date.now(),
     ) ?? [];
-  const checkout = () => {
-    void flushCartSession().catch(() => {});
+  const selectBenefit = (nextCode: string) => {
+    selectionVersion.current += 1;
+    setCode(nextCode);
+    scheduleCartSession({ checkout: { promotionCode: nextCode } });
+  };
+  const redeem = useMutation({
+    mutationFn: (_accountId: string) =>
+      reviewApi<{ code: string }>("/api/v1/customer/rewards/redeem", {
+        method: "POST",
+        body: JSON.stringify({ fromCart: true }),
+      }),
+    onSuccess: async (reward, accountId) => {
+      if (!isCurrentCustomer(queryClient, accountId)) return;
+      selectBenefit(reward.code);
+      await queryClient.invalidateQueries({ queryKey: ["customer", accountId, "magic-center"] });
+    },
+  });
+  const checkout = async (event: MouseEvent<HTMLAnchorElement>) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      return;
+    if (!selectionVersion.current && !redeem.isPending) {
+      void flushCartSession().catch(() => {});
+      return;
+    }
+    event.preventDefault();
+    if (leaving || redeem.isPending) return;
+    setLeaving(true);
+    try {
+      await flushCartSession();
+      await navigate({ to: "/comanda" });
+    } catch {
+      setCodeError(
+        t(
+          "Nu am putut salva beneficiul. Încearcă din nou.",
+          "We couldn’t save your benefit. Please try again.",
+        ),
+      );
+    } finally {
+      setLeaving(false);
+    }
   };
   return (
     <article className="magic-cart-page">
@@ -482,7 +531,7 @@ function MagicCart() {
             <section className="magic-cart-rewards">
               <Star size={21} aria-hidden />
               <div>
-                <h2>Magic Rewards</h2>
+                <h2>Magic Stars</h2>
                 {!account.data ? (
                   <p>
                     {t(
@@ -496,7 +545,7 @@ function MagicCart() {
                   </p>
                 ) : rewards.isPending ? (
                   <p role="status">{t("Verificăm stelele tale…", "Checking your stars…")}</p>
-                ) : rewards.data?.program.enabled ? (
+                ) : !rewards.isError && rewards.data?.program.enabled ? (
                   <>
                     <p>
                       {t("Ai", "You have")}{" "}
@@ -506,19 +555,47 @@ function MagicCart() {
                         {en ? " (RO)" : ""}
                       </Link>
                     </p>
+                    {!usableRewards.length && !code && (
+                      <div className="magic-cart-reward-options">
+                        {rewards.data.account.availableStars >=
+                        rewards.data.program.redemptionThreshold ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (account.data) redeem.mutate(account.data.id);
+                            }}
+                            disabled={redeem.isPending}
+                          >
+                            {redeem.isPending
+                              ? t("Aplicăm steluțele…", "Applying your stars…")
+                              : t(
+                                  `Folosește ${rewards.data.program.redemptionThreshold} stele · −${money(rewards.data.program.rewardBani)}`,
+                                  `Use ${rewards.data.program.redemptionThreshold} stars · −${money(rewards.data.program.rewardBani)}`,
+                                )}
+                          </button>
+                        ) : (
+                          <p>
+                            {t(
+                              `Pragul pentru reducerea de ${money(rewards.data.program.rewardBani)} este de ${rewards.data.program.redemptionThreshold} Magic Stars.`,
+                              `A ${money(rewards.data.program.rewardBani)} discount is available from ${rewards.data.program.redemptionThreshold} Magic Stars.`,
+                            )}
+                          </p>
+                        )}
+                      </div>
+                    )}
                     {usableRewards.length > 0 && (
                       <div className="magic-cart-reward-options">
                         {usableRewards.map((reward) => (
                           <button
                             type="button"
                             key={reward.id}
-                            onClick={() => {
-                              setCode(reward.code);
-                              scheduleCartSession({ checkout: { promotionCode: reward.code } });
-                            }}
-                            disabled={code === reward.code}
+                            onClick={() => selectBenefit(reward.code)}
+                            disabled={Boolean(code) || redeem.isPending}
                           >
-                            {t("Folosește beneficiul de", "Use your")} {money(reward.value_bani)}
+                            {code === reward.code && discount
+                              ? t("Beneficiu aplicat ·", "Benefit applied ·")
+                              : t("Folosește beneficiul de", "Use your benefit worth")}{" "}
+                            {money(reward.value_bani)}
                           </button>
                         ))}
                       </div>
@@ -532,14 +609,23 @@ function MagicCart() {
                     )}
                   </p>
                 )}
+                {redeem.isError && !code && <p role="status">{redeem.error.message}</p>}
                 {codeError && <p role="status">{codeError}</p>}
+                {discount && usableRewards.some((reward) => reward.code === discount.code) && (
+                  <p role="status">
+                    {t(
+                      "Dacă scoți beneficiul din coș, îl poți folosi mai târziu din cont.",
+                      "If you remove this benefit from your cart, you can still use it from your account.",
+                    )}
+                  </p>
+                )}
                 {code && (
                   <button
                     type="button"
                     className="magic-cart-benefit-remove"
                     onClick={() => {
-                      setCode("");
-                      scheduleCartSession({ checkout: { promotionCode: "" } });
+                      redeem.reset();
+                      selectBenefit("");
                     }}
                   >
                     {t("Elimină beneficiul selectat", "Remove selected benefit")}

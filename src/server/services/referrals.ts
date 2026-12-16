@@ -7,6 +7,7 @@ type CustomerIdentity = {
   email?: string | null;
   phone?: string | null;
   customerId?: string | null;
+  reviewAccountId?: string | null;
 };
 
 type ReferralCodeRow = {
@@ -132,9 +133,11 @@ export async function evaluateCheckoutCode(
       `SELECT pc.id AS code_id,pc.code,pc.status AS code_status,pc.usage_limit,pc.used_count,
               pc.assigned_customer_id,p.id AS promotion_id,p.name,p.promotion_type,p.value,
               p.status,p.starts_at,p.ends_at,p.usage_limit AS promotion_usage_limit,
-              p.per_customer_limit
+              p.per_customer_limit,r.review_account_id AS reward_owner,
+              r.status AS reward_status,r.expires_at AS reward_expires_at
        FROM promotion_codes pc
        JOIN promotions p ON p.id=pc.promotion_id
+       LEFT JOIN magic_star_rewards r ON r.promotion_code_id=pc.id
        WHERE pc.code=?1 COLLATE NOCASE
        LIMIT 1`,
     )
@@ -143,13 +146,26 @@ export async function evaluateCheckoutCode(
   if (!promotion) {
     throw new PromotionCodeError("Codul promoțional nu există.", "CODE_NOT_FOUND");
   }
+  if (
+    (promotion.reward_owner ||
+      String(promotion.promotion_id).startsWith("promotion_magic_stars_")) &&
+    (!promotion.reward_owner || promotion.reward_owner !== identity.reviewAccountId)
+  )
+    throw new PromotionCodeError(
+      "Beneficiul este disponibil doar în contul care l-a activat.",
+      "CODE_NOT_ASSIGNED",
+    );
   const now = Date.now();
   if (
     promotion.code_status !== "active" ||
     promotion.status !== "active" ||
     (promotion.starts_at && Date.parse(String(promotion.starts_at)) > now) ||
     (promotion.ends_at && Date.parse(String(promotion.ends_at)) <= now) ||
-    (promotion.usage_limit != null && Number(promotion.used_count) >= Number(promotion.usage_limit))
+    (promotion.usage_limit != null &&
+      Number(promotion.used_count) >= Number(promotion.usage_limit)) ||
+    (promotion.reward_owner &&
+      (promotion.reward_status !== "active" ||
+        Date.parse(String(promotion.reward_expires_at)) <= now))
   ) {
     throw new PromotionCodeError("Codul promoțional nu mai este disponibil.", "CODE_EXPIRED");
   }

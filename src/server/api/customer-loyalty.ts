@@ -7,6 +7,7 @@ import {
   awardMagicRewardActivity,
   awardMagicStarsForShare,
   magicRewardsDashboard,
+  reconcileMagicStarsAccount,
   redeemMagicStars,
   saveCustomerBirthday,
   saveGiftProfile,
@@ -145,8 +146,15 @@ export async function handleCustomerLoyalty(request: Request, env: Env): Promise
         .run();
       return reviewJson({ data: { deleted: true } });
     }
-    if (url.pathname === "/api/v1/customer/rewards/redeem" && request.method === "POST")
-      return reviewJson({ data: await redeemMagicStars(env.DB, account.id) }, 201);
+    if (url.pathname === "/api/v1/customer/rewards/redeem" && request.method === "POST") {
+      const { fromCart } = request.body
+        ? z
+            .object({ fromCart: z.boolean().default(false) })
+            .parse(await boundedJson(request, 1_000))
+        : { fromCart: false };
+      await reconcileMagicStarsAccount(env.DB, account);
+      return reviewJson({ data: await redeemMagicStars(env.DB, account.id, fromCart) }, 201);
+    }
     if (url.pathname === "/api/v1/customer/rewards/birthday" && request.method === "PUT") {
       const data = birthdaySchema.parse(await boundedJson(request, 2_000));
       await saveCustomerBirthday(env.DB, account.id, data);
