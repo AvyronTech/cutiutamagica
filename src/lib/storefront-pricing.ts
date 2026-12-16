@@ -4,18 +4,16 @@ import { PRODUCT_PATH_PREFIX } from "./product-url";
 
 export const storefrontPricingKey = ["storefront-pricing"] as const;
 
-/** Only pages that render a catalog, price or cart need catalog data during SSR. */
+/** Only pages that render catalog data or prices need catalog data during SSR. */
 export function needsStorefrontPricing(pathname: string): boolean {
   return (
     pathname === "/" ||
     pathname === "/produse" ||
     pathname === "/comanda" ||
-    pathname === "/cos" ||
-    pathname === "/en/cart" ||
     pathname === "/ghid-cadouri-personalizate" ||
     pathname === "/en/gift-guides" ||
     pathname.startsWith(PRODUCT_PATH_PREFIX) ||
-    pathname.startsWith("/cadouri/")
+    (pathname.startsWith("/cadouri/") && pathname !== "/cadouri/")
   );
 }
 

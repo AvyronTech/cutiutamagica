@@ -1,10 +1,13 @@
-import { readExtraMagic } from "@/server/services/cart-extra-magic";
-import { readCartFragrance } from "@/server/services/cart-fragrance";
-import { localMediaPreview } from "@/server/media-policy";
 import { env } from "cloudflare:workers";
 import { createServerFn } from "@tanstack/react-start";
-import { listPublicCatalog } from "@/server/db/catalog.repository";
 export const getStorePricing = createServerFn({ method: "GET" }).handler(async () => {
+  const [{ listPublicCatalog }, { localMediaPreview }, { readCartFragrance }, { readExtraMagic }] =
+    await Promise.all([
+      import("@/server/db/catalog.repository"),
+      import("@/server/media-policy"),
+      import("@/server/services/cart-fragrance"),
+      import("@/server/services/cart-extra-magic"),
+    ]);
   const [catalog, promotion, fragrance, extras] = await Promise.all([
     listPublicCatalog(env.DB, localMediaPreview(env)),
     env.DB.prepare(

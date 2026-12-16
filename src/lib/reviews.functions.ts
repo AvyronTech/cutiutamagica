@@ -1,7 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
-import { listReviews } from "@/server/api/reviews";
 export const getPublicReviews = createServerFn({ method: "GET" })
   .validator(
     z.object({
@@ -11,4 +10,7 @@ export const getPublicReviews = createServerFn({ method: "GET" })
         .nullable(),
     }),
   )
-  .handler(({ data }) => listReviews(env, data.slug));
+  .handler(async ({ data }) => {
+    const { listReviews } = await import("@/server/api/reviews");
+    return listReviews(env, data.slug);
+  });
