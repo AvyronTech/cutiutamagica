@@ -323,6 +323,15 @@ function RootShell({ children }: { children: React.ReactNode }) {
   );
 }
 
+function storefrontBackFallback(pathname: string) {
+  if (pathname === "/comanda") return { fallbackTo: "/cos", fallbackLabel: "Înapoi" };
+  if (pathname === "/cos" || pathname === "/personalizeaza" || isProductPath(pathname))
+    return { fallbackTo: "/produse", fallbackLabel: "Înapoi la cutiuțe" };
+  if (pathname.startsWith("/cadouri/") && pathname !== "/cadouri/")
+    return { fallbackTo: "/cadouri", fallbackLabel: "Înapoi la idei de cadouri" };
+  return { fallbackTo: "/", fallbackLabel: "Înapoi acasă" };
+}
+
 function RootComponent() {
   const { pricing } = Route.useLoaderData();
   const { queryClient } = Route.useRouteContext();
@@ -330,8 +339,7 @@ function RootComponent() {
   useEffect(() => listenGoogleConsent(), [pathname]);
   const isChrome = !pathname.startsWith("/admin") && pathname !== "/auth";
   const english = isEnglishStore();
-  const showBack = isChrome && !["/", "/cont", "/personalizeaza"].includes(pathname);
-  const isProductPage = isProductPath(pathname);
+  const showBack = isChrome && pathname !== "/";
   const isAccountPage = pathname === "/cont";
   return (
     <QueryClientProvider client={queryClient}>
@@ -351,26 +359,7 @@ function RootComponent() {
             {isChrome && !isAccountPage && <FloatingContacts />}
             {showBack && (
               <div className="page-back-dock">
-                <PreviousPageLink
-                  fallbackTo={isProductPage ? "/produse" : "/"}
-                  fallbackLabel={storeText(isProductPage ? "Înapoi la cutiuțe" : "Înapoi acasă")}
-                  className="page-back-link group"
-                >
-                  <span className="page-back-icon">
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className="w-3.5 h-3.5"
-                    >
-                      <path d="M19 12H5" />
-                      <path d="M12 19l-7-7 7-7" />
-                    </svg>
-                  </span>
-                </PreviousPageLink>
+                <PreviousPageLink {...storefrontBackFallback(pathname)} />
               </div>
             )}
             {isChrome ? (

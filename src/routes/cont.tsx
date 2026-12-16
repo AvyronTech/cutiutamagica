@@ -3,7 +3,6 @@ import { createFileRoute, Link, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowRight,
-  ArrowLeft,
   Box,
   CalendarDays,
   Camera,
@@ -38,7 +37,6 @@ import {
 import { customerProfilePath, type CustomerProfile } from "@/lib/customer-profile";
 import { CustomerMagicCenter } from "@/components/site/CustomerMagicCenter";
 import { seoHead } from "@/lib/seo-head";
-import { PreviousPageLink } from "@/components/site/PreviousPageLink";
 import { customerAccountSection, customerAccountSections } from "@/lib/customer-account";
 import { customerLaunch } from "@/lib/customer-launch";
 import { useShop } from "@/store/shop";
@@ -329,13 +327,6 @@ function CustomerAccount() {
           <span className="customer-account-orbit customer-account-orbit--two" />
         </div>
         <section className="customer-account-story">
-          <PreviousPageLink
-            fallbackTo="/"
-            fallbackLabel="Înapoi acasă"
-            className="customer-account-inline-back"
-          >
-            <ArrowLeft size={16} aria-hidden="true" />
-          </PreviousPageLink>
           <p className="catalog-eyebrow">
             <Sparkles size={14} /> Poveștile tale, într-un singur loc
           </p>

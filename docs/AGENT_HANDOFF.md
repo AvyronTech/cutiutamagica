@@ -10,6 +10,14 @@ Migrarea D1 aditivă `0136_magic_stars_checkout.sql` previne rezervarea simultan
 
 Au trecut 832 de teste în rularea completă, urmate de 10 probe țintite pentru revizia finală. Suitele verifică livrările asociate contului cu alt e-mail de contact, activitățile concurente, conversia repetată, asocierea beneficiului cu contul și totalul comenzii. Probele de browser pe desktop în română și iPhone WebKit în engleză verifică aplicarea, restaurarea la checkout, eliminarea și refolosirea beneficiului. Testele folosesc D1 local și conturi sintetice. Typecheck, lint, buildul și simularea Cloudflare au trecut. Lintul raportează avertismentul existent din `src/admin/CarrierMark.tsx`.
 
+## 16 decembrie 2026 · Navigarea Înapoi și revenirea la hero
+
+Ramura `codex/storefront-back-and-hero` pornește din `4c9f9b6`. Rutele publice de conținut și comerț folosesc `PreviousPageLink` sub bara de sus. Contul și configuratorul folosesc același control, iar autentificarea clientului și checkoutul mobil îl integrează în navigarea proprie. Controlul revine la URL-ul anterior din magazin, inclusiv după navigarea printr-un link care încarcă documentul complet. La intrare directă, produsul, coșul și configuratorul trimit la catalog, checkoutul la coș, un ghid tematic la lista de idei, iar celelalte pagini la homepage.
+
+`StorefrontHomeLink` folosește ruta canonică a homepage-ului pentru limba curentă și revine la hero inclusiv din josul aceleiași pagini. Stilurile sunt în `src/styles.css`, iar etichetele de navigare EN sunt în `src/i18n/en.json`. Schimbarea nu necesită migrare sau configurare externă. Previzualizare locală pe portul `8166`, cu capturi în `.local-artifacts/storefront-back-hero/`.
+
+Verificări de browser în Chromium desktop și Android, WebKit iPhone și WebKit la 320 px. Probele acoperă 18 rute accesate direct, revenirea cu filtrele păstrate în catalog, navigarea prin meniul magazinului, intrarea dintr-un site extern, revenirea la hero pe RO și EN și revenirea din checkout cu produsul păstrat în coș. Au trecut 831 de teste, typecheck, lint, buildul de producție și simularea de deploy. Lintul raportează avertismentul existent din `src/admin/CarrierMark.tsx`.
+
 ## 16 decembrie 2026 · Caruselul din hero, meniul și Calendarul cadourilor
 
 - Ramura `codex/home-swipe-calendar` pornește din `a569d3e`. `HeroProductRotator.tsx` acceptă swipe orizontal în ambele sensuri și blochează clicul pe produs care ar urma gestului. Derularea verticală și atingerea obișnuită sunt disponibile. `GiftCalendarSpotlight.tsx` păstrează rotația automată a exemplelor și preferința de mișcare redusă, elimină controlul Play/Pauză și eticheta „În cont”. În `styles.css`, beneficiile încap pe același rând la 390 px, iar deconectarea este aliniată la dreapta.

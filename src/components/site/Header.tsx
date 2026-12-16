@@ -24,6 +24,7 @@ import { clearCustomerSession } from "@/lib/customer-session";
 import { getStoreMenuAdmin, logoutAdminAccount } from "@/lib/admin-auth.functions";
 import { MenuPreferences } from "./MenuPreferences";
 import { BrandMark } from "./BrandMark";
+import { StorefrontHomeLink } from "./StorefrontHomeLink";
 import { SoundToggle } from "./SoundToggle";
 import { useLandingMusic } from "./useLandingMusic";
 import { DEFAULT_LANDING_MUSIC } from "@/lib/landing-music";
@@ -330,10 +331,7 @@ export function Header() {
         />
 
         <div className="site-header__inner relative mx-auto max-w-7xl px-4">
-          <Link
-            to="/"
-            className="site-header__brand group flex min-w-0 items-center gap-2.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--gold)]"
-          >
+          <StorefrontHomeLink className="site-header__brand group flex min-w-0 items-center gap-2.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--gold)]">
             <span
               className={`site-header__emblem relative flex shrink-0 items-center justify-center transition-[width,height] duration-300 ${
                 compact ? "h-10 w-10" : "h-12 w-12 sm:h-14 sm:w-14"
@@ -380,7 +378,7 @@ export function Header() {
                 {storeText(ro ? "Lemn · Manivelă · Melodie" : "Wood · Crank · Melody")}
               </span>
             </span>
-          </Link>
+          </StorefrontHomeLink>
 
           <div
             className="site-header__actions flex items-center gap-2"

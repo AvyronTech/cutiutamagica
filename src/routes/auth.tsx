@@ -1,3 +1,6 @@
+import { BrandMark } from "@/components/site/BrandMark";
+import { StorefrontHomeLink } from "@/components/site/StorefrontHomeLink";
+import { PreviousPageLink } from "@/components/site/PreviousPageLink";
 import { seoHead } from "@/lib/seo-head";
 import { createFileRoute, Link, useSearch } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -375,9 +378,12 @@ function CustomerAuth({
       <div className="customer-login__shade" aria-hidden="true" />
       <div className="customer-login__layout">
         <section className="customer-login__story" aria-labelledby="customer-login-story">
-          <Link className="customer-login__back" to="/">
-            <ArrowLeft size={16} aria-hidden /> Înapoi la magazin
-          </Link>
+          <div className="customer-login__navigation">
+            <StorefrontHomeLink className="customer-login__home">
+              <BrandMark aria-hidden className="h-9 w-9" />
+            </StorefrontHomeLink>
+            <PreviousPageLink fallbackTo="/" fallbackLabel="Înapoi la magazin" />
+          </div>
           <p id="customer-login-story" className="customer-login__story-title">
             Toate poveștile tale, <em>într-un singur loc.</em>
           </p>

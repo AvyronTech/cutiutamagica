@@ -56,6 +56,7 @@ import { ProductImage } from "@/components/site/ProductImage";
 import { ProductPrice } from "@/components/site/ProductPrice";
 import { BrandMark } from "@/components/site/BrandMark";
 import { PreviousPageLink } from "@/components/site/PreviousPageLink";
+import { StorefrontHomeLink } from "@/components/site/StorefrontHomeLink";
 import type { EasyboxLocker } from "@/lib/easybox";
 import { trackGrowthEvent } from "@/lib/growth-events";
 import { productLink } from "@/lib/product-url";
@@ -2041,10 +2042,10 @@ function CheckoutMobileHeader({
 }) {
   return (
     <div className="checkout-mobile-header">
-      <PreviousPageLink fallbackTo="/produse" ariaLabel="Înapoi la pagina anterioară">
-        <ArrowLeft size={17} />
-      </PreviousPageLink>
-      <BrandMark aria-hidden className="h-9 w-9" />
+      <PreviousPageLink fallbackTo="/cos" fallbackLabel="Înapoi la coș" iconOnly />
+      <StorefrontHomeLink className="checkout-mobile-home">
+        <BrandMark aria-hidden className="h-9 w-9" />
+      </StorefrontHomeLink>
       <div>
         <strong>
           <ShieldCheck size={12} aria-hidden />{" "}
