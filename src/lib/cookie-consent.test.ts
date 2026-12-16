@@ -78,6 +78,27 @@ describe("optional analytics consent", () => {
     expect(session.getItem("cm_growth_once:page_view:/produse")).toBeNull();
     expect(session.getItem("cart")).toBe("retained");
   });
+  it("clears Google Analytics cookies at withdrawal without deleting shop cookies", () => {
+    const writes: string[] = [];
+    vi.stubGlobal("document", {
+      get cookie() {
+        return "customer_session=keep; _ga=analytics; _ga_SPE00VWPQ7=analytics";
+      },
+      set cookie(value: string) {
+        writes.push(value);
+      },
+    });
+    Object.assign(window.location, { hostname: "cutiutamagica.eu" });
+    saveConsent({ necessary: true, experience: true, marketing: false });
+    expect(writes).toEqual([]);
+    saveConsent({ necessary: true, experience: false, marketing: false });
+    expect(writes).toEqual([
+      "_ga=; Max-Age=0; Path=/",
+      "_ga=; Max-Age=0; Path=/; Domain=cutiutamagica.eu; Secure",
+      "_ga_SPE00VWPQ7=; Max-Age=0; Path=/",
+      "_ga_SPE00VWPQ7=; Max-Age=0; Path=/; Domain=cutiutamagica.eu; Secure",
+    ]);
+  });
   it("never stores or transmits private capability pages even with analytics consent", () => {
     saveConsent({ necessary: true, experience: true, marketing: true });
     for (const pathname of ["/dar/private-token", "/urmareste-comanda/private-token"]) {

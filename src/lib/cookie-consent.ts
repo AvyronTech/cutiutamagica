@@ -52,6 +52,25 @@ function clearAnalyticsSession() {
   }
 }
 
+function clearAnalyticsStorage() {
+  clearAnalyticsSession();
+  if (typeof document === "undefined") return;
+
+  try {
+    const cookieNames = document.cookie.split(";").map((cookie) => cookie.trim().split("=", 1)[0]);
+    for (const name of cookieNames) {
+      if (!/^_ga(?:_[A-Z0-9]+)?$/i.test(name)) continue;
+      const cookie = `${name}=; Max-Age=0; Path=/`;
+      document.cookie = cookie;
+      if (window.location.hostname === "cutiutamagica.eu") {
+        document.cookie = `${cookie}; Domain=cutiutamagica.eu; Secure`;
+      }
+    }
+  } catch {
+    // Denial still prevents requests when browser storage is blocked.
+  }
+}
+
 export function saveConsent(choice: Omit<ConsentChoice, "savedAt">): void {
   if (typeof window === "undefined") return;
   visitChoice = { ...choice, savedAt: new Date().toISOString() };
@@ -60,7 +79,7 @@ export function saveConsent(choice: Omit<ConsentChoice, "savedAt">): void {
   } catch {
     // Keep the explicit choice for this visit without requiring persistent storage.
   }
-  if (!choice.experience) clearAnalyticsSession();
+  if (!choice.experience) clearAnalyticsStorage();
   window.dispatchEvent(new CustomEvent(CONSENT_EVENT));
 }
 
@@ -68,7 +87,7 @@ export function subscribeConsent(listener: () => void): () => void {
   const changedElsewhere = (event: StorageEvent) => {
     if (event.key !== CONSENT_STORAGE_KEY && event.key !== null) return;
     visitChoice = null;
-    if (!analyticsAllowed()) clearAnalyticsSession();
+    if (!analyticsAllowed()) clearAnalyticsStorage();
     listener();
   };
   window.addEventListener(CONSENT_EVENT, listener);

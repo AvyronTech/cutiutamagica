@@ -13,6 +13,15 @@ Cardul „Fă-o numai a ta” are un text nou, cele trei opțiuni reformulate ș
 Ramura locală `codex/personalization-card-cta` pornește din `a569d3e`. Modificările sunt în `src/components/site/PersonalizationSpotlight.tsx`, `src/styles.css` și `src/i18n/en.json`. Previzualizare locală `http://127.0.0.1:8163/#personalizeaza`, capturi în `.local-artifacts/personalization-card-cta/`. Fără migrare sau configurare externă.
 
 Typecheck și verificarea pachetului de producție cu Wrangler dry run au trecut. Lintul are un avertisment preexistent în `src/admin/CarrierMark.tsx`. Cele 819 teste au trecut cumulat după reluarea celor 66 de suite întrerupte inițial de spațiul pe disc. Chromium la 1440 și 390 px și WebKit la 320 și 390 px au verificat încadrarea cardului, deschiderea configuratorului în RO și EN și preferința pentru mișcare redusă.
+## Subsol, confidențialitate și consimțământ — 16 decembrie 2026
+
+Subsolul folosește rutele existente pentru Atelierul, Coșul Meu, Livrare și Retur. Telefonul, e-mailul și WhatsApp deschid direct aplicația asociată. Sigla AVYRON are factorul vizual 1,1 și păstrează proporțiile. Textul cardului-cadou de lângă hero are traducere EN. Codul este în `Footer.tsx`, `HeroFeatures.tsx`, `src/i18n/en.json` și `src/styles.css`.
+
+La `/politica-de-confidentialitate`, secțiunea GDPR explică temeiurile de zi cu zi, iar drepturile, exercitarea lor și preferințele cookie au ancore separate. Textul juridic se validează înainte de publicare. `CookieConsent.tsx` afișează acceptarea și refuzul la același nivel și permite configurarea statisticilor și retragerea din subsol. Alegerea și data sunt păstrate local în browser. În prezent există un singur scop opțional activ, statisticile. Modulul `cookie-consent.ts` elimină cookie-urile GA și identificatorii statistici de sesiune la retragere. Baza verificării este [art. 4 din Legea nr. 506/2004](https://legislatie.just.ro/Public/DetaliiDocument/56973).
+
+Ramura locală `codex/footer-privacy-and-consent` pornește din `a569d3e`. Nu există migrare sau configurare externă. Capturile sunt în `.local-artifacts/footer-gdpr/`. Previzualizarea folosește portul `8164`.
+
+Typecheck, lint, build și Wrangler dry run au trecut. Lintul semnalează un avertisment preexistent în `src/admin/CarrierMark.tsx`. Au trecut 820 de teste. Proba de browser a interceptat cererile GA4 și Metricool înainte de trimitere și a verificat refuzul, acceptarea, retragerea și eliminarea cookie-ului GA.
 
 ## Registrul clienților și grafice comerciale — 15 decembrie 2026
 

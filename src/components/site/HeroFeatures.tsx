@@ -18,7 +18,7 @@ const features = [
   },
   {
     label: "Cadou gata de dăruit",
-    lines: ["Mică în palmă,", "mare la emoție"],
+    lines: ["Un dar mic,", "cu melodia potrivită"],
     detail: "Lemn gravat, mecanism metalic vizibil",
     Icon: Gift,
     to: "/produse",
