@@ -100,9 +100,7 @@ export function ReviewCarousel({ data }: { data: ReviewList }) {
             </h2>
           </div>
           <p>
-            {storeText(
-              "Până sosesc ecourile clienților, îți lăsăm câteva idei de dăruit. Recenziile vor apărea aici numai după verificare.",
-            )}
+            {storeText("Până sosesc ecourile clienților, îți lăsăm câteva idei de dăruit.")}
             <Link to="/produse">
               {storeText("Descoperă colecția ")}
               <ArrowUpRight aria-hidden />

@@ -1,3 +1,4 @@
+import * as Dialog from "@radix-ui/react-dialog";
 import { WorkshopCartPending } from "@/components/workshop/WorkshopCartPending";
 import { GiftModeFields } from "@/components/site/GiftMode";
 import { emptyGift, giftShippingCustomer } from "@/lib/gift-mode";
@@ -125,7 +126,9 @@ export type WorkshopCheckout = {
   totalBani: number;
   title: string;
   initialPanel: CheckoutPanel;
-  onEdit: () => void;
+  open: boolean;
+  onClose: () => void;
+  onRestoreFocus: () => void;
 };
 
 export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {}) {
@@ -151,6 +154,7 @@ export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {})
     clearCart,
     totals,
   } = useShop();
+  const workshopConfigurationId = workshop?.configurationId;
   const totalQty = workshop ? 1 : cartQuantity;
   const hasItems = totalQty > 0;
   const savedProfile = useQuery({
@@ -173,7 +177,6 @@ export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {})
   const productsTotal = workshop ? workshop.totalBani / 100 : totals.productsTotal;
   const cartServices = workshop ? 0 : totals.fragrance + totals.extraMagic;
   const checkoutValue = workshop ? productsTotal : totals.total;
-  const directHeading = useRef<HTMLHeadingElement>(null);
   const deliveryPanel = useRef<HTMLDetailsElement>(null);
   const paymentPanel = useRef<HTMLDetailsElement>(null);
   const accountMessage = account.data
@@ -347,9 +350,6 @@ export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {})
       ? quote.offer
       : null;
   useEffect(() => {
-    if (workshop && !recovering && !pendingPayment) directHeading.current?.focus();
-  }, [workshop, recovering, pendingPayment]);
-  useEffect(() => {
     if (workshop) return;
     const button = inlineSubmitRef.current;
     if (!hasItems || recovering || !button) return;
@@ -371,7 +371,10 @@ export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {})
           saved.order?.publicToken &&
           saved.items?.every(
             (i) => typeof i.id === "string" && Number.isInteger(i.qty) && i.qty > 0,
-          )
+          ) &&
+          (!workshopConfigurationId ||
+            (saved.source === "workshop_direct" &&
+              saved.items.some((i) => i.id === `studio-${workshopConfigurationId}`)))
         )
           setPendingPayment(saved);
       }
@@ -379,7 +382,7 @@ export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {})
       /* Checkout remains available when storage is disabled. */
     }
     setRecovering(false);
-  }, []);
+  }, [workshopConfigurationId]);
   useEffect(() => {
     if (!quote) return;
     const timeout = setTimeout(
@@ -605,12 +608,19 @@ export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {})
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [progress.ready, form.email, cartSignature, hasItems]);
 
-  if (recovering && workshop)
-    return (
-      <p className="work-checkout-status" role="status">
-        {storeText("Pregătim comanda…")}
-      </p>
+  const showCheckout = (content: React.ReactNode) =>
+    workshop ? (
+      <WorkshopCheckoutDialog
+        checkout={workshop}
+        locked={submitting || (submissionLocked && !pendingPayment && !confirmation)}
+      >
+        {content}
+      </WorkshopCheckoutDialog>
+    ) : (
+      content
     );
+  if (recovering && workshop)
+    return showCheckout(<p role="status">{storeText("Pregătim comanda…")}</p>);
   if (recovering)
     return (
       <div className="checkout-page">
@@ -629,7 +639,7 @@ export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {})
       </div>
     );
   if (pendingPayment)
-    return (
+    return showCheckout(
       <div className={workshop ? "work-checkout-result" : "checkout-page"}>
         {!workshop && (
           <>
@@ -673,10 +683,10 @@ export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {})
             }}
           />
         </div>
-      </div>
+      </div>,
     );
   if (confirmation) {
-    return (
+    return showCheckout(
       <div
         className={workshop ? "work-checkout-result" : "checkout-page checkout-confirmation-page"}
       >
@@ -740,7 +750,7 @@ export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {})
             Înapoi la cutiuțe
           </Link>
         </div>
-      </div>
+      </div>,
     );
   }
 
@@ -1213,6 +1223,20 @@ export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {})
               />
             )}
           </ChoiceSection>
+          {workshop && (
+            <button
+              type="button"
+              className="work-checkout-next"
+              onClick={() => {
+                if (!paymentPanel.current) return;
+                paymentPanel.current.open = true;
+                paymentPanel.current.querySelector("summary")?.focus();
+              }}
+            >
+              {storeText("Continuă la plată")}
+              <ArrowRight size={16} aria-hidden />
+            </button>
+          )}
         </CheckoutDisclosure>
         <CheckoutDisclosure
           enabled={Boolean(workshop)}
@@ -1489,25 +1513,7 @@ export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {})
       )}
     </form>
   );
-  if (workshop)
-    return (
-      <section className="work-checkout" aria-labelledby="work-checkout-title">
-        <header className="work-checkout-header">
-          <div>
-            <h2 id="work-checkout-title" tabIndex={-1} ref={directHeading}>
-              {storeText("Comandă cutiuța")}
-            </h2>
-            <p>{workshop.title}</p>
-          </div>
-          {!submissionLocked && (
-            <button type="button" className="work-checkout-edit" onClick={workshop.onEdit}>
-              {storeText("Modifică configurația")}
-            </button>
-          )}
-        </header>
-        {orderForm}
-      </section>
-    );
+  if (workshop) return showCheckout(<div className="work-checkout">{orderForm}</div>);
 
   return (
     <div
@@ -1976,6 +1982,62 @@ export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {})
   );
 }
 
+function WorkshopCheckoutDialog({
+  checkout,
+  locked,
+  children,
+}: {
+  checkout: WorkshopCheckout;
+  locked: boolean;
+  children: React.ReactNode;
+}) {
+  const title = useRef<HTMLHeadingElement>(null);
+  return (
+    <Dialog.Root
+      open={checkout.open}
+      onOpenChange={(open) => {
+        if (!open && !locked) checkout.onClose();
+      }}
+    >
+      <Dialog.Portal>
+        <Dialog.Overlay className="work-checkout-overlay" />
+        <Dialog.Content
+          className="work-checkout-dialog"
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            title.current?.focus();
+          }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            checkout.onRestoreFocus();
+          }}
+          onEscapeKeyDown={(event) => {
+            if (locked) event.preventDefault();
+          }}
+          onInteractOutside={(event) => {
+            if (locked) event.preventDefault();
+          }}
+        >
+          <header className="work-checkout-header">
+            <div>
+              <Dialog.Title ref={title} tabIndex={-1}>
+                {storeText("Comandă cutiuța")}
+              </Dialog.Title>
+              <Dialog.Description>{checkout.title}</Dialog.Description>
+            </div>
+            {!locked && (
+              <Dialog.Close className="work-checkout-close" aria-label={storeText("Închide")}>
+                <X size={20} aria-hidden />
+              </Dialog.Close>
+            )}
+          </header>
+          {children}
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
+
 function CheckoutDisclosure({
   enabled,
   title,
@@ -1993,9 +2055,15 @@ function CheckoutDisclosure({
   initialOpen: boolean;
   children: React.ReactNode;
 }) {
+  const [open, setOpen] = useState(initialOpen);
   if (!enabled) return <>{children}</>;
   return (
-    <details ref={panelRef} className="work-checkout-disclosure" open={initialOpen}>
+    <details
+      ref={panelRef}
+      className="work-checkout-disclosure"
+      open={open}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
       <summary>
         <span className="work-checkout-disclosure-icon">{icon}</span>
         <span>

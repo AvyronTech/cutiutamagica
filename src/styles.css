@@ -9418,6 +9418,10 @@ body::-webkit-scrollbar,
   align-items: center;
   gap: 6px;
 }
+.catalog-product:has(.product-card-rating) .catalog-purchase {
+  padding-top: 0.45rem;
+  border-top: 1px solid #98774c45;
+}
 .catalog-purchase__row {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) 44px;
@@ -15793,17 +15797,8 @@ body:has(.personalization-page) :is(.magic-scroll-rail, .cart-recovery) {
 .product-review-carousel__meta {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 18px;
+  justify-content: flex-end;
   margin-bottom: 14px;
-}
-.product-review-carousel__meta > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: #725331;
-  font-size: 11px;
-  letter-spacing: 0.04em;
 }
 .product-review-carousel__controls {
   display: flex;
@@ -17754,8 +17749,40 @@ body.product-lightbox-open
   -webkit-line-clamp: unset;
   overflow-wrap: anywhere;
 }
+.spotlight-card__copy > :is(h3, p) {
+  text-align: center;
+}
 .spotlight-card__copy h3 {
   line-height: 1.12;
+}
+.product-card-rating {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 0.3rem;
+  margin-top: 0.3rem;
+  color: inherit;
+  font-size: 0.74rem;
+  line-height: 1.25;
+}
+.spotlight-card__copy .product-card-rating {
+  color: #e4d3b9;
+}
+.product-card-rating__stars {
+  position: relative;
+  display: inline-block;
+  color: color-mix(in srgb, currentColor 50%, transparent);
+  letter-spacing: 0.035em;
+}
+.product-card-rating__stars > span:last-child {
+  position: absolute;
+  inset: 0;
+  color: #966027;
+}
+.spotlight-card__copy .product-card-rating__stars > span:last-child,
+.product-card-themed--glass .product-card-rating__stars > span:last-child {
+  color: #efc986;
 }
 @media (max-width: 820px) {
   .upcoming-viewport {

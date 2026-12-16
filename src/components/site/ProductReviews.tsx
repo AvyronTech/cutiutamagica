@@ -6,7 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { clearCustomerSession } from "@/lib/customer-session";
 import { reviewApi, reviewCountries, type Reviewer, type ReviewList } from "@/lib/reviews";
 import { ReviewCard, ReviewStars } from "./ReviewCard";
-import { ArrowLeft, ArrowRight, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, MessageSquare } from "lucide-react";
 import { useReducedMotion } from "framer-motion";
 import { trackGrowthEvent } from "@/lib/growth-events";
 
@@ -368,12 +368,8 @@ export function ProductReviews({
           onFocusCapture={() => setPaused(true)}
           onBlurCapture={() => setPaused(false)}
         >
-          <div className="product-review-carousel__meta">
-            <span>
-              <ShieldCheck size={15} aria-hidden />
-              {storeText(" Numai recenzii aprobate")}
-            </span>
-            {displayedReviews.length > 1 && (
+          {displayedReviews.length > 1 && (
+            <div className="product-review-carousel__meta">
               <div className="product-review-carousel__controls">
                 <button
                   type="button"
@@ -393,12 +389,12 @@ export function ProductReviews({
                   <ArrowRight size={17} />
                 </button>
               </div>
-            )}
-          </div>
+            </div>
+          )}
           <div
             ref={carousel}
             className="product-review-carousel__track"
-            aria-label={storeFormat`Recenzii aprobate pentru ${name}`}
+            aria-label={storeFormat`Recenzii pentru ${name}`}
           >
             {displayedReviews.map((review, index) => (
               <div key={review.id} data-review-slide={index}>
@@ -416,12 +412,8 @@ export function ProductReviews({
         </div>
       ) : (
         <div className="product-reviews-empty">
-          <ShieldCheck size={19} aria-hidden />
-          <p>
-            {storeText(
-              "Prima părere verificată poate fi a ta. Nu afișăm texte demonstrative sau recenzii inventate.",
-            )}
-          </p>
+          <MessageSquare size={19} aria-hidden />
+          <p>{storeText("Lasă prima recenzie pentru această cutiuță.")}</p>
         </div>
       )}
       {(page > 0 || (data?.total ?? 0) > (page + 1) * REVIEWS_PER_PAGE) && (

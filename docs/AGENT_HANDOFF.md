@@ -1,5 +1,12 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## 17 decembrie 2026 · Recenzii și comandă directă din atelier
+
+- Cardurile de colecție și de catalog afișează media și numărul recenziilor publicate, prin o singură interogare grupată per pagină. Stelele fracționare reflectă media reală. Mesajul despre aprobarea recenziilor a fost eliminat din caruselul de pe fișele produselor. Titlurile și descrierile cardurilor de colecție sunt centrate și traducerile EN sunt sincronizate.
+- Configuratorul afișează subtotalul și tarifele de transport orientative separat. Acțiunile Livrare și Plată utilizează checkoutul existent într-un dialog accesibil, cu date păstrate la redeschidere pentru aceeași configurație. Prețurile, disponibilitatea, cotația de transport, idempotency key și redirecționarea către procesator sunt validate prin fluxul comercial existent. Confirmarea personalizării continuă să necesite contul proprietarului.
+- Codul este la d38a95c, fără migrații. TypeScript, lint, build și simularea de deploy au trecut. Rularea generală Vitest a avut 862/865 teste trecute, trei expirări ale limitei de timp; toate cele trei au trecut la reluare izolată. Cele 153 de teste de recenzii și checkout au trecut separat. Probele locale în Chromium desktop, Chromium Android și WebKit iPhone au verificat cardurile, dialogul, păstrarea câmpurilor și redirecționarea către o destinație de plată simulată. Capturile cu date sintetice sunt în /tmp/cutiuta-storefront-review-checkout-qa/.
+- Sitemapul public păstrează formatul actual și documentele de descoperire existente. Jurnalul Cloudflare din 16 decembrie confirmă HTTP 200 pentru Googlebot și Google-InspectionTool pe sitemap.xml. Indexul static testat în noiembrie avea aceeași eroare generică în GSC, deci nu se reintroduce fără o cauză verificată. Lista text și sitemapurile componente sunt acceptate de Google. Nu se retrimite sitemapul la cererea administratorului. Starea de procesare GSC se verifică separat de răspunsul HTTP și publicare.
+
 ## 16 decembrie 2026 · PageSpeed, Bing și Search Console
 
 Raportul cu auditul public, acțiunile din Google și Bing, optimizările Workerului și probele locale este în [Performanță și indexare](qa/2026-12-16-performance-search.md). Ramura pornește din `b3c4681` și folosește previzualizarea locală `http://127.0.0.1:8171/`. Nu există migrare D1.

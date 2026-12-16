@@ -63,6 +63,8 @@ export type PublicReview = {
   publishedAt?: string | null;
   schemaEligible?: boolean;
 };
+export type PublicReviewRating = { average: number; total: number };
+
 export type ReviewList = {
   reviews: PublicReview[];
   total: number;

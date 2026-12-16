@@ -17,6 +17,8 @@ import type { CSSProperties } from "react";
 import { productLink } from "@/lib/product-url";
 import { productSelectionPrice } from "@/lib/product-price";
 import { MelodySample } from "./MelodySample";
+import { ProductRating } from "./ProductRating";
+import type { PublicReviewRating } from "@/lib/reviews";
 
 type Variant = "solid" | "glass";
 
@@ -26,12 +28,14 @@ export function ProductCard({
   variant = "glass",
   compact = false,
   layout = "default",
+  rating,
 }: {
   product: Product;
   index?: number;
   variant?: Variant;
   compact?: boolean;
   layout?: "default" | "catalog";
+  rating?: PublicReviewRating;
 }) {
   const reduced = useReducedMotion();
   const { addToCart, products, promotion } = useShop();
@@ -146,6 +150,7 @@ export function ProductCard({
           {available && product.editorial?.closing && (
             <p className="product-card-memory">{storeText(product.editorial.closing)}</p>
           )}
+          {rating && <ProductRating rating={rating} />}
           <div
             className={catalog && available ? "hidden" : "mt-2 flex items-center justify-center"}
             aria-live="polite"

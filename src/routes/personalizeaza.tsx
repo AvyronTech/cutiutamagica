@@ -5,7 +5,7 @@ import { isEnglishStore, storeText } from "@/i18n/storefront";
 import { trackGrowthEvent } from "@/lib/growth-events";
 import { ReturnBenefit } from "@/components/workshop/ReturnBenefit";
 import { getPublicShippingPolicy } from "@/lib/shipping-policy.functions";
-import { estimatedCourierBani, type PublicShippingPolicy } from "@/lib/shipping-seo";
+import type { PublicShippingPolicy } from "@/lib/shipping-seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -220,16 +220,18 @@ function Editor({
     retry: false,
     staleTime: 30_000,
   });
-  const [directCheckout, setDirectCheckout] = useState<WorkshopCheckout | null>(null);
+  const [directCheckout, setDirectCheckout] = useState<Omit<
+    WorkshopCheckout,
+    "open" | "onClose" | "onRestoreFocus"
+  > | null>(null);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
   const confirming = useRef(false);
   const savedCartId = useRef<string | null>(null);
-  const deliveryTrigger = useRef<HTMLButtonElement>(null);
+  const checkoutTrigger = useRef<HTMLButtonElement>(null);
   const insideInput = useRef<HTMLInputElement>(null);
   const outsideInput = useRef<HTMLInputElement>(null);
-  const closeDirectCheckout = useCallback(() => {
-    setDirectCheckout(null);
-    requestAnimationFrame(() => deliveryTrigger.current?.focus());
-  }, []);
+  const closeDirectCheckout = useCallback(() => setCheckoutOpen(false), []);
+  const restoreCheckoutFocus = useCallback(() => checkoutTrigger.current?.focus(), []);
   const [original, setOriginal] = useState<ImageBitmap | null>(null),
     [brief, setBrief] = useState(draft?.insideBrief ?? ""),
     [outerBrief, setOuterBrief] = useState(draft?.outsideBrief ?? ""),
@@ -284,8 +286,8 @@ function Editor({
       ? outerArt
       : (outsidePhoto?.url ?? (savedOuter ? own(savedOuter) : null));
   const configurationTotal = workshopTotal(data.base, data.extras, extraIds);
-  const shippingEstimate = estimatedCourierBani(shipping, configurationTotal);
-  const lockerEstimate = shippingEstimate === 0 ? 0 : 1199;
+  const courierReference = shipping?.standardEstimateBani;
+  const lockerReference = shipping?.lockerPriceBani;
   const hasExterior = extraIds.includes("studio-exterior"),
     p = body.profile;
   const audio = useQuery({
@@ -339,6 +341,7 @@ function Editor({
       original,
     ],
   );
+  const confirmedCheckoutDraft = useRef<typeof currentDraft | null>(null);
   const attemptedDraft = useRef(currentDraft);
   const revisionConflict = useRef(false);
   const autoSave = useRef<() => void>(() => undefined);
@@ -357,6 +360,15 @@ function Editor({
     if (!account.data) {
       setNeedsAccount(true);
       setStatus("Conectează-te pentru a salva personalizarea.");
+      return;
+    }
+    if (
+      (intent === "delivery" || intent === "payment") &&
+      directCheckout &&
+      confirmedCheckoutDraft.current === currentDraft
+    ) {
+      setDirectCheckout({ ...directCheckout, initialPanel: intent });
+      setCheckoutOpen(true);
       return;
     }
     confirming.current = true;
@@ -512,13 +524,14 @@ function Editor({
         setInCart(true);
         setStatus("Personalizarea a fost adăugată în coș.");
       } else if (intent === "delivery" || intent === "payment") {
+        confirmedCheckoutDraft.current = currentDraft;
         setDirectCheckout({
           configurationId: result.id,
           totalBani: result.total,
           title: name,
           initialPanel: intent,
-          onEdit: closeDirectCheckout,
         });
+        setCheckoutOpen(true);
       }
     } catch (error) {
       if (!saveDraft) {
@@ -544,7 +557,7 @@ function Editor({
       !account.data ||
       draftLoading ||
       busy ||
-      directCheckout ||
+      checkoutOpen ||
       (!insideDesign && innerPending) ||
       (hasExterior && !outsideDesign && outerPending) ||
       attemptedDraft.current === currentDraft
@@ -557,7 +570,7 @@ function Editor({
     draftLoading,
     busy,
     currentDraft,
-    directCheckout,
+    checkoutOpen,
     innerPending,
     outerPending,
     hasExterior,
@@ -684,7 +697,7 @@ function Editor({
           <strong>{name}</strong>
         </div>
       </div>
-      <div className="work-controls" hidden={Boolean(directCheckout)}>
+      <div className="work-controls">
         <div className="work-choices">
           <section className="work-body-choice">
             <h2>{storeText("Corpul cutiuței")}</h2>
@@ -981,43 +994,52 @@ function Editor({
                 <strong>{storeText(money(e.price))}</strong>
               </div>
             ))}
-          <div>
-            <span>{storeText("Transport curier estimat")}</span>
-            <strong>
-              {shippingEstimate == null
-                ? storeText("La checkout")
-                : shippingEstimate === 0
-                  ? storeText("Gratuit")
-                  : money(shippingEstimate)}
-            </strong>
-          </div>
-          <div>
-            <span>{storeText("Transport Easybox SAMEDAY/FAN estimat")}</span>
-            <strong>{lockerEstimate === 0 ? storeText("Gratuit") : money(lockerEstimate)}</strong>
-          </div>
           <div className="work-price">
-            <span>
-              {storeText(shippingEstimate == null ? "Subtotal" : "Total estimat · curier")}
-            </span>
-            <strong>{money(configurationTotal + (shippingEstimate ?? 0))}</strong>
+            <span>{storeText("Subtotal")}</span>
+            <strong>{money(configurationTotal)}</strong>
           </div>
-          {shippingEstimate !== 0 && (
-            <small>{storeText("Tariful final de livrare apare la checkout.")}</small>
-          )}
+          <div className="work-shipping-reference">
+            <p>
+              {storeText("Curier la adresă")} ·{" "}
+              {courierReference == null
+                ? storeText("Tarif după adresă")
+                : `${storeText("Orientativ")} ${money(courierReference)}`}
+            </p>
+            {shipping?.easybox && (
+              <p>
+                {storeText("SAMEDAY easybox")} ·{" "}
+                {lockerReference == null
+                  ? storeText("Tarif după alegerea lockerului")
+                  : `${storeText("Orientativ")} ${money(lockerReference)}`}
+              </p>
+            )}
+            <p>{storeText("Tariful final apare după alegerea livrării.")}</p>
+          </div>
           {availableToBuy ? (
             <>
               <div className="work-checkout-actions" aria-label={storeText("Comandă din atelier")}>
                 <button
-                  ref={deliveryTrigger}
                   type="button"
+                  aria-haspopup="dialog"
                   disabled={!canConfirm}
-                  onClick={() => void submit("delivery")}
+                  onClick={(event) => {
+                    checkoutTrigger.current = event.currentTarget;
+                    void submit("delivery");
+                  }}
                 >
                   <Truck size={19} aria-hidden />
                   <span>{storeText("Livrare")}</span>
                   <ChevronRight size={16} aria-hidden />
                 </button>
-                <button type="button" disabled={!canConfirm} onClick={() => void submit("payment")}>
+                <button
+                  type="button"
+                  aria-haspopup="dialog"
+                  disabled={!canConfirm}
+                  onClick={(event) => {
+                    checkoutTrigger.current = event.currentTarget;
+                    void submit("payment");
+                  }}
+                >
                   <CreditCard size={19} aria-hidden />
                   <span>{storeText("Plată")}</span>
                   <ChevronRight size={16} aria-hidden />
@@ -1047,7 +1069,15 @@ function Editor({
             </p>
           }
         >
-          <InlineCheckout workshop={directCheckout} />
+          <InlineCheckout
+            key={directCheckout.configurationId}
+            workshop={{
+              ...directCheckout,
+              open: checkoutOpen,
+              onClose: closeDirectCheckout,
+              onRestoreFocus: restoreCheckoutFocus,
+            }}
+          />
         </Suspense>
       )}
     </div>

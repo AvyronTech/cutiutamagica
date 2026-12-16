@@ -27,6 +27,7 @@ import {
 } from "@/lib/catalog-filters";
 import { collectionFor } from "@/lib/collections";
 import { useShop } from "@/store/shop";
+import { getPublicReviewRatings } from "@/lib/reviews.functions";
 import { ProductCard } from "@/components/site/ProductCard";
 import { ProductCardCarousel } from "@/components/site/ProductCardCarousel";
 import { seoHead } from "@/lib/seo-head";
@@ -38,7 +39,13 @@ const collectionIcons = { story: BookOpen, emotion: Heart, dedicated: Gift };
 export const Route = createFileRoute("/produse")({
   validateSearch: validateCatalogSearch,
   component: ProductsPage,
-  loader: ({ context }) => loadStorefrontPricing(context.queryClient),
+  loader: async ({ context }) => {
+    const [pricing, ratings] = await Promise.all([
+      loadStorefrontPricing(context.queryClient),
+      getPublicReviewRatings().catch(() => null),
+    ]);
+    return { ...pricing, ratings };
+  },
   head: ({ loaderData }) => {
     const seo = seoHead({
       title: "Cutii muzicale din lemn cu manivelă | Cutiuța Magică",
@@ -107,6 +114,7 @@ export const Route = createFileRoute("/produse")({
 
 function ProductsPage() {
   const { products } = useShop();
+  const { ratings } = Route.useLoaderData();
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const restoredFilters = useRef(false);
@@ -369,7 +377,13 @@ function ProductsPage() {
                       catalogCollections.find((c) => c.id === collectionFor(product))?.title,
                     )}
                   </span>
-                  <ProductCard product={product} index={index} variant="solid" layout="catalog" />
+                  <ProductCard
+                    product={product}
+                    index={index}
+                    variant="solid"
+                    layout="catalog"
+                    rating={ratings?.[product.id]}
+                  />
                 </div>
               ))}
             </div>
@@ -399,6 +413,7 @@ function ProductsPage() {
               </div>
               <ProductCardCarousel
                 products={upcoming}
+                ratings={ratings ?? undefined}
                 ariaLabel="Produsele din Magia care urmează"
                 hideArrows
                 autoAdvance={false}
