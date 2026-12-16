@@ -6,17 +6,22 @@ import { currentVisualEffectsTier } from "@/lib/visual-performance";
 import { useStoryPlayback } from "./useStoryPlayback";
 import { AtelierRoom } from "./AtelierRoom";
 import {
+  assemblyChapterAt,
+  assemblyChapters,
+  assemblyCompleteAt,
   assemblyLidAngle,
+  assemblyPieceAt,
   assemblyProfiles,
   assemblyProgress,
+  assemblySequence,
   type AssemblyModel,
 } from "@/components/music-box/assembly-profiles";
 
 const steps = [
   {
-    title: "Un loc pentru amintiri.",
+    title: "Totul începe cu baza.",
     detail:
-      "Panourile decupate se îmbină în dinți. Vezi cum se întâlnesc muchiile și straturile subțiri de lemn.",
+      "Pe baza din lemn se așază mai întâi panoul din spate, apoi latura stângă, latura dreaptă și fața gravată. Privește cum intră fiecare îmbinare la locul ei.",
     label: "Lemnul",
     facts: ["corp din lemn", "îmbinări vizibile", "interior protejat"],
   },
@@ -56,8 +61,17 @@ const steps = [
   },
 ];
 
+function scrollRange(section: HTMLElement, sticky: HTMLElement) {
+  const offset = Number.parseFloat(getComputedStyle(sticky).top) || 0;
+  return {
+    start: window.scrollY + section.getBoundingClientRect().top - offset,
+    length: Math.max(1, section.offsetHeight - sticky.offsetHeight),
+  };
+}
+
 export default function AssemblyStory() {
   const root = useRef<HTMLElement>(null),
+    sticky = useRef<HTMLDivElement>(null),
     canvas = useRef<HTMLDivElement>(null);
   const hotspot = useRef<HTMLButtonElement>(null);
   const playback = useStoryPlayback();
@@ -67,7 +81,7 @@ export default function AssemblyStory() {
   const profile = assemblyProfiles[selected];
   const lidOverride = useRef<"closed" | "open" | null>(null);
   const [lidClosed, setLidClosed] = useState(false);
-  const [canInspectLid, setCanInspectLid] = useState(false);
+  const [pieceLabel, setPieceLabel] = useState<string>(assemblySequence.base.label);
   const [stage, setStage] = useState(0),
     [failed, setFailed] = useState(false),
     [ready, setReady] = useState(false);
@@ -84,10 +98,12 @@ export default function AssemblyStory() {
   }, [stage, stop]);
   useEffect(() => {
     const holder = canvas.current,
-      section = root.current;
+      section = root.current,
+      dock = sticky.current;
     if (
       !holder ||
       !section ||
+      !dock ||
       !scene3dEnabled ||
       sceneSettingsLoading ||
       reduced ||
@@ -185,46 +201,47 @@ export default function AssemblyStory() {
 
         let raf = 0,
           last = -1,
+          lastLabel = "",
           inView = true;
         let lastFrame = 0,
           angle = 0,
           wasAssembled = false,
-          canInspect = false,
           lidAngle = 0,
           pointerX = 0,
           pointerY = 0,
           currentPointerX = 0,
           currentPointerY = 0;
         let progress = -1;
+        let range = scrollRange(section, dock!);
         let slowFrames = 0;
         let overloadedFrames = 0;
         const crankPosition = new T.Vector3();
         function render(time: number) {
           raf = 0;
           if (disposed || !inView || document.hidden) return;
-          if ((moving.current || softwareRenderer) && time - lastFrame < 1000 / 30) {
+          if (
+            (moving.current || softwareRenderer || tier === "balanced") &&
+            time - lastFrame < 31
+          ) {
             raf = requestAnimationFrame(render);
             return;
           }
-          const frameTime = time - lastFrame;
-          const elapsed = Math.min(0.08, Math.max(0, (time - lastFrame) / 1000));
+          const frameTime = lastFrame ? time - lastFrame : 0;
+          const elapsed = Math.min(0.08, Math.max(1 / 60, frameTime / 1000));
           lastFrame = time;
-          const rect = section!.getBoundingClientRect();
-          const target = Math.max(
-            0,
-            Math.min(1, -rect.top / Math.max(1, section!.offsetHeight - innerHeight)),
-          );
+          const target = Math.max(0, Math.min(1, (window.scrollY - range.start) / range.length));
           const gap = Math.abs(target - progress);
-          if (progress < 0 || gap > 0.3 || gap < 0.0007) progress = target;
-          else progress += (target - progress) * (1 - Math.exp(-Math.max(1 / 60, elapsed) * 22));
+          const previous = progress;
+          if (progress < 0 || gap < 0.0007) progress = target;
+          else progress += (target - progress) * (1 - Math.exp(-Math.max(1 / 60, elapsed) * 20));
           const p = progress;
           if (
             gap > 0.001 &&
-            frameTime > 100 &&
-            frameTime < 2500 &&
-            renderer.getPixelRatio() <= 0.65
+            frameTime > 180 &&
+            frameTime < 1000 &&
+            renderer.getPixelRatio() <= 0.55
           ) {
-            if (++overloadedFrames >= 5) {
+            if (++overloadedFrames >= 14) {
               setFailed(true);
               return;
             }
@@ -235,27 +252,36 @@ export default function AssemblyStory() {
               slowFrames = 0;
             }
           } else slowFrames = 0;
-          const next = Math.min(4, Math.floor(p * 5));
-          if (next !== last) {
-            last = next;
-            setStage(next);
+          if (previous !== p) {
+            const next = assemblyChapterAt(p);
+            if (next !== last) {
+              last = next;
+              setStage(next);
+            }
+            const label = p >= assemblyCompleteAt ? steps[4].label : assemblyPieceAt(p).label;
+            if (label !== lastLabel) {
+              lastLabel = label;
+              setPieceLabel(label);
+            }
+            for (const item of parts) {
+              const approach = assemblyProgress(p, item.start, item.end);
+              const remaining = 1 - approach;
+              const tilt =
+                1 - assemblyProgress(p, item.start, item.start + (item.end - item.start) * 0.83);
+              item.group.position.copy(item.from).multiplyScalar(remaining);
+              item.group.position.y += item.lift * 4 * approach * remaining;
+              item.group.rotation.set(item.turn.x * tilt, item.turn.y * tilt, item.turn.z * tilt);
+              item.group.visible = p >= item.start;
+            }
           }
-          for (const item of parts) {
-            const amount = 1 - assemblyProgress(p, item.start, item.end);
-            item.group.position.copy(item.from).multiplyScalar(amount);
-            item.group.rotation.set(
-              item.turn.x * amount,
-              item.turn.y * amount,
-              item.turn.z * amount,
-            );
-            item.group.visible = p >= item.start - 0.025;
-          }
-          if (canInspect !== p > 0.982) {
-            canInspect = p > 0.982;
-            setCanInspectLid(canInspect);
-            if (!canInspect) {
+          const complete = p >= assemblyCompleteAt;
+          if (complete !== wasAssembled) {
+            wasAssembled = complete;
+            setAssembled(complete);
+            if (!complete) {
               lidOverride.current = null;
               setLidClosed(false);
+              stop();
             }
           }
           const targetLid =
@@ -269,17 +295,11 @@ export default function AssemblyStory() {
             ? lidAngle + (targetLid - lidAngle) * (1 - Math.exp(-Math.max(1 / 60, elapsed) * 7))
             : targetLid;
           lid.rotation.x = lidAngle;
-          const complete = p >= 0.77;
-          if (complete !== wasAssembled) {
-            wasAssembled = complete;
-            setAssembled(complete);
-            if (!complete) stop();
-          }
           if (complete && moving.current) angle += elapsed * Math.PI * 0.7;
           crank.rotation.x = angle;
           currentPointerX += (pointerX - currentPointerX) * 0.07;
           currentPointerY += (pointerY - currentPointerY) * 0.07;
-          model.rotation.y = 0.025 - p * 0.17;
+          model.rotation.y = -0.07 * assemblyProgress(p, 0.78, 0.99);
           const w = holder!.clientWidth,
             h = holder!.clientHeight;
           if (!w || !h) return;
@@ -292,14 +312,20 @@ export default function AssemblyStory() {
             camera.updateProjectionMatrix();
           }
           const compact = w < 680;
-          const distance = (compact ? 27.1 : 29.5) - p * 1.45;
-          const azimuth = 0.38 - p * 0.07 + currentPointerX * 0.065;
+          const timberSweep = assemblyProgress(p, 0.065, 0.44);
+          const mechanismDetail =
+            assemblyProgress(p, 0.44, 0.59) * (1 - assemblyProgress(p, 0.67, 0.84));
+          const portrait = assemblyProgress(p, assemblyCompleteAt, 0.99);
+          const distance = (compact ? 27.8 : 29.5) - 2.1 * mechanismDetail - 1.15 * portrait;
+          const azimuth =
+            0.54 -
+            0.4 * timberSweep +
+            0.36 * mechanismDetail +
+            0.22 * portrait +
+            currentPointerX * 0.06;
           const elevation =
-            0.43 +
-            assemblyProgress(p, 0.12, 0.38) * 0.23 -
-            assemblyProgress(p, 0.6, 0.89) * 0.03 -
-            currentPointerY * 0.023;
-          const centerY = 3.05 + assemblyProgress(p, 0.34, 0.65) * 0.78;
+            0.57 + 0.15 * mechanismDetail - 0.13 * portrait - currentPointerY * 0.025;
+          const centerY = 2.9 + 0.55 * mechanismDetail + 0.55 * portrait;
           const flatDistance = distance * Math.cos(elevation);
           camera.position.set(
             Math.sin(azimuth) * flatDistance,
@@ -324,7 +350,10 @@ export default function AssemblyStory() {
             raf = requestAnimationFrame(render);
         }
         const request = () => {
-          if (!raf && inView && !disposed && !document.hidden) raf = requestAnimationFrame(render);
+          if (raf || !inView || disposed || document.hidden) return;
+          // An idle frame is not a GPU performance sample.
+          lastFrame = 0;
+          raf = requestAnimationFrame(render);
         };
         const point = (event: PointerEvent) => {
           const bounds = holder!.getBoundingClientRect();
@@ -375,8 +404,12 @@ export default function AssemblyStory() {
             /* Direct studio lights remain available. */
           });
         wake.current = request;
-        const ro = new ResizeObserver(request);
+        const ro = new ResizeObserver(() => {
+          range = scrollRange(section!, dock!);
+          request();
+        });
         ro.observe(holder);
+        ro.observe(section!);
         const io = new IntersectionObserver(([entry]) => {
           inView = entry.isIntersecting;
           if (inView) request();
@@ -433,14 +466,15 @@ export default function AssemblyStory() {
   const fallback = staticScene || reduced;
   useEffect(() => {
     const section = root.current;
-    if (!section || !staticScene || reduced) return;
+    const dock = sticky.current;
+    if (!section || !dock || !staticScene || reduced) return;
     let frame = 0;
     const update = () => {
       frame = 0;
       const rect = section.getBoundingClientRect();
       if (rect.bottom < 0 || rect.top > innerHeight) return;
-      const progress = -rect.top / Math.max(1, section.offsetHeight - innerHeight);
-      setStage(Math.min(4, Math.max(0, Math.floor(progress * 5))));
+      const range = scrollRange(section, dock);
+      setStage(assemblyChapterAt((window.scrollY - range.start) / range.length));
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);
@@ -455,195 +489,196 @@ export default function AssemblyStory() {
     };
   }, [staticScene, reduced]);
   const interactive = fallback ? stage >= 3 : assembled;
+  const formatter = new Intl.NumberFormat(isEnglishStore() ? "en-GB" : "ro-RO");
+  const dimensions = profile.catalogDimensions.map((value) => formatter.format(value)).join(" × ");
   const active = playback.phase !== "idle";
   const action = active ? "Oprește melodia" : "Învârte manivela";
   return (
-    <section
-      ref={root}
-      id="constructie"
-      className={`assembly-story ${reduced ? "assembly-story--static" : ""} ${interactive ? "assembly-story--interactive" : ""}`}
-      data-stage={stage}
-      data-model={selected}
-      aria-label={storeText("Cum se construiește o cutiuță muzicală")}
-    >
-      <div className="assembly-sticky">
-        <div className="assembly-stage" ref={visibleStage}>
-          <AtelierRoom />
-          <div
-            ref={canvas}
-            className="assembly-canvas"
-            aria-hidden
-            style={{ visibility: fallback ? "hidden" : "visible" }}
-          />
-          <div className="assembly-stage-index" aria-hidden>
-            <span>{storeText(String(stage + 1).padStart(2, "0"))}</span>
-            <i />
-            <small>{storeText(steps[stage].label)}</small>
-          </div>
-          {(!ready || fallback) && (
-            <img
-              className="assembly-photo"
-              src={profile.poster}
-              alt={storeText(profile.name)}
-              width={720}
-              height={720}
-              decoding="async"
+    <>
+      <section
+        ref={root}
+        id="constructie"
+        className={`assembly-story ${reduced ? "assembly-story--static" : ""} ${interactive ? "assembly-story--interactive" : ""}`}
+        data-stage={stage}
+        data-model={selected}
+        aria-label={storeText("Cum se construiește o cutiuță muzicală")}
+      >
+        <div className="assembly-sticky" ref={sticky}>
+          <div className="assembly-stage" ref={visibleStage}>
+            <AtelierRoom />
+            <div
+              ref={canvas}
+              className="assembly-canvas"
+              aria-hidden
+              style={{ visibility: fallback ? "hidden" : "visible" }}
             />
-          )}
-          {!fallback && (
-            <button
-              type="button"
-              ref={hotspot}
-              className={`assembly-crank-target ${active ? "is-playing" : ""}`}
-              style={{ visibility: "hidden" }}
-              disabled={!playback.track}
-              onClick={playback.toggle}
-              aria-label={storeText(action)}
-              aria-pressed={active}
-              aria-describedby="assembly-hint"
-              title={storeText(action)}
-            >
-              <span className="sr-only">{storeText(action)}</span>
-            </button>
-          )}
-        </div>
-        <div className="assembly-copy">
-          <p className="scene-eyebrow">
-            {storeText(String(stage + 1).padStart(2, "0"))} / 05 · {storeText(steps[stage].label)}
-          </p>
-          <h2>{storeText(steps[stage].title)}</h2>
-          <p>{storeText(steps[stage].detail)}</p>
-          <div className="assembly-model-pick">
-            <label>
-              <span>{storeText("Modelul de pe banc")}</span>
-              <select
-                value={selected}
-                onChange={(event) => {
-                  const value = event.target.value as AssemblyModel;
-                  if (value === selected || !Object.hasOwn(assemblyProfiles, value)) return;
-                  stop();
-                  setReady(false);
-                  setAssembled(false);
-                  setCanInspectLid(false);
-                  setLidClosed(false);
-                  lidOverride.current = null;
-                  setSelected(value);
-                }}
-              >
-                {Object.entries(assemblyProfiles).map(([id, model]) => (
-                  <option key={id} value={id}>
-                    {storeText(model.name)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <small>
-              <span className="sr-only">{storeText("Dimensiuni aproximative")} </span>≈{" "}
-              {profile.catalogDimensions
-                .map((value) =>
-                  new Intl.NumberFormat(isEnglishStore() ? "en-GB" : "ro-RO").format(value),
-                )
-                .join(" × ")}{" "}
-              cm
-            </small>
-          </div>
-          <div className="assembly-facts" aria-label={storeFormat`Detalii: ${steps[stage].label}`}>
-            {steps[stage].facts.map((fact) => (
-              <span key={fact}>{storeText(fact)}</span>
-            ))}
-          </div>
-          {interactive && (
-            <div className="assembly-interaction">
-              <p id="assembly-hint">
-                {storeText(
-                  playback.track
-                    ? "Apasă manivela. Ascultă povestea."
-                    : "Fragmentul audio este momentan indisponibil.",
-                )}
-              </p>
+            <div className="assembly-stage-index" aria-hidden>
+              <span>{storeText(String(stage + 1).padStart(2, "0"))}</span>
+              <i />
+              <small>{storeText(ready && !fallback ? pieceLabel : steps[stage].label)}</small>
+            </div>
+            {(!ready || fallback) && (
+              <img
+                className="assembly-photo"
+                src={profile.poster}
+                alt={storeText(profile.name)}
+                width={720}
+                height={720}
+                decoding="async"
+              />
+            )}
+            {!fallback && (
               <button
                 type="button"
-                className="assembly-play"
+                ref={hotspot}
+                className={`assembly-crank-target ${active ? "is-playing" : ""}`}
+                style={{ visibility: "hidden" }}
                 disabled={!playback.track}
                 onClick={playback.toggle}
+                aria-label={storeText(action)}
                 aria-pressed={active}
+                aria-describedby="assembly-hint"
+                title={storeText(action)}
               >
-                {playback.phase === "loading" ? (
-                  <Loader2 size={17} className="animate-spin" />
-                ) : active ? (
-                  <Pause size={17} />
-                ) : playback.track ? (
-                  <Play size={17} />
-                ) : (
-                  <RotateCw size={17} />
-                )}
-                {storeText(playback.phase === "loading" ? "Se pregătește melodia…" : action)}
+                <span className="sr-only">{storeText(action)}</span>
               </button>
-              <span role="status" className="assembly-audio-status">
-                {storeText(
-                  playback.error ||
-                    (playback.phase === "playing" && playback.track
-                      ? "Melodia se aude. Apasă din nou pentru oprire."
-                      : ""),
-                )}
-              </span>
+            )}
+          </div>
+          <div className="assembly-copy">
+            <p className="scene-eyebrow">
+              {storeText(String(stage + 1).padStart(2, "0"))} / 05 · {storeText(steps[stage].label)}
+            </p>
+            <h2>{storeText(steps[stage].title)}</h2>
+            <p>{storeText(steps[stage].detail)}</p>
+            <div className="assembly-model-pick">
+              <label>
+                <span>{storeText("Modelul de pe banc")}</span>
+                <select
+                  value={selected}
+                  onChange={(event) => {
+                    const value = event.target.value as AssemblyModel;
+                    if (value === selected || !Object.hasOwn(assemblyProfiles, value)) return;
+                    stop();
+                    setReady(false);
+                    setAssembled(false);
+                    setLidClosed(false);
+                    lidOverride.current = null;
+                    setSelected(value);
+                  }}
+                >
+                  {Object.entries(assemblyProfiles).map(([id, model]) => (
+                    <option key={id} value={id}>
+                      {storeText(model.name)}
+                    </option>
+                  ))}
+                </select>
+              </label>
             </div>
-          )}
-          {canInspectLid && !fallback && (
-            <button
-              type="button"
-              className="assembly-lid-button"
-              onClick={() => {
-                lidOverride.current = lidClosed ? "open" : "closed";
-                setLidClosed(!lidClosed);
-                wake.current();
-              }}
+            <div
+              className="assembly-facts"
+              aria-label={storeFormat`Detalii: ${steps[stage].label}`}
             >
-              {storeText(lidClosed ? "Deschide capacul" : "Închide capacul")}
-            </button>
-          )}
-          <div className="assembly-chapters">
-            {steps.map((s, i) => (
+              {steps[stage].facts.map((fact) => (
+                <span key={fact}>{storeText(fact)}</span>
+              ))}
+            </div>
+            {interactive && (
+              <div className="assembly-interaction">
+                <p id="assembly-hint">
+                  {storeText(
+                    playback.track
+                      ? "Apasă manivela. Ascultă povestea."
+                      : "Fragmentul audio este momentan indisponibil.",
+                  )}
+                </p>
+                <button
+                  type="button"
+                  className="assembly-play"
+                  disabled={!playback.track}
+                  onClick={playback.toggle}
+                  aria-pressed={active}
+                >
+                  {playback.phase === "loading" ? (
+                    <Loader2 size={17} className="animate-spin" />
+                  ) : active ? (
+                    <Pause size={17} />
+                  ) : playback.track ? (
+                    <Play size={17} />
+                  ) : (
+                    <RotateCw size={17} />
+                  )}
+                  {storeText(playback.phase === "loading" ? "Se pregătește melodia…" : action)}
+                </button>
+                <span role="status" className="assembly-audio-status">
+                  {storeText(
+                    playback.error ||
+                      (playback.phase === "playing" && playback.track
+                        ? "Melodia se aude. Apasă din nou pentru oprire."
+                        : ""),
+                  )}
+                </span>
+              </div>
+            )}
+            {assembled && !fallback && (
               <button
-                key={s.label}
-                aria-label={storeFormat`Etapa ${i + 1}: ${s.label}`}
-                aria-current={i === stage ? "step" : undefined}
+                type="button"
+                className="assembly-lid-button"
                 onClick={() => {
-                  if (reduced) setStage(i);
-                  else if (root.current)
-                    window.scrollTo({
-                      top:
-                        scrollY +
-                        root.current.getBoundingClientRect().top +
-                        (root.current.offsetHeight - innerHeight) * (i === 4 ? 1 : (i + 0.82) / 5),
-                      behavior: reduced ? "instant" : "smooth",
-                    });
+                  lidOverride.current = lidClosed ? "open" : "closed";
+                  setLidClosed(!lidClosed);
+                  wake.current();
                 }}
               >
-                <span />
+                {storeText(lidClosed ? "Deschide capacul" : "Închide capacul")}
               </button>
-            ))}
+            )}
+            <div className="assembly-chapters">
+              {steps.map((s, i) => (
+                <button
+                  key={s.label}
+                  aria-label={storeFormat`Etapa ${i + 1}: ${s.label}`}
+                  aria-current={i === stage ? "step" : undefined}
+                  onClick={() => {
+                    if (reduced) setStage(i);
+                    else if (root.current && sticky.current) {
+                      const { start, length } = scrollRange(root.current, sticky.current);
+                      const chapterProgress = i === 4 ? 1 : assemblyChapters[i] + 0.014;
+                      window.scrollTo({
+                        top: start + length * chapterProgress,
+                        behavior: "smooth",
+                      });
+                    }
+                  }}
+                >
+                  <span />
+                </button>
+              ))}
+            </div>
+            {stage === 4 && (
+              <Link to="/produse" className="magic-button">
+                {storeText("Alege-ți cutiuța")}
+                <ArrowUpRight size={16} />
+              </Link>
+            )}
           </div>
-          {stage === 4 && (
-            <Link to="/produse" className="magic-button">
-              {storeText("Alege-ți cutiuța")}
-              <ArrowUpRight size={16} />
-            </Link>
-          )}
         </div>
-      </div>
-      <audio
-        ref={playback.audio}
-        src={playback.track?.url}
-        preload="none"
-        onPlaying={playback.playing}
-        onWaiting={playback.waiting}
-        onPause={(event) => {
-          if (!event.currentTarget.ended) playback.stop();
-        }}
-        onEnded={playback.next}
-        onError={playback.failed}
-      />
-    </section>
+        <audio
+          ref={playback.audio}
+          src={playback.track?.url}
+          preload="none"
+          onPlaying={playback.playing}
+          onWaiting={playback.waiting}
+          onPause={(event) => {
+            if (!event.currentTarget.ended) playback.stop();
+          }}
+          onEnded={playback.next}
+          onError={playback.failed}
+        />
+      </section>
+      <p className="assembly-dimensions">
+        <span>{storeText("Dimensiuni aproximative")}</span>
+        <strong>≈ {dimensions} cm</strong>
+      </p>
+    </>
   );
 }
