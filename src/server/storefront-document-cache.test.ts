@@ -42,30 +42,30 @@ describe("public storefront document cache", () => {
   });
 
   it.each([
-    { cookie: "__Host-cm_reviewer=test" },
-    { authorization: "Bearer test" },
-    { "cf-access-jwt-assertion": "test" },
-    { "sec-fetch-dest": "empty" },
-    { "cache-control": "max-age=0" },
-    { range: "bytes=0-5" },
-    { "x-tss-serverfn": "true" },
-  ])("bypasses requests with %o", (headers) => {
-    expect(storefrontDocumentKey(page("/", { headers }), "one")).toBeNull();
+    ["cookie", "__Host-cm_reviewer=test"],
+    ["authorization", "Bearer test"],
+    ["cf-access-jwt-assertion", "test"],
+    ["sec-fetch-dest", "empty"],
+    ["cache-control", "max-age=0"],
+    ["range", "bytes=0-5"],
+    ["x-tss-serverfn", "true"],
+  ])("bypasses requests with %s", (name, value) => {
+    expect(storefrontDocumentKey(page("/", { headers: { [name]: value } }), "one")).toBeNull();
   });
 
   it.each([
-    { "set-cookie": "private=value" },
-    { "cache-control": "private, no-store" },
-    { vary: "Cookie" },
-    { "x-robots-tag": "noindex" },
-  ])("does not store a response with %o", (headers) => {
-    expect(cacheableStorefrontDocument(html(headers))).toBe(false);
+    ["set-cookie", "private=value"],
+    ["cache-control", "private, no-store"],
+    ["vary", "Cookie"],
+    ["x-robots-tag", "noindex"],
+  ])("does not store a response with %s", (name, value) => {
+    expect(cacheableStorefrontDocument(html({ [name]: value }))).toBe(false);
   });
 
   it("never stores failures and can serve the origin if cache lookup fails", async () => {
     const match = vi.fn().mockRejectedValue(new Error("unavailable"));
     const put = vi.fn();
-    vi.stubGlobal("caches", { default: { match, put } });
+    vi.stubGlobal("caches", { open: async () => ({ match, put }) });
     const response = await renderStorefrontDocument(page(), "one", async () => html({}, 503), {
       waitUntil: vi.fn(),
     } as unknown as ExecutionContext);
@@ -76,10 +76,10 @@ describe("public storefront document cache", () => {
   it("builds the cache from anonymous HTML and serves hits without re-rendering", async () => {
     const entries = new Map<string, Response>();
     vi.stubGlobal("caches", {
-      default: {
+      open: async () => ({
         match: async (request: Request) => entries.get(request.url)?.clone(),
         put: async (request: Request, response: Response) => entries.set(request.url, response),
-      },
+      }),
     });
     const ctx = { waitUntil: vi.fn() } as unknown as ExecutionContext;
     const render = vi.fn(async (request: Request) => {

@@ -62,8 +62,9 @@ export async function renderStorefrontDocument(
   const key = releaseId && storefrontDocumentKey(request, releaseId);
   if (!key) return render(request);
 
-  const cache = caches.default;
+  let cache: Cache | undefined;
   try {
+    cache = await caches.open("cm-storefront-documents");
     const stored = await cache.match(key);
     if (stored) {
       const response = new Response(stored.body, stored);
@@ -77,7 +78,7 @@ export async function renderStorefrontDocument(
 
   // Only a fixed anonymous document request can populate the shared entry.
   const response = await render(new Request(request.url, { headers: { accept: "text/html" } }));
-  if (!cacheableStorefrontDocument(response)) return response;
+  if (!cache || !cacheableStorefrontDocument(response)) return response;
 
   const stored = new Response(response.clone().body, response);
   stored.headers.set("cache-control", `public, max-age=${cacheAge}`);
