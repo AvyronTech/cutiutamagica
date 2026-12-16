@@ -10,8 +10,7 @@ const contents = [
   { id: "destinatari", title: "Plăți și furnizori" },
   { id: "cookie-uri", title: "Cookie-uri și preferințe" },
   { id: "pastrarea-datelor", title: "Cât păstrăm datele" },
-  { id: "gdpr", title: "GDPR pe înțelesul tău" },
-  { id: "drepturile-tale", title: "Drepturile tale și solicitări" },
+  { id: "drepturile-tale", title: "Drepturile tale" },
   { id: "protectia-datelor", title: "Cum protejăm datele" },
   { id: "asistenta-si-personalizare", title: "Asistență și personalizare" },
   { id: "transferuri", title: "Transferuri internaționale" },
@@ -68,7 +67,7 @@ export const Route = createFileRoute("/politica-de-confidentialitate")({
   loader: () => getPublicSeller(),
   head: () =>
     legalHead(
-      "Confidențialitate & GDPR",
+      "Politica de confidențialitate",
       "Cum folosește Cutiuța Magică datele personale: comenzi, plăți, cont, cookie-uri, păstrarea datelor și exercitarea drepturilor GDPR.",
       "/politica-de-confidentialitate",
     ),
@@ -81,13 +80,12 @@ function Privacy() {
   return (
     <LegalPage
       theme="confidentialitate"
-      title="Confidențialitate & GDPR"
+      title="Politica de confidențialitate"
       intro="Aici afli ce date folosim când vizitezi Cutiuța Magică, faci o comandă sau ne scrii, de ce avem nevoie de ele și cum îți exerciți drepturile."
-      updatedAt="16 decembrie 2026"
+      updatedAt="14 decembrie 2026"
       contents={contents}
       quickLinks={[
-        { id: "gdpr", title: "GDPR pe înțelesul tău" },
-        { id: "drepturile-tale", title: "Drepturile tale și solicitări" },
+        { id: "drepturile-tale", title: "Drepturile tale" },
         { id: "cookie-uri", title: "Preferințe cookie" },
         { id: "pastrarea-datelor", title: "Cât păstrăm datele" },
       ]}
@@ -234,20 +232,18 @@ function Privacy() {
           stocarea sesiunii browserului, pentru continuitatea asistenței.
         </p>
         <p>
-          Opțiunea <strong>„Statistici de utilizare”</strong> permite măsurarea navigării și a
-          interacțiunilor cu Google Analytics 4, Metricool și instrumentele proprii ale magazinului.
-          Sunt activate după ce alegi „Acceptă toate” sau salvezi opțiunea de statistici bifată.
-          Pixelul Metricool transmite calea paginii publice, dimensiunea ferestrei și, când există,
-          originea site-ului anterior; cererea dezvăluie furnizorului și datele tehnice obișnuite
-          ale conexiunii. Nu transmite parametrii URL, fragmentele sau paginile Cont, Checkout și
-          Administrare. Identificatorii proprii de analiză din sesiune sunt eliminați la retragerea
-          acordului.
+          Categoria opțională <strong>„Experiență”</strong> permite măsurarea navigării și a
+          interacțiunilor pentru îmbunătățirea magazinului. Pixelul Metricool transmite calea
+          paginii publice, dimensiunea ferestrei și, când există, originea site-ului anterior;
+          cererea dezvăluie furnizorului și datele tehnice obișnuite ale conexiunii. Nu transmite
+          parametrii URL, fragmentele sau paginile Cont, Checkout și Administrare. Identificatorii
+          proprii de analiză din sesiune sunt eliminați la retragerea acordului.
         </p>
         <p>
-          „Doar necesare” lasă statisticile oprite. Îți poți schimba ori retrage acordul oricând din
-          butonul de mai jos sau din „Setări cookie-uri” din subsol. Retragerea oprește colectarea
-          viitoare bazată pe acord. Abonarea la mesaje comerciale are o alegere separată în
-          formularul aferent.
+          Categoria <strong>„Marketing”</strong> este o alegere separată pentru funcții opționale de
+          promovare, când sunt folosite. O alegere în banner nu te abonează automat la newsletter.
+          Poți refuza opționalele și folosi magazinul; retragerea acordului oprește colectarea
+          viitoare bazată pe acesta, fără să anuleze prelucrarea anterioară legală.
         </p>
         <button className="privacy-policy__button" type="button" onClick={openConsentSettings}>
           Gestionează preferințele cookie
@@ -297,21 +293,7 @@ function Privacy() {
         </p>
       </LegalSection>
 
-      <LegalSection id="gdpr" title="6. GDPR pe înțelesul tău">
-        <p>
-          GDPR este Regulamentul general privind protecția datelor. Datele personale pot fi și
-          informații precum un identificator de cont ori o referință de comandă, dacă acestea permit
-          identificarea ta.
-        </p>
-        <p>
-          Când comanzi, folosim date precum adresa pentru a livra coletul și datele de facturare
-          pentru a îndeplini obligațiile legale. Pentru statistici opționale îți cerem acordul
-          înainte de a le activa. Poți schimba această alegere și poți cere informații sau o copie a
-          datelor tale folosind contactul din secțiunea următoare.
-        </p>
-      </LegalSection>
-
-      <LegalSection id="drepturile-tale" title="7. Drepturile tale și cum ne scrii">
+      <LegalSection id="drepturile-tale" title="6. Drepturile tale și cum ne scrii">
         <p>În condițiile art. 15–22 GDPR, poți solicita:</p>
         <ul>
           <li>
@@ -366,7 +348,7 @@ function Privacy() {
         </p>
       </LegalSection>
 
-      <LegalSection id="protectia-datelor" title="8. Cum protejăm informațiile">
+      <LegalSection id="protectia-datelor" title="7. Cum protejăm informațiile">
         <p>
           Folosim conexiuni HTTPS, sesiuni protejate, verificarea permisiunilor pe server și acces
           limitat pentru personalul autorizat. Fișierele private ale clienților nu sunt destinate
@@ -382,7 +364,7 @@ function Privacy() {
 
       <LegalSection
         id="asistenta-si-personalizare"
-        title="9. Asistență, automatizări și personalizare"
+        title="8. Asistență, automatizări și personalizare"
       >
         <p>
           Când chatul și asistentul virtual sunt active, mesajele pot fi analizate de Cloudflare
@@ -406,7 +388,7 @@ function Privacy() {
         </p>
       </LegalSection>
 
-      <LegalSection id="transferuri" title="10. Transferuri în afara Spațiului Economic European">
+      <LegalSection id="transferuri" title="9. Transferuri în afara Spațiului Economic European">
         <p>
           Unele servicii internaționale pot implica prelucrare sau acces din afara SEE. În aceste
           situații, transferul trebuie să respecte capitolul V GDPR: decizie de adecvare, inclusiv
@@ -421,7 +403,7 @@ function Privacy() {
         </p>
       </LegalSection>
 
-      <LegalSection id="operatorul-datelor" title="11. Operatorul datelor și contact">
+      <LegalSection id="operatorul-datelor" title="10. Operatorul datelor și contact">
         <p>
           Magazinul Cutiuța Magică este administrat de societatea de mai jos, care stabilește
           scopurile și mijloacele prelucrării datelor descrise în această politică.
@@ -436,7 +418,7 @@ function Privacy() {
         </p>
       </LegalSection>
 
-      <LegalSection id="legislatie" title="12. Legislație de referință și actualizări">
+      <LegalSection id="legislatie" title="11. Legislație de referință și actualizări">
         <ul className="privacy-policy__references">
           <li>
             <a
