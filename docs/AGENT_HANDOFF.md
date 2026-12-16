@@ -6,6 +6,13 @@
 - Testele browser extinse din `scripts/test-landing-menu.mjs` și `scripts/test-menu-logout-browser.mjs` au trecut pentru desktop, mobil, EN, WebKit și modul de resurse reduse. Au verificat gesturile native de atingere, accesarea produsului, rotația exemplelor și deconectarea clientului sau administratorului. Capturi în `.local-artifacts/home-swipe-calendar/final` și `.local-artifacts/home-swipe-calendar/logout`.
 - TypeScript, lint, buildul de producție și simularea publicării Cloudflare au trecut. Rularea completă a validat 817 teste. Cele două teste întrerupte la încărcare de lipsa temporară de spațiu au trecut la reluarea izolată. Previzualizare locală pe `http://127.0.0.1:8162/`. Schimbarea nu necesită migrare sau configurare externă.
 
+## Cardul de personalizare de pe pagina principală — 16 decembrie 2026
+
+Cardul „Fă-o numai a ta” are un text nou, cele trei opțiuni reformulate și butonul auriu cu relief „Creează-ți Cutiuța Magică Unică!”. Reflexul și apăsarea reutilizează stilurile butoanelor din magazin și respectă preferința pentru mișcare redusă. Traducerea în engleză folosește infrastructura din `src/i18n/en.json`.
+
+Ramura locală `codex/personalization-card-cta` pornește din `a569d3e`. Modificările sunt în `src/components/site/PersonalizationSpotlight.tsx`, `src/styles.css` și `src/i18n/en.json`. Previzualizare locală `http://127.0.0.1:8163/#personalizeaza`, capturi în `.local-artifacts/personalization-card-cta/`. Fără migrare sau configurare externă.
+
+Typecheck și verificarea pachetului de producție cu Wrangler dry run au trecut. Lintul are un avertisment preexistent în `src/admin/CarrierMark.tsx`. Cele 819 teste au trecut cumulat după reluarea celor 66 de suite întrerupte inițial de spațiul pe disc. Chromium la 1440 și 390 px și WebKit la 320 și 390 px au verificat încadrarea cardului, deschiderea configuratorului în RO și EN și preferința pentru mișcare redusă.
 
 ## Registrul clienților și grafice comerciale — 15 decembrie 2026
 
