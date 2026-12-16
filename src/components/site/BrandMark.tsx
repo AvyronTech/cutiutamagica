@@ -1,6 +1,7 @@
 import brandAvif80 from "@/assets/mobile/brand-80.avif?no-inline";
 import brandAvif160 from "@/assets/mobile/brand-160.avif?no-inline";
 import brandAvif320 from "@/assets/mobile/brand-320.avif?no-inline";
+import brandAvif384 from "@/assets/mobile/brand-384.avif?no-inline";
 import brandAvif512 from "@/assets/mobile/brand-512.avif?no-inline";
 import brandAvif800 from "@/assets/mobile/brand-800.avif?no-inline";
 import brand512 from "@/assets/mobile/brand-512.webp";
@@ -24,7 +25,7 @@ function BrandMarkImpl({
       <picture style={{ display: "contents" }}>
         <source
           type="image/avif"
-          srcSet={`${brandAvif80} 80w, ${brandAvif160} 160w, ${brandAvif320} 320w, ${brandAvif512} 512w, ${brandAvif800} 800w`}
+          srcSet={`${brandAvif80} 80w, ${brandAvif160} 160w, ${brandAvif320} 320w, ${brandAvif384} 384w, ${brandAvif512} 512w, ${brandAvif800} 800w`}
           sizes={sizes}
         />
         <img

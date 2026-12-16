@@ -218,6 +218,12 @@
     padding: 1.5rem 1rem;
     background-image:
       linear-gradient(#1b160ee6, #302619df), url("/scenes/catalog-atelier-mobile.webp");
+    background-image:
+      linear-gradient(#1b160ee6, #302619df),
+      image-set(
+        url("../assets/performance/catalog-atelier-mobile.avif") type("image/avif"),
+        url("/scenes/catalog-atelier-mobile.webp") type("image/webp")
+      );
   }
   .magic-vote__card {
     flex-basis: 88%;
