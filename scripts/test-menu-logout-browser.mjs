@@ -111,6 +111,15 @@ for (const kind of ["customer", "admin", "both", "invalid"]) {
     } else {
       const logout = p.getByRole("button", { name: "Deconectare", exact: true });
       await logout.waitFor();
+      const inset = await logout.evaluate((button) => {
+        const cover = button.closest(".atelier-menu-cover");
+        return (
+          cover.getBoundingClientRect().right -
+          button.getBoundingClientRect().right -
+          Number.parseFloat(getComputedStyle(cover).paddingRight)
+        );
+      });
+      assert.ok(Math.abs(inset) < 2, "Sign out aligns with the right edge of the menu cover");
       const cover = await p.locator(".atelier-menu-cover").innerText();
       assert.match(
         cover,

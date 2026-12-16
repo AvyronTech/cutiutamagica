@@ -29,6 +29,8 @@ export function HeroProductRotator({ products }: { products: Product[] }) {
   );
   const reduced = useReducedMotion();
   const root = useRef<HTMLDivElement>(null);
+  const touchStart = useRef<{ id: number; x: number; y: number; at: number } | null>(null);
+  const suppressTouchClick = useRef(false);
   const [visible, setVisible] = useState(true);
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -88,7 +90,7 @@ export function HeroProductRotator({ products }: { products: Product[] }) {
             return;
           }
         }
-        if (active && !document.hidden) setIndex(next);
+        if (active && !touchStart.current && !document.hidden) setIndex(next);
       },
       effectsTier === "balanced" ? ROTATION_INTERVAL_MS * 1.5 : ROTATION_INTERVAL_MS,
     );
@@ -105,6 +107,45 @@ export function HeroProductRotator({ products }: { products: Product[] }) {
       ref={root}
       className="hero-photo hero-photo--rotator"
       data-magic-card
+      onPointerDownCapture={(event) => {
+        if (!event.isPrimary) {
+          touchStart.current = null;
+          return;
+        }
+        suppressTouchClick.current = false;
+        if (event.pointerType === "mouse" || items.length < 2) return;
+        touchStart.current = {
+          id: event.pointerId,
+          x: event.clientX,
+          y: event.clientY,
+          at: event.timeStamp,
+        };
+      }}
+      onPointerUpCapture={(event) => {
+        const start = touchStart.current;
+        if (!start || start.id !== event.pointerId) return;
+        touchStart.current = null;
+        const x = event.clientX - start.x;
+        const y = event.clientY - start.y;
+        if (
+          event.timeStamp - start.at >= 700 ||
+          Math.abs(x) <= 46 ||
+          Math.abs(x) <= Math.abs(y) * 1.2
+        )
+          return;
+        suppressTouchClick.current = true;
+        const direction = x < 0 ? 1 : -1;
+        setIndex((previous) => (previous + items.length + direction) % items.length);
+      }}
+      onPointerCancelCapture={(event) => {
+        if (touchStart.current?.id === event.pointerId) touchStart.current = null;
+      }}
+      onClickCapture={(event) => {
+        if (!suppressTouchClick.current || event.detail === 0) return;
+        suppressTouchClick.current = false;
+        event.preventDefault();
+        event.stopPropagation();
+      }}
       onPointerEnter={() => setInteracting(true)}
       onPointerLeave={() => setInteracting(false)}
       onFocusCapture={() => setInteracting(true)}

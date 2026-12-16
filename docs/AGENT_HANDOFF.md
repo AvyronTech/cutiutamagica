@@ -1,5 +1,12 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## 16 decembrie 2026 · Caruselul din hero, meniul și Calendarul cadourilor
+
+- Ramura `codex/home-swipe-calendar` pornește din `a569d3e`. `HeroProductRotator.tsx` acceptă swipe orizontal în ambele sensuri și blochează clicul pe produs care ar urma gestului. Derularea verticală și atingerea obișnuită sunt disponibile. `GiftCalendarSpotlight.tsx` păstrează rotația automată a exemplelor și preferința de mișcare redusă, elimină controlul Play/Pauză și eticheta „În cont”. În `styles.css`, beneficiile încap pe același rând la 390 px, iar deconectarea este aliniată la dreapta.
+- Testele browser extinse din `scripts/test-landing-menu.mjs` și `scripts/test-menu-logout-browser.mjs` au trecut pentru desktop, mobil, EN, WebKit și modul de resurse reduse. Au verificat gesturile native de atingere, accesarea produsului, rotația exemplelor și deconectarea clientului sau administratorului. Capturi în `.local-artifacts/home-swipe-calendar/final` și `.local-artifacts/home-swipe-calendar/logout`.
+- TypeScript, lint, buildul de producție și simularea publicării Cloudflare au trecut. Rularea completă a validat 817 teste. Cele două teste întrerupte la încărcare de lipsa temporară de spațiu au trecut la reluarea izolată. Previzualizare locală pe `http://127.0.0.1:8162/`. Schimbarea nu necesită migrare sau configurare externă.
+
+
 ## Registrul clienților și grafice comerciale — 15 decembrie 2026
 
 În `/admin/customers`, selectorul separă „Clienți cu comenzi” de „Clienți înregistrați”. Prima vedere cere existența unei comenzi comerciale. A doua pornește din registrul conturilor și include conturile fără comenzi și pe cele blocate. Un cont cu comenzi poate apărea în ambele liste. Fișa arată datele de contact, metoda de autentificare, data înregistrării, soldul Magic Stars, activitatea și istoricul comercial. Comenzile sunt legate prin `customer_id`, iar încasările sunt grupate pe monedă.
