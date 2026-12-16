@@ -11,7 +11,7 @@ import {
   Scripts,
 } from "@tanstack/react-router";
 import { Toaster } from "sonner";
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 
 import { isEnglishStore } from "@/i18n/storefront";
 import homeCss from "../styles-home.css?url";
@@ -45,6 +45,28 @@ import { ErrorPage } from "@/components/site/ErrorPage";
 const ChatWidget = lazy(() =>
   import("@/components/site/ChatWidget").then((module) => ({ default: module.ChatWidget })),
 );
+
+function VisibleChatWidget() {
+  const [started, setStarted] = useState(false);
+  useEffect(() => {
+    const body = document.body;
+    const start = () => {
+      if (body.dataset.storeWidgets !== "visible") return;
+      observer.disconnect();
+      setStarted(true);
+    };
+    const observer = new MutationObserver(start);
+    observer.observe(body, { attributes: true, attributeFilter: ["data-store-widgets"] });
+    start();
+    return () => observer.disconnect();
+  }, []);
+
+  return started ? (
+    <Suspense fallback={null}>
+      <ChatWidget />
+    </Suspense>
+  ) : null;
+}
 
 function GrowthPageView({ pathname }: { pathname: string }) {
   useEffect(() => {
@@ -217,7 +239,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           publisher: { "@id": "https://cutiutamagica.eu/#organization" },
           name: "Cutiuța Magică",
           url: "https://cutiutamagica.eu",
-          inLanguage: "ro-RO",
+          inLanguage: ["ro-RO", "en"],
         }),
       },
     ],
@@ -386,9 +408,7 @@ function RootComponent() {
                     </a>
                   }
                 >
-                  <Suspense fallback={null}>
-                    <ChatWidget />
-                  </Suspense>
+                  <VisibleChatWidget />
                 </FeatureBoundary>
               )}
             {isChrome && !isAccountPage && <MetricoolTracker pathname={pathname} />}

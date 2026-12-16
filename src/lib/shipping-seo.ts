@@ -6,6 +6,7 @@ export type PublicShippingPolicy = {
   freeOverRon: number | null;
   easybox: boolean;
   standardEstimateBani?: number | null;
+  lockerPriceBani?: number | null;
 };
 
 export function estimatedCourierBani(policy: PublicShippingPolicy | null, merchandiseBani: number) {
@@ -22,40 +23,66 @@ export function freeShippingLabel(policy: PublicShippingPolicy | null) {
 }
 
 export function shippingServices(policy: PublicShippingPolicy | null) {
-  if (policy?.freeOverRon == null) return [];
+  if (!policy) return [];
+  const { country, currency, freeOverRon, lockerPriceBani } = policy;
+  const lockerThreshold = freeOverRon === null ? null : Math.round(freeOverRon * 100);
+  const destination = { "@type": "DefinedRegion", addressCountry: country };
+  const amount = (range: { value: number } | { minValue: number } | { maxValue: number }) => ({
+    "@type": "MonetaryAmount",
+    ...range,
+    currency,
+  });
+  const free =
+    freeOverRon === null
+      ? []
+      : [
+          {
+            "@type": "ShippingConditions",
+            shippingDestination: destination,
+            orderValue: amount({ minValue: freeOverRon }),
+            shippingRate: amount({ value: 0 }),
+          },
+        ];
+  const paidLocker =
+    lockerPriceBani == null || lockerThreshold === 0
+      ? []
+      : [
+          {
+            "@type": "ShippingConditions",
+            shippingDestination: destination,
+            ...(lockerThreshold === null
+              ? {}
+              : {
+                  orderValue: amount({ maxValue: (lockerThreshold - 1) / 100 }),
+                }),
+            shippingRate: amount({ value: lockerPriceBani / 100 }),
+          },
+        ];
   const methods = [
-    { id: "ro-curier", name: "Curier la adresă", fulfillment: "FulfillmentTypeDelivery" },
+    {
+      id: "ro-curier",
+      name: "Curier la adresă",
+      fulfillment: "FulfillmentTypeDelivery",
+      conditions: free,
+    },
     ...(policy.easybox
       ? [
           {
             id: "ro-easybox",
             name: "SAMEDAY easybox",
             fulfillment: "FulfillmentTypeCollectionPoint",
+            conditions: [...paidLocker, ...free],
           },
         ]
       : []),
   ];
-  return methods.map((method) => ({
-    "@type": "ShippingService",
-    "@id": `${SITE_ORIGIN}/livrare#${method.id}`,
-    name: `${method.name} · ${freeShippingLabel(policy)}`,
-    fulfillmentType: `https://schema.org/${method.fulfillment}`,
-    shippingConditions: {
-      "@type": "ShippingConditions",
-      shippingDestination: { "@type": "DefinedRegion", addressCountry: policy.country },
-      orderValue: {
-        "@type": "MonetaryAmount",
-        minValue: policy.freeOverRon,
-        currency: policy.currency,
-      },
-      shippingRate: { "@type": "MonetaryAmount", value: 0, currency: policy.currency },
-    },
-  }));
-}
-
-// Live destination-dependent quotes have no truthful universal product rate.
-// Standard threshold rules are published once as OnlineStore.hasShippingService on /livrare.
-export function offerShippingDetails(policy: PublicShippingPolicy | null) {
-  void policy;
-  return undefined;
+  return methods
+    .filter((method) => method.conditions.length > 0)
+    .map((method) => ({
+      "@type": "ShippingService",
+      "@id": `${SITE_ORIGIN}/livrare#${method.id}`,
+      name: method.name,
+      fulfillmentType: `https://schema.org/${method.fulfillment}`,
+      shippingConditions: method.conditions,
+    }));
 }

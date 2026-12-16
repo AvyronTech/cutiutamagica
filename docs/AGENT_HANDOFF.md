@@ -1,5 +1,9 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## 16 decembrie 2026 · PageSpeed, Bing și Search Console
+
+Raportul cu auditul public, acțiunile din Google și Bing, optimizările Workerului și probele locale este în [Performanță și indexare](qa/2026-12-16-performance-search.md). Ramura pornește din `b3c4681` și folosește previzualizarea locală `http://127.0.0.1:8171/`. Nu există migrare D1.
+
 ## 16 decembrie 2026 · Soldul Magic Stars și folosirea steluțelor în coș
 
 `magic-rewards.ts` identifică o comandă livrată mai întâi prin contul de client asociat, cu e-mailul comenzii ca alternativă pentru comenzile fără proprietar de cont. Reconcilierea la deschiderea contului sau a coșului acordă o singură dată creditele eligibile care lipsesc. Atribuirea slotului pentru activități este atomică. Comenzile anulate, refuzate, rambursate ori cu retur activ sunt excluse de la creditare. Istoricul existent nu se rescrie.

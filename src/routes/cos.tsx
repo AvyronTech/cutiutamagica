@@ -31,19 +31,24 @@ import { isCurrentCustomer } from "@/lib/customer-session";
 import { loadCartSession, scheduleCartSession, flushCartSession } from "@/lib/cart-session-client";
 import { googleShopEvent } from "@/lib/google-analytics";
 import { seoHead } from "@/lib/seo-head";
-import "@/styles/magic-cart.css";
+import magicCartStyles from "@/styles/magic-cart.css?url";
 
 export const Route = createFileRoute("/cos")({
   component: MagicCart,
-  head: () =>
-    seoHead({
+  head: () => {
+    const seo = seoHead({
       title: "Coșul tău | Cutiuța Magică",
       description:
         "Cutiuțele alese, o melodie pentru fiecare poveste. Verifică produsele, cantitățile și beneficiile înainte de comandă.",
       path: "/cos",
       image: "/partajare/cos.jpg",
       robots: "noindex, nofollow",
-    }),
+    });
+    return {
+      ...seo,
+      links: [...seo.links, { rel: "stylesheet", href: magicCartStyles }],
+    };
+  },
 });
 type Rewards = {
   program: { enabled: boolean; redemptionThreshold: number; rewardBani: number };

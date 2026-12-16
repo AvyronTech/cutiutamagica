@@ -25,6 +25,12 @@ export async function readPublicShippingPolicy(
     return null;
   }
   const freeOver = row.free_over_bani;
+  const lockerPrice = row.locker_price_bani;
+  const easybox =
+    row.easybox_enabled === 1 &&
+    lockerPrice !== null &&
+    Number.isSafeInteger(lockerPrice) &&
+    lockerPrice >= 0;
   return {
     country: "RO",
     currency: "RON",
@@ -36,6 +42,7 @@ export async function readPublicShippingPolicy(
       row.standard_price_bani >= 0
         ? row.standard_price_bani
         : null,
-    easybox: row.easybox_enabled === 1 && row.locker_price_bani != null,
+    easybox,
+    lockerPriceBani: easybox ? lockerPrice : null,
   };
 }

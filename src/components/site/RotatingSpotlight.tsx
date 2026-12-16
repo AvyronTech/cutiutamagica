@@ -1,4 +1,11 @@
 import { useCarouselResize } from "./useCarouselResize";
+import { useNearbyCarousel } from "./useNearbyCarousel";
+import winterSmall from "@/assets/performance/got-winter-card-384.avif?no-inline";
+import winterMedium from "@/assets/performance/got-winter-card-544.avif?no-inline";
+import potterSmall from "@/assets/performance/hp-keeper-card-384.avif?no-inline";
+import potterMedium from "@/assets/performance/hp-keeper-card-544.avif?no-inline";
+import sunshineSmall from "@/assets/performance/sunshine-card-384.avif?no-inline";
+import sunshineMedium from "@/assets/performance/sunshine-card-544.avif?no-inline";
 import { storeText } from "@/i18n/storefront";
 import { useCallback, useEffect, useRef, useState } from "react";
 import useEmblaCarousel from "embla-carousel-react";
@@ -26,6 +33,12 @@ import { productLink } from "@/lib/product-url";
 
 import { MelodySample } from "./MelodySample";
 
+const responsiveCards = {
+  "/produse/got-winter/card": [winterSmall, winterMedium],
+  "/produse/hp-keeper/card": [potterSmall, potterMedium],
+  "/produse/sunshine/card": [sunshineSmall, sunshineMedium],
+};
+
 function SpotlightCard({
   product,
   onQuantityEdit,
@@ -37,6 +50,10 @@ function SpotlightCard({
   const [quantity, setQuantity] = useState(1);
   product = products.find((candidate) => candidate.id === product.id) ?? product;
   const available = isAvailable(product);
+  const imageBase = product.image
+    .replace(/^https:\/\/cutiutamagica\.eu(?=\/)/, "")
+    .replace(/\.(avif|webp)$/, "");
+  const imageVariants = responsiveCards[imageBase as keyof typeof responsiveCards];
 
   return (
     <article className="spotlight-card" data-magic-card>
@@ -49,6 +66,10 @@ function SpotlightCard({
           src={product.image}
           alt={storeText(product.name)}
           className="spotlight-card__image"
+          avifSrcSet={
+            imageVariants &&
+            `${imageVariants[0]} 384w, ${imageVariants[1]} 544w, ${imageBase}.avif 640w`
+          }
           sizes="(max-width: 640px) 78vw, 330px"
           width={720}
           height={720}
@@ -156,6 +177,7 @@ export function RotatingSpotlight({
     duration: reduced ? 0 : 30,
     skipSnaps: false,
   });
+  const viewportRef = useNearbyCarousel(viewport);
   const [selected, setSelected] = useState(0);
   const [visible, setVisible] = useState(false);
   const [interacting, setInteracting] = useState(false);
@@ -242,7 +264,7 @@ export function RotatingSpotlight({
       }}
     >
       {eyebrow && <p className="scene-eyebrow">{storeText(eyebrow)}</p>}
-      <div ref={viewport} className="spotlight-viewport">
+      <div ref={viewportRef} className="spotlight-viewport">
         <div className="spotlight-track">
           {products.map((product, i) => (
             <div

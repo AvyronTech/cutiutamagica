@@ -17,6 +17,7 @@ type Props = {
   className?: string;
   style?: React.CSSProperties;
   sizes?: string;
+  avifSrcSet?: string;
   loading?: "lazy" | "eager";
   fetchPriority?: "high" | "low" | "auto";
   decoding?: "async" | "sync" | "auto";
@@ -36,6 +37,7 @@ export function ProductImage({
   className,
   style,
   sizes,
+  avifSrcSet,
   loading = "lazy",
   fetchPriority,
   decoding = "async",
@@ -60,6 +62,7 @@ export function ProductImage({
     <img
       ref={imageRef}
       src={resolvedSrc}
+      srcSet={resolvedSrc === src && src.endsWith(".avif") ? avifSrcSet : undefined}
       alt={storeText(alt)}
       className={className}
       style={style}
@@ -83,7 +86,11 @@ export function ProductImage({
   const base = resolvedSrc.slice(0, -".webp".length);
   return (
     <picture className="contents">
-      <source type="image/avif" srcSet={`${base}.avif`} sizes={sizes} />
+      <source
+        type="image/avif"
+        srcSet={resolvedSrc === src ? (avifSrcSet ?? `${base}.avif`) : `${base}.avif`}
+        sizes={sizes}
+      />
       <source type="image/webp" srcSet={resolvedSrc} sizes={sizes} />
       {storeText(img)}
     </picture>

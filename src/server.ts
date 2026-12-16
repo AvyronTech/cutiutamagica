@@ -5,6 +5,7 @@ import { safeErrorMetadata } from "./server/security/logging";
 import { consumeLastCapturedError, withRequestErrorCapture } from "./lib/error-capture";
 import { normalizeDocumentError } from "./server/document-errors";
 import { API_HOSTNAME, APP_HOSTNAME, resolveHostRoute } from "./server/host-routing";
+import { renderStorefrontDocument } from "./server/storefront-document-cache";
 import type { CommerceQueueMessage } from "./server/queue/commerce-consumer";
 import { guardSecurityEdge, addSecurityHeaders } from "./server/security/edge";
 import {
@@ -286,9 +287,25 @@ export default {
           }
         }
 
-        const handler = await getServerEntry();
-        const rendered = await handler.fetch(request, env, ctx);
-        const normalized = await normalizeCatastrophicSsrResponse(rendered);
+        const discoveryDocument =
+          (request.method === "GET" || request.method === "HEAD") &&
+          (pathname === "/sitemap.xml" ||
+            pathname === "/sitemap-products.xml" ||
+            pathname === "/sitemap.txt" ||
+            pathname === "/llms.txt");
+        const normalized = discoveryDocument
+          ? await (
+              await import("./server/public-discovery")
+            ).servePublicDiscovery(pathname, request.method, env)
+          : await renderStorefrontDocument(
+              request,
+              env.APP_ENV === "production" ? env.RELEASE_VERSION?.id : undefined,
+              async (documentRequest) =>
+                normalizeCatastrophicSsrResponse(
+                  await (await getServerEntry()).fetch(documentRequest, env, ctx),
+                ),
+              ctx,
+            );
         const response = withOperationalHeaders(request, normalized, requestId, env);
         recordRequestMetric(env, request, response, startedAt);
         return response;

@@ -157,9 +157,11 @@ describe("product discovery and search metadata", () => {
     expect(xml).toContain("photo.webp?a=1&amp;b=2");
     expect(xml).not.toContain("javascript:");
     expect(xml).not.toContain("invalid");
-    expect(xml).toContain(
-      "<url><loc>https://cutiutamagica.eu/produs-cutiuta-muzicala-future</loc></url>",
-    );
+    const invalidMediaEntry = xml.match(
+      /<url><loc>https:\/\/cutiutamagica\.eu\/produs-cutiuta-muzicala-future<\/loc>(.*?)<\/url>/,
+    )?.[1];
+    expect(invalidMediaEntry).toBeDefined();
+    expect(invalidMediaEntry).not.toMatch(/<image:image>|<lastmod>/);
   });
   it("does not invent product URLs when the published catalog is empty", () => {
     const xml = renderSitemap([]);
@@ -180,5 +182,33 @@ describe("product discovery and search metadata", () => {
       "https://cutiutamagica.eu/produs-cutiuta-muzicala-winter-is-coming",
       "https://cutiutamagica.eu/en/music-box/winter-is-coming",
     ]);
+  });
+
+  it("links only published reciprocal language alternates in both XML sitemaps", () => {
+    const product = {
+      slug: "got-winter",
+      imageUrl: "/produse/got-winter/card.webp",
+      updatedAt: "2026-10-20",
+      gallery: [],
+    };
+    const xml = renderSitemap([product]);
+    const home = [
+      ...xml.matchAll(/<url><loc>https:\/\/cutiutamagica\.eu(?:\/|\/en)<\/loc>(.*?)<\/url>/g),
+    ];
+    expect(home).toHaveLength(2);
+    for (const [, entry] of home) {
+      expect(entry).toContain('hreflang="ro" href="https://cutiutamagica.eu/"');
+      expect(entry).toContain('hreflang="en" href="https://cutiutamagica.eu/en"');
+      expect(entry).toContain('hreflang="x-default" href="https://cutiutamagica.eu/"');
+    }
+    expect(xml).not.toContain("/en/cart");
+    for (const [, entry] of renderProductSitemap([product]).matchAll(/<url>(.*?)<\/url>/g)) {
+      expect(entry).toContain(
+        'hreflang="en" href="https://cutiutamagica.eu/en/music-box/winter-is-coming"',
+      );
+      expect(entry).toContain(
+        'hreflang="ro" href="https://cutiutamagica.eu/produs-cutiuta-muzicala-winter-is-coming"',
+      );
+    }
   });
 });

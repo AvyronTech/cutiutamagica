@@ -12,6 +12,8 @@ const MAX_INITIAL_ACTIVE_MS = 1850;
 const MAX_ROUTE_ACTIVE_MS = 1050;
 const EXIT_MS = 220;
 const INTRO_SESSION_KEY = "cutiuta:cinematic-intro:v3";
+const ARTIFACT_SIZES =
+  "(max-height: 600px) and (orientation: landscape) min(205px, 35vw), (max-width: 640px) min(275px, 76vw), min(380px, 75vw)";
 
 type ActiveStory = {
   id: number;
@@ -174,13 +176,10 @@ export function PageStoryLoader({ initialPath }: { initialPath: string }) {
         <div className="page-story-loader__artifact">
           <BrandMark
             className="page-story-loader__box-body"
-            sizes="(max-width: 640px) 280px, 390px"
+            sizes={ARTIFACT_SIZES}
             priority={active.initial}
           />
-          <BrandMark
-            className="page-story-loader__box-lid"
-            sizes="(max-width: 640px) 280px, 390px"
-          />
+          <BrandMark className="page-story-loader__box-lid" sizes={ARTIFACT_SIZES} />
           <svg
             className="page-story-loader__crank"
             viewBox="0 0 120 94"

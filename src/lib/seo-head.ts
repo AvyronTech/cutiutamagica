@@ -1,5 +1,5 @@
 import { storeHref, storeText } from "@/i18n/storefront";
-import { englishPaths, languagePair } from "./store-languages";
+import { englishPaths, languageAlternates, languagePair } from "./store-languages";
 export const SITE_ORIGIN = "https://cutiutamagica.eu";
 export const DEFAULT_SOCIAL_IMAGE = `${SITE_ORIGIN}/scenes/catalog-atelier.webp`;
 
@@ -69,8 +69,8 @@ export function seoHead({
     ],
     links: [
       { rel: "canonical", href: url },
-      ...(pair
-        ? Object.entries({ ...pair, "x-default": pair.ro }).map(([hrefLang, route]) => ({
+      ...(!robots.startsWith("noindex")
+        ? languageAlternates(path).map(([hrefLang, route]) => ({
             rel: "alternate",
             hrefLang,
             href: absoluteUrl(route),

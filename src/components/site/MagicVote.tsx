@@ -1,4 +1,5 @@
 import { useCarouselResize } from "./useCarouselResize";
+import { useNearbyCarousel } from "./useNearbyCarousel";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import useEmblaCarousel from "embla-carousel-react";
@@ -8,6 +9,7 @@ import { isEnglishStore } from "@/i18n/storefront";
 import { googleShopEvent } from "@/lib/google-analytics";
 import { LANDING_CHAPTER } from "@/lib/landing-chapters";
 import { currentVisualEffectsTier } from "@/lib/visual-performance";
+import mobileAtelier from "@/assets/performance/catalog-atelier-mobile.avif?no-inline";
 import "@/styles/gift-vote.css";
 export function MagicVote() {
   const en = isEnglishStore(),
@@ -26,6 +28,7 @@ export function MagicVote() {
     loop: false,
     duration: 28,
   });
+  const viewportRef = useNearbyCarousel(ref);
   const query = useQuery({
     queryKey: ["magic-vote"],
     enabled: visible,
@@ -135,6 +138,19 @@ export function MagicVote() {
       data-world="future"
       aria-labelledby="vote-title"
     >
+      <picture className="magic-vote__art" aria-hidden="true">
+        <source type="image/avif" media="(max-width: 640px)" srcSet={mobileAtelier} />
+        <source media="(max-width: 640px)" srcSet="/scenes/catalog-atelier-mobile.webp" />
+        <img
+          src="/scenes/catalog-atelier.webp"
+          alt=""
+          width={1672}
+          height={941}
+          loading="lazy"
+          decoding="async"
+          fetchPriority="low"
+        />
+      </picture>
       <header>
         <p className="scene-eyebrow">{LANDING_CHAPTER.vote} · Magic Vote</p>
         <h2 id="vote-title">
@@ -149,7 +165,7 @@ export function MagicVote() {
         </p>
       </header>
       <div
-        ref={ref}
+        ref={viewportRef}
         className="magic-vote__viewport"
         aria-roledescription="carousel"
         aria-label={t("Propuneri de cutiuțe", "Proposed music boxes")}

@@ -2,19 +2,25 @@ import { createIsomorphicFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { languagePair } from "@/lib/store-languages";
 
-const pathname = createIsomorphicFn()
+const englishRequests = new WeakMap<Request, boolean>();
+const readEnglishStore = createIsomorphicFn()
   .server(() => {
     // Metadata can also be generated offline, without an HTTP request.
     try {
-      return new URL(getRequest().url).pathname;
+      const request = getRequest();
+      const cached = englishRequests.get(request);
+      if (cached !== undefined) return cached;
+      const english = /^\/en(?:\/|$)/.test(new URL(request.url).pathname);
+      englishRequests.set(request, english);
+      return english;
     } catch {
-      return "/";
+      return false;
     }
   })
-  .client(() => window.location.pathname);
+  .client(() => /^\/en(?:\/|$)/.test(window.location.pathname));
 
 export function isEnglishStore() {
-  return /^\/en(?:\/|$)/.test(pathname());
+  return readEnglishStore();
 }
 
 let messages: Readonly<Record<string, string>> | undefined;

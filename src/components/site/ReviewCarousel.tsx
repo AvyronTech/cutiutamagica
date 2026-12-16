@@ -1,4 +1,5 @@
 import { useCarouselResize } from "./useCarouselResize";
+import { useNearbyCarousel } from "./useNearbyCarousel";
 import { storeText, storeFormat } from "@/i18n/storefront";
 import { useEffect, useMemo, useRef } from "react";
 import { Link } from "@tanstack/react-router";
@@ -46,6 +47,7 @@ export function ReviewCarousel({ data }: { data: ReviewList }) {
     { watchResize: useCarouselResize(), loop: carouselSize > 2, align: "start", dragFree: true },
     [autoScroll],
   );
+  const viewportRef = useNearbyCarousel(viewport);
 
   useEffect(() => {
     const node = section.current;
@@ -108,7 +110,7 @@ export function ReviewCarousel({ data }: { data: ReviewList }) {
           </p>
         </div>
         <div
-          ref={viewport}
+          ref={viewportRef}
           className="review-viewport review-viewport--prompts"
           role="region"
           aria-roledescription="carusel"
@@ -166,7 +168,7 @@ export function ReviewCarousel({ data }: { data: ReviewList }) {
         </div>
       </div>
       <div
-        ref={viewport}
+        ref={viewportRef}
         className="review-viewport"
         role="region"
         aria-roledescription="carusel"

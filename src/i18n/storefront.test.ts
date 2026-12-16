@@ -66,6 +66,6 @@ describe("shared merchant policy identity", () => {
     expect(result.url).toBe("https://cutiutamagica.eu/en/music-box/pisicuta-si-luna");
     expect(result.hasMerchantReturnPolicy["@id"]).toBe("https://cutiutamagica.eu/retur");
     expect(result.merchantReturnLink).toBe("https://cutiutamagica.eu/en/returns");
-    expect(result.hasShippingService["@id"]).toBe("https://cutiutamagica.eu/en/delivery#ro-curier");
+    expect(result.hasShippingService["@id"]).toBe("https://cutiutamagica.eu/livrare#ro-curier");
   });
 });

@@ -1,0 +1,57 @@
+import { renderLlmsTxt } from "@/lib/seo-llms";
+import { loadSitemap } from "@/lib/seo-sitemap-cache";
+import { listPublicCatalog } from "./db/catalog.repository";
+import { safeErrorMetadata } from "./security/logging";
+
+type DiscoveryBindings = Pick<Env, "CACHE" | "DB">;
+
+export async function servePublicDiscovery(
+  pathname: string,
+  method: string,
+  { CACHE, DB }: DiscoveryBindings,
+): Promise<Response> {
+  const loadCatalog = () => listPublicCatalog(DB);
+  const contentType = pathname.endsWith(".xml")
+    ? "application/xml; charset=utf-8"
+    : "text/plain; charset=utf-8";
+  try {
+    if (pathname === "/llms.txt") {
+      return new Response(method === "HEAD" ? null : renderLlmsTxt(await loadCatalog()), {
+        headers: {
+          "Content-Type": contentType,
+          "Cache-Control": "public, max-age=300, s-maxage=3600",
+        },
+      });
+    }
+
+    const sitemap = await loadSitemap(CACHE, loadCatalog);
+    const content =
+      pathname === "/sitemap.xml"
+        ? sitemap.xml
+        : pathname === "/sitemap-products.xml"
+          ? sitemap.productsXml
+          : sitemap.text;
+    return new Response(method === "HEAD" ? null : content, {
+      headers: {
+        "Content-Type": contentType,
+        "Cache-Control": sitemap.stale
+          ? "public, max-age=60, s-maxage=60"
+          : "public, max-age=300, s-maxage=900",
+        "X-Sitemap-Source": sitemap.stale ? "stale-cache" : "catalog-cache",
+      },
+    });
+  } catch (error) {
+    console.warn("discovery.catalog_read_failed", {
+      document: pathname,
+      ...safeErrorMetadata(error),
+    });
+    return new Response(method === "HEAD" ? null : "Temporarily unavailable", {
+      status: 503,
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "no-store",
+        "Retry-After": "60",
+      },
+    });
+  }
+}
