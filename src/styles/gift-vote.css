@@ -70,11 +70,27 @@
   margin: 0 auto;
   padding: 2rem max(1.25rem, calc((100vw - 1060px) / 2));
   isolation: isolate;
-  background:
-    linear-gradient(90deg, #1b160ee6, #302619d9),
-    url("/scenes/catalog-atelier.webp") center/cover;
   color: #f5e8ce;
   overflow: hidden;
+}
+.magic-vote__art,
+.magic-vote::before {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.magic-vote__art {
+  z-index: -2;
+}
+.magic-vote__art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.magic-vote::before {
+  content: "";
+  z-index: -1;
+  background: linear-gradient(90deg, #1b160ee6, #302619d9);
 }
 .magic-vote header {
   text-align: center;
@@ -216,14 +232,9 @@
 @media (max-width: 640px) {
   .magic-vote {
     padding: 1.5rem 1rem;
-    background-image:
-      linear-gradient(#1b160ee6, #302619df), url("/scenes/catalog-atelier-mobile.webp");
-    background-image:
-      linear-gradient(#1b160ee6, #302619df),
-      image-set(
-        url("../assets/performance/catalog-atelier-mobile.avif") type("image/avif"),
-        url("/scenes/catalog-atelier-mobile.webp") type("image/webp")
-      );
+  }
+  .magic-vote::before {
+    background: linear-gradient(#1b160ee6, #302619df);
   }
   .magic-vote__card {
     flex-basis: 88%;

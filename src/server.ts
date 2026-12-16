@@ -5,6 +5,7 @@ import { safeErrorMetadata } from "./server/security/logging";
 import { consumeLastCapturedError, withRequestErrorCapture } from "./lib/error-capture";
 import { normalizeDocumentError } from "./server/document-errors";
 import { API_HOSTNAME, APP_HOSTNAME, resolveHostRoute } from "./server/host-routing";
+import { renderStorefrontDocument } from "./server/storefront-document-cache";
 import type { CommerceQueueMessage } from "./server/queue/commerce-consumer";
 import { guardSecurityEdge, addSecurityHeaders } from "./server/security/edge";
 import {
@@ -296,8 +297,14 @@ export default {
           ? await (
               await import("./server/public-discovery")
             ).servePublicDiscovery(pathname, request.method, env)
-          : await normalizeCatastrophicSsrResponse(
-              await (await getServerEntry()).fetch(request, env, ctx),
+          : await renderStorefrontDocument(
+              request,
+              env.APP_ENV === "production" ? env.RELEASE_VERSION?.id : undefined,
+              async (documentRequest) =>
+                normalizeCatastrophicSsrResponse(
+                  await (await getServerEntry()).fetch(documentRequest, env, ctx),
+                ),
+              ctx,
             );
         const response = withOperationalHeaders(request, normalized, requestId, env);
         recordRequestMetric(env, request, response, startedAt);

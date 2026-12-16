@@ -1,0 +1,98 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  cacheableStorefrontDocument,
+  renderStorefrontDocument,
+  storefrontDocumentKey,
+} from "./storefront-document-cache";
+
+const origin = "https://cutiutamagica.eu";
+const page = (path = "/", init?: RequestInit) =>
+  new Request(origin + path, { ...init, headers: { accept: "text/html", ...init?.headers } });
+const html = (headers?: Record<string, string>, status = 200) =>
+  new Response("<!doctype html><title>Wooden music boxes</title>", {
+    headers: { "content-type": "text/html; charset=utf-8", ...headers },
+    status,
+  });
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe("public storefront document cache", () => {
+  it("isolates locale, canonical URL and the exact Worker release", () => {
+    const ro = storefrontDocumentKey(page(), "one")?.url;
+    const en = storefrontDocumentKey(page("/en"), "one")?.url;
+    expect(ro).toBe(origin + "/?__cm_release=one");
+    expect(en).toBe(origin + "/en?__cm_release=one");
+    expect(storefrontDocumentKey(page(), "two")?.url).not.toBe(ro);
+    expect(storefrontDocumentKey(page("/en/music-box/one-ring"), "one")).toBeTruthy();
+  });
+
+  it.each([
+    "/admin",
+    "/auth",
+    "/cont",
+    "/cos",
+    "/en/cart",
+    "/comanda",
+    "/dar/qr",
+    "/urmareste-comanda/token",
+    "/personalizeaza?model=kitten",
+    "/produse?q=cadou",
+  ])("excludes %s", (path) => {
+    expect(storefrontDocumentKey(page(path), "one")).toBeNull();
+  });
+
+  it.each([
+    { cookie: "__Host-cm_reviewer=test" },
+    { authorization: "Bearer test" },
+    { "cf-access-jwt-assertion": "test" },
+    { "sec-fetch-dest": "empty" },
+    { "cache-control": "max-age=0" },
+    { range: "bytes=0-5" },
+    { "x-tss-serverfn": "true" },
+  ])("bypasses requests with %o", (headers) => {
+    expect(storefrontDocumentKey(page("/", { headers }), "one")).toBeNull();
+  });
+
+  it.each([
+    { "set-cookie": "private=value" },
+    { "cache-control": "private, no-store" },
+    { vary: "Cookie" },
+    { "x-robots-tag": "noindex" },
+  ])("does not store a response with %o", (headers) => {
+    expect(cacheableStorefrontDocument(html(headers))).toBe(false);
+  });
+
+  it("never stores failures and can serve the origin if cache lookup fails", async () => {
+    const match = vi.fn().mockRejectedValue(new Error("unavailable"));
+    const put = vi.fn();
+    vi.stubGlobal("caches", { default: { match, put } });
+    const response = await renderStorefrontDocument(page(), "one", async () => html({}, 503), {
+      waitUntil: vi.fn(),
+    } as unknown as ExecutionContext);
+    expect(response.status).toBe(503);
+    expect(put).not.toHaveBeenCalled();
+  });
+
+  it("builds the cache from anonymous HTML and serves hits without re-rendering", async () => {
+    const entries = new Map<string, Response>();
+    vi.stubGlobal("caches", {
+      default: {
+        match: async (request: Request) => entries.get(request.url)?.clone(),
+        put: async (request: Request, response: Response) => entries.set(request.url, response),
+      },
+    });
+    const ctx = { waitUntil: vi.fn() } as unknown as ExecutionContext;
+    const render = vi.fn(async (request: Request) => {
+      expect(request.headers.get("x-forwarded-host")).toBeNull();
+      return html();
+    });
+    const request = page("/en", { headers: { "x-forwarded-host": "unused.example.test" } });
+    const first = await renderStorefrontDocument(request, "one", render, ctx);
+    const second = await renderStorefrontDocument(request, "one", render, ctx);
+    expect(first.headers.get("x-storefront-cache")).toBe("MISS");
+    expect(second.headers.get("x-storefront-cache")).toBe("HIT");
+    expect(second.headers.get("cache-control")).toBe("private, max-age=0");
+    expect(await first.text()).toBe(await second.text());
+    expect(render).toHaveBeenCalledTimes(1);
+  });
+});

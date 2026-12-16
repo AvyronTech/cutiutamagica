@@ -125,6 +125,7 @@ export function Header() {
   const account = useQuery({
     queryKey: ["reviewer"],
     queryFn: () => reviewApi<Reviewer | null>("/api/v1/reviewer"),
+    enabled: profileOpen,
     retry: false,
     staleTime: 30_000,
   });
@@ -486,6 +487,11 @@ export function Header() {
                       </Link>
                       <Link
                         className="atelier-menu-account"
+                        disabled={
+                          !account.data &&
+                          !adminAccount.data &&
+                          (account.isLoading || adminAccount.isLoading)
+                        }
                         to={
                           account.data
                             ? "/cont"

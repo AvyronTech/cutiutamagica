@@ -1,4 +1,5 @@
 import { useCarouselResize } from "./useCarouselResize";
+import { useNearbyCarousel } from "./useNearbyCarousel";
 import { LANDING_CHAPTER } from "@/lib/landing-chapters";
 import { storeText } from "@/i18n/storefront";
 import { ChapterBackdrop } from "./ChapterBackdrop";
@@ -22,6 +23,7 @@ export function UpcomingCollection({ products }: { products: Product[] }) {
     align: "start",
     duration: reduced ? 0 : 30,
   });
+  const viewportRef = useNearbyCarousel(ref);
   const [paused, setPaused] = useState(false);
   const [cooldown, setCooldown] = useState(false);
   const [visible, setVisible] = useState(false);
@@ -127,7 +129,7 @@ export function UpcomingCollection({ products }: { products: Product[] }) {
         className="upcoming-viewport"
         data-reveal
         style={{ "--reveal-order": 1 } as React.CSSProperties}
-        ref={ref}
+        ref={viewportRef}
         role="region"
         aria-roledescription="carusel"
         aria-label={storeText("Cutiuțe viitoare")}

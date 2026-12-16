@@ -32,7 +32,7 @@ import {
 } from "@/lib/workshop-draft";
 import { storefrontRequest } from "@/lib/storefront-request";
 import { isCurrentCustomer } from "@/lib/customer-session";
-import "@/components/workshop/workshop.css";
+import workshopStyles from "@/components/workshop/workshop.css?url";
 
 const InlineCheckout = lazy(() =>
   import("@/components/checkout/CheckoutPage").then(({ CheckoutPage }) => ({
@@ -47,15 +47,20 @@ export const Route = createFileRoute("/personalizeaza")({
   }),
   loader: () => getPublicShippingPolicy(),
   component: WorkshopPage,
-  head: () =>
-    seoHead({
+  head: () => {
+    const seo = seoHead({
       title: "Cutiuță muzicală personalizată cu poză | Cutiuța Magică",
       description:
         "Creează un cadou cu fotografia ta și o melodie la alegere. Alege o cutiuță muzicală bej sau neagră și verifică imaginea de pe capac în 3D.",
       path: "/personalizeaza",
       image: "/partajare/personalizeaza.jpg",
       imageAlt: "Cutiuță muzicală personalizată în atelierul Cutiuța Magică",
-    }),
+    });
+    return {
+      ...seo,
+      links: [...seo.links, { rel: "stylesheet", href: workshopStyles }],
+    };
+  },
 });
 function WorkshopPage() {
   const shipping = Route.useLoaderData();

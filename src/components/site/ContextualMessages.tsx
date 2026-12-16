@@ -1,6 +1,6 @@
 import { storeText } from "@/i18n/storefront";
 import { storefrontRequest } from "@/lib/storefront-request";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, X } from "lucide-react";
@@ -27,6 +27,23 @@ function compactMessage(value: string, limit = 96) {
 export function ContextualMessages() {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const messageEligible = path === "/" || path === "/produse" || isProductPath(path);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (!messageEligible) return;
+    const desktop = matchMedia("(min-width: 768px)");
+    let timer: ReturnType<typeof setTimeout>;
+    const sync = () => {
+      clearTimeout(timer);
+      if (desktop.matches) timer = setTimeout(() => setReady(true), 2200);
+      else setReady(false);
+    };
+    sync();
+    desktop.addEventListener("change", sync);
+    return () => {
+      clearTimeout(timer);
+      desktop.removeEventListener("change", sync);
+    };
+  }, [messageEligible]);
   const query = useQuery({
     queryKey: ["storefront-messages"],
     queryFn: async ({ signal }) => {
@@ -36,7 +53,7 @@ export function ContextualMessages() {
     },
     staleTime: 300000,
     retry: false,
-    enabled: messageEligible,
+    enabled: messageEligible && ready,
   });
   useEffect(() => {
     if (!query.data?.length) return;

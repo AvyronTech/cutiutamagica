@@ -30,3 +30,11 @@
 ## Urmărire după publicare
 
 Se verifică pe producție GET și HEAD pentru XML și TXT, inventarul canonic și eventuale noi răspunsuri 1102. Se revine la inspecția `/en` când semnalele publicate pot fi preluate de Google. Se verifică reanalizarea sitemapului în GSC și raportul Bing finalizat. O retrimitere acceptată confirmă primirea cererii, iar starea de indexare se citește separat.
+
+## Runda de publicare · mobil și Worker
+
+Raportul PageSpeed de la 17:52 EET indică 95 pe mobil, LCP 2,10 s, TBT 68 ms, CLS 0 și Speed Index 4,45 s. Cele două foi de stil blocante însumau 86,2 KiB. Raportul semnalează și recalculări în carusele, imagini supradimensionate și JavaScript nefolosit la încărcare. La verificarea publică înaintea publicării, homepage-ul a răspuns 503 cu codul Cloudflare 1102, Ray `a6aee7013fcfe3f4-OTP`. Mai devreme, aceleași rute au răspuns 200.
+
+- Stilurile pentru coș și configurator sunt declarate în head-ul rutelor lor. Fundalul Magic Vote folosește aceeași imagine și aceeași suprapunere, iar browserul încarcă imaginea pe măsură ce vizitatorul se apropie. Caruselele secundare își măsoară layoutul aproape de viewport. Cererile pentru mesaje, meniu și asistent pornesc când interfața le poate folosi. Loadingul cinematic și straturile vizuale ale landingului sunt păstrate.
+- Workerul poate reutiliza 30 de secunde HTML-ul anonim pentru rutele publice enumerate și paginile publice de produs sau ghid. Fiecare versiune are chei distincte, iar RO și EN folosesc căile lor proprii. Sunt excluse sesiunile, formularele, URL-urile cu query, contul, coșul, checkoutul, dashboardul și răspunsurile cu cookie, redirect, `noindex` ori politici private. Verificarea gazdei continuă să ruleze înaintea accesului la cache. La citire se emite `x-storefront-cache` pentru verificare operativă. Prima cerere într-un punct Cloudflare încă poate necesita SSR.
+- Lotul are zero migrații. Cloudflare a confirmat schema de producție 136 și lipsa migrațiilor restante. Bindingul `RELEASE_VERSION` furnizează identitatea versiunii curente pentru cheile de cache.
