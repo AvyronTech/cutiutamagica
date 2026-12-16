@@ -25,12 +25,17 @@ export async function sanitizeWorkshopPng(buffer: Uint8Array<ArrayBuffer>) {
     compressed: Uint8Array<ArrayBuffer>[] = [];
   let i = 8,
     ended = false,
-    channels = 0;
+    channels = 0,
+    chunks = 0,
+    closedImageData = false;
   while (i + 12 <= buffer.length) {
+    if (++chunks > 1024) throw invalid();
     const n = view.getUint32(i);
     if (n > buffer.length - i - 12) throw invalid();
     const chunk = buffer.subarray(i + 4, i + 8 + n),
       type = String.fromCharCode(...chunk.subarray(0, 4));
+    if (!/^[A-Za-z]{2}[A-Z][A-Za-z]$/.test(type)) throw invalid();
+    if (compressed.length && type !== "IDAT") closedImageData = true;
     if (crc(chunk) !== view.getUint32(i + 8 + n)) throw invalid();
     if (i === 8 && type !== "IHDR") throw invalid();
     if (type === "IHDR") {
@@ -46,6 +51,7 @@ export async function sanitizeWorkshopPng(buffer: Uint8Array<ArrayBuffer>) {
         throw invalid();
       channels = chunk[13] === 2 ? 3 : 4;
     } else if (type === "IDAT") {
+      if (closedImageData) throw invalid();
       compressed.push(chunk.subarray(4));
     } else if (type === "IEND") {
       if (n || i + 12 !== buffer.length || !compressed.length) throw invalid();

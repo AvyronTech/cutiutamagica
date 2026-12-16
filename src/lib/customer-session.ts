@@ -19,6 +19,7 @@ function isPrivateCustomerQuery(key: QueryKey) {
     "customer-profile",
     "personalization-requests",
     "workshop-saved",
+    "workshop-draft",
   ].includes(String(key[0]));
 }
 

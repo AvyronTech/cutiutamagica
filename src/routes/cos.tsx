@@ -1,3 +1,4 @@
+import { WorkshopCartPending } from "@/components/workshop/WorkshopCartPending";
 import { CartDelivery } from "@/components/checkout/CartDelivery";
 import { CartExtraMagic } from "@/components/site/ProductExtraMagic";
 import { CartRecoveryResume } from "@/components/site/CartRecoveryResume";
@@ -265,6 +266,7 @@ function MagicCart() {
           )}
         </p>
       </header>
+      <WorkshopCartPending />
       {!hydrated ? (
         <p className="magic-cart-loading" role="status">
           {t("Pregătim cutiuțele alese…", "Preparing your selection…")}

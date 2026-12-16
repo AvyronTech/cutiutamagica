@@ -432,7 +432,11 @@ export function WorkshopProjects() {
                 {[
                   project.finish || project.body,
                   project.melody,
-                  project.kind === "draft" ? "Ciornă" : "Configurație confirmată",
+                  project.kind === "draft"
+                    ? project.cartPending
+                      ? "Salvată în coș"
+                      : "Ciornă"
+                    : "Configurație confirmată",
                 ]
                   .filter(Boolean)
                   .join(" · ")}

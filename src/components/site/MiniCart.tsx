@@ -1,3 +1,4 @@
+import { WorkshopCartPending } from "@/components/workshop/WorkshopCartPending";
 import { CartExtraMagic } from "@/components/site/ProductExtraMagic";
 import { useDisplayMoney } from "@/store/store-preferences-context";
 import { isEnglishStore, storeText, storeFormat } from "@/i18n/storefront";
@@ -141,6 +142,11 @@ export function MiniCart({
           <Dialog.Description className="sr-only">
             {storeText("Verifică produsele și cantitățile înainte de finalizarea comenzii.")}
           </Dialog.Description>
+          {contentReady && (
+            <div className="px-5">
+              <WorkshopCartPending onOpen={onClose} />
+            </div>
+          )}
           {!contentReady ? (
             <div className="px-5 pb-8 pt-4" aria-live="polite">
               <div className="h-20 animate-pulse rounded-xl bg-[color:var(--gold)]/10" />

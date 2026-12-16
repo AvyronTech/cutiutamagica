@@ -1,3 +1,4 @@
+import { WorkshopCartPending } from "@/components/workshop/WorkshopCartPending";
 import { GiftModeFields } from "@/components/site/GiftMode";
 import { emptyGift, giftShippingCustomer } from "@/lib/gift-mode";
 import { storeText } from "@/i18n/storefront";
@@ -1546,6 +1547,7 @@ export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {})
                 ? `${totalQty} ${totalQty === 1 ? "cutiuță aleasă" : "cutiuțe alese"}. Verifică detaliile, apoi noi pregătim povestea pentru drum. ${accountMessage}`
                 : "Alege o cutiuță muzicală pentru a începe comanda."}
             </p>
+            <WorkshopCartPending />
             {totalQty > 0 && (
               <div className="checkout-assurances" aria-label="Avantajele comenzii">
                 {!hasPersonalization || account.data ? (

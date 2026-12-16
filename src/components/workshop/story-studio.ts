@@ -1,6 +1,6 @@
 import * as T from "three";
 
-/** The glass display and its contact shadow share the product's 3D space. */
+/** The glass display and its contact shadow render from a fixed studio camera. */
 export function createStoryStudio(
   size: number,
   detailed: boolean,

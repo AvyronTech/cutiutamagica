@@ -11,13 +11,10 @@ export function ReturnBenefit({ footer = false }: { footer?: boolean }) {
     },
   });
   if (!query.data) return null;
-  if (footer) {
-    return (
-      <section className="work-return" aria-labelledby="work-return-heading">
-        <h2 id="work-return-heading">{storeText("Returul unei cutiuțe personalizate")}</h2>
-        <p>{storeText(query.data)}</p>
-      </section>
-    );
-  }
-  return <p>{storeText(query.data)}</p>;
+  return (
+    <details className={footer ? "work-return" : "work-return-inline"}>
+      <summary>{storeText("Returul unei cutiuțe personalizate")}</summary>
+      <p>{storeText(query.data)}</p>
+    </details>
+  );
 }

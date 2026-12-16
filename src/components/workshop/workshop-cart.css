@@ -1,0 +1,21 @@
+.work-cart-pending {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  margin-block: 10px;
+  border: 1px solid #b9926370;
+  border-radius: 12px;
+  background: #d7ad7319;
+}
+.work-cart-pending__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+.work-cart-pending__actions > * {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: underline;
+}

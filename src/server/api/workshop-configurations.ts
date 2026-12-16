@@ -34,6 +34,7 @@ const schema = z
     outsideDesign: z.string().max(120).nullable().optional(),
     edition: z.string().max(120).nullable().optional(),
     confirmed: z.literal(true),
+    draftRevision: z.number().int().positive().optional(),
   })
   .strict();
 export async function handleWorkshopFiles(request: Request, env: Env) {
@@ -87,12 +88,22 @@ export async function handleWorkshopFiles(request: Request, env: Env) {
     if (ownedImage) throw reviewFailure("Metodă nepermisă.", 405);
     if (draft && request.method === "GET") {
       const row = await env.DB.prepare(
-        "SELECT details,revision FROM studio_drafts WHERE account_id=?1 AND julianday(updated_at)>=julianday('now','-'||(SELECT draft_days FROM studio_settings WHERE id=1)||' days')",
+        "SELECT details,revision,cart_pending FROM studio_drafts WHERE account_id=?1 AND julianday(updated_at)>=julianday('now','-'||(SELECT draft_days FROM studio_settings WHERE id=1)||' days')",
       )
         .bind(user.id)
-        .first<{ details: string; revision: number }>();
+        .first<{
+          details: string;
+          revision: number;
+          cart_pending: number;
+        }>();
       return reviewJson({
-        data: row ? { ...JSON.parse(row.details), revision: row.revision } : null,
+        data: row
+          ? {
+              ...JSON.parse(row.details),
+              revision: row.revision,
+              cartPending: row.cart_pending === 1,
+            }
+          : null,
       });
     }
     if (request.method === "GET" && path.endsWith("configurations")) {
@@ -116,12 +127,28 @@ export async function handleWorkshopFiles(request: Request, env: Env) {
         }),
       });
     }
+    if (draft && request.method === "PATCH") {
+      sameOrigin(request);
+      await reviewRate(env, ["studio:" + user.id, "studio-ip:" + requestIP(request)], 60);
+      const change = z.object({ revision: z.number().int().positive() }).strict();
+      const parsed = change.safeParse(await boundedJson(request, 300));
+      if (!parsed.success) throw reviewFailure("Personalizare invalidă.", 422);
+      const result = await env.DB.prepare(
+        "UPDATE studio_drafts SET cart_pending=0 WHERE account_id=?1 AND revision=?2",
+      )
+        .bind(user.id, parsed.data.revision)
+        .run();
+      if (!result.meta.changes) throw reviewFailure("Personalizarea s-a schimbat.", 409);
+      return reviewJson({ data: true });
+    }
     if (request.method !== "POST") throw reviewFailure("Metodă nepermisă.", 405);
     sameOrigin(request);
     await reviewRate(env, ["studio:" + user.id, "studio-ip:" + requestIP(request)], 60);
     if (path.endsWith("images")) {
       if (request.headers.get("content-type") !== "image/png")
         throw reviewFailure("PNG necesar.", 415);
+      await reviewRate(env, ["studio-upload:" + user.id], 16);
+      await reviewRate(env, ["studio-upload-ip:" + requestIP(request)], 28);
       const bytes = await boundedBytes(request, 8 * 1024 * 1024),
         image = await sanitizeWorkshopPng(bytes),
         id = crypto.randomUUID(),
@@ -140,36 +167,61 @@ export async function handleWorkshopFiles(request: Request, env: Env) {
       return reviewJson({ data: { id } }, 201);
     }
     if (draft) {
-      const shape = schema
-        .omit({ confirmed: true })
-        .extend({ revision: z.number().int().nonnegative() });
+      const shape = schema.omit({ confirmed: true, draftRevision: true }).extend({
+        revision: z.number().int().nonnegative(),
+        cartPending: z.literal(true).optional(),
+        newCartProject: z.literal(true).optional(),
+      });
       const parsed = shape.safeParse(await boundedJson(request, 8000));
-      if (!parsed.success) throw reviewFailure("Ciornă invalidă.", 422);
-      const { revision, ...values } = parsed.data;
+      if (!parsed.success) throw reviewFailure("Personalizare invalidă.", 422);
+      const { revision, cartPending, newCartProject, ...values } = parsed.data;
       const ids = [...new Set([values.inside, values.outside, values.original].filter(Boolean))];
       const row = await env.DB.prepare(
-        `INSERT INTO studio_drafts(account_id,revision,details)
-          SELECT ?1,COALESCE((SELECT revision FROM studio_drafts WHERE account_id=?1),0)+1,?3
+        `INSERT INTO studio_drafts(account_id,revision,details,cart_pending)
+          SELECT ?1,COALESCE((SELECT revision FROM studio_drafts WHERE account_id=?1),0)+1,?3,?6
           WHERE (SELECT count(*) FROM studio_images WHERE id IN (SELECT value FROM json_each(?4))
             AND state='ready' AND erased_at IS NULL AND account_id=?1)=?5
           AND ?2=COALESCE((SELECT revision FROM studio_drafts WHERE account_id=?1
             AND julianday(updated_at)>=julianday('now','-'||(SELECT draft_days FROM studio_settings WHERE id=1)||' days')),0)
-          ON CONFLICT(account_id) DO UPDATE SET revision=excluded.revision,details=excluded.details,updated_at=CURRENT_TIMESTAMP
+          ON CONFLICT(account_id) DO UPDATE SET
+            revision=excluded.revision,details=excluded.details,updated_at=CURRENT_TIMESTAMP,
+            cart_pending=CASE WHEN ?2=0 THEN excluded.cart_pending ELSE MAX(studio_drafts.cart_pending,excluded.cart_pending) END,
+            cart_configuration_id=CASE WHEN ?2=0 OR ?7=1 THEN NULL ELSE studio_drafts.cart_configuration_id END
           RETURNING revision`,
       )
-        .bind(user.id, revision, JSON.stringify(values), JSON.stringify(ids), ids.length)
+        .bind(
+          user.id,
+          revision,
+          JSON.stringify(values),
+          JSON.stringify(ids),
+          ids.length,
+          cartPending ? 1 : 0,
+          cartPending && newCartProject ? 1 : 0,
+        )
         .first();
       if (!row)
         throw reviewFailure(
-          "Ciorna s-a schimbat sau fotografia a expirat. Reîncarcă atelierul.",
+          "Personalizarea s-a schimbat sau fotografia a expirat. Reîncarcă atelierul.",
           409,
         );
       return reviewJson({ data: row });
     }
     const parsed = schema.safeParse(await boundedJson(request, 8000));
     if (!parsed.success) throw reviewFailure("Configurație invalidă.", 422);
-    const d = parsed.data,
-      extraIds = [...new Set(d.extras)];
+    const { confirmed, draftRevision, ...d } = parsed.data;
+    const draftDetails = draftRevision ? JSON.stringify(d) : null;
+    const saved = draftRevision
+      ? await env.DB.prepare(
+          `SELECT cart_configuration_id FROM studio_drafts
+           WHERE account_id=?1 AND revision=?2 AND details=?3 AND cart_pending=1
+           AND julianday(updated_at)>=julianday('now','-'||(SELECT draft_days FROM studio_settings WHERE id=1)||' days')`,
+        )
+          .bind(user.id, draftRevision, draftDetails)
+          .first<{ cart_configuration_id: string | null }>()
+      : null;
+    if (draftRevision && !saved)
+      throw reviewFailure("Personalizarea s-a schimbat. Verifică detaliile din coș.", 409);
+    const extraIds = [...new Set(d.extras)];
     const row = await env.DB.prepare(
       `SELECT p.id,p.name,p.slug,sp.profile_json,sp.measured,v.id mechanism,m.title melody FROM products p
  JOIN studio_profile_versions sp ON sp.product_id=p.id AND sp.version=?2 AND sp.version=(SELECT max(version) FROM studio_profile_versions WHERE product_id=p.id)
@@ -299,25 +351,45 @@ export async function handleWorkshopFiles(request: Request, env: Env) {
       extras: rows.results.map((extra) => ({ ...extra, sku: extra.code, internalCode: extra.id })),
       base: PERSONALIZATION_BASE_PRICE_BANI,
       total,
-      confirmed: true,
+      confirmed,
     };
-    await env.DB.prepare(
-      `INSERT INTO studio_configurations(id,account_id,body_id,profile_version,mechanism_id,inside_id,outside_id,original_id,snapshot_json,total_bani) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)`,
-    )
-      .bind(
-        id,
-        user.id,
-        row.id,
-        d.version,
-        row.mechanism,
-        d.inside,
-        d.outside,
-        snapshot.original,
-        JSON.stringify(snapshot),
-        total,
-      )
-      .run();
-    return reviewJson({ data: { id, slug: row.slug, total } }, 201);
+    const create = env.DB.prepare(
+      `INSERT INTO studio_configurations(id,account_id,body_id,profile_version,mechanism_id,inside_id,outside_id,original_id,snapshot_json,total_bani)
+       SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9,?10
+       WHERE ?11 IS NULL OR EXISTS(
+         SELECT 1 FROM studio_drafts WHERE account_id=?2 AND revision=?11 AND details=?12 AND cart_pending=1
+       )`,
+    ).bind(
+      id,
+      user.id,
+      row.id,
+      d.version,
+      row.mechanism,
+      d.inside,
+      d.outside,
+      snapshot.original,
+      JSON.stringify(snapshot),
+      total,
+      draftRevision ?? null,
+      draftDetails,
+    );
+    if (draftRevision) {
+      const [created] = await env.DB.batch([
+        create,
+        env.DB.prepare(
+          `UPDATE studio_drafts SET cart_pending=0,cart_configuration_id=?3
+          WHERE account_id=?1 AND revision=?2 AND EXISTS(SELECT 1 FROM studio_configurations WHERE id=?3)`,
+        ).bind(user.id, draftRevision, id),
+      ]);
+      if (!created.meta.changes)
+        throw reviewFailure("Personalizarea s-a schimbat. Verifică detaliile din coș.", 409);
+    } else {
+      await create.run();
+    }
+    return reviewJson(
+      { data: { id, slug: row.slug, total, replacedId: saved?.cart_configuration_id ?? null } },
+      201,
+    );
   } catch (e) {
     const status = e && typeof e === "object" && "statusCode" in e ? Number(e.statusCode) : 500;
     return reviewJson(

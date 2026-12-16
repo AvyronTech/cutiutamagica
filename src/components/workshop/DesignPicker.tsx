@@ -20,6 +20,7 @@ export function DesignPicker({
   width,
   height,
   onImage,
+  choosePhoto,
 }: {
   options: DesignOption[];
   value: string;
@@ -27,6 +28,7 @@ export function DesignPicker({
   width: number;
   height: number;
   onImage: (url: string | null) => void;
+  choosePhoto: () => void;
 }) {
   const [error, setError] = useState("");
   const rail = useRef<HTMLDivElement>(null),
@@ -137,7 +139,7 @@ export function DesignPicker({
             type="button"
             className="work-design-own"
             aria-pressed={!value}
-            onClick={() => select("")}
+            onClick={choosePhoto}
           >
             <span aria-hidden>＋</span>
             <small>{storeText("Fotografia ta")}</small>
