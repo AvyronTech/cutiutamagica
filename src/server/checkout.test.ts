@@ -42,6 +42,7 @@ import { customerEmailSummary } from "./services/email-monitoring";
 import { evaluateCheckoutCode, issuePostDeliveryReferral } from "./services/referrals";
 import {
   awardMagicStarsForApprovedReview,
+  awardMagicStarsForDeliveredOrder,
   awardMagicStarsForShare,
   magicRewardsDashboard,
   processBirthdayRewards,
@@ -1962,14 +1963,16 @@ describe("Magic Stars loyalty", () => {
       `INSERT INTO review_accounts(id,email,display_name,password_hash,password_salt,status,auth_mode,birth_month,birth_day)
        VALUES('reviewer-activity','activity@example.test','Client Activ','unused','unused','active','oauth',10,4)`,
     );
-    for (let index = 0; index < 6; index += 1) {
-      await awardMagicStarsForShare(env.DB, {
-        accountId: "reviewer-activity",
-        channel: "facebook",
-        productId: "hp-keeper",
-        actionId: `00000000-0000-4000-8000-00000000000${index}`,
-      });
-    }
+    await Promise.all(
+      Array.from({ length: 6 }, (_, index) =>
+        awardMagicStarsForShare(env.DB, {
+          accountId: "reviewer-activity",
+          channel: "facebook",
+          productId: "hp-keeper",
+          actionId: `00000000-0000-4000-8000-00000000000${index}`,
+        }),
+      ),
+    );
     const shares = sqlite
       .prepare(
         `SELECT COUNT(*) AS count,COALESCE(SUM(stars),0) AS stars
@@ -2010,6 +2013,50 @@ describe("Magic Stars loyalty", () => {
         )
         .get(),
     ).toMatchObject({ stars: 10 });
+  });
+
+  it("credits a delivered order to the signed-in account instead of its contact email", async () => {
+    sqlite.exec(`
+      INSERT INTO review_accounts(id,email,display_name,password_hash,password_salt) VALUES
+        ('stars-owner','owner@example.test','Client local','unused','unused'),
+        ('stars-contact','test@example.test','Contact local','unused','unused');
+      INSERT INTO customers(id,account_subject,email,email_normalized,status,customer_type) VALUES
+        ('stars-customer','stars-owner','owner@example.test','owner@example.test','active','registered');
+      UPDATE review_accounts SET customer_id='stars-customer' WHERE id='stars-owner';
+    `);
+    const form = input();
+    const order = await createWebsiteOrder(env.DB, form, undefined, {
+      customerAccountId: "stars-owner",
+    });
+    const rejected = await createWebsiteOrder(
+      env.DB,
+      { ...form, idempotencyKey: crypto.randomUUID() },
+      undefined,
+      { customerAccountId: "stars-owner" },
+    );
+    sqlite
+      .prepare("UPDATE orders SET fulfillment_status='delivered' WHERE id IN (?,?)")
+      .run(order.orderId, rejected.orderId);
+    sqlite.prepare("UPDATE orders SET order_status='cancelled' WHERE id=?").run(rejected.orderId);
+    sqlite.prepare("UPDATE customers SET account_subject=NULL WHERE id='stars-customer'").run();
+    await awardMagicStarsForDeliveredOrder(env.DB, order.orderId);
+    const owner = await magicRewardsDashboard(env.DB, {
+      id: "stars-owner",
+      email: "owner@example.test",
+    });
+    const contact = await magicRewardsDashboard(env.DB, {
+      id: "stars-contact",
+      email: form.customer.email,
+    });
+    expect(owner.ledger.filter((entry) => entry.activity_code === "order_delivered")).toHaveLength(
+      1,
+    );
+    expect(
+      contact.ledger.filter((entry) => entry.activity_code === "order_delivered"),
+    ).toHaveLength(0);
+    expect(
+      sqlite.prepare("SELECT email FROM customers WHERE id='stars-customer'").get()?.email,
+    ).toBe("owner@example.test");
   });
 });
 
@@ -3206,16 +3253,49 @@ it("Magic Cart preserves Rewards rules and allocates its discount only to mercha
     occasions: ["aniversare"],
     themes: ["muzică"],
   });
-  const reward = await redeemMagicStars(env.DB, "cart-rewards");
+  await magicRewardsDashboard(env.DB, { id: "cart-rewards", email: "test@example.test" });
+  const [reward, repeated] = await Promise.all([
+    redeemMagicStars(env.DB, "cart-rewards", true),
+    redeemMagicStars(env.DB, "cart-rewards", true),
+  ]);
+  expect(repeated).toEqual(reward);
+  expect(
+    sqlite
+      .prepare(
+        "SELECT redeemed_stars FROM magic_star_accounts WHERE review_account_id='cart-rewards'",
+      )
+      .get()?.redeemed_stars,
+  ).toBe(5);
   const form = {
     ...input(),
     promotionCode: reward.code,
     items: [{ productId: "hp-keeper", quantity: 3, fragranceUnits: [0, 1, 2] }],
   };
-  expect(await checkoutSubtotal(env.DB, form.items, form.promotionCode, form.customer)).toBe(
-    30345 - reward.valueBani,
-  );
-  const created = await createWebsiteOrder(env.DB, form);
+  await expect(
+    checkoutSubtotal(env.DB, form.items, form.promotionCode, form.customer),
+  ).rejects.toThrow("contul");
+  expect(
+    await checkoutSubtotal(env.DB, form.items, form.promotionCode, {
+      ...form.customer,
+      reviewAccountId: "cart-rewards",
+    }),
+  ).toBe(30345 - reward.valueBani);
+  const orders = await Promise.allSettled([
+    createWebsiteOrder(env.DB, form, undefined, { customerAccountId: "cart-rewards" }),
+    createWebsiteOrder(env.DB, { ...form, idempotencyKey: crypto.randomUUID() }, undefined, {
+      customerAccountId: "cart-rewards",
+    }),
+  ]);
+  const succeeded = orders.filter((outcome) => outcome.status === "fulfilled");
+  expect(succeeded).toHaveLength(1);
+  const created = succeeded[0].value;
+  expect(
+    sqlite.prepare("SELECT count(*) AS n FROM magic_star_rewards WHERE status='used'").get()?.n,
+  ).toBe(1);
+  sqlite
+    .prepare("UPDATE promotion_codes SET status='active', used_count=0 WHERE code=?")
+    .run(reward.code);
+  expect(await redeemMagicStars(env.DB, "cart-rewards", true)).toEqual(reward);
   expect(created.shipping).toBe(19);
   expect(created.total).toBe((30345 - reward.valueBani + 4500 + 1900) / 100);
   const lines = sqlite

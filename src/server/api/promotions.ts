@@ -6,6 +6,7 @@ import { boundedJson } from "./bounded-json";
 import { checkoutSubtotal } from "../db/order.repository";
 import { evaluateCheckoutCode, PromotionCodeError } from "../services/referrals";
 import { digestHex, type CommerceEnv } from "../integrations/provider-runtime";
+import { currentReviewer } from "../review-accounts";
 
 const validationInput = z
   .object({
@@ -49,11 +50,15 @@ export async function handlePromotionCodes(
 
   try {
     const input = validationInput.parse(await boundedJson(request, 16_384));
-    const subtotalBani = await checkoutSubtotal(env.DB, input.items);
+    const account = await currentReviewer(request, env);
+    const subtotalBani = await checkoutSubtotal(env.DB, input.items, undefined, {
+      reviewAccountId: account?.id,
+    });
     const evaluation = await evaluateCheckoutCode(env.DB, input.code, subtotalBani, {
       email: input.email,
       phone: input.phone,
       cartItems: input.items,
+      reviewAccountId: account?.id,
     });
     if (!evaluation) throw new PromotionCodeError("Codul nu este valid.", "CODE_INVALID");
     return json({

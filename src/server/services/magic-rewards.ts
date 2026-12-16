@@ -108,7 +108,8 @@ export async function awardMagicRewardActivity(
   const activity = await db
     .prepare(
       `SELECT code,name,description,stars,cadence,period_limit,enabled,automatic,customer_visible
-       FROM magic_reward_activities WHERE code=?1`,
+       FROM magic_reward_activities WHERE code=?1
+         AND EXISTS (SELECT 1 FROM magic_rewards_program WHERE code='magic_stars' AND enabled=1)`,
     )
     .bind(input.activityCode)
     .first<ActivityRow>();
@@ -129,22 +130,15 @@ export async function awardMagicRewardActivity(
           : `event:${input.sourceId}`;
   const periodLimit =
     activity.cadence === "per_event" ? 1 : Math.max(1, Number(activity.period_limit));
-  const period = await db
-    .prepare(
-      `SELECT COUNT(*) AS count,COALESCE(MAX(period_slot),0) AS max_slot
-       FROM magic_reward_activity_events
-       WHERE review_account_id=?1 AND activity_code=?2 AND period_key=?3`,
-    )
-    .bind(input.accountId, input.activityCode, periodKey)
-    .first<{ count: number; max_slot: number }>();
-  if (Number(period?.count ?? 0) >= periodLimit)
-    return { awarded: false, stars: 0, limitReached: true };
-
   const result = await db
     .prepare(
       `INSERT OR IGNORE INTO magic_reward_activity_events(
          id,review_account_id,activity_code,source_type,source_id,period_key,period_slot,stars,metadata_json
-       ) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9)`,
+       )
+       SELECT ?1,?2,?3,?4,?5,?6,COALESCE(MAX(period_slot),0)+1,?7,?8
+       FROM magic_reward_activity_events
+       WHERE review_account_id=?2 AND activity_code=?3 AND period_key=?6
+       HAVING COUNT(*) < ?9`,
     )
     .bind(
       crypto.randomUUID(),
@@ -153,13 +147,21 @@ export async function awardMagicRewardActivity(
       input.sourceType,
       input.sourceId,
       periodKey,
-      Number(period?.max_slot ?? 0) + 1,
       stars,
       JSON.stringify(input.metadata ?? {}),
+      periodLimit,
     )
     .run();
   const awarded = Number(result.meta.changes) === 1;
-  return { awarded, stars: awarded ? stars : 0, limitReached: false };
+  if (awarded) return { awarded, stars, limitReached: false };
+  const period = await db
+    .prepare(
+      `SELECT COUNT(*) AS count FROM magic_reward_activity_events
+       WHERE review_account_id=?1 AND activity_code=?2 AND period_key=?3`,
+    )
+    .bind(input.accountId, input.activityCode, periodKey)
+    .first<{ count: number }>();
+  return { awarded, stars: 0, limitReached: (period?.count ?? 0) >= periodLimit };
 }
 
 async function program(db: D1Database): Promise<Program> {
@@ -170,7 +172,23 @@ async function program(db: D1Database): Promise<Program> {
   return row;
 }
 
-async function awardCollections(db: D1Database, accountId: string, email: string) {
+function rewardOwner(email: "o.customer_email" | "owner.email") {
+  return `COALESCE(owner.account_subject,
+    (SELECT linked.id FROM review_accounts linked WHERE linked.customer_id=owner.id),
+    (SELECT guest.id FROM review_accounts guest WHERE lower(trim(guest.email))=lower(trim(${email}))
+       ORDER BY guest.id LIMIT 1))`;
+}
+
+const deliveredAccountOrders = `
+  FROM orders o
+  LEFT JOIN customers owner ON owner.id=o.customer_id
+  JOIN review_accounts a ON a.id=${rewardOwner("o.customer_email")}
+  WHERE a.status='active' AND o.fulfillment_status='delivered' AND o.order_status!='cancelled'
+    AND o.payment_status!='refunded'
+    AND NOT EXISTS(SELECT 1 FROM order_tags t WHERE t.order_id=o.id AND t.tag='delivery_refused')
+    AND NOT EXISTS(SELECT 1 FROM return_requests r WHERE r.order_id=o.id AND r.status NOT IN ('cancelled','rejected'))`;
+
+async function awardCollections(db: D1Database, accountId: string) {
   const completed = await db
     .prepare(
       `SELECT c.id,c.name
@@ -181,14 +199,13 @@ async function awardCollections(db: D1Database, accountId: string, email: string
            SELECT 1 FROM product_collections pc
            WHERE pc.collection_id=c.id
              AND NOT EXISTS(
-               SELECT 1 FROM order_items oi
-               JOIN orders o ON o.id=oi.order_id
-               WHERE oi.product_id=pc.product_id AND lower(o.customer_email)=lower(?1)
-                 AND o.fulfillment_status='delivered'
+               SELECT 1 ${deliveredAccountOrders} AND a.id=?1
+                 AND EXISTS(SELECT 1 FROM order_items oi
+                   WHERE oi.order_id=o.id AND oi.product_id=pc.product_id)
              )
          )`,
     )
-    .bind(email)
+    .bind(accountId)
     .all<{ id: string; name: string }>();
   for (const collection of completed.results) {
     await awardMagicRewardActivity(db, {
@@ -222,10 +239,12 @@ export async function reconcileMagicStarsAccount(
   });
   const delivered = await db
     .prepare(
-      `SELECT id,order_number FROM orders
-       WHERE lower(customer_email)=lower(?1) AND fulfillment_status='delivered'`,
+      `SELECT o.id,o.order_number ${deliveredAccountOrders} AND a.id=?1
+       AND NOT EXISTS(SELECT 1 FROM magic_reward_activity_events e
+         WHERE e.review_account_id=a.id AND e.activity_code='order_delivered'
+           AND e.source_type='order' AND e.source_id=o.id)`,
     )
-    .bind(account.email)
+    .bind(account.id)
     .all<{ id: string; order_number: string }>();
   for (const order of delivered.results) {
     await awardMagicRewardActivity(db, {
@@ -241,14 +260,15 @@ export async function reconcileMagicStarsAccount(
       `SELECT rr.id,rr.advocate_reward_stars
        FROM referral_redemptions rr
        JOIN referral_codes rc ON rc.id=rr.referral_code_id
-       JOIN customers c ON c.id=rc.advocate_customer_id
+       JOIN customers owner ON owner.id=rc.advocate_customer_id
        JOIN orders o ON o.id=rr.referred_order_id
-       WHERE lower(c.email)=lower(?1) AND rr.status='qualified' AND rr.advocate_reward_kind='stars'
+       WHERE ${rewardOwner("owner.email")}=?1
+         AND rr.status='qualified' AND rr.advocate_reward_kind='stars'
          AND o.fulfillment_status='delivered' AND o.order_status!='cancelled' AND o.payment_status!='refunded'
          AND NOT EXISTS(SELECT 1 FROM return_requests r WHERE r.order_id=o.id AND r.status NOT IN ('cancelled','rejected'))
          AND NOT EXISTS(SELECT 1 FROM order_tags t WHERE t.order_id=o.id AND t.tag='delivery_refused')`,
     )
-    .bind(account.email)
+    .bind(account.id)
     .all<{ id: string; advocate_reward_stars: number }>();
   for (const referral of referrals.results) {
     await awardMagicRewardActivity(db, {
@@ -299,21 +319,14 @@ export async function reconcileMagicStarsAccount(
       sourceType: "gift_calendar_event",
       sourceId: firstCalendarEvent.id,
     });
-  await awardCollections(db, account.id, account.email);
+  await awardCollections(db, account.id);
   await awardBirthdayForAccount(db, account.id);
 }
 
 export async function awardMagicStarsForDeliveredOrder(db: D1Database, orderId: string) {
-  const order = await db
-    .prepare(`SELECT id,customer_email,fulfillment_status FROM orders WHERE id=?1`)
-    .bind(orderId)
-    .first<{ id: string; customer_email: string | null; fulfillment_status: string }>();
-  if (!order?.customer_email || order.fulfillment_status !== "delivered") return;
   const account = await db
-    .prepare(
-      "SELECT id,email FROM review_accounts WHERE lower(email)=lower(?1) AND status='active'",
-    )
-    .bind(order.customer_email)
+    .prepare(`SELECT a.id,a.email ${deliveredAccountOrders} AND o.id=?1 LIMIT 1`)
+    .bind(orderId)
     .first<{ id: string; email: string }>();
   if (account) await reconcileMagicStarsAccount(db, account);
 }
@@ -323,8 +336,9 @@ export async function awardMagicStarsForReferredOrder(db: D1Database, orderId: s
   const accounts = await db
     .prepare(
       `SELECT DISTINCT a.id,a.email FROM referral_redemptions rr
-    JOIN referral_codes rc ON rc.id=rr.referral_code_id JOIN customers c ON c.id=rc.advocate_customer_id
-    JOIN review_accounts a ON lower(a.email)=lower(c.email) AND a.status='active'
+    JOIN referral_codes rc ON rc.id=rr.referral_code_id
+    JOIN customers owner ON owner.id=rc.advocate_customer_id
+    JOIN review_accounts a ON a.status='active' AND a.id=${rewardOwner("owner.email")}
     WHERE rr.referred_order_id=?1 AND rr.status='qualified'`,
     )
     .bind(orderId)
@@ -544,44 +558,73 @@ export async function saveGiftProfile(
     });
 }
 
-export async function redeemMagicStars(db: D1Database, accountId: string) {
+const availableReward = `
+  SELECT r.code,r.value_bani AS valueBani,r.expires_at AS expiresAt
+  FROM magic_star_rewards r JOIN promotion_codes pc ON pc.id=r.promotion_code_id
+  JOIN promotions p ON p.id=pc.promotion_id
+  WHERE r.review_account_id=?1 AND r.status='active' AND r.expires_at>?2
+    AND pc.status='active' AND (pc.usage_limit IS NULL OR pc.used_count<pc.usage_limit)
+    AND p.status='active' AND (p.ends_at IS NULL OR p.ends_at>?2)
+  ORDER BY r.expires_at,r.id LIMIT 1`;
+
+export async function redeemMagicStars(db: D1Database, accountId: string, fromCart = false) {
   const cfg = await program(db);
   if (!cfg.enabled) throw new CustomerRewardError("Beneficiul nu este disponibil momentan.", 409);
+  const now = new Date();
+  const findAvailableReward = () =>
+    db
+      .prepare(availableReward)
+      .bind(accountId, now.toISOString())
+      .first<{ code: string; valueBani: number; expiresAt: string }>();
+  const existing = fromCart ? await findAvailableReward() : null;
+  if (existing) return existing;
+  const insufficient = () =>
+    new CustomerRewardError(
+      `Ai nevoie de ${cfg.redemption_threshold} stele pentru acest beneficiu.`,
+      409,
+    );
   const balance = await db
     .prepare("SELECT available_stars FROM magic_star_accounts WHERE review_account_id=?1")
     .bind(accountId)
     .first<{ available_stars: number }>();
-  if ((balance?.available_stars ?? 0) < cfg.redemption_threshold)
-    throw new CustomerRewardError(
-      `Ai nevoie de ${cfg.redemption_threshold} stele pentru acest beneficiu.`,
-      409,
-    );
+  if ((balance?.available_stars ?? 0) < cfg.redemption_threshold) {
+    const retry = fromCart ? await findAvailableReward() : null;
+    if (retry) return retry;
+    throw insufficient();
+  }
   const code = `STEA-${crypto.randomUUID().replaceAll("-", "").slice(0, 10).toUpperCase()}`;
   const ledgerId = crypto.randomUUID();
   const promotionCodeId = crypto.randomUUID();
   const rewardId = crypto.randomUUID();
   const promotionId = `promotion_magic_stars_${rewardId}`;
-  const expiresAt = new Date(Date.now() + cfg.reward_valid_days * 86_400_000).toISOString();
-  await db.batch([
+  const expiresAt = new Date(now.getTime() + cfg.reward_valid_days * 86_400_000).toISOString();
+  const [created] = await db.batch([
     db
       .prepare(
         `INSERT INTO promotions(
            id,name,description,promotion_type,value,status,priority,stack_mode,
            ends_at,usage_limit,per_customer_limit
-         ) VALUES(?1,'Magic Stars · recompensă individuală',?2,'fixed',?3,'active',30,
-           'exclusive',?4,1,1)`,
+         )
+         SELECT ?3,'Magic Stars · recompensă individuală',?4,'fixed',?5,'active',30,'exclusive',?6,1,1
+         WHERE (?7=0 OR NOT EXISTS(${availableReward}))
+           AND EXISTS(SELECT 1 FROM magic_star_accounts WHERE review_account_id=?1 AND available_stars>=?8)`,
       )
       .bind(
+        accountId,
+        now.toISOString(),
         promotionId,
         `Beneficiu individual pentru ${cfg.redemption_threshold} stele confirmate.`,
         cfg.reward_bani,
         expiresAt,
+        fromCart ? 1 : 0,
+        cfg.redemption_threshold,
       ),
     db
       .prepare(
         `INSERT INTO magic_star_ledger(
            id,review_account_id,delta,reason,source_type,source_id,note
-         ) VALUES(?1,?2,?3,'reward_redeemed','magic_star_reward',?4,?5)`,
+         ) SELECT ?1,?2,?3,'reward_redeemed','magic_star_reward',?4,?5
+         WHERE EXISTS(SELECT 1 FROM promotions WHERE id=?6)`,
       )
       .bind(
         ledgerId,
@@ -589,19 +632,20 @@ export async function redeemMagicStars(db: D1Database, accountId: string) {
         -cfg.redemption_threshold,
         rewardId,
         `Beneficiu ${cfg.reward_bani / 100} lei`,
+        promotionId,
       ),
     db
       .prepare(
         `INSERT INTO promotion_codes(
            id,promotion_id,code,status,usage_limit,used_count
-         ) VALUES(?1,?2,?3,'active',1,0)`,
+         ) SELECT ?1,?2,?3,'active',1,0 FROM promotions WHERE id=?2`,
       )
       .bind(promotionCodeId, promotionId, code),
     db
       .prepare(
         `INSERT INTO magic_star_rewards(
            id,review_account_id,ledger_id,promotion_code_id,code,stars_spent,value_bani,expires_at
-         ) VALUES(?1,?2,?3,?4,?5,?6,?7,?8)`,
+         ) SELECT ?1,?2,?3,?4,?5,?6,?7,?8 FROM promotion_codes WHERE id=?4`,
       )
       .bind(
         rewardId,
@@ -614,6 +658,11 @@ export async function redeemMagicStars(db: D1Database, accountId: string) {
         expiresAt,
       ),
   ]);
+  if (!Number(created.meta.changes)) {
+    const retry = fromCart ? await findAvailableReward() : null;
+    if (retry) return retry;
+    throw insufficient();
+  }
   return { code, valueBani: cfg.reward_bani, expiresAt };
 }
 

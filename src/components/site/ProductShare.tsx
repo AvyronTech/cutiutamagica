@@ -6,6 +6,8 @@ import { useState, useEffect } from "react";
 import { Check, Copy, Facebook, Mail, MessageCircle, Send, Share2, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { productCanonicalUrl, productShareMessage, productShareTargets } from "@/lib/product-share";
+import { useQueryClient } from "@tanstack/react-query";
+import type { Reviewer } from "@/lib/reviews";
 
 type ProductShareProps = {
   id: string;
@@ -30,6 +32,7 @@ function ChannelIcon({ channel }: { channel: string }) {
 }
 
 export function ProductShare({ id, name, tagline }: ProductShareProps) {
+  const queryClient = useQueryClient();
   const [copied, setCopied] = useState(false);
   const [nativeAvailable, setNativeAvailable] = useState(false);
   const [sharing, setSharing] = useState(false);
@@ -55,6 +58,7 @@ export function ProductShare({ id, name, tagline }: ProductShareProps) {
 
   async function recordRewardShare(channel: string) {
     if (channel !== "native" && channel !== "facebook") return;
+    const accountId = queryClient.getQueryData<Reviewer>(["reviewer"])?.id;
     try {
       const response = await storefrontRequest("/api/v1/customer/rewards/share", {
         method: "POST",
@@ -67,11 +71,14 @@ export function ProductShare({ id, name, tagline }: ProductShareProps) {
       const payload = (await response.json()) as {
         data?: { awarded?: boolean; stars?: number; limitReached?: boolean };
       };
-      if (payload.data?.awarded)
+      if (payload.data?.awarded) {
+        if (accountId)
+          void queryClient.invalidateQueries({ queryKey: ["customer", accountId, "magic-center"] });
         toast.success(`+${payload.data.stars} Magic Star ✦`, {
           description: "Povestea a fost adăugată în jurnalul contului tău.",
           duration: 2600,
         });
+      }
     } catch {
       // Distribuirea rămâne funcțională chiar dacă jurnalul de fidelitate nu răspunde.
     }

@@ -1,5 +1,15 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## 16 decembrie 2026 · Soldul Magic Stars și folosirea steluțelor în coș
+
+`magic-rewards.ts` identifică o comandă livrată mai întâi prin contul de client asociat, cu e-mailul comenzii ca alternativă pentru comenzile fără proprietar de cont. Reconcilierea la deschiderea contului sau a coșului acordă o singură dată creditele eligibile care lipsesc. Atribuirea slotului pentru activități este atomică. Comenzile anulate, refuzate, rambursate ori cu retur activ sunt excluse de la creditare. Istoricul existent nu se rescrie.
+
+În `/cos`, clientul autentificat vede soldul, pragul configurat și opțiunea de aplicare. Se folosește un beneficiu activ din cont sau se convertește un prag din sold, conform configurării existente. Actualizarea totalului, cotația de livrare și comanda folosesc validarea server-side pentru contul proprietar. Reducerea se aplică produselor. Scoaterea beneficiului din coș îl păstrează în cont pentru reutilizare. Sincronizarea cu checkoutul folosește sesiunea privată existentă.
+
+Migrarea D1 aditivă `0136_magic_stars_checkout.sql` previne rezervarea simultană a aceluiași beneficiu și reactivează beneficiul când checkoutul eliberează codul. Aplică migrarea înaintea publicării Workerului. La rollbackul Workerului, lasă migrarea aditivă aplicată. Nu este necesară configurare externă. Capturile cu conturi sintetice sunt în `.local-artifacts/magic-stars-cart-balance/`.
+
+Au trecut 832 de teste în rularea completă, urmate de 10 probe țintite pentru revizia finală. Suitele verifică livrările asociate contului cu alt e-mail de contact, activitățile concurente, conversia repetată, asocierea beneficiului cu contul și totalul comenzii. Probele de browser pe desktop în română și iPhone WebKit în engleză verifică aplicarea, restaurarea la checkout, eliminarea și refolosirea beneficiului. Testele folosesc D1 local și conturi sintetice. Typecheck, lint, buildul și simularea Cloudflare au trecut. Lintul raportează avertismentul existent din `src/admin/CarrierMark.tsx`.
+
 ## 16 decembrie 2026 · Caruselul din hero, meniul și Calendarul cadourilor
 
 - Ramura `codex/home-swipe-calendar` pornește din `a569d3e`. `HeroProductRotator.tsx` acceptă swipe orizontal în ambele sensuri și blochează clicul pe produs care ar urma gestului. Derularea verticală și atingerea obișnuită sunt disponibile. `GiftCalendarSpotlight.tsx` păstrează rotația automată a exemplelor și preferința de mișcare redusă, elimină controlul Play/Pauză și eticheta „În cont”. În `styles.css`, beneficiile încap pe același rând la 390 px, iar deconectarea este aliniată la dreapta.
