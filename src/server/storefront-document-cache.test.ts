@@ -26,6 +26,29 @@ describe("public storefront document cache", () => {
     expect(storefrontDocumentKey(page("/en/music-box/one-ring"), "one")).toBeTruthy();
   });
 
+  it.each(["/en", "/cadouri"])("uses the same cache entry for attribution on %s", (path) => {
+    const attributed = page(path + "?utm_source=search&gclid=click", {
+      headers: { cookie: "_ga=value; _ga_ABC123=session" },
+    });
+    expect(storefrontDocumentKey(attributed, "one")?.url).toBe(
+      storefrontDocumentKey(page(path), "one")?.url,
+    );
+    expect(storefrontDocumentKey(page(path + "?utm_source=test&lang=ro"), "one")).toBeNull();
+    expect(storefrontDocumentKey(page(path + "?__cm_release=other"), "one")).toBeNull();
+    expect(
+      storefrontDocumentKey(
+        page(path, { headers: { cookie: "_ga=value; session=private" } }),
+        "one",
+      ),
+    ).toBeNull();
+    expect(
+      storefrontDocumentKey(
+        page(path, { headers: { cookie: "_ga=value, session=private" } }),
+        "one",
+      ),
+    ).toBeNull();
+  });
+
   it.each([
     "/admin",
     "/auth",
@@ -83,12 +106,16 @@ describe("public storefront document cache", () => {
     });
     const ctx = { waitUntil: vi.fn() } as unknown as ExecutionContext;
     const render = vi.fn(async (request: Request) => {
-      expect(request.headers.get("x-forwarded-host")).toBeNull();
+      expect(request.headers.has("x-forwarded-host")).toBe(false);
+      expect(request.headers.has("cookie")).toBe(false);
+      expect(request.url).toBe(origin + "/en");
       return html();
     });
-    const request = page("/en", { headers: { "x-forwarded-host": "unused.example.test" } });
+    const request = page("/en?utm_source=search", {
+      headers: { "x-forwarded-host": "unused.example.test", cookie: "_ga=consented" },
+    });
     const first = await renderStorefrontDocument(request, "one", render, ctx);
-    const second = await renderStorefrontDocument(request, "one", render, ctx);
+    const second = await renderStorefrontDocument(page("/en"), "one", render, ctx);
     expect(first.headers.get("x-storefront-cache")).toBe("MISS");
     expect(second.headers.get("x-storefront-cache")).toBe("HIT");
     expect(second.headers.get("cache-control")).toBe("private, max-age=0");

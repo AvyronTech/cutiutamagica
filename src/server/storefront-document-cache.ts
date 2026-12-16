@@ -10,30 +10,53 @@ const publicPaths = new Set([
 const publicProductOrGuide =
   /^\/(?:produs-cutiuta-muzicala-|en\/music-box\/|cadouri\/)[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const cacheAge = 30;
+const attributionPages = new Set(["/en", "/cadouri"]);
+const attributionParams = new Set([
+  "utm_source",
+  "utm_medium",
+  "utm_campaign",
+  "utm_content",
+  "utm_term",
+  "utm_id",
+  "gclid",
+  "fbclid",
+  "msclkid",
+]);
+const analyticsCookie = /^_ga(?:_[A-Z0-9]+)?=[\w.$%-]*$/;
 
 export function storefrontDocumentKey(request: Request, releaseId: string): Request | null {
   const url = new URL(request.url);
   if (
     url.origin !== "https://cutiutamagica.eu" ||
-    url.search ||
     request.method !== "GET" ||
     (!publicPaths.has(url.pathname) && !publicProductOrGuide.test(url.pathname))
   )
     return null;
 
   const headers = request.headers;
+  const allowsAttribution = attributionPages.has(url.pathname);
+  const cookie = headers.get("cookie");
+  if (
+    (url.search &&
+      (!allowsAttribution ||
+        [...url.searchParams.keys()].some((key) => !attributionParams.has(key)))) ||
+    (cookie !== null &&
+      (!allowsAttribution || !cookie.split(";").every((part) => analyticsCookie.test(part.trim()))))
+  )
+    return null;
   const destination = headers.get("sec-fetch-dest");
   const accept = headers.get("accept");
   if (
     (destination && destination !== "document") ||
     (accept && !accept.includes("text/html") && !accept.includes("*/*")) ||
-    ["cookie", "authorization", "cf-access-jwt-assertion", "range", "x-tsr", "x-tss-serverfn"].some(
-      (key) => headers.has(key),
+    ["authorization", "cf-access-jwt-assertion", "range", "x-tsr", "x-tss-serverfn"].some((key) =>
+      headers.has(key),
     ) ||
     /\b(?:no-cache|no-store|max-age=0)\b/i.test(headers.get("cache-control") ?? "")
   )
     return null;
 
+  url.search = "";
   url.searchParams.set("__cm_release", releaseId);
   return new Request(url);
 }
@@ -77,7 +100,9 @@ export async function renderStorefrontDocument(
   }
 
   // Only a fixed anonymous document request can populate the shared entry.
-  const response = await render(new Request(request.url, { headers: { accept: "text/html" } }));
+  const anonymousUrl = new URL(key.url);
+  anonymousUrl.search = "";
+  const response = await render(new Request(anonymousUrl, { headers: { accept: "text/html" } }));
   if (!cache || !cacheableStorefrontDocument(response)) return response;
 
   const stored = new Response(response.clone().body, response);

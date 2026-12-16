@@ -53,6 +53,9 @@ type ShopCtx = {
   promotion: { unitPrice: number; minQuantity: number } | null;
   cart: CartItem[];
   hydrated: boolean;
+  catalogPending: boolean;
+  catalogError: boolean;
+  reloadCatalog: () => void;
   addWorkshop: (id: string, slug: string, total: number, replaceId?: string | null) => void;
   addToCart: (
     id: string,
@@ -103,7 +106,12 @@ export function ShopProvider({
   pricing: Awaited<ReturnType<typeof getStorePricing>> | null;
 }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
-  const { data: pricing } = useQuery({
+  const {
+    data: pricing,
+    isFetching,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ["storefront-pricing"],
     queryFn: () => getStorePricing(),
     initialData: initialPricing ?? undefined,
@@ -113,6 +121,8 @@ export function ShopProvider({
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: true,
   });
+  const catalogError = !pricing && isError && !isFetching;
+  const catalogPending = !pricing && !catalogError;
   const products = useMemo(() => catalogProducts(pricing?.catalog ?? []), [pricing?.catalog]);
   const [cart, setCart] = useState<CartItem[]>([]);
   const cartRef = useRef<CartItem[]>([]);
@@ -406,6 +416,9 @@ export function ShopProvider({
       },
       cart,
       hydrated,
+      catalogPending,
+      catalogError,
+      reloadCatalog: () => void refetch(),
       addWorkshop: (id, slug, total, replaceId) => {
         const key = "studio-" + id;
         const previous = replaceId ? "studio-" + replaceId : null;
@@ -550,6 +563,9 @@ export function ShopProvider({
       itemsDetailed,
     };
   }, [
+    catalogPending,
+    catalogError,
+    refetch,
     cart,
     giftList,
     hydrated,
