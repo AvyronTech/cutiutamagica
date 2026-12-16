@@ -480,7 +480,7 @@ describe("customer email access", () => {
     const startBody = await start.text();
     const { data: challenge } = JSON.parse(startBody) as { data: { challengeId: string } };
     const sent = send.mock.calls[0]?.[0];
-    const code = sent.text.match(/\b\d{8}\b/)?.[0];
+    const code = sent.text.match(/\bcodul (\d{8})\./)?.[1];
     expect(code).toMatch(/^\d{8}$/);
     expect(startBody).not.toContain(code);
 
@@ -524,7 +524,7 @@ describe("customer email access", () => {
       env,
     ))!;
     const { data: challenge } = (await start.json()) as { data: { challengeId: string } };
-    const code = send.mock.calls[0]?.[0].text.match(/\b\d{8}\b/)?.[0];
+    const code = send.mock.calls[0]?.[0].text.match(/\bcodul (\d{8})\./)?.[1];
     const verified = (await handleReviewAccount(
       request("reviewer/email/verify", {
         email: "client@example.test",

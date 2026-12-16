@@ -80,7 +80,7 @@ for (const [name, width, engine, english, low] of [
       glass.background.includes("radial-gradient") && glass.background.includes("linear-gradient"),
     );
     assert.ok(glass.left >= 0 && glass.right <= width && glass.bottom <= 900);
-    assert.equal(glass.filter, low ? "none" : "blur(14px) saturate(1.25)");
+    assert.equal(glass.filter, low ? "none" : "blur(12px) saturate(1.2)");
     await p.waitForTimeout(500);
     assert.equal(await menu.isVisible(), true);
     assert.equal(await p.evaluate(() => scrollY), glass.scrollY);
