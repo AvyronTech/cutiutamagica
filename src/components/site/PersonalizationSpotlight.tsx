@@ -46,9 +46,7 @@ export function PersonalizationSpotlight() {
         </div>
         <div className="personalization-compact-actions">
           <Link to="/personalizeaza" className="magic-button personalization-compact-cta">
-            <span className="personalization-compact-cta__seal" aria-hidden>
-              <Sparkles size={16} />
-            </span>
+            <Sparkles size={16} aria-hidden />
             <span>{storeText("Creează-ți Cutiuța Magică Unică!")}</span>
             <ArrowRight size={16} aria-hidden />
           </Link>

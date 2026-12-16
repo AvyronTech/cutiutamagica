@@ -18,6 +18,12 @@ Ramura `codex/storefront-back-and-hero` pornește din `4c9f9b6`. Rutele publice 
 
 Verificări de browser în Chromium desktop și Android, WebKit iPhone și WebKit la 320 px. Probele acoperă 18 rute accesate direct, revenirea cu filtrele păstrate în catalog, navigarea prin meniul magazinului, intrarea dintr-un site extern, revenirea la hero pe RO și EN și revenirea din checkout cu produsul păstrat în coș. Au trecut 831 de teste, typecheck, lint, buildul de producție și simularea de deploy. Lintul raportează avertismentul existent din `src/admin/CarrierMark.tsx`.
 
+## 16 decembrie 2026 · Butonul din cardul „Fă-o numai a ta”
+
+În `PersonalizationSpotlight.tsx` și `src/styles.css`, butonul are acum o singură suprafață aurie. Umbra moale înlocuiește cantul care semăna cu un al doilea buton. Simbolul din stânga face parte din aceeași suprafață. Textul și ruta configuratorului sunt cele existente. Previzualizare locală pe portul `8167`, cu capturi în `.local-artifacts/personalization-single-surface/`. Schimbarea nu necesită migrare sau configurare externă.
+
+Am verificat încadrarea, aspectul la hover, activarea cu tastatura și deschiderea configuratorului în română și engleză. Chromium desktop, Chromium Android și WebKit iPhone au trecut inclusiv la 320 px. Au trecut 831 de teste, typecheck, lint, buildul și simularea Cloudflare. Lintul raportează avertismentul existent din `src/admin/CarrierMark.tsx`.
+
 ## 16 decembrie 2026 · Caruselul din hero, meniul și Calendarul cadourilor
 
 - Ramura `codex/home-swipe-calendar` pornește din `a569d3e`. `HeroProductRotator.tsx` acceptă swipe orizontal în ambele sensuri și blochează clicul pe produs care ar urma gestului. Derularea verticală și atingerea obișnuită sunt disponibile. `GiftCalendarSpotlight.tsx` păstrează rotația automată a exemplelor și preferința de mișcare redusă, elimină controlul Play/Pauză și eticheta „În cont”. În `styles.css`, beneficiile încap pe același rând la 390 px, iar deconectarea este aliniată la dreapta.

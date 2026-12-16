@@ -16451,8 +16451,6 @@ body.product-lightbox-open
   color: #e5bb6c;
 }
 .personalization-compact-actions .personalization-compact-cta {
-  --cta-rim: #855020;
-  --cta-thickness: 5px;
   max-width: 100%;
   min-height: 48px;
   gap: clamp(7px, 2vw, 11px);
@@ -16460,15 +16458,10 @@ body.product-lightbox-open
   border: 1px solid #f7dfa7;
   border-radius: 14px;
   color: #28170b;
-  background:
-    radial-gradient(ellipse at 18% 0%, #fff5d8, #fff5d800 61%),
-    linear-gradient(170deg, #f6db9d 3%, #e8ba74 62%, #cf9a53 100%);
+  background: linear-gradient(145deg, #fff0c8 0%, #efcd8c 56%, #d7a563 100%);
   box-shadow:
-    inset 0 1px 0 #fff8d8,
-    inset 0 -2px 0 #8e57265c,
-    0 var(--cta-thickness) 0 var(--cta-rim),
-    0 calc(var(--cta-thickness) + 1px) 0 1px #39210e,
-    0 12px 24px #10080275;
+    inset 0 1px 0 #fff8d9b3,
+    0 5px 16px #10080273;
   font-size: clamp(11px, 2.8vw, 14px);
   font-weight: 750;
   line-height: 1.28;
@@ -16483,23 +16476,8 @@ body.product-lightbox-open
 .personalization-compact-cta > svg {
   flex: none;
 }
-.personalization-compact-cta__seal {
-  display: grid;
-  flex: none;
-  width: 28px;
-  aspect-ratio: 1;
-  place-items: center;
-  border: 1px solid #6d431e42;
-  border-radius: 8px;
-  background: #fff3d56b;
-  box-shadow: inset 0 1px 0 #fffaf37d;
-}
-.personalization-compact-cta:hover {
-  --cta-thickness: 7px;
-}
 .personalization-compact-actions .personalization-compact-cta:active {
-  --cta-thickness: 2px;
-  transform: translateY(3px);
+  transform: translateY(1px);
 }
 .personalization-compact-visual {
   position: relative;
