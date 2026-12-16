@@ -20,7 +20,6 @@ import { Route as DespreNoiRouteImport } from './routes/despre-noi'
 import { Route as GhidCadouriPersonalizateRouteImport } from './routes/ghid-cadouri-personalizate'
 import { Route as GoogleProductsDotxmlRouteImport } from './routes/google-products[.]xml'
 import { Route as LivrareRouteImport } from './routes/livrare'
-import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as MagicRewardsRouteImport } from './routes/magic-rewards'
 import { Route as PersonalizeazaRouteImport } from './routes/personalizeaza'
 import { Route as PoliticaDeConfidentialitateRouteImport } from './routes/politica-de-confidentialitate'
@@ -29,9 +28,6 @@ import { Route as ProdusCutiutaMuzicalaChar123slugChar125RouteImport } from './r
 import { Route as ProduseRouteImport } from './routes/produse'
 import { Route as RetragereRouteImport } from './routes/retragere'
 import { Route as ReturRouteImport } from './routes/retur'
-import { Route as SitemapProductsDotxmlRouteImport } from './routes/sitemap-products[.]xml'
-import { Route as SitemapDottxtRouteImport } from './routes/sitemap[.]txt'
-import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermeniDeUtilizareRouteImport } from './routes/termeni-de-utilizare'
 import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authenticated/admin/route'
 import { Route as CadouriIndexRouteImport } from './routes/cadouri.index'
@@ -138,11 +134,6 @@ const LivrareRoute = LivrareRouteImport.update({
   path: '/livrare',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
-  id: '/llms.txt',
-  path: '/llms.txt',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const MagicRewardsRoute = MagicRewardsRouteImport.update({
   id: '/magic-rewards',
   path: '/magic-rewards',
@@ -183,21 +174,6 @@ const RetragereRoute = RetragereRouteImport.update({
 const ReturRoute = ReturRouteImport.update({
   id: '/retur',
   path: '/retur',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SitemapProductsDotxmlRoute = SitemapProductsDotxmlRouteImport.update({
-  id: '/sitemap-products.xml',
-  path: '/sitemap-products.xml',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SitemapDottxtRoute = SitemapDottxtRouteImport.update({
-  id: '/sitemap.txt',
-  path: '/sitemap.txt',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
-  id: '/sitemap.xml',
-  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TermeniDeUtilizareRoute = TermeniDeUtilizareRouteImport.update({
@@ -497,7 +473,6 @@ export interface FileRoutesByFullPath {
   '/ghid-cadouri-personalizate': typeof GhidCadouriPersonalizateRoute
   '/google-products.xml': typeof GoogleProductsDotxmlRoute
   '/livrare': typeof LivrareRoute
-  '/llms.txt': typeof LlmsDottxtRoute
   '/magic-rewards': typeof MagicRewardsRoute
   '/personalizeaza': typeof PersonalizeazaRoute
   '/politica-de-confidentialitate': typeof PoliticaDeConfidentialitateRoute
@@ -506,9 +481,6 @@ export interface FileRoutesByFullPath {
   '/produse': typeof ProduseRoute
   '/retragere': typeof RetragereRoute
   '/retur': typeof ReturRoute
-  '/sitemap-products.xml': typeof SitemapProductsDotxmlRoute
-  '/sitemap.txt': typeof SitemapDottxtRoute
-  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/termeni-de-utilizare': typeof TermeniDeUtilizareRoute
   '/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/cadouri/$ocazie': typeof CadouriOcazieRoute
@@ -571,7 +543,6 @@ export interface FileRoutesByTo {
   '/ghid-cadouri-personalizate': typeof GhidCadouriPersonalizateRoute
   '/google-products.xml': typeof GoogleProductsDotxmlRoute
   '/livrare': typeof LivrareRoute
-  '/llms.txt': typeof LlmsDottxtRoute
   '/magic-rewards': typeof MagicRewardsRoute
   '/personalizeaza': typeof PersonalizeazaRoute
   '/politica-de-confidentialitate': typeof PoliticaDeConfidentialitateRoute
@@ -580,9 +551,6 @@ export interface FileRoutesByTo {
   '/produse': typeof ProduseRoute
   '/retragere': typeof RetragereRoute
   '/retur': typeof ReturRoute
-  '/sitemap-products.xml': typeof SitemapProductsDotxmlRoute
-  '/sitemap.txt': typeof SitemapDottxtRoute
-  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/termeni-de-utilizare': typeof TermeniDeUtilizareRoute
   '/cadouri/$ocazie': typeof CadouriOcazieRoute
   '/dar/$token': typeof DarTokenRoute
@@ -645,7 +613,6 @@ export interface FileRoutesById {
   '/ghid-cadouri-personalizate': typeof GhidCadouriPersonalizateRoute
   '/google-products.xml': typeof GoogleProductsDotxmlRoute
   '/livrare': typeof LivrareRoute
-  '/llms.txt': typeof LlmsDottxtRoute
   '/magic-rewards': typeof MagicRewardsRoute
   '/personalizeaza': typeof PersonalizeazaRoute
   '/politica-de-confidentialitate': typeof PoliticaDeConfidentialitateRoute
@@ -654,9 +621,6 @@ export interface FileRoutesById {
   '/produse': typeof ProduseRoute
   '/retragere': typeof RetragereRoute
   '/retur': typeof ReturRoute
-  '/sitemap-products.xml': typeof SitemapProductsDotxmlRoute
-  '/sitemap.txt': typeof SitemapDottxtRoute
-  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/termeni-de-utilizare': typeof TermeniDeUtilizareRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/cadouri/$ocazie': typeof CadouriOcazieRoute
@@ -721,7 +685,6 @@ export interface FileRouteTypes {
     | '/ghid-cadouri-personalizate'
     | '/google-products.xml'
     | '/livrare'
-    | '/llms.txt'
     | '/magic-rewards'
     | '/personalizeaza'
     | '/politica-de-confidentialitate'
@@ -730,9 +693,6 @@ export interface FileRouteTypes {
     | '/produse'
     | '/retragere'
     | '/retur'
-    | '/sitemap-products.xml'
-    | '/sitemap.txt'
-    | '/sitemap.xml'
     | '/termeni-de-utilizare'
     | '/admin'
     | '/cadouri/$ocazie'
@@ -795,7 +755,6 @@ export interface FileRouteTypes {
     | '/ghid-cadouri-personalizate'
     | '/google-products.xml'
     | '/livrare'
-    | '/llms.txt'
     | '/magic-rewards'
     | '/personalizeaza'
     | '/politica-de-confidentialitate'
@@ -804,9 +763,6 @@ export interface FileRouteTypes {
     | '/produse'
     | '/retragere'
     | '/retur'
-    | '/sitemap-products.xml'
-    | '/sitemap.txt'
-    | '/sitemap.xml'
     | '/termeni-de-utilizare'
     | '/cadouri/$ocazie'
     | '/dar/$token'
@@ -868,7 +824,6 @@ export interface FileRouteTypes {
     | '/ghid-cadouri-personalizate'
     | '/google-products.xml'
     | '/livrare'
-    | '/llms.txt'
     | '/magic-rewards'
     | '/personalizeaza'
     | '/politica-de-confidentialitate'
@@ -877,9 +832,6 @@ export interface FileRouteTypes {
     | '/produse'
     | '/retragere'
     | '/retur'
-    | '/sitemap-products.xml'
-    | '/sitemap.txt'
-    | '/sitemap.xml'
     | '/termeni-de-utilizare'
     | '/_authenticated/admin'
     | '/cadouri/$ocazie'
@@ -944,7 +896,6 @@ export interface RootRouteChildren {
   GhidCadouriPersonalizateRoute: typeof GhidCadouriPersonalizateRoute
   GoogleProductsDotxmlRoute: typeof GoogleProductsDotxmlRoute
   LivrareRoute: typeof LivrareRoute
-  LlmsDottxtRoute: typeof LlmsDottxtRoute
   MagicRewardsRoute: typeof MagicRewardsRoute
   PersonalizeazaRoute: typeof PersonalizeazaRoute
   PoliticaDeConfidentialitateRoute: typeof PoliticaDeConfidentialitateRoute
@@ -953,9 +904,6 @@ export interface RootRouteChildren {
   ProduseRoute: typeof ProduseRoute
   RetragereRoute: typeof RetragereRoute
   ReturRoute: typeof ReturRoute
-  SitemapProductsDotxmlRoute: typeof SitemapProductsDotxmlRoute
-  SitemapDottxtRoute: typeof SitemapDottxtRoute
-  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermeniDeUtilizareRoute: typeof TermeniDeUtilizareRoute
   CadouriOcazieRoute: typeof CadouriOcazieRoute
   DarTokenRoute: typeof DarTokenRoute
@@ -1044,13 +992,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LivrareRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/llms.txt': {
-      id: '/llms.txt'
-      path: '/llms.txt'
-      fullPath: '/llms.txt'
-      preLoaderRoute: typeof LlmsDottxtRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/magic-rewards': {
       id: '/magic-rewards'
       path: '/magic-rewards'
@@ -1105,27 +1046,6 @@ declare module '@tanstack/react-router' {
       path: '/retur'
       fullPath: '/retur'
       preLoaderRoute: typeof ReturRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sitemap-products.xml': {
-      id: '/sitemap-products.xml'
-      path: '/sitemap-products.xml'
-      fullPath: '/sitemap-products.xml'
-      preLoaderRoute: typeof SitemapProductsDotxmlRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sitemap.txt': {
-      id: '/sitemap.txt'
-      path: '/sitemap.txt'
-      fullPath: '/sitemap.txt'
-      preLoaderRoute: typeof SitemapDottxtRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sitemap.xml': {
-      id: '/sitemap.xml'
-      path: '/sitemap.xml'
-      fullPath: '/sitemap.xml'
-      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/termeni-de-utilizare': {
@@ -1616,7 +1536,6 @@ const rootRouteChildren: RootRouteChildren = {
   GhidCadouriPersonalizateRoute: GhidCadouriPersonalizateRoute,
   GoogleProductsDotxmlRoute: GoogleProductsDotxmlRoute,
   LivrareRoute: LivrareRoute,
-  LlmsDottxtRoute: LlmsDottxtRoute,
   MagicRewardsRoute: MagicRewardsRoute,
   PersonalizeazaRoute: PersonalizeazaRoute,
   PoliticaDeConfidentialitateRoute: PoliticaDeConfidentialitateRoute,
@@ -1626,9 +1545,6 @@ const rootRouteChildren: RootRouteChildren = {
   ProduseRoute: ProduseRoute,
   RetragereRoute: RetragereRoute,
   ReturRoute: ReturRoute,
-  SitemapProductsDotxmlRoute: SitemapProductsDotxmlRoute,
-  SitemapDottxtRoute: SitemapDottxtRoute,
-  SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermeniDeUtilizareRoute: TermeniDeUtilizareRoute,
   CadouriOcazieRoute: CadouriOcazieRoute,
   DarTokenRoute: DarTokenRoute,

@@ -6,7 +6,8 @@ import {
   type SitemapProduct,
 } from "@/lib/seo-sitemap";
 
-const CACHE_KEY = "seo:sitemap:documents:v10";
+const CACHE_KEY = "seo:sitemap:documents:v11";
+const PREVIOUS_CACHE_KEY = "seo:sitemap:documents:v10";
 const FRESH_FOR_MS = 15 * 60 * 1000;
 const RETAIN_FOR_SECONDS = 7 * 24 * 60 * 60;
 
@@ -76,6 +77,13 @@ export async function loadSitemap(
     }
     return { xml, productsXml, text, stale: false };
   } catch (error) {
+    if (!cached) {
+      try {
+        cached = parseCachedSitemap(await cache.get(PREVIOUS_CACHE_KEY));
+      } catch {
+        // Keep the original catalog error if neither cache generation can be read.
+      }
+    }
     if (cached) {
       console.warn("sitemap.catalog_read_failed_using_cache", safeErrorMetadata(error));
       return { xml: cached.xml, productsXml: cached.productsXml, text: cached.text, stale: true };

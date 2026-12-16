@@ -23,6 +23,7 @@ export const Route = createFileRoute("/livrare")({
   component: DeliveryPage,
   loader: () => getPublicShippingPolicy(),
   head: ({ loaderData }) => {
+    const services = shippingServices(loaderData ?? null);
     const seo = seoHead({
       title: "Livrare prin curier sau SAMEDAY easybox | Cutiuța Magică",
       description:
@@ -48,7 +49,7 @@ export const Route = createFileRoute("/livrare")({
             isPartOf: { "@id": "https://cutiutamagica.eu/#website" },
           }),
         },
-        ...(shippingServices(loaderData ?? null).length
+        ...(services.length
           ? [
               {
                 type: "application/ld+json",
@@ -56,7 +57,7 @@ export const Route = createFileRoute("/livrare")({
                   "@context": "https://schema.org",
                   "@type": "OnlineStore",
                   "@id": "https://cutiutamagica.eu/#organization",
-                  hasShippingService: shippingServices(loaderData ?? null),
+                  hasShippingService: services,
                 }),
               },
             ]

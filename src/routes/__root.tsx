@@ -217,7 +217,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           publisher: { "@id": "https://cutiutamagica.eu/#organization" },
           name: "Cutiuța Magică",
           url: "https://cutiutamagica.eu",
-          inLanguage: "ro-RO",
+          inLanguage: ["ro-RO", "en"],
         }),
       },
     ],

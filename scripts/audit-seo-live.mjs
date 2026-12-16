@@ -43,7 +43,18 @@ async function request(url, options = {}) {
     headers: { "User-Agent": "CutiutaMagica-SEO-Audit/1.0" },
     ...options,
   });
-  return { response, body: options.method === "HEAD" ? "" : await response.text() };
+  const body = options.method === "HEAD" ? "" : await response.text();
+  if (response.status >= 500) {
+    const cloudflareCode = body.match(/error code:\s*(\d{4,5})/i)?.[1];
+    const ray = response.headers.get("cf-ray");
+    const details = [cloudflareCode && `cod Cloudflare ${cloudflareCode}`, ray && `Ray ${ray}`]
+      .filter(Boolean)
+      .join(", ");
+    throw new Error(
+      `Audit incomplet pentru ${url}: HTTP ${response.status}${details ? ` (${details})` : ""}.`,
+    );
+  }
+  return { response, body };
 }
 
 function locs(xml) {
@@ -226,7 +237,7 @@ async function main() {
     if (attribute(meta(body, "name", "twitter:image") || "", "content") !== image)
       problems.push(`${url}: imagine Twitter diferită de OG.`);
     for (const [img] of body.matchAll(/<img\b[^>]*>/gi)) {
-      if (!/\balt\s*=/.test(img)) problems.push(`${url}: imagine fără atribut alt.`);
+      if (!/\s+alt\s*=/i.test(img)) problems.push(`${url}: imagine fără atribut alt.`);
     }
     if (product && (!productData || productData.offers?.["@type"] !== "Offer")) {
       problems.push(`${url}: date structurate Product/Offer absente.`);

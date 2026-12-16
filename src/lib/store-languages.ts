@@ -21,6 +21,11 @@ export function languagePair(path: string) {
     : null;
 }
 
+export function languageAlternates(path: string) {
+  const pair = languagePair(path);
+  return pair ? Object.entries({ ...pair, "x-default": pair.ro }) : [];
+}
+
 export const retiredEnglishPaths: Readonly<Record<string, string>> = {
   "/en/about-us": "/despre-noi",
   "/en/gift-ideas": "/cadouri",

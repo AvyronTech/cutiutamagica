@@ -1,4 +1,4 @@
-import { englishPaths, languagePair } from "./store-languages";
+import { englishPaths, languageAlternates, languagePair } from "./store-languages";
 import type { CatalogProduct } from "@/server/db/catalog.repository";
 import {
   DISCOVERY_UPDATED,
@@ -10,6 +10,7 @@ import { productPath } from "@/lib/product-url";
 const base = "https://cutiutamagica.eu";
 const PRODUCT_EXPERIENCE_UPDATED = "2026-12-14";
 const CATALOG_UPDATED = "2026-12-15";
+const HOME_UPDATED = "2026-12-16";
 export type SitemapProduct = Pick<CatalogProduct, "slug" | "updatedAt" | "imageUrl" | "gallery">;
 const xml = (value: string) =>
   value
@@ -30,7 +31,7 @@ function sitemapEntries(products: SitemapProduct[]) {
     .sort()
     .at(-1);
   const entries: Array<{ path: string; lastmod?: string; images?: string[] }> = [
-    { path: "/", lastmod: "2026-12-15", images: ["/produse/hp-keeper/1.webp"] },
+    { path: "/", lastmod: HOME_UPDATED, images: ["/produse/hp-keeper/1.webp"] },
     {
       path: "/produse",
       lastmod: catalogDate && catalogDate > CATALOG_UPDATED ? catalogDate : CATALOG_UPDATED,
@@ -58,17 +59,19 @@ function sitemapEntries(products: SitemapProduct[]) {
       .filter((path) => path !== "/en/cart")
       .map((path) => ({
         path,
-        lastmod: [
-          "/en",
-          "/en/music-boxes",
-          "/en/how-a-music-box-works",
-          "/en/personalised-music-box",
-          "/en/delivery",
-        ].includes(path)
-          ? "2026-12-15"
-          : path === "/en/gift-guides"
-            ? "2026-12-14"
-            : "2026-12-13",
+        lastmod:
+          path === "/en"
+            ? HOME_UPDATED
+            : [
+                  "/en/music-boxes",
+                  "/en/how-a-music-box-works",
+                  "/en/personalised-music-box",
+                  "/en/delivery",
+                ].includes(path)
+              ? "2026-12-15"
+              : path === "/en/gift-guides"
+                ? "2026-12-14"
+                : "2026-12-13",
       })),
     ...products.map((p) => {
       const productDate = date(p.updatedAt);
@@ -108,7 +111,8 @@ export function renderTextSitemap(products: SitemapProduct[]): string {
 }
 
 function renderEntries(entries: ReturnType<typeof sitemapEntries>): string {
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${entries
+  const paths = new Set(entries.map(({ path }) => path));
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${entries
     .map((entry) => {
       const images = (entry.images ?? [])
         .map((source) => {
@@ -122,7 +126,14 @@ function renderEntries(entries: ReturnType<typeof sitemapEntries>): string {
           }
         })
         .join("");
-      return `  <url><loc>${xml(base + entry.path)}</loc>${entry.lastmod ? `<lastmod>${entry.lastmod}</lastmod>` : ""}${images}</url>`;
+      const alternates = languageAlternates(entry.path)
+        .filter(([, path]) => paths.has(path))
+        .map(
+          ([lang, path]) =>
+            `<xhtml:link rel="alternate" hreflang="${lang}" href="${xml(base + path)}"/>`,
+        )
+        .join("");
+      return `  <url><loc>${xml(base + entry.path)}</loc>${entry.lastmod ? `<lastmod>${entry.lastmod}</lastmod>` : ""}${alternates}${images}</url>`;
     })
     .join("\n")}\n</urlset>`;
 }

@@ -286,9 +286,19 @@ export default {
           }
         }
 
-        const handler = await getServerEntry();
-        const rendered = await handler.fetch(request, env, ctx);
-        const normalized = await normalizeCatastrophicSsrResponse(rendered);
+        const discoveryDocument =
+          (request.method === "GET" || request.method === "HEAD") &&
+          (pathname === "/sitemap.xml" ||
+            pathname === "/sitemap-products.xml" ||
+            pathname === "/sitemap.txt" ||
+            pathname === "/llms.txt");
+        const normalized = discoveryDocument
+          ? await (
+              await import("./server/public-discovery")
+            ).servePublicDiscovery(pathname, request.method, env)
+          : await normalizeCatastrophicSsrResponse(
+              await (await getServerEntry()).fetch(request, env, ctx),
+            );
         const response = withOperationalHeaders(request, normalized, requestId, env);
         recordRequestMetric(env, request, response, startedAt);
         return response;

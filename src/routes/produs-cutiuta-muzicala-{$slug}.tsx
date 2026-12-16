@@ -45,7 +45,6 @@ import { trackGrowthEvent } from "@/lib/growth-events";
 import { seoHead } from "@/lib/seo-head";
 import { productIdFromPublicSlug, productPath } from "@/lib/product-url";
 import { getPublicShippingPolicy } from "@/lib/shipping-policy.functions";
-import { offerShippingDetails } from "@/lib/shipping-seo";
 import { bucharestDay } from "@/lib/magic-express";
 
 export const Route = createFileRoute("/produs-cutiuta-muzicala-{$slug}")({
@@ -181,7 +180,6 @@ export const Route = createFileRoute("/produs-cutiuta-muzicala-{$slug}")({
                   hasMerchantReturnPolicy: {
                     "@id": "https://cutiutamagica.eu/retur",
                   },
-                  shippingDetails: offerShippingDetails(loaderData.shippingPolicy),
                 }
               : undefined,
           }),

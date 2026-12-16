@@ -1,11 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { readPublicShippingPolicy } from "./services/public-shipping-policy";
-import {
-  estimatedCourierBani,
-  freeShippingLabel,
-  offerShippingDetails,
-  shippingServices,
-} from "@/lib/shipping-seo";
+import { estimatedCourierBani, freeShippingLabel, shippingServices } from "@/lib/shipping-seo";
 
 const verified = {
   currency: "RON",
@@ -31,6 +26,7 @@ describe("public shipping policy", () => {
       freeOverRon: 300,
       easybox: true,
       standardEstimateBani: 2500,
+      lockerPriceBani: 1500,
     });
     expect(estimatedCourierBani(policy, 29_999)).toBe(2500);
     expect(estimatedCourierBani(policy, 30_000)).toBe(0);
@@ -38,16 +34,22 @@ describe("public shipping policy", () => {
     const services = shippingServices(policy);
     expect(services).toHaveLength(2);
     for (const service of services) {
-      expect(service.shippingConditions).toEqual({
+      expect(service.shippingConditions).toContainEqual({
         "@type": "ShippingConditions",
         shippingDestination: { "@type": "DefinedRegion", addressCountry: "RO" },
         orderValue: { "@type": "MonetaryAmount", minValue: 300, currency: "RON" },
         shippingRate: { "@type": "MonetaryAmount", value: 0, currency: "RON" },
       });
       expect(service).not.toHaveProperty("handlingTime");
-      expect(service.shippingConditions).not.toHaveProperty("transitTime");
+      service.shippingConditions.forEach((condition) =>
+        expect(condition).not.toHaveProperty("transitTime"),
+      );
     }
-    expect(offerShippingDetails(policy)).toBeUndefined();
+    expect(services[0].shippingConditions).toHaveLength(1);
+    expect(services[1].shippingConditions[0]).toMatchObject({
+      orderValue: { maxValue: 299.99, currency: "RON" },
+      shippingRate: { value: 15, currency: "RON" },
+    });
     expect(freeShippingLabel(policy)).toBe("Transport gratuit de la 300 RON");
   });
 
@@ -62,18 +64,21 @@ describe("public shipping policy", () => {
     const policy = await readPublicShippingPolicy(database(row));
     expect(policy).toBeNull();
     expect(shippingServices(policy)).toEqual([]);
-    expect(offerShippingDetails(policy)).toBeUndefined();
   });
 
   it("does not turn a missing threshold into free shipping and follows Easybox availability", async () => {
     const noFree = await readPublicShippingPolicy(database({ ...verified, free_over_bani: null }));
     expect(freeShippingLabel(noFree)).toBeNull();
-    expect(offerShippingDetails(noFree)).toBeUndefined();
+    expect(shippingServices(noFree)).toHaveLength(1);
+    expect(shippingServices(noFree)[0].shippingConditions[0]).not.toHaveProperty("orderValue");
     const allFree = await readPublicShippingPolicy(
       database({ ...verified, free_over_bani: 0, easybox_enabled: 0 }),
     );
     expect(freeShippingLabel(allFree)).toBe("Transport gratuit în România");
     expect(shippingServices(allFree)).toHaveLength(1);
-    expect(shippingServices(allFree)[0].shippingConditions.orderValue.minValue).toBe(0);
+    expect(shippingServices(allFree)[0].shippingConditions[0]).toMatchObject({
+      orderValue: { minValue: 0 },
+      shippingRate: { value: 0 },
+    });
   });
 });
