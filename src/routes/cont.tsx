@@ -23,7 +23,7 @@ import {
   personalizationReference,
   type PersonalizationRequestSummary,
 } from "@/lib/personalization";
-import { reviewApi, type Reviewer } from "@/lib/reviews";
+import { reviewApi, type CustomerAuthProviders, type Reviewer } from "@/lib/reviews";
 import {
   clearCustomerSession,
   isCurrentCustomer,
@@ -39,10 +39,18 @@ import { useShop } from "@/store/shop";
 export const Route = createFileRoute("/cont")({
   validateSearch: (
     search: Record<string, unknown>,
-  ): { mod?: "creare"; auth?: "neconfigurat" | "eroare"; card?: "return" | "cancelled" } => ({
+  ): {
+    mod?: "creare";
+    auth?: "neconfigurat" | "eroare";
+    card?: "return" | "cancelled";
+    facebook?: "conectat" | "eroare";
+  } => ({
     ...(search.mod === "creare" ? { mod: "creare" as const } : {}),
     ...(search.auth === "neconfigurat" || search.auth === "eroare" ? { auth: search.auth } : {}),
     ...(search.card === "return" || search.card === "cancelled" ? { card: search.card } : {}),
+    ...(search.facebook === "conectat" || search.facebook === "eroare"
+      ? { facebook: search.facebook }
+      : {}),
   }),
   component: CustomerAccount,
   head: () =>
@@ -129,7 +137,7 @@ const orderLabels: Record<string, string> = {
 };
 
 function CustomerAccount() {
-  const { auth, card } = Route.useSearch();
+  const { auth, card, facebook } = Route.useSearch();
   const locationHash = useRouterState({ select: (state) => state.location.hash });
   const queryClient = useQueryClient();
   const section = customerAccountSection(locationHash);
@@ -140,6 +148,12 @@ function CustomerAccount() {
     queryFn: () => reviewApi<Reviewer | null>("/api/v1/reviewer"),
     retry: false,
     staleTime: 30_000,
+  });
+  const authProviders = useQuery({
+    queryKey: ["reviewer-auth-providers"],
+    queryFn: () => reviewApi<CustomerAuthProviders>("/api/v1/reviewer/providers"),
+    enabled: Boolean(account.data && section === "profil"),
+    retry: false,
   });
   const requests = useQuery({
     queryKey: ["personalization-requests", account.data?.id],
@@ -195,13 +209,18 @@ function CustomerAccount() {
 
   async function saveCustomerPassword(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const form = new FormData(event.currentTarget);
     setSecurityBusy(true);
     setSecuritySaved(false);
     setSecurityError("");
     try {
       await reviewApi("/api/v1/reviewer/password", {
         method: "POST",
-        body: JSON.stringify({ password: accountPassword, phone: accountPhone || undefined }),
+        body: JSON.stringify({
+          password: accountPassword,
+          phone: accountPhone || undefined,
+          username: String(form.get("loginUsername") || "").trim() || undefined,
+        }),
       });
       setAccountPassword("");
       setSecuritySaved(true);
@@ -520,13 +539,13 @@ function CustomerAccount() {
         >
           <summary>
             <span>
-              <h2 id="customer-security-title">Parolă și telefon</h2>
+              <h2 id="customer-security-title">Date de conectare</h2>
               <small>Schimbi datele de acces numai când ai nevoie</small>
             </span>
             <ChevronDown size={18} aria-hidden />
           </summary>
           <form onSubmit={(event) => void saveCustomerPassword(event)}>
-            <p>Setează o parolă pentru acces rapid. Telefonul este opțional.</p>
+            <p>Setează parola și alege cum vrei să te conectezi la următoarea vizită.</p>
             <label>
               E-mail pentru conectare
               <input
@@ -559,6 +578,25 @@ function CustomerAccount() {
               </span>
             </label>
             <label>
+              Nume de utilizator (opțional)
+              <input
+                type="text"
+                name="loginUsername"
+                defaultValue={account.data.username ?? ""}
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                minLength={3}
+                maxLength={32}
+                pattern={"[A-Za-z][A-Za-z0-9._\\-]{2,31}"}
+                aria-describedby="customer-username-hint"
+              />
+              <small id="customer-username-hint">
+                3–32 de caractere, începând cu o literă. Poți folosi litere fără diacritice, cifre,
+                punct, cratimă și linie de subliniere.
+              </small>
+            </label>
+            <label>
               Telefon pentru conectare (opțional)
               <input
                 type="tel"
@@ -581,6 +619,18 @@ function CustomerAccount() {
               <p role="status">Parola a fost salvată. O poți folosi la următoarea conectare.</p>
             )}
           </form>
+          {authProviders.data?.facebook?.enabled && (
+            <form method="post" action="/api/v1/reviewer/oauth/facebook/link">
+              <p>Asociază Facebook pentru a-l folosi la următoarele conectări.</p>
+              <button type="submit">Asociază contul Facebook</button>
+              {facebook === "conectat" && <p role="status">Contul Facebook a fost asociat.</p>}
+              {facebook === "eroare" && (
+                <p className="personalization-error" role="alert">
+                  Asocierea cu Facebook nu a reușit. Verifică dacă l-ai asociat deja unui cont.
+                </p>
+              )}
+            </form>
+          )}
         </details>
       </section>
 

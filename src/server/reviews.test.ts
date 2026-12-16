@@ -3,7 +3,7 @@ import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { handleReviews, listReviews } from "./api/reviews";
-import { handleReviewAccount, currentReviewer } from "./review-accounts";
+import { handleReviewAccount, currentReviewer, digest } from "./review-accounts";
 import { authenticateAdminRequest } from "@/lib/admin-auth";
 import { validReviewSource } from "@/lib/reviews";
 vi.mock("@/lib/admin-auth", () => ({
@@ -309,7 +309,12 @@ describe("customer Google OpenID Connect accounts", () => {
   it("keeps OAuth visibly disabled until the two Worker secrets exist", async () => {
     const providers = (await handleReviewAccount(request("reviewer/providers"), env))!;
     expect(await providers.json()).toEqual({
-      data: { google: { enabled: false }, apple: { enabled: false }, email: { enabled: false } },
+      data: {
+        google: { enabled: false },
+        apple: { enabled: false },
+        email: { enabled: false },
+        facebook: { enabled: false },
+      },
     });
 
     const start = (await handleReviewAccount(request("reviewer/oauth/google"), env))!;
@@ -511,7 +516,7 @@ describe("customer email access", () => {
     expect(replay.status).toBe(401);
   });
 
-  it("lets a verified customer set a password and use email or phone without admin access", async () => {
+  it("lets a verified customer use e-mail, phone or a case-insensitive username", async () => {
     const send = vi.fn(async (_message: { text: string }) => ({ messageId: "email-test-2" }));
     Object.assign(env, { EMAIL: { send } });
     const start = (await handleReviewAccount(
@@ -537,6 +542,7 @@ describe("customer email access", () => {
         {
           password: "o-parola-lunga-sigura-2026",
           phone: "0722 123 456",
+          username: "Client.Test",
         },
         session,
       ),
@@ -546,11 +552,12 @@ describe("customer email access", () => {
     expect(
       sqlite
         .prepare(
-          "SELECT phone_e164,password_hash FROM review_accounts WHERE email='client@example.test'",
+          "SELECT phone_e164,password_hash,username FROM review_accounts WHERE email='client@example.test'",
         )
         .get(),
     ).toMatchObject({
       phone_e164: "+40722123456",
+      username: "client.test",
       password_hash: expect.stringMatching(/^pbkdf2-sha256:/),
     });
     const wrong = (await handleReviewAccount(
@@ -561,7 +568,7 @@ describe("customer email access", () => {
       env,
     ))!;
     expect(wrong.status).toBe(401);
-    for (const identifier of ["client@example.test", "0722 123 456"]) {
+    for (const identifier of ["client@example.test", "0722 123 456", "CLIENT.TEST"]) {
       const login = (await handleReviewAccount(
         request("reviewer/login", {
           identifier,
@@ -571,6 +578,188 @@ describe("customer email access", () => {
       ))!;
       expect(login.status).toBe(200);
       expect(login.headers.get("set-cookie")).toContain("Max-Age=86400");
+      const { data } = (await login.json()) as { data: Record<string, unknown> };
+      expect(Object.keys(data).sort()).toEqual(["displayName", "email", "id"]);
     }
+  });
+});
+
+describe("customer email access links", () => {
+  async function sendLink(redirect?: string) {
+    const send = vi.fn(async (_message: { text: string }) => ({ messageId: "email-link-test" }));
+    Object.assign(env, { EMAIL: { send } });
+    const start = (await handleReviewAccount(
+      request("reviewer/email/start", { email: "link@example.test", redirect }),
+      env,
+    ))!;
+    expect(start.status).toBe(200);
+    const {
+      data: { challengeId },
+    } = (await start.json()) as { data: { challengeId: string } };
+    const mail = send.mock.calls[0][0].text;
+    const url = new URL(mail.match(/https:\/\/\S+/)![0]);
+    const [id, token] = url.hash.replace("#email-login=", "").split(".");
+    expect(url.search).toBe("");
+    expect(url.pathname).toBe("/auth");
+    expect(id).toBe(challengeId);
+    expect(token).toMatch(/^[a-f0-9]{64}$/);
+    const cookie = start.headers.get("set-cookie")!.split(";")[0];
+    expect(cookie).toMatch(/^__Host-cm_customer_email_browser=/);
+    return { challengeId, token, cookie, code: mail.match(/\b\d{8}\b/)![0] };
+  }
+
+  it("uses a single shared challenge for the link and code, and preserves a safe return path", async () => {
+    const { challengeId, token, code, cookie } = await sendLink("/comanda");
+    const wrong = (await handleReviewAccount(
+      request("reviewer/email/link", { challengeId, token: "1".repeat(64) }),
+      env,
+    ))!;
+    expect(wrong.status).toBe(401);
+    const link = (await handleReviewAccount(
+      request("reviewer/email/link", { challengeId, token, remember: true }, cookie),
+      env,
+    ))!;
+    expect(link.status).toBe(200);
+    expect(link.headers.get("set-cookie")).toContain("Max-Age=2592000");
+    expect(await link.json()).toEqual({ data: { redirect: "/comanda" } });
+    expect(
+      (await handleReviewAccount(request("reviewer/email/link", { challengeId, token }), env))
+        ?.status,
+    ).toBe(401);
+    expect(
+      (
+        await handleReviewAccount(
+          request("reviewer/email/verify", { challengeId, code, email: "link@example.test" }),
+          env,
+        )
+      )?.status,
+    ).toBe(401);
+    expect(
+      sqlite.prepare("SELECT link_hash FROM customer_login_challenges WHERE id=?").get(challengeId)
+        ?.link_hash,
+    ).not.toBe(token);
+  });
+
+  it("asks for the e-mail address in a new browser and normalizes external destinations", async () => {
+    const { challengeId, token } = await sendLink("//example.test");
+    expect(
+      sqlite
+        .prepare("SELECT return_path FROM customer_login_challenges WHERE id=?")
+        .get(challengeId)?.return_path,
+    ).toBe("/cont");
+    const foreign = request("reviewer/email/link", { challengeId, token });
+    foreign.headers.set("origin", "https://example.test");
+    expect((await handleReviewAccount(foreign, env))?.status).toBe(403);
+    const ask = (await handleReviewAccount(
+      request("reviewer/email/link", { challengeId, token }),
+      env,
+    ))!;
+    expect(await ask.json()).toEqual({ data: { needsEmail: true } });
+    expect(ask.headers.get("set-cookie")).toBeNull();
+    const verify = (email: string) =>
+      handleReviewAccount(request("reviewer/email/link", { challengeId, token, email }), env);
+    expect((await verify("other@example.test"))?.status).toBe(401);
+    expect((await verify("link@example.test"))?.status).toBe(200);
+  });
+
+  it("rejects expired links", async () => {
+    const { challengeId, token, cookie } = await sendLink();
+    sqlite.prepare("UPDATE customer_login_challenges SET expires_at=1 WHERE id=?").run(challengeId);
+    const expired = await handleReviewAccount(
+      request("reviewer/email/link", { challengeId, token }, cookie),
+      env,
+    );
+    expect(expired?.status).toBe(401);
+  });
+});
+
+describe("customer Facebook login", () => {
+  const subject = "37204924";
+  const accountToken = "f".repeat(64);
+  const accountCookie = "__Host-cm_reviewer=" + accountToken;
+  beforeEach(async () => {
+    Object.assign(env, {
+      CUSTOMER_FACEBOOK_APP_ID: "12345",
+      CUSTOMER_FACEBOOK_APP_SECRET: "test-secret",
+    });
+    sqlite.exec(
+      "INSERT INTO review_accounts(id,email,display_name,password_hash,password_salt) VALUES('fb-test','member@example.test','Membru','test','test')",
+    );
+    sqlite
+      .prepare(
+        "INSERT INTO review_sessions(token_hash,account_id,expires_at) VALUES(?,'fb-test',?)",
+      )
+      .run(await digest(accountToken), Math.floor(Date.now() / 1000) + 600);
+  });
+
+  async function start(link = false) {
+    const response = (await handleReviewAccount(
+      link
+        ? request("reviewer/oauth/facebook/link", {}, accountCookie)
+        : request("reviewer/oauth/facebook"),
+      env,
+    ))!;
+    expect(response.status).toBe(303);
+    const authorization = new URL(response.headers.get("location")!);
+    expect(authorization.origin).toBe("https://www.facebook.com");
+    const state = authorization.searchParams.get("state")!;
+    const cookie = response.headers.get("set-cookie")!.split(";")[0];
+    return { state, cookie };
+  }
+
+  function mockMeta(appId = "12345") {
+    const fetchMock = vi.fn(async (url: URL) => {
+      if (url.pathname.endsWith("/access_token"))
+        return Response.json({ access_token: "mock-token" });
+      expect(url.pathname).toBe("/v27.0/debug_token");
+      return Response.json({
+        data: { app_id: appId, user_id: subject, is_valid: true, type: "USER" },
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    return fetchMock;
+  }
+
+  async function callback(state: string, cookie?: string) {
+    return (await handleReviewAccount(
+      request(`reviewer/oauth/facebook/callback?code=mock&state=${state}`, undefined, cookie),
+      env,
+    ))!;
+  }
+
+  it("only signs in after explicit linking from a live signed-in customer session", async () => {
+    mockMeta();
+    const guest = await start();
+    const unlinked = await callback(guest.state, guest.cookie);
+    expect(unlinked.headers.get("location")).toContain("facebook=asociere");
+    expect(unlinked.headers.get("set-cookie")).not.toContain("cm_reviewer=");
+    const link = await start(true);
+    const linked = await callback(link.state, link.cookie);
+    expect(linked.headers.get("location")).toContain("facebook=conectat");
+    expect(
+      sqlite.prepare("SELECT account_id FROM review_facebook_identities").get()?.account_id,
+    ).toBe("fb-test");
+    const login = await start();
+    const signedIn = await callback(login.state, login.cookie);
+    expect(signedIn.headers.get("location")).toBe("https://cutiutamagica.eu/cont");
+    expect(signedIn.headers.get("set-cookie")).toMatch(/__Host-cm_reviewer=[a-f0-9]{64}/);
+  });
+
+  it("rejects callback state mismatches, other apps and association after session revocation", async () => {
+    const link = await start(true);
+    const fetchMock = mockMeta("87954");
+    expect((await callback(link.state, undefined)).headers.get("location")).toContain(
+      "facebook=eroare",
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect((await callback(link.state, link.cookie)).headers.get("location")).toContain(
+      "facebook=eroare",
+    );
+    mockMeta();
+    sqlite.exec("DELETE FROM review_sessions");
+    expect((await callback(link.state, link.cookie)).headers.get("location")).toContain(
+      "facebook=eroare",
+    );
+    expect(sqlite.prepare("SELECT count(*) AS n FROM review_facebook_identities").get()?.n).toBe(0);
   });
 });
