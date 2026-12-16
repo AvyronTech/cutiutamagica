@@ -5,6 +5,55 @@ const base = process.env.QA_ORIGIN || "http://127.0.0.1:8107",
   out = ".local-artifacts/languages-header-20261213";
 let results = [];
 await fs.mkdir(out, { recursive: true });
+
+const publicOrigin = "https://cutiutamagica.eu";
+const bot = await chromium.launch({
+  executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,
+});
+try {
+  const page = await bot.newPage({ javaScriptEnabled: false, userAgent: "Googlebot/2.1" });
+  for (const [path, lang] of [
+    ["/", "ro"],
+    ["/en", "en"],
+  ]) {
+    const url = publicOrigin + path;
+    const response = await page.goto(base + path);
+    assert.equal(response.status(), 200);
+    assert.equal(new URL(page.url()).pathname, path);
+    assert.equal(await page.locator("html").getAttribute("lang"), lang);
+    assert.equal(await page.locator('link[rel="canonical"]').getAttribute("href"), url);
+    assert.equal(
+      await page.locator('link[rel="alternate"][hreflang="ro"]').getAttribute("href"),
+      publicOrigin + "/",
+    );
+    assert.equal(
+      await page.locator('link[rel="alternate"][hreflang="en"]').getAttribute("href"),
+      publicOrigin + "/en",
+    );
+    const schema = (await page.locator('script[type="application/ld+json"]').allTextContents()).map(
+      (node) => JSON.parse(node),
+    );
+    const featured = schema.find((node) => node["@type"] === "ItemList");
+    assert.equal(featured["@id"], url + "#featured-products");
+    if (lang === "en") {
+      const englishHome = schema.find((node) => node["@type"] === "WebPage");
+      assert.equal(englishHome.url, url);
+      assert.equal(englishHome.inLanguage, "en");
+      assert.equal(englishHome.mainEntity["@id"], featured["@id"]);
+      assert.equal(
+        await page
+          .getByRole("link", { name: "Delivery options", exact: true })
+          .getAttribute("href"),
+        "/en/delivery",
+      );
+    }
+    results.push({ name: `homepage-canonical-${lang}`, url });
+    console.log("PASS homepage canonical", lang);
+  }
+} finally {
+  await bot.close();
+}
+
 for (const v of [
   { name: "english-entry", locale: "en-GB", path: "/produse", expected: "/en/music-boxes" },
   {

@@ -1,7 +1,7 @@
 import { MagicVote } from "@/components/site/MagicVote";
 import { LANDING_CHAPTER } from "@/lib/landing-chapters";
 import { storeSchema } from "@/i18n/store-schema";
-import { storeText } from "@/i18n/storefront";
+import { isEnglishStore, storeHref, storeText } from "@/i18n/storefront";
 import { ReviewCarousel } from "@/components/site/ReviewCarousel";
 import { getLandingMusic } from "@/lib/landing-music.functions";
 import { DEFAULT_LANDING_MUSIC } from "@/lib/landing-music";
@@ -24,7 +24,7 @@ import { getPublicMagicRewards } from "@/lib/magic-rewards.functions";
 import { collectionProducts } from "@/lib/collections";
 import { useShop } from "@/store/shop";
 import bgEmotie from "@/assets/bg-emotie.webp";
-import { seoHead } from "@/lib/seo-head";
+import { seoHead, SITE_ORIGIN } from "@/lib/seo-head";
 import { productPath } from "@/lib/product-url";
 
 export const Route = createFileRoute("/")({
@@ -51,6 +51,8 @@ export const Route = createFileRoute("/")({
 function Index() {
   const { products } = useShop();
   const { reviews, rewards } = Route.useLoaderData();
+  const english = isEnglishStore();
+  const homeUrl = SITE_ORIGIN + storeHref("/");
   const heroProducts = products
     .filter(isAvailable)
     .sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)));
@@ -58,13 +60,13 @@ function Index() {
   const collectionSchema = {
     "@context": "https://schema.org",
     "@type": "ItemList",
-    "@id": "https://cutiutamagica.eu/#featured-products",
+    "@id": `${homeUrl}#featured-products`,
     name: "Cutiuțe muzicale disponibile",
     numberOfItems: heroProducts.length,
     itemListElement: heroProducts.map((product, index) => ({
       "@type": "ListItem",
       position: index + 1,
-      url: `https://cutiutamagica.eu${productPath(product.id)}`,
+      url: SITE_ORIGIN + productPath(product.id),
       name: product.name,
     })),
   };
@@ -76,6 +78,23 @@ function Index() {
           __html: storeSchema(collectionSchema),
         }}
       />
+      {english && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: storeSchema({
+              "@context": "https://schema.org",
+              "@type": "WebPage",
+              "@id": `${homeUrl}#webpage`,
+              url: homeUrl,
+              name: "Wooden music boxes from Cutiuța Magică",
+              inLanguage: "en",
+              isPartOf: { "@id": `${SITE_ORIGIN}/#website` },
+              mainEntity: { "@id": collectionSchema["@id"] },
+            }),
+          }}
+        />
+      )}
       <HeroWorld>
         <section
           id="inceput"
@@ -213,16 +232,25 @@ function Index() {
           aria-labelledby="landing-about-title"
         >
           <div>
-            <p className="scene-eyebrow">{storeText("Cine se află în spatele poveștii")}</p>
-            <h2 id="landing-about-title">{storeText("Alegem melodii care apropie oamenii.")}</h2>
+            <p className="scene-eyebrow">
+              {english ? "From our workshop to their door" : "Cine se află în spatele poveștii"}
+            </p>
+            <h2 id="landing-about-title">
+              {english
+                ? "Sending a musical gift to someone in Romania?"
+                : "Alegem melodii care apropie oamenii."}
+            </h2>
             <p>
-              {storeText(
-                "Descoperă cum alegem cutiuțele, ce detalii contează pentru noi și de ce fiecare comandă începe cu o emoție, nu cu un produs.",
-              )}
+              {english
+                ? "Listen to the tune first, then choose a box that reminds you of them. At checkout, use their delivery address to see available courier and locker options, with prices in Romanian lei."
+                : "Descoperă cum alegem cutiuțele, ce detalii contează pentru noi și de ce fiecare comandă începe cu o emoție, nu cu un produs."}
             </p>
           </div>
-          <Link to="/despre-noi" className="magic-button magic-button--outline">
-            {storeText("Despre noi ")}
+          <Link
+            to={english ? "/livrare" : "/despre-noi"}
+            className="magic-button magic-button--outline"
+          >
+            {english ? "Delivery options" : "Despre noi "}
             <ArrowUpRight size={17} aria-hidden />
           </Link>
         </section>
