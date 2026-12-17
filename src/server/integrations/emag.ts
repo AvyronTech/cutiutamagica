@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { orderAttachments } from "../../../scripts/lib/emag-attachments.mjs";
 import { credential } from "../services/growth-settings";
 import {
   fetchWithTimeout,
@@ -116,20 +117,16 @@ export async function getEmagOrder(c: EmagCredentials, id: number) {
 }
 
 export async function emagAttachments(c: EmagCredentials, id: number) {
-  const raw = await emagRequest(c, "order/attachments/read", { order_id: id, order_type: 3 });
-  return z
-    .array(
-      z
-        .object({
-          type: z.coerce.number().int(),
-          order_id: emagId.optional(),
-          name: z.string().nullish(),
-          url: z.string().nullish(),
-        })
-        .passthrough(),
-    )
-    .parse(raw)
-    .filter((item) => item.order_id == null || item.order_id === id);
+  const raw = await emagRequest(c, "order/attachments/read", { order_mkt_id: id, order_type: 3 });
+  try {
+    return orderAttachments(raw, id);
+  } catch {
+    throw new ProviderError(
+      "Anexele comenzii eMAG nu au putut fi verificate.",
+      "EMAG_ATTACHMENTS_UNVERIFIED",
+      409,
+    );
+  }
 }
 
 export async function emagAttachInvoice(c: EmagCredentials, id: number, name: string, url: URL) {

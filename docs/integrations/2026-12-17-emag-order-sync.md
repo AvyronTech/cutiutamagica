@@ -27,7 +27,7 @@ Locul de livrare și operatorul sunt preluate din `details.locker_id`, `locker_n
 
 Cloudflare rămâne backendul, baza de date și registrul operațiunilor. Nu se autorizează intervalele IP partajate ale Cloudflare. Hostico arată zero servicii active de găzduire în contul verificat, deci nu există un server inclus confirmat pentru această funcție.
 
-Varianta pregătită este un colector local, outbound-only, programabil la 15 minute pe un calculator controlat. Citește exclusiv `order/read` și `order/attachments/read` din API-ul oficial, apoi transmite către:
+Varianta activată este un colector local, outbound-only, programat la 15 minute pe acest Mac. Citește exclusiv `order/read` și `order/attachments/read` din API-ul oficial, apoi transmite către:
 
 `POST /api/v1/admin/marketplace-fiscal/emag-collector`
 
@@ -54,13 +54,15 @@ Colectorul **nu emite și nu transmite automat facturi**. Verificarea fiscală l
 
 ## Stări de livrare
 
-Importul asistat al celor două comenzi este executat și verificat în producție. Codul corectat, endpointul și colectorul sunt pregătite local în `codex/emag-sync-20261217`; publicarea și instalarea programării locale necesită aprobarea administratorului. Nicio migrare, schimbare DNS sau cost nou.
+Importul asistat al celor două comenzi este executat și verificat în producție. PR #193 este integrat și publicat: commit `29f1814`, Worker `d7648b0d-cd5b-46f0-aec7-5e9dd62d3a96`. Cheia dedicată este configurată în Worker și în Keychain. Programarea macOS este instalată și a finalizat prima rulare cu exit code 0 la 18 decembrie, 00:19 EET. Corecția contractului de anexe este în ramura scurtă `codex/emag-attachment-contract`; publicarea acesteia se confirmă separat în receipt-ul PR. Nicio migrare, schimbare DNS sau cost nou.
 
 Referințe: [API eMAG](https://marketplace-api.emag.ro/api-doc), [Cloudflare — egress dedicat](https://developers.cloudflare.com/workers-vpc/configuration/vpc-networks/), [D1 batch](https://developers.cloudflare.com/d1/worker-api/d1-database/).
 
-### Programarea locală pregătită, neinstalată
+### Programarea locală instalată
 
-`run-emag-collector-keychain.mjs` citește în memorie două intrări Keychain: `eu.cutiutamagica.emag.api` (obiectul JSON de autentificare) și `eu.cutiutamagica.emag.collector` (cheia HMAC). Nu scrie aceste valori în fișiere. Șablonul `emag-collector-launchagent.plist` nu conține secrete și nu este încă încărcat în launchd. Instalarea trebuie să copieze scripturile verificate într-un director privat persistent din Application Support, să pregătească Keychain, să configureze aceeași cheie în Worker și să publice codul după autorizare. Nu lega programarea de un worktree temporar. Plistul validat țintește utilizatorul și Node existente; acestea se verifică din nou la instalare. Dezinstalarea oprește jobul și elimină cheia dedicată, păstrând comenzile.
+`run-emag-collector-keychain.mjs` citește în memorie două intrări Keychain: `eu.cutiutamagica.emag.api` (obiectul JSON de autentificare) și `eu.cutiutamagica.emag.collector` (cheia HMAC). Nu scrie aceste valori în fișiere. Scripturile verificate, inclusiv `lib/emag-attachments.mjs`, sunt copiate în `~/Library/Application Support/CutiutaMagica/bin`, cu directoare private și fără dependență de worktree. Cursorul privat conține numai timpul și pagina. Jurnalele conțin numai contoare și timp, nu comenzi ori credențiale.
+
+LaunchAgent: `~/Library/LaunchAgents/eu.cutiutamagica.emag-collector.plist`, `StartInterval=900`, `RunAtLoad=true`, Node `/usr/local/bin/node`. `launchctl print gui/$(id -u)/eu.cutiutamagica.emag-collector` verifică ultima execuție. Starea `not running` cu exit code 0 între intervale este normală; nu reprezintă un proces permanent. Oprire reversibilă: `launchctl bootout gui/$(id -u)/eu.cutiutamagica.emag-collector`. Reluare: `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/eu.cutiutamagica.emag-collector.plist`. Nu porni manual o a doua instanță cât jobul rulează. Dezinstalarea păstrează comenzile. Rotația cheii trebuie realizată coordonat între Keychain și secretul Worker, fără valori în terminal sau documentație.
 
 ## QA final și dovada stărilor
 
@@ -68,10 +70,18 @@ Referințe: [API eMAG](https://marketplace-api.emag.ro/api-doc), [Cloudflare —
 - `npm run typecheck`, `npm run lint`, buildul de producție și `npm run cf:deploy:dry`: trecute. Lint păstrează singurul avertisment preexistent din `CarrierMark.tsx`. Scanarea surselor: zero constatări. Sintaxa celor trei scripturi și șablonul plist au fost validate.
 - Cloudflare D1: schema 142, zero migrări noi; citirea finală confirmă exact două comenzi eMAG, totaluri de 8.648 și 14.199 bani, o rezervare pentru comanda activă, zero rezervări pentru istoric și zero facturi pe ambele. Istoricul păstrează `EMAG_HISTORICAL_REVIEW`; nu s-a înregistrat o încasare bancară.
 - UI live: comenzile și reducerea verificate pe desktop și la 390×844; identificarea Easybox SAMEDAY este corectă, iar în D1 este confirmat FAN Courier/FANbox pentru istoric. Catalogul, coșul și contul sunt accesibile la 1321 px și 390 px, fără overflow orizontal; sesiunea și coșul utilizatorului nu au fost modificate. Override-ul de viewport a fost resetat.
-- Ramura pornește din `d0077e1`, identic cu ramura Cloudflare de referință după fetch. Worktree-ul inițial cu modificări fără legătură este păstrat. Nu s-au efectuat push, PR, merge, deploy, instalare launchd, creare de chei sau activare a colectorului. Aceste etape așteaptă aprobarea explicită.
+- La pregătirea inițială, ramura pornea din `d0077e1`, identic cu ramura Cloudflare de referință după fetch. Worktree-ul inițial cu modificări fără legătură este păstrat. Aceasta era verificarea anterioară publicării; autorizarea și probele execuției live sunt consemnate în secțiunile ulterioare.
 
-La publicare, se verifică din nou API-ul privat fără cheie (404), respingerea unei semnături false, primul lot real semnat, jurnalul din dashboard și absența dublurilor. Testarea unităților nu dovedește singură instalarea programării sau funcționarea API-ului din Worker; fluxul fiscal direct rămâne distinct.
+Înaintea configurării cheii, endpointul răspunde 404; după configurare, cererile nesemnate sunt respinse cu 401. Probele live au confirmat respingerea cererilor nesemnate și importul unui lot real semnat, fără dubluri. Testarea unităților nu dovedește singură instalarea programării sau funcționarea API-ului din Worker; fluxul fiscal direct rămâne distinct.
 
 ## Autorizare de publicare — 18 decembrie 2026
 
 Administratorul a aprobat push, PR/merge, deploy și programarea pe acest Mac la 15 minute, cu cheie dedicată în Keychain. [PR #193](https://github.com/AvyronTech/cutiutamagica/pull/193) păstrează verificările CI și receipt-ul final al publicării. La preflightul de activare s-a adăugat limitarea explicită a clientului la cel mult o citire eMAG la 400 ms, inclusiv pentru loturile cu răspunsuri foarte rapide. Testul de subprocess respinge rafalele peste limita sigură. Nu se extind operațiile API dincolo de citire și nu se schimbă permisiunile din eMAG.
+
+## Contractul de anexe confirmat live — 18 decembrie 2026
+
+Prima execuție a fost oprită sigur înaintea scrierii deoarece furnizorul a returnat grupuri `{order_mkt_id, order_type, attachments}`, nu o listă plată. Documentația publică v4.5.2 indică filtrul `order_id`, însă citirea reală cu acesta a returnat anexele altei comenzi. Citirile comparative cu `order_mkt_id` au confirmat lista goală pentru comanda fără documente și numai grupul corect pentru comanda cu document. Cererea de **salvare** rămâne la `data[].order_id`, conform contractului separat; nu a fost executată nicio salvare de document.
+
+Adaptorul Worker, colectorul și importul asistat reutilizează același normalizator `scripts/lib/emag-attachments.mjs`. Fiecare anexă primește explicit ID-ul verificat al comenzii; grupurile altor comenzi ori fulfillment type 2 sunt excluse. Formatele ambigue sau contradictorii sunt respinse, iar cursorul nu avansează la eroare. Tipul 13 observat nu este confundat cu factura vânzătorului, tip 1. Testele includ răspunsul grupat real, documente străine, proprietate contradictorie, format invalid și limita de 40 documente.
+
+Cele **70 de teste țintite** au trecut. Tipurile, lint, scanarea de securitate și simularea de deploy au trecut; lint păstrează avertismentul existent din CarrierMark. Primul lot real semnat a confirmat o comandă citită, zero modificări și zero erori; primul RunAtLoad a citit zero actualizări noi, cu exit code 0 și stderr gol. D1 păstrează exact cele două comenzi, 86,48 / 141,99 RON, o singură rezervare activă, nicio rezervare istorică și zero facturi pe ambele. Rularea completă, CI și versiunea finală a adaptorului se verifică în receipt-ul PR, fără a le deduce din aceste probe țintite.

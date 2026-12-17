@@ -1,10 +1,16 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## 18 decembrie 2026 · Activarea colectorului eMAG pe Mac
+
+Publicarea și programarea au fost aprobate explicit. PR #193 este integrat și publicat (commit `29f1814`, Worker `d7648b0d-cd5b-46f0-aec7-5e9dd62d3a96`), fără migrare. Colectorul folosește cheia dedicată din Keychain și LaunchAgent la 900 secunde, instalat persistent în Application Support. Prima execuție macOS a încheiat cu exit code 0, iar lotul real semnat a confirmat importul fără dubluri. Nu emite facturi, AWB-uri sau e-mailuri. Necesită Mac pornit, sesiune conectată, Internet și IP autorizat.
+
+Preflightul a identificat contractul real grupat al anexelor eMAG și filtrul efectiv `order_mkt_id`, diferit de exemplul documentației publice. Ramura `codex/emag-attachment-contract` reutilizează un normalizator comun în Worker, colector și import asistat; documentele altor comenzi nu sunt asociate, iar formatele ambigue sunt respinse. 70 teste țintite trecute; publicarea finală a corecției și CI se confirmă în receipt-ul PR. [Operare, oprire, limite și probe](integrations/2026-12-17-emag-order-sync.md).
+
 ## 17 decembrie 2026 · API eMAG și reconcilierea voucherelor
 
 [Conectare, import și colector](integrations/2026-12-17-emag-order-sync.md). IP-ul unic de diagnostic a fost autorizat explicit, iar API-ul oficial a confirmat accesul. Două comenzi sunt importate în D1 și vizibile în dashboard, la 86,48 RON (voucher vânzător de 9,61 RON) și 141,99 RON. Fiecare ID extern are o singură comandă; istoricul finalizat rămâne la reconciliere fără consum retroactiv de stoc sau emitere fiscală.
 
-Ramura locală `codex/emag-sync-20261217` corectează campaniile goale, alocarea voucherelor, totalul fiscal și păstrarea lockerelor. Colectorul outbound-only pregătit folosește o cheie HMAC dedicată doar importului, controale de cont, expirare, deduplicare și registrul existent `sync_jobs`; fără migrare sau cost nou. Acesta nu emite facturi ori AWB-uri și nu înlocuiește verificarea fiscală live. Nu este încă publicat sau programat. Varianta gratuită locală necesită calculator pornit și Internet; IP-ul de diagnostic nu este declarat static. Contul Hostico verificat nu are un serviciu activ de găzduire. Publicarea și programarea locală au fost aprobate explicit la 18 decembrie. Starea finală, versiunea Worker și probele de activare se verifică în receipt-ul [PR #193](https://github.com/AvyronTech/cutiutamagica/pull/193).
+Ramura locală `codex/emag-sync-20261217` corectează campaniile goale, alocarea voucherelor, totalul fiscal și păstrarea lockerelor. Colectorul outbound-only pregătit folosește o cheie HMAC dedicată doar importului, controale de cont, expirare, deduplicare și registrul existent `sync_jobs`; fără migrare sau cost nou. Acesta nu emite facturi ori AWB-uri și nu înlocuiește verificarea fiscală live. Aceasta era starea pregătirii inițiale; activarea ulterioară este consemnată mai sus. Varianta gratuită locală necesită calculator pornit și Internet; IP-ul de diagnostic nu este declarat static. Contul Hostico verificat nu are un serviciu activ de găzduire. Publicarea și programarea locală au fost aprobate explicit la 18 decembrie. Starea finală, versiunea Worker și probele de activare se verifică în receipt-ul [PR #193](https://github.com/AvyronTech/cutiutamagica/pull/193).
 
 
 ## 17 decembrie 2026 · GSC și politicile comerciale

@@ -14,9 +14,14 @@ function runCollector(mode: "ok" | "temporary" | "review") {
       if(lastProviderCall && Date.now()-lastProviderCall<375) throw new Error('Provider request burst exceeds the safe rate');
       lastProviderCall=Date.now();
       if(init.method!=='POST'||!['/api-3/order/read','/api-3/order/attachments/read'].includes(u.pathname)) throw new Error('Unexpected provider write');
-      return Response.json({isError:false,results:u.pathname.endsWith('order/read')?[{id:2221}]:[]});
+      if(u.pathname.endsWith('attachments/read') && (body.order_mkt_id!==2221 || body.order_id!=null || body.order_type!==3)) throw new Error('Unscoped attachment request');
+      return Response.json({isError:false,results:u.pathname.endsWith('order/read')?[{id:2221}]:[
+        {order_mkt_id:2221,order_type:3,attachments:[{type:13,id:7}]},
+        {order_mkt_id:999,order_type:3,attachments:[{type:1,id:8}]}
+      ]});
     }
     if(u.hostname!=='cutiutamagica.eu'||u.pathname!=='/api/v1/admin/marketplace-fiscal/emag-collector'||init.headers.origin!=='https://cutiutamagica.eu'||init.headers['x-emag-signature'].length!==64||body.orders.length!==1) throw new Error('Invalid signed destination');
+    if(JSON.stringify(body.orders[0].attachments)!==JSON.stringify([{type:13,id:7,order_id:2221}])) throw new Error('Foreign or incorrectly grouped document');
     return Response.json({data:{recordsFailed:${mode === "ok" ? 0 : 1},results:[${mode === "temporary" ? "{error:'EMAG_IMPORT_REVIEW'}" : mode === "review" ? "{error:'EMAG_FINANCIAL_REVIEW'}" : "{}"}]}});
   };`;
   const prefix = "data:text/javascript;base64," + Buffer.from(mock).toString("base64");
