@@ -397,6 +397,16 @@ export default {
     );
     const { enqueueOrderEmails } = await import("./server/queue/order-email");
     ctx.waitUntil(enqueueOrderEmails(env));
+    ctx.waitUntil(
+      (async () => {
+        const { enqueueAutomaticInvoices, reconcileInvoiceWorkflows } =
+          await import("./server/services/order-invoice-workflow");
+        await enqueueAutomaticInvoices(env).catch((error) =>
+          console.error("invoice.schedule", safeErrorMetadata(error)),
+        );
+        await reconcileInvoiceWorkflows(env);
+      })().catch((error) => console.error("invoice.workflow", safeErrorMetadata(error))),
+    );
     const { enqueueTrackingChecks } = await import("./server/services/shipping-insights");
     ctx.waitUntil(
       enqueueTrackingChecks(env).catch((error: unknown) =>

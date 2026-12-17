@@ -456,7 +456,8 @@ export async function getAdminCommerceOperations(db: D1Database): Promise<AdminC
     db.prepare("SELECT * FROM invoice_series ORDER BY document_type, code"),
     db.prepare("SELECT * FROM provider_configurations ORDER BY capability, provider, environment"),
     db.prepare(
-      `SELECT o.id, o.order_number, o.customer_name, o.total_bani, o.currency, o.placed_at
+      `SELECT o.id, o.order_number, o.customer_name, o.total_bani, o.currency, o.placed_at,
+       CASE WHEN o.channel_id='channel_website' AND (o.fulfillment_status='returned' OR EXISTS(SELECT 1 FROM delivery_failures f WHERE f.order_id=o.id AND f.status!='resolved') OR (o.payment_method_requested='cash_on_delivery' AND o.fulfillment_status!='delivered') OR (o.payment_method_requested='card' AND o.payment_status!='paid')) THEN 0 ELSE 1 END AS invoice_ready
        FROM orders o
        WHERE o.order_status != 'cancelled'
          AND NOT EXISTS (SELECT 1 FROM invoices i WHERE i.order_id = o.id AND i.status != 'cancelled')
@@ -534,6 +535,7 @@ export async function getAdminCommerceOperations(db: D1Database): Promise<AdminC
       total: numberValue(row.total_bani) / 100,
       currency: stringValue(row.currency),
       placedAt: stringValue(row.placed_at),
+      invoiceReady: numberValue(row.invoice_ready) === 1,
     })),
     invoices: results[4].results.slice(0, 3).map(mapArchivedInvoice),
     invoiceHistoryAvailable: results[4].results.length > 3,

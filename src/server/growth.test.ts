@@ -1,4 +1,10 @@
 import { customerOrderSnapshot } from "./services/customer-order-email";
+import {
+  registerInvoiceCandidates,
+  processAutomaticInvoice,
+  reconcileInvoiceWorkflows,
+} from "./services/order-invoice-workflow";
+import { readDeliveryFailures, reviewDeliveryFailure } from "./services/delivery-failures";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
@@ -517,7 +523,7 @@ describe("growth and commerce integration", () => {
         )
         .get(),
     ).toMatchObject({
-      order_status: "cancelled",
+      order_status: "processing",
       fulfillment_status: "shipped",
       version: 2,
       paid_bani: 0,
@@ -533,7 +539,7 @@ describe("growth and commerce integration", () => {
     expect(
       sql
         .prepare(
-          "SELECT COUNT(*) AS n FROM order_tags WHERE order_id='refused-order' AND tag='customer_email_suppressed'",
+          "SELECT COUNT(*) AS n FROM order_tags WHERE order_id='refused-order' AND tag='delivery_refused'",
         )
         .get(),
     ).toMatchObject({ n: 1 });
@@ -545,16 +551,244 @@ describe("growth and commerce integration", () => {
         .get(),
     ).toMatchObject({ n: 0 });
     expect(await customerOrderSnapshot(db, "refused-order")).toBeNull();
+    expect(
+      sql
+        .prepare("SELECT status,reason FROM delivery_failures WHERE order_id='refused-order'")
+        .get(),
+    ).toMatchObject({ status: "pending", reason: "refused" });
+    expect(
+      sql
+        .prepare("SELECT count(*) n FROM admin_notifications WHERE entity_id='refused-order'")
+        .get(),
+    ).toMatchObject({ n: 1 });
+    await registerInvoiceCandidates(db);
+    expect(sql.prepare("SELECT count(*) n FROM order_invoice_workflows").get()).toMatchObject({
+      n: 0,
+    });
+    await reviewDeliveryFailure(
+      db,
+      {
+        orderId: "refused-order",
+        approve: true,
+        received: false,
+        restock: false,
+        outboundCostBani: 1199,
+        returnCostBani: null,
+        costReference: "AWB123",
+      },
+      actor,
+    );
+    expect(
+      sql.prepare("SELECT order_status FROM orders WHERE id='refused-order'").get(),
+    ).toMatchObject({ order_status: "cancelled" });
     sql.prepare("UPDATE shipments SET tracking_checked_at=NULL WHERE id='refused-shipment'").run();
     await enqueueTrackingChecks(env);
     expect(sendBatch).toHaveBeenCalled(); // Cancelled refusal must still track the physical parcel.
     status = 6;
     await refreshSmartShipTracking(env, "refused-shipment", actor);
+    for (let i = 0; i < 2; i++)
+      await reviewDeliveryFailure(
+        db,
+        {
+          orderId: "refused-order",
+          approve: false,
+          received: true,
+          restock: false,
+          outboundCostBani: 1199,
+          returnCostBani: 600,
+          costReference: "decont AWB123",
+        },
+        actor,
+      );
+    expect(
+      sql
+        .prepare(
+          "SELECT count(*) n,SUM(amount_bani) total FROM financial_entries WHERE order_id='refused-order'",
+        )
+        .get(),
+    ).toMatchObject({ n: 2, total: 1799 });
+    expect((await readDeliveryFailures(db)).summary).toMatchObject({
+      count: 1,
+      pending: 0,
+      outboundBani: 1199,
+      returnBani: 600,
+      missingCosts: 0,
+    });
     expect(
       sql
         .prepare("SELECT order_status,fulfillment_status FROM orders WHERE id='refused-order'")
         .get(),
     ).toMatchObject({ order_status: "cancelled", fulfillment_status: "returned" });
+  });
+  it("detects uncollected lockers without mistaking an ordinary delivery notice for a refusal", () => {
+    const payload = {
+      status: 200,
+      awb: "AWB123",
+      awb_status: 1,
+      tracking: [{ date: "2026-12-17", description: "Colet neridicat din locker" }],
+    };
+    expect(parseSmartShipTracking(payload, "AWB123")).toMatchObject({
+      status: "exception",
+      refused: true,
+      failureReason: "uncollected",
+    });
+    expect(parseSmartShipTracking({ ...payload, awb_status: 2 }, "AWB123")).toMatchObject({
+      status: "delivered",
+      refused: false,
+      failureReason: null,
+    });
+  });
+  it("enqueues only verified, eligible fiscal events and does not duplicate or backfill new jobs", async () => {
+    const { db, sql } = database();
+    sql.exec("UPDATE invoice_workflow_settings SET enabled_at='2026-12-16T00:00:00Z'");
+    const add = (
+      id: string,
+      method: string,
+      fulfillment: string,
+      payment: string,
+      completed: string | null,
+    ) =>
+      sql
+        .prepare(
+          `INSERT INTO orders(id,order_number,public_token,idempotency_key,channel_id,order_status,fulfillment_status,payment_status,payment_method_requested,subtotal_bani,total_bani,paid_bani,customer_name,customer_phone_e164,placed_at,completed_at) VALUES(?,?,?,?,'channel_website','processing',?,?,?,1000,1000,?,'Test','+40700000000','2026-12-17T00:00:00Z',?)`,
+        )
+        .run(
+          id,
+          id,
+          id,
+          id,
+          fulfillment,
+          payment,
+          method,
+          payment === "paid" ? 1000 : 0,
+          completed,
+        );
+    add("shipping", "cash_on_delivery", "shipped", "unpaid", null);
+    add("received", "cash_on_delivery", "delivered", "unpaid", "2026-12-17T01:00:00Z");
+    add("historic", "cash_on_delivery", "delivered", "unpaid", "2026-12-15T01:00:00Z");
+    add("refused", "cash_on_delivery", "shipped", "unpaid", null);
+    add("card", "card", "reserved", "paid", null);
+    add("unverified-card", "card", "reserved", "paid", null);
+    sql.exec(
+      `INSERT INTO order_tags(order_id,tag) VALUES('refused','delivery_refused'); INSERT INTO payment_attempts(id,order_id,provider,payment_method,external_payment_id,idempotency_key,status,amount_bani,updated_at) VALUES('p1','card','netopia','card','confirmed','capture-1','captured',1000,'2026-12-17T00:01:00Z');`,
+    );
+    await registerInvoiceCandidates(db);
+    await registerInvoiceCandidates(db);
+    expect(
+      sql
+        .prepare("SELECT order_id,trigger_event FROM order_invoice_workflows ORDER BY order_id")
+        .all(),
+    ).toEqual([
+      { order_id: "card", trigger_event: "payment" },
+      { order_id: "received", trigger_event: "delivery" },
+    ]);
+    // Sandbox can never dispatch a real fiscal document even with a persisted candidate.
+    await processAutomaticInvoice(
+      { DB: db, APP_ENV: "development" } as unknown as CommerceEnv,
+      "received",
+    );
+    expect(
+      sql.prepare("SELECT status FROM order_invoice_workflows WHERE order_id='received'").get(),
+    ).toMatchObject({ status: "pending" });
+  });
+  it("emits and delivers a single CM invoice for a confirmed COD delivery and records the actual SPV status", async () => {
+    const { db, sql } = database();
+    sql.exec(`UPDATE invoice_workflow_settings SET enabled_at='2026-12-16T00:00:00Z';
+      UPDATE legal_entities SET status='verified' WHERE id='legal_entity_main';
+      UPDATE invoice_series SET status='active' WHERE prefix='CM';
+      INSERT OR REPLACE INTO operational_settings(key,value_json,updated_at) VALUES('commerce.checkout','{"invoiceProvider":"oblio","oblioEmail":"billing@example.test"}',strftime('%Y-%m-%dT%H:%M:%fZ','now'));
+      INSERT INTO orders(id,order_number,public_token,idempotency_key,channel_id,order_status,fulfillment_status,payment_method_requested,subtotal_bani,shipping_bani,total_bani,customer_name,customer_email,customer_phone_e164,placed_at,completed_at) VALUES('fiscal-delivery','FISCAL','fiscal-token','fiscal-idem','channel_website','completed','delivered','cash_on_delivery',11900,1199,13099,'Test','customer@example.test','+40700000000','2026-12-17T00:00:00Z','2026-12-17T01:00:00Z');
+      UPDATE products SET storefront_state='available' WHERE id='product_hp_keeper';
+      INSERT INTO order_items(id,order_id,product_id,variant_id,sku,product_name,quantity,unit_price_bani,tax_rate_bps,line_subtotal_bani,line_total_bani) VALUES('fiscal-line','fiscal-delivery','product_hp_keeper','variant_hp_keeper_standard','CM-HP-KEEPER','Cutiuță test',1,11900,0,11900,11900);`);
+    const oblio = await import("./integrations/oblio");
+    const resend = await import("./integrations/resend");
+    const pdf = await import("./services/fiscal-pdf");
+    const emit = vi
+      .spyOn(oblio, "emitOblioInvoice")
+      .mockResolvedValue({ series: "CM", number: "0001", pdfUrl: null });
+    const email = vi.spyOn(resend, "sendEmail").mockResolvedValue(undefined);
+    const link = vi
+      .spyOn(pdf, "officialOblioLink")
+      .mockResolvedValue(new URL("https://www.oblio.eu/utils/show_file/?test=1"));
+    const spv = vi.spyOn(oblio, "readOblioSpvStatus").mockResolvedValue(1);
+    try {
+      await registerInvoiceCandidates(db);
+      const runtime = { DB: db, APP_ENV: "production" } as unknown as CommerceEnv;
+      await processAutomaticInvoice(runtime, "fiscal-delivery");
+      await processAutomaticInvoice(runtime, "fiscal-delivery");
+      expect(
+        sql
+          .prepare(
+            "SELECT status,error_code FROM order_invoice_workflows WHERE order_id='fiscal-delivery'",
+          )
+          .get(),
+      ).toMatchObject({ status: "issued", error_code: null });
+      expect(emit).toHaveBeenCalledTimes(1);
+      expect(emit.mock.calls[0][1]).toMatchObject({
+        series: "CM",
+        currency: "RON",
+        lines: [
+          { sku: "CM-HP-KEEPER", quantity: 1, unitPrice: 119 },
+          { sku: "TRANSPORT", quantity: 1, unitPrice: 11.99 },
+        ],
+      });
+      expect(email).toHaveBeenCalledTimes(1);
+      expect(
+        sql
+          .prepare(
+            "SELECT invoice_number,total_bani,status FROM invoices WHERE order_id='fiscal-delivery'",
+          )
+          .get(),
+      ).toMatchObject({ invoice_number: "CM-0001", total_bani: 13099, status: "issued" });
+      await reconcileInvoiceWorkflows(runtime);
+      expect(
+        sql
+          .prepare(
+            "SELECT status,email_status,spv_status FROM order_invoice_workflows WHERE order_id='fiscal-delivery'",
+          )
+          .get(),
+      ).toMatchObject({ status: "issued", email_status: "sent", spv_status: "accepted" });
+      const { confirmCodCollection } = await import("./services/cod-confirmation");
+      sql.exec(
+        "INSERT INTO shipments(id,order_id,provider,awb,status) VALUES('fiscal-awb','fiscal-delivery','sameday_eawb','TEST-AWB','delivered')",
+      );
+      const collection = vi.spyOn(oblio, "collectOblioCardPayment").mockResolvedValue("collected");
+      try {
+        await expect(
+          confirmCodCollection(
+            runtime,
+            "fiscal-delivery",
+            13000,
+            String(sql.prepare("SELECT id FROM admin_users LIMIT 1").get()!.id),
+          ),
+        ).rejects.toThrow(/Suma încasată/);
+        const actor = String(sql.prepare("SELECT id FROM admin_users LIMIT 1").get()!.id);
+        await confirmCodCollection(runtime, "fiscal-delivery", 13099, actor);
+        await confirmCodCollection(runtime, "fiscal-delivery", 13099, actor);
+        expect(collection).toHaveBeenCalledTimes(1);
+        expect(collection.mock.calls[0][1]).toMatchObject({
+          collectionType: "Ramburs",
+          reference: "TEST-AWB",
+          amountBani: 13099,
+        });
+        expect(
+          sql.prepare("SELECT status FROM invoices WHERE order_id='fiscal-delivery'").get(),
+        ).toMatchObject({ status: "paid" });
+        expect(
+          sql
+            .prepare("SELECT payment_status,paid_bani FROM orders WHERE id='fiscal-delivery'")
+            .get(),
+        ).toMatchObject({ payment_status: "paid", paid_bani: 13099 });
+      } finally {
+        collection.mockRestore();
+      }
+      expect(spv).toHaveBeenCalledTimes(1);
+    } finally {
+      emit.mockRestore();
+      email.mockRestore();
+      link.mockRestore();
+      spv.mockRestore();
+    }
   });
   it("does not mark a multi-parcel order delivered or cancelled from a single parcel", async () => {
     const { db, sql, actor } = database();

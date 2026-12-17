@@ -647,7 +647,13 @@ async function afterPaymentCapture(
     else await fallback;
   }
   // Oblio is independent of the processor response. The hourly job retries interrupted work.
-  const accounting = syncPaidInvoiceCollection(env, orderId).catch((error: unknown) => {
+  const accounting = (async () => {
+    const { enqueueAutomaticInvoices } = await import("../services/order-invoice-workflow");
+    await enqueueAutomaticInvoices(env, orderId).catch((error) =>
+      console.error("payment.invoice_enqueue_failed", safeErrorMetadata(error)),
+    );
+    await syncPaidInvoiceCollection(env, orderId);
+  })().catch((error: unknown) => {
     console.error("payment.oblio_sync_pending", {
       orderId,
       code: error instanceof ProviderError ? error.code : "UNKNOWN",

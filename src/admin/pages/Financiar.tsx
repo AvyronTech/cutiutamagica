@@ -1,3 +1,4 @@
+import DeliveryFailurePanel from "./DeliveryFailurePanel";
 import { getAnalyticsOverview } from "@/lib/analytics.functions";
 import type { AnalyticsDays } from "@/lib/analytics-report";
 import { useQuery } from "@tanstack/react-query";
@@ -89,6 +90,8 @@ export default function Financiar({
           fiscală.
         </p>
       </div>
+
+      <DeliveryFailurePanel />
 
       {isError && (
         <div

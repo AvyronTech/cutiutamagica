@@ -75,6 +75,7 @@ export interface SmartShipTracking {
   awb: string;
   status: "label_created" | "in_transit" | "delivered" | "exception" | "returned" | "cancelled";
   refused: boolean;
+  failureReason: "refused" | "uncollected" | null;
   statusDescription: string;
   carrier: string;
   trackingUrl: string | null;
@@ -133,21 +134,36 @@ export function parseSmartShipTracking(payload: unknown, expectedAwb: string): S
     : [];
   // Some carriers keep awb_status=1 after a refusal. A later generic notice
   // does not undo that refusal; an explicit delivery/return outcome does.
-  const refused =
-    !["delivered", "returned", "cancelled"].includes(status) &&
-    events.some((event) =>
-      /^(expediere refuzata|colet refuzat|destinatarul? refuza)(?:\b|[ .:])/.test(
-        event.description
-          .normalize("NFD")
-          .replace(/[\u0300-\u036f]/g, "")
-          .toLowerCase()
-          .trim(),
-      ),
-    );
+  const descriptions = [
+    ...events.map((event) => event.description),
+    textValue(source, ["awb_status_desc"]),
+  ].map((description) =>
+    description
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .trim(),
+  );
+  const failureReason =
+    status === "delivered" || status === "cancelled"
+      ? null
+      : descriptions.some((value) =>
+            /^(colet(?:ul)? neridicat|coletul nu a fost ridicat|expediere neridicata|termen de ridicare expirat|termen ridicare expirat|perioada de ridicare expirata|locker expirat)(?:\b|[ .:])/.test(
+              value,
+            ),
+          )
+        ? "uncollected"
+        : descriptions.some((value) =>
+              /^(expediere refuzata|colet refuzat|destinatarul? refuza)(?:\b|[ .:])/.test(value),
+            )
+          ? "refused"
+          : null;
+  const refused = !!failureReason && status !== "returned";
   return {
     awb,
     status: refused ? "exception" : status,
     refused,
+    failureReason,
     statusDescription: textValue(source, ["awb_status_desc"]).slice(0, 120),
     carrier: textValue(source, ["carrier"]).slice(0, 120),
     trackingUrl: smartShipTrackingUrl(source.tracking_link),

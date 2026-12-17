@@ -486,7 +486,15 @@ export async function syncEmagOrder(env: CommerceEnv, id: number, actorId: strin
     attachments.some((a) => a.type === 1),
     actorId,
   );
-  if (result.orderId) await enqueueOrderEmails(env, result.orderId);
+  if (result.orderId) {
+    await enqueueOrderEmails(env, result.orderId);
+    if (!result.reviewCode) {
+      const { enqueueAutomaticInvoices } = await import("./order-invoice-workflow");
+      await enqueueAutomaticInvoices(env, result.orderId).catch(() =>
+        console.warn("invoice.emag_enqueue_failed"),
+      );
+    }
+  }
   await env.DB.prepare("DELETE FROM emag_sync_issues WHERE external_id=?").bind(id).run();
   return result;
 }
@@ -551,7 +559,15 @@ export async function pollEmagOrders(env: CommerceEnv) {
           raw,
           attachments.some((a) => a.type === 1),
         );
-        if (result.orderId) await enqueueOrderEmails(env, result.orderId);
+        if (result.orderId) {
+          await enqueueOrderEmails(env, result.orderId);
+          if (!result.reviewCode) {
+            const { enqueueAutomaticInvoices } = await import("./order-invoice-workflow");
+            await enqueueAutomaticInvoices(env, result.orderId).catch(() =>
+              console.warn("invoice.emag_enqueue_failed"),
+            );
+          }
+        }
         if (!result.reviewCode)
           await env.DB.prepare("DELETE FROM emag_sync_issues WHERE external_id=?").bind(id).run();
       } catch (error) {

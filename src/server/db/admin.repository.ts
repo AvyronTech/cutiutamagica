@@ -1273,6 +1273,7 @@ export async function updateOrderStatus(
       `
     SELECT channel_id, order_status, fulfillment_status, payment_method_requested, payment_status, paid_bani, total_bani, version,
       EXISTS(SELECT 1 FROM emag_order_sources e WHERE e.order_id=orders.id) AS managed_emag,
+      EXISTS(SELECT 1 FROM delivery_failures f WHERE f.order_id=orders.id AND f.status='pending') AS failure_pending,
       EXISTS(SELECT 1 FROM order_tags WHERE order_id=orders.id AND tag='studio_payment_unconfirmed') AS manual_payment_pending,
       EXISTS(SELECT 1 FROM order_items i WHERE i.order_id=orders.id
         AND json_extract(i.personalization_json,'$.source')='admin_manual'
@@ -1296,6 +1297,11 @@ export async function updateOrderStatus(
     throw new Error("ORDER_VERSION_CONFLICT");
   }
 
+  if (
+    numberValue(current.failure_pending) === 1 &&
+    ["Anulată", "Returnată", "Livrată"].includes(input.status)
+  )
+    throw new Error("Verifică incidentul de livrare și aprobă închiderea din fișa coletului.");
   const currentState = {
     orderStatus: stringValue(current.order_status),
     fulfillmentStatus: stringValue(current.fulfillment_status),
@@ -1400,6 +1406,20 @@ export async function updateOrderStatus(
         mutationMarker,
         eventId,
       ),
+    ...(current.channel_id === "channel_website" && ["Expediată", "Livrată"].includes(input.status)
+      ? [
+          db
+            .prepare(
+              `UPDATE inventory_reservations SET status='consumed',updated_at=?2 WHERE order_id=?1 AND id LIKE 'web_stock_%' AND status='active' AND EXISTS(SELECT 1 FROM order_events WHERE id=?3)`,
+            )
+            .bind(input.orderId, mutationMarker, eventId),
+          db
+            .prepare(
+              `UPDATE shipments SET status=CASE WHEN ?4='Livrată' THEN 'delivered' ELSE 'in_transit' END,shipped_at=COALESCE(shipped_at,?2),delivered_at=CASE WHEN ?4='Livrată' THEN COALESCE(delivered_at,?2) ELSE delivered_at END,updated_at=?2 WHERE order_id=?1 AND provider='sameday_eawb' AND status IN('label_created','picked_up','in_transit') AND EXISTS(SELECT 1 FROM order_events WHERE id=?3)`,
+            )
+            .bind(input.orderId, mutationMarker, eventId, input.status),
+        ]
+      : []),
   ]);
 
   if (numberValue(updateResult.meta.changes) < 1) {

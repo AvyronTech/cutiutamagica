@@ -143,6 +143,7 @@ export interface AdminCommerceOperations {
     total: number;
     currency: string;
     placedAt: string;
+    invoiceReady: boolean;
   }>;
   invoices: Array<{
     id: string;

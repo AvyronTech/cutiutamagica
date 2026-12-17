@@ -810,6 +810,7 @@ const updateOrderStatusInput = z.object({
   orderId: z.string().min(1).max(128),
   status: z.enum(ADMIN_ORDER_STATUSES),
   expectedVersion: z.number().int().positive(),
+  confirmedCodAmountBani: z.number().int().positive().optional(),
 });
 
 export const updateAdminOrderStatus = createServerFn({ method: "POST" })
@@ -817,6 +818,8 @@ export const updateAdminOrderStatus = createServerFn({ method: "POST" })
   .validator(updateOrderStatusInput)
   .handler(async ({ context, data }) => {
     assertPermission(context.admin, "orders.write");
+    if (data.confirmedCodAmountBani !== undefined)
+      assertPermission(context.admin, "operations.read");
     const request = getRequest();
     const requestId = request.headers.get("x-request-id") ?? crypto.randomUUID();
     const order = await updateOrderStatus(env.DB, {
@@ -833,6 +836,19 @@ export const updateAdminOrderStatus = createServerFn({ method: "POST" })
       await enqueueOrderEmails(env, data.orderId);
     }
     if (data.status === "Livrată") {
+      if (data.confirmedCodAmountBani !== undefined) {
+        const { confirmCodCollection } = await import("@/server/services/cod-confirmation");
+        await confirmCodCollection(
+          env as CommerceEnv,
+          data.orderId,
+          data.confirmedCodAmountBani,
+          context.admin.id,
+        );
+      }
+      const { enqueueAutomaticInvoices } = await import("@/server/services/order-invoice-workflow");
+      await enqueueAutomaticInvoices(env as CommerceEnv, data.orderId).catch((error) =>
+        console.error("invoice.admin_delivery_enqueue_failed", safeErrorMetadata(error)),
+      );
       const referral = await issuePostDeliveryReferral(env.DB, data.orderId);
       await awardMagicStarsForDeliveredOrder(env.DB, data.orderId);
       if (await hasEmailTransport(env as CommerceEnv)) {
@@ -860,7 +876,12 @@ export const updateAdminOrderStatus = createServerFn({ method: "POST" })
         }
       }
     }
-    return { order };
+    return {
+      order:
+        data.confirmedCodAmountBani !== undefined
+          ? ((await findAdminOrder(env.DB, data.orderId)) ?? order)
+          : order,
+    };
   });
 
 const smartShipOrderInput = z.object({ orderId: z.string().uuid() });

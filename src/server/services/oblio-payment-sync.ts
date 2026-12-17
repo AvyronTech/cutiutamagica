@@ -12,6 +12,7 @@ type PendingCollection = {
   payment_reference: string;
   amount_bani: number;
   captured_at: string;
+  provider: string;
 };
 
 /** Synchronize only a signed, captured online payment against an issued Oblio invoice. */
@@ -19,7 +20,7 @@ export async function syncPaidInvoiceCollection(env: CommerceEnv, orderId: strin
   const row = await env.DB.prepare(
     `SELECT i.id AS invoice_id, i.invoice_number, s.prefix AS series_prefix,
             i.total_bani, l.tax_id, p.id AS attempt_id,
-            p.external_payment_id AS payment_reference, p.amount_bani,
+            p.external_payment_id AS payment_reference, p.amount_bani, p.provider,
             COALESCE((SELECT e.created_at FROM order_events e
               WHERE e.id='payment/' || p.id), p.updated_at) AS captured_at
      FROM orders o
@@ -28,7 +29,7 @@ export async function syncPaidInvoiceCollection(env: CommerceEnv, orderId: strin
      JOIN invoice_series s ON s.id=i.series_id
      JOIN legal_entities l ON l.id='legal_entity_main' AND l.status='verified'
      JOIN payment_attempts p ON p.order_id=o.id AND p.status='captured'
-       AND p.provider IN ('stripe','revolut_pay','netopia')
+       AND p.provider IN ('stripe','revolut_pay','netopia','courier_cod')
      WHERE o.id=?1 AND o.payment_status='paid' AND o.paid_bani=o.total_bani
        AND i.total_bani=o.total_bani AND p.amount_bani=o.total_bani
      ORDER BY i.created_at DESC LIMIT 1`,
@@ -89,6 +90,7 @@ export async function syncPaidInvoiceCollection(env: CommerceEnv, orderId: strin
       reference: row.payment_reference,
       amountBani: row.amount_bani,
       capturedAt: row.captured_at,
+      ...(row.provider === "courier_cod" ? { collectionType: "Ramburs" as const } : {}),
     });
     const now = new Date().toISOString();
     await env.DB.batch([

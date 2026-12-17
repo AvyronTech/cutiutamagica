@@ -1,3 +1,8 @@
+import { useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { useQueryClient, useMutation } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { registerCodCollection } from "@/lib/delivery-invoice.functions";
 import { Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import type { AdminOrder } from "@/lib/admin-contracts";
 import { SAMEDAY_EAWB_PROVIDER } from "@/lib/sameday-eawb";
@@ -210,5 +215,56 @@ export function OrderPayment({
         )}
       </dd>
     </div>
+  );
+}
+
+export function ConfirmCodButton({ order }: { order: AdminOrder }) {
+  const [amount, setAmount] = useState(String(order.total));
+  const client = useQueryClient();
+  const confirm = useServerFn(registerCodCollection);
+  const mutation = useMutation({
+    mutationFn: () =>
+      confirm({ data: { orderId: order.id, amountBani: Math.round(Number(amount) * 100) } }),
+    onSuccess: () => {
+      toast.success("Ramburs confirmat la curier.");
+      void client.invalidateQueries({ queryKey: ["admin"] });
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Verifică încasarea la curier."),
+  });
+  if (
+    order.channelCode !== "website" ||
+    order.status !== "Livrată" ||
+    order.paymentMethod !== "cash_on_delivery" ||
+    order.paymentStatus !== "unpaid"
+  )
+    return null;
+  return (
+    <form
+      className="mt-2 flex flex-wrap items-end gap-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (window.confirm("Confirmi suma efectiv încasată de curier, conform portalului?"))
+          mutation.mutate();
+      }}
+    >
+      <label className="text-xs text-slate-400">
+        Ramburs confirmat (lei)
+        <input
+          type="number"
+          step="0.01"
+          required
+          min="0.01"
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+          className="block w-28 rounded border border-slate-600 bg-slate-900 p-2 text-white"
+        />
+      </label>
+      <button
+        disabled={mutation.isPending}
+        className="rounded border border-emerald-500/40 p-2 text-xs text-emerald-200"
+      >
+        Confirmă încasarea
+      </button>
+    </form>
   );
 }

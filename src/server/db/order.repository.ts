@@ -830,6 +830,9 @@ export async function createWebsiteOrder(
         .prepare("INSERT INTO order_tags(order_id,tag) VALUES(?1,'gift_no_price_labels')")
         .bind(orderId),
     );
+  }
+
+  if (input.gift?.enabled || input.shippingOption === "easybox") {
     statements.push(
       db
         .prepare(
