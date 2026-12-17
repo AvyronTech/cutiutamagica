@@ -46,8 +46,13 @@ export function SamedayOrderFulfillment({
               .filter(Boolean)
               .join(" · ")}
           </dd>
-          {order.email && <dd>{order.email}</dd>}
         </div>
+        {order.email && (
+          <div>
+            <dt className="text-slate-400">E-mail de contact al comenzii</dt>
+            <dd>{order.email}</dd>
+          </div>
+        )}
         <div>
           <dt className="text-slate-400">Ramburs de trecut pe AWB</dt>
           <dd className="font-semibold">
