@@ -110,7 +110,7 @@ export async function verifyEmagFiscalOrder(
     live.status === 0 ||
     live.status === 5 ||
     currency !== "RON" ||
-    live.subtotal + live.shipping !== total ||
+    live.subtotal - live.discount + live.shipping !== total ||
     attachments.some((a) => a.type === 1)
   )
     throw new ProviderError(

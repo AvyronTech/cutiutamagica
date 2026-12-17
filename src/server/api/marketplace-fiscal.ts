@@ -13,6 +13,7 @@ import {
 } from "../services/emag-orders";
 import { fiscalPdf, inlinePdf, invoiceForOrder, readFiscalPdf } from "../services/fiscal-pdf";
 import { marketplaceInvoiceStatus, sendMarketplaceInvoice } from "../services/marketplace-invoices";
+import { emagCollectorPath, handleEmagCollector } from "./emag-collector";
 
 const base = "/api/v1/admin/marketplace-fiscal";
 const id = z.string().regex(/^[\w-]{1,100}$/);
@@ -39,6 +40,7 @@ export async function handleMarketplaceFiscal(
   env: CommerceEnv,
 ): Promise<Response | null> {
   const path = new URL(request.url).pathname;
+  if (path === emagCollectorPath) return handleEmagCollector(request, env);
   const resource = path.match(
     /^\/api\/v1\/admin\/marketplace-fiscal\/orders\/([\w-]{1,100})(?:\/(invoice|emag-label))?$/,
   );
@@ -94,7 +96,7 @@ export async function handleMarketplaceFiscal(
     }
     if (request.method === "GET") {
       assertPermission(admin, "integrations.read");
-      const [state, settings, issues] = await env.DB.batch([
+      const [state, settings, issues, collector] = await env.DB.batch([
         env.DB.prepare(
           "SELECT enabled,verified_at,last_sync_at,last_error_code FROM emag_sync_state WHERE id=1",
         ),
@@ -102,12 +104,16 @@ export async function handleMarketplaceFiscal(
         env.DB.prepare(
           "SELECT external_id,code,updated_at FROM emag_sync_issues ORDER BY updated_at DESC LIMIT 10",
         ),
+        env.DB.prepare(
+          "SELECT status,finished_at,records_seen,records_changed,records_failed FROM sync_jobs WHERE channel_id='channel_emag' AND requested_by='emag-collector' ORDER BY created_at DESC LIMIT 1",
+        ),
       ]);
       return json({
         data: {
           emag: state.results[0] ?? null,
           settings: settings.results,
           issues: issues.results,
+          collector: collector.results[0] ?? null,
           canConfigure: admin.permissions.includes("integrations.write"),
           canConfigureInvoices:
             admin.permissions.includes("integrations.write") &&

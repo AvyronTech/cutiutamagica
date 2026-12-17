@@ -20,9 +20,16 @@ import { handleTrendyol } from "./api/trendyol";
 import { authenticateAdminRequest } from "@/lib/admin-auth";
 import { AdminAuthError } from "@/lib/admin-password-auth-service";
 import { issueSmartShipAwb } from "./services/smartship-fulfillment";
-import { importEmagOrder, linkEmagAwb, verifyEmagConnection } from "./services/emag-orders";
-import { emagAttachInvoice, emagAttachments } from "./integrations/emag";
+import {
+  importEmagOrder,
+  normalizeEmagOrder,
+  linkEmagAwb,
+  verifyEmagConnection,
+} from "./services/emag-orders";
+import { emagAttachInvoice, emagAttachments, emagRequest } from "./integrations/emag";
 import { handleMarketplaceFiscal } from "./api/marketplace-fiscal";
+import { handleEmagCollector, emagCollectorPath } from "./api/emag-collector";
+import { digestHex, hmacHex } from "./integrations/provider-runtime";
 import { sendMarketplaceInvoice } from "./services/marketplace-invoices";
 import { readFiscalPdf, safeOblioPdfUrl } from "./services/fiscal-pdf";
 import { deliverOrderEmail } from "./queue/order-email";
@@ -916,6 +923,166 @@ const physical = () =>
     .get();
 
 describe("marketplace fiscal and stock safeguards", () => {
+  const withVoucher = () => ({
+    ...emagOrder(),
+    shipping_tax: 0,
+    vouchers: [
+      { voucher_id: 77, sale_price: "-9.6100", sale_price_vat: "0.0000", vat: "0", status: 1 },
+    ],
+    products: [
+      {
+        ...emagOrder().products[0],
+        quantity: 1,
+        sale_price: "96.0900",
+        vat: "0.0000",
+        campaign: {},
+        product_voucher_split: [
+          { voucher_id: 77, value: -9.61, vat_value: 0, vat: "0", offered_by: "seller" },
+        ],
+      },
+    ],
+  });
+  it("reconciles seller-funded vouchers against line allocations and imports twice without double stock reservation", async () => {
+    const o = withVoucher();
+    expect(normalizeEmagOrder(o)).toMatchObject({
+      subtotal: 9609,
+      discount: 961,
+      shipping: 0,
+      lines: [{ unit: 9609, discount: 961, campaign: null }],
+    });
+    await importEmagOrder(db, o, false);
+    await importEmagOrder(db, o, false);
+    expect(
+      sql
+        .prepare("SELECT subtotal_bani,discount_bani,total_bani FROM orders WHERE id='emag-2221'")
+        .get(),
+    ).toEqual({ subtotal_bani: 9609, discount_bani: 961, total_bani: 8648 });
+    expect(
+      sql
+        .prepare(
+          "SELECT unit_price_bani,line_discount_bani,line_total_bani FROM order_items WHERE order_id='emag-2221'",
+        )
+        .get(),
+    ).toEqual({ unit_price_bani: 9609, line_discount_bani: 961, line_total_bani: 8648 });
+    expect(physical()).toEqual({ available: 20, reserved: 1 });
+  });
+  it("refuses unknown funding, duplicate allocations and mismatched voucher totals without any write", async () => {
+    const o = withVoucher();
+    for (const bad of [
+      { ...o, vouchers: [{ ...o.vouchers[0], sale_price: "-10.00" }] },
+      {
+        ...o,
+        products: [
+          {
+            ...o.products[0],
+            product_voucher_split: [
+              { ...o.products[0].product_voucher_split[0], offered_by: "emag" },
+            ],
+          },
+        ],
+      },
+      {
+        ...o,
+        products: [
+          {
+            ...o.products[0],
+            product_voucher_split: [
+              ...o.products[0].product_voucher_split,
+              ...o.products[0].product_voucher_split,
+            ],
+          },
+        ],
+      },
+    ])
+      await expect(importEmagOrder(db, bad, false)).rejects.toMatchObject({
+        code: "EMAG_FINANCIAL_REVIEW",
+      });
+    expect(
+      sql.prepare("SELECT COUNT(*) AS n FROM orders WHERE channel_id='channel_emag'").get(),
+    ).toEqual({ n: 0 });
+    expect(physical()).toEqual({ available: 20, reserved: 0 });
+  });
+  it("allocates a shipping voucher once and blocks discounts exceeding the freight", () => {
+    const o = {
+      ...emagOrder(),
+      shipping_tax: 13.5,
+      vouchers: [{ voucher_id: 77, sale_price: -5, sale_price_vat: 0, vat: 0, status: 1 }],
+      shipping_tax_voucher_split: [
+        { voucher_id: 77, value: -5, vat_value: 0, vat: 0, offered_by: "seller" },
+      ],
+    };
+    expect(normalizeEmagOrder(o)).toMatchObject({
+      subtotal: 6650,
+      discount: 0,
+      shipping: 850,
+      shippingDiscount: 500,
+    });
+    expect(() => normalizeEmagOrder({ ...o, shipping_tax: 4 })).toThrow();
+  });
+  it("imports explicitly reconciled history in review without modifying stock or issuing fiscal documents", async () => {
+    const o = { ...emagOrder(), status: 4, payment_status: 1 };
+    await expect(importEmagOrder(db, o, false)).rejects.toMatchObject({
+      code: "EMAG_HISTORICAL_REVIEW",
+    });
+    expect(await importEmagOrder(db, o, false, null, true)).toMatchObject({
+      reviewCode: "EMAG_HISTORICAL_REVIEW",
+    });
+    expect(await importEmagOrder(db, o, false, null, true)).toMatchObject({
+      reviewCode: "EMAG_HISTORICAL_REVIEW",
+    });
+    expect(physical()).toEqual({ available: 20, reserved: 0 });
+    expect(
+      sql
+        .prepare("SELECT COUNT(*) AS n FROM inventory_movements WHERE reference_id='emag-2221'")
+        .get(),
+    ).toEqual({ n: 0 });
+    expect(
+      sql.prepare("SELECT COUNT(*) AS n FROM orders WHERE channel_id='channel_emag'").get(),
+    ).toEqual({ n: 1 });
+    expect(
+      sql
+        .prepare(
+          "SELECT COUNT(*) AS n FROM order_events WHERE order_id='emag-2221' AND event_type='emag.synced'",
+        )
+        .get(),
+    ).toEqual({ n: 1 });
+  });
+  it("preserves the authoritative locker operator, name and ID on repeated imports", async () => {
+    const o = {
+      ...emagOrder(),
+      delivery_mode: "pickup",
+      details: {
+        locker_id: "synthetic-locker",
+        locker_name: "easybox Test",
+        courier_external_office_id: "77",
+      },
+    };
+    await importEmagOrder(db, o, false);
+    await importEmagOrder(db, o, false);
+    expect(
+      sql
+        .prepare(
+          "SELECT pickup_point_provider,pickup_point_id,line2 FROM order_addresses WHERE order_id='emag-2221' AND address_type='shipping'",
+        )
+        .get(),
+    ).toEqual({
+      pickup_point_provider: "sameday",
+      pickup_point_id: "synthetic-locker",
+      line2: "easybox Test",
+    });
+    await importEmagOrder(
+      db,
+      { ...o, details: { ...o.details, locker_name: "FANbox Test" } },
+      false,
+    );
+    expect(
+      sql
+        .prepare(
+          "SELECT pickup_point_provider FROM order_addresses WHERE order_id='emag-2221' AND address_type='shipping'",
+        )
+        .get(),
+    ).toEqual({ pickup_point_provider: "FAN Courier" });
+  });
   it("imports the marketplace sale price without treating an eMAG payment as collected, then consumes stock exactly once", async () => {
     const o = emagOrder();
     await importEmagOrder(db, o, false);
@@ -1018,6 +1185,121 @@ describe("marketplace fiscal and stock safeguards", () => {
 });
 
 describe("eMAG marketplace fiscal API contract", () => {
+  it("classifies the official IP refusal without exposing arbitrary provider messages", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json({
+          isError: true,
+          messages: ["ERROR: Invalid vendor ip [192.0.2.1]"],
+          results: [],
+        }),
+      ),
+    );
+    await expect(
+      emagRequest({ username: "test@example.test", password: "synthetic-only" }, "order/read", {}),
+    ).rejects.toMatchObject({ code: "EMAG_IP_NOT_ALLOWED" });
+  });
+  const collectorSecret = "synthetic-collector-secret-for-local-tests-only";
+  async function collectorRequest(payload: unknown, age = 0) {
+    const body = JSON.stringify(payload),
+      timestamp = String(Date.now() - age),
+      nonce = crypto.randomUUID();
+    const hash = await digestHex("SHA-256", body);
+    return new Request("https://cutiutamagica.eu" + emagCollectorPath, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-emag-timestamp": timestamp,
+        "x-emag-nonce": nonce,
+        "x-emag-signature": await hmacHex(
+          collectorSecret,
+          ["POST", emagCollectorPath, timestamp, nonce, hash].join("\n"),
+        ),
+      },
+      body,
+    });
+  }
+  const collectorPayload = () => ({
+    account: "test-api@example.test",
+    readAt: new Date().toISOString(),
+    orders: [
+      { order: { ...emagOrder(), vendor_name: "Digital Ecotech Solutions" }, attachments: [] },
+    ],
+  });
+  it("disables the optional collector without its dedicated key and rejects forged or expired signatures", async () => {
+    const runtime = { DB: db, EMAG_COLLECTOR_SECRET: collectorSecret } as Parameters<
+      typeof handleEmagCollector
+    >[1];
+    const valid = await collectorRequest(collectorPayload());
+    expect(
+      (await handleEmagCollector(valid.clone() as unknown as Request, { DB: db } as typeof runtime))
+        .status,
+    ).toBe(404);
+    const forged = new Request(valid, {
+      headers: { ...Object.fromEntries(valid.headers), "x-emag-signature": "0".repeat(64) },
+    });
+    expect((await handleEmagCollector(forged, runtime)).status).toBe(401);
+    expect(
+      (await handleEmagCollector(await collectorRequest(collectorPayload(), 180000), runtime))
+        .status,
+    ).toBe(401);
+    expect(
+      sql.prepare("SELECT COUNT(*) AS n FROM orders WHERE channel_id='channel_emag'").get(),
+    ).toEqual({ n: 0 });
+  });
+  it("imports signed read-only snapshots, records real counts and rejects replay without a second reservation", async () => {
+    const runtime = { DB: db, EMAG_COLLECTOR_SECRET: collectorSecret } as Parameters<
+      typeof handleEmagCollector
+    >[1];
+    const valid = await collectorRequest(collectorPayload());
+    const result = await handleEmagCollector(valid.clone() as unknown as Request, runtime);
+    expect(result.status).toBe(200);
+    expect(await result.json()).toMatchObject({
+      data: { recordsSeen: 1, recordsChanged: 1, recordsFailed: 0 },
+    });
+    expect(
+      await (await handleEmagCollector(valid.clone() as unknown as Request, runtime)).json(),
+    ).toMatchObject({
+      data: { replayed: true },
+    });
+    expect(physical()).toEqual({ available: 20, reserved: 2 });
+    expect(
+      sql.prepare("SELECT COUNT(*) AS n FROM orders WHERE channel_id='channel_emag'").get(),
+    ).toEqual({ n: 1 });
+    expect(
+      sql.prepare("SELECT COUNT(*) AS n FROM invoices WHERE order_id='emag-2221'").get(),
+    ).toEqual({ n: 0 });
+    const receipt = sql
+      .prepare("SELECT payload_json FROM webhook_events WHERE provider='emag_collector'")
+      .get();
+    expect(receipt).toEqual({ payload_json: null });
+  });
+  it("rejects account mismatches and foreign seller payloads before writing orders", async () => {
+    const runtime = { DB: db, EMAG_COLLECTOR_SECRET: collectorSecret } as Parameters<
+      typeof handleEmagCollector
+    >[1];
+    expect(
+      (
+        await handleEmagCollector(
+          await collectorRequest({ ...collectorPayload(), account: "other@example.test" }),
+          runtime,
+        )
+      ).status,
+    ).toBe(403);
+    const payload = collectorPayload();
+    payload.orders[0].order.vendor_name = "Other seller";
+    expect((await handleEmagCollector(await collectorRequest(payload), runtime)).status).toBe(400);
+    expect(
+      sql.prepare("SELECT COUNT(*) AS n FROM orders WHERE channel_id='channel_emag'").get(),
+    ).toEqual({ n: 0 });
+    sql.exec(
+      "UPDATE integration_accounts SET status='revoked' WHERE id='integration_emag_production'",
+    );
+    expect(
+      (await handleEmagCollector(await collectorRequest(collectorPayload()), runtime)).status,
+    ).toBe(403);
+  });
   it("uses the 3P attachment payload and keeps attachments scoped to the selected order", async () => {
     const fetcher = vi.fn(async (url: string, init: RequestInit) => {
       expect(init.redirect).toBe("manual");
