@@ -1,4 +1,5 @@
 import { smartShipTrackingUrl } from "../integrations/smartship";
+import { SAMEDAY_TRACKING_URL } from "@/lib/sameday-eawb";
 import { productPath } from "@/lib/product-url";
 import { bucharestDay, formatMagicExpressDay, magicExpressDeliveryDay } from "@/lib/magic-express";
 import { PHONE_DISPLAY, PHONE_TEL } from "@/lib/whatsapp";
@@ -15,12 +16,12 @@ export async function customerOrderSnapshot(db: D1Database, orderId: string) {
       COALESCE((SELECT MIN(created_at) FROM order_events WHERE order_id=o.id AND event_type='payment.captured'),o.created_at) AS accepted_at,
       (SELECT MAX(s.delivered_at) FROM shipments s WHERE s.order_id=o.id
         AND s.status='delivered') AS delivered_at,
-      (SELECT tracking_url FROM shipments WHERE order_id=o.id AND provider='smartship'
+      (SELECT tracking_url FROM shipments WHERE order_id=o.id AND (provider='smartship' OR (provider='sameday_eawb' AND EXISTS(SELECT 1 FROM shipment_events e WHERE e.shipment_id=shipments.id AND e.status='sameday_pickup_verified')))
        AND status IN ('picked_up','in_transit') AND tracking_url IS NOT NULL ORDER BY updated_at DESC,id LIMIT 1) AS tracking_url,
       EXISTS(SELECT 1 FROM order_tags WHERE order_id=o.id AND tag='shipping_quote_required') AS shipping_pending,
-      EXISTS(SELECT 1 FROM shipments WHERE order_id=o.id AND provider='smartship'
+      EXISTS(SELECT 1 FROM shipments WHERE order_id=o.id AND (provider='smartship' OR (provider='sameday_eawb' AND EXISTS(SELECT 1 FROM shipment_events e WHERE e.shipment_id=shipments.id AND e.status='sameday_pickup_verified')))
         AND status IN ('picked_up','in_transit') AND shipped_at IS NOT NULL AND tracking_checked_at IS NOT NULL) AS in_transit,
-      EXISTS(SELECT 1 FROM shipments WHERE order_id=o.id AND provider='smartship'
+      EXISTS(SELECT 1 FROM shipments WHERE order_id=o.id AND (provider='smartship' OR (provider='sameday_eawb' AND EXISTS(SELECT 1 FROM shipment_events e WHERE e.shipment_id=shipments.id AND e.status='sameday_delivery_verified')))
         AND status='delivered' AND delivered_at IS NOT NULL AND tracking_checked_at IS NOT NULL) AS arrived,
       EXISTS(SELECT 1 FROM shipments WHERE order_id=o.id AND (status NOT IN ('delivered','cancelled') OR (status='delivered' AND delivered_at IS NULL))) AS outstanding,
       EXISTS(SELECT 1 FROM shipments WHERE order_id=o.id AND status='returned') AS returned,
@@ -196,7 +197,10 @@ export function customerOrderContent(
     });
   }
   if (kind === "order_shipped") {
-    const tracking = smartShipTrackingUrl(order.tracking_url);
+    const tracking =
+      order.tracking_url === SAMEDAY_TRACKING_URL
+        ? SAMEDAY_TRACKING_URL
+        : smartShipTrackingUrl(order.tracking_url);
     sections.push({
       heading: "Detalii de livrare",
       lines: [

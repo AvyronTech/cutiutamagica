@@ -28,6 +28,7 @@ export interface AdminOrder {
   manualWorkshop?: boolean;
   personalized?: boolean;
   manualWorkshopPhotoPending?: boolean;
+  manualDropoffConfirmed?: boolean;
   fulfillmentStatus: string;
   date: string;
   deliveryMethod: string;
@@ -43,6 +44,7 @@ export interface AdminOrder {
   shipmentId?: string;
   shipmentStatus?: string;
   deliveryRefused?: boolean;
+  samedayPhoneReview?: boolean;
   shipmentUpdatedAt?: string;
   awbRequestStatus?: "issuing" | "needs_review" | "issued";
   awbRequestErrorCode?: string;

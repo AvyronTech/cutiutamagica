@@ -2,7 +2,9 @@ import { toAdminOrderStatus } from "@/lib/order-status";
 import type { AdminShippingInsights, AdminShippingShipment } from "@/lib/admin-contracts";
 import { smartShipCarrierName, smartShipShipmentAudit } from "./commerce-admin-insights";
 import { getSmartShipTracking, smartShipTrackingUrl } from "@/server/integrations/smartship";
-import { digestHex, type CommerceEnv } from "@/server/integrations/provider-runtime";
+import { getSamedayTracking, samedayCredentials } from "@/server/integrations/sameday";
+import { SAMEDAY_EAWB_PROVIDER } from "@/lib/sameday-eawb";
+import { digestHex, ProviderError, type CommerceEnv } from "@/server/integrations/provider-runtime";
 
 type DbRow = Record<string, string | number | null>;
 
@@ -123,14 +125,70 @@ export async function refreshSmartShipTracking(
   shipmentId: string,
   actorId: string | null,
 ) {
+  return refreshCarrierTracking(env, shipmentId, actorId, "smartship");
+}
+
+export async function refreshCarrierTracking(
+  env: CommerceEnv,
+  shipmentId: string,
+  actorId: string | null,
+  expectedProvider?: "smartship" | typeof SAMEDAY_EAWB_PROVIDER,
+) {
   const shipment = await env.DB.prepare(
-    `SELECT id,order_id,awb,status,updated_at FROM shipments
-     WHERE id=?1 AND provider='smartship' AND awb IS NOT NULL`,
+    `SELECT id,order_id,awb,status,updated_at,provider FROM shipments
+     WHERE id=?1 AND provider IN ('smartship','sameday_eawb') AND awb IS NOT NULL
+     AND (?2 IS NULL OR provider=?2)`,
   )
-    .bind(shipmentId)
-    .first<{ id: string; order_id: string; awb: string; status: string; updated_at: string }>();
-  if (!shipment) throw new Error("Expedierea SmartShip nu există în magazin.");
-  const tracking = await getSmartShipTracking(env, shipment.awb);
+    .bind(shipmentId, expectedProvider ?? null)
+    .first<{
+      id: string;
+      order_id: string;
+      awb: string;
+      status: string;
+      updated_at: string;
+      provider: "smartship" | typeof SAMEDAY_EAWB_PROVIDER;
+    }>();
+  if (!shipment) throw new Error("Expedierea nu există în magazin.");
+  const direct = shipment.provider === SAMEDAY_EAWB_PROVIDER;
+  const carrierName = direct ? "SAMEDAY Easybox" : "SmartShip";
+  const sameday = direct ? await getSamedayTracking(env, shipment.awb) : null;
+  if (sameday) {
+    const order = await env.DB.prepare(
+      `SELECT total_bani,payment_method_requested FROM orders WHERE id=?1`,
+    )
+      .bind(shipment.order_id)
+      .first<{ total_bani: number; payment_method_requested: string }>();
+    const expected = order?.payment_method_requested === "cash_on_delivery" ? order.total_bani : 0;
+    if (!order || sameday.expectedCodBani !== expected) {
+      await env.DB.prepare(
+        `INSERT OR IGNORE INTO admin_notifications(id,notification_type,severity,title,message,entity_type,entity_id,deduplication_key,action_url)
+        VALUES(?1,'shipping','warning','SAMEDAY · ramburs diferit','Verifică suma comandată și rambursul din eAWB înainte de reconciliere.','order',?2,?1,'/admin/orders?orderId='||?2)`,
+      )
+        .bind(`sameday-cod-mismatch/${shipment.id}`, shipment.order_id)
+        .run();
+      throw new ProviderError(
+        "Rambursul SAMEDAY diferă de suma comenzii. Verifică AWB-ul înainte de sincronizare.",
+        "SAMEDAY_COD_MISMATCH",
+        409,
+      );
+    }
+  }
+  const tracking = sameday ?? (await getSmartShipTracking(env, shipment.awb));
+  const terminalOrStale =
+    shipment.status === "returned" ||
+    (shipment.status === "delivered" && !["delivered", "returned"].includes(tracking.status));
+  if (
+    direct &&
+    ((terminalOrStale && shipment.status !== tracking.status) ||
+      (tracking.status === "label_created" &&
+        !["draft", "label_created"].includes(shipment.status)))
+  ) {
+    throw new ProviderError(
+      "Statusul SAMEDAY este anterior celui înregistrat. Verifică expedierea în eAWB.",
+      "SAMEDAY_STALE_STATUS",
+      409,
+    );
+  }
   if (
     shipment.status === "returned" ||
     (shipment.status === "delivered" && !["delivered", "returned"].includes(tracking.status))
@@ -154,7 +212,7 @@ export async function refreshSmartShipTracking(
         crypto.randomUUID(),
         shipment.id,
         providerEventId,
-        "smartship_event",
+        direct ? "sameday_eawb_event" : "smartship_event",
         event.description,
         event.locality,
         event.date,
@@ -285,6 +343,56 @@ export async function refreshSmartShipTracking(
       WHERE order_id=?3 AND id LIKE 'web_stock_%' AND status='active' AND ${gate}`),
     );
   }
+  if (sameday && (tracking.status === "in_transit" || tracking.status === "delivered")) {
+    const milestone =
+      tracking.status === "delivered" ? "sameday_delivery_verified" : "sameday_pickup_verified";
+    const occurred = tracking.status === "delivered" ? sameday.deliveredAt : sameday.pickupAt;
+    if (occurred) {
+      reconciliation.push(
+        env.DB.prepare(
+          `INSERT OR IGNORE INTO shipment_events(id,shipment_id,provider_event_id,status,description,occurred_at)
+        SELECT ?3,?1,?4,?4,?5,?6 WHERE EXISTS(SELECT 1 FROM shipments WHERE id=?1 AND updated_at=?2)`,
+        ).bind(
+          shipment.id,
+          now,
+          crypto.randomUUID(),
+          milestone,
+          tracking.status === "delivered"
+            ? "Livrare confirmată prin API SAMEDAY"
+            : "Preluare confirmată prin API SAMEDAY",
+          occurred,
+        ),
+      );
+    }
+  }
+  if (
+    direct &&
+    order &&
+    !failure &&
+    order.order_status !== "cancelled" &&
+    (tracking.status === "in_transit" ||
+      (tracking.status === "delivered" && order.undelivered === 0))
+  ) {
+    const milestone = tracking.status === "delivered" ? "delivered" : "shipped";
+    reconciliation.push(
+      env.DB.prepare(
+        `INSERT INTO outbox_events(id,aggregate_type,aggregate_id,event_type,destination,payload_json,available_at)
+      SELECT 'customer-email:'||?5||':'||o.id,'order',o.id,?5,CASE ?5 WHEN 'delivered' THEN 'customer.review' ELSE 'customer.shipped' END,'{}',
+        CASE ?5 WHEN 'delivered' THEN strftime('%Y-%m-%dT%H:%M:%fZ',(SELECT MAX(delivered_at) FROM shipments WHERE order_id=o.id AND status='delivered'),'+48 hours') ELSE ?2 END
+      FROM orders o WHERE o.id=?3 AND trim(COALESCE(o.customer_email,''))!='' AND ${gate}
+        AND NOT EXISTS(SELECT 1 FROM order_tags WHERE order_id=o.id AND (tag IN ('delivery_refused','customer_email_suppressed') OR (?5='delivered' AND tag='review_email_declined')))
+      ON CONFLICT(aggregate_type,aggregate_id,event_type,destination) DO UPDATE SET available_at=excluded.available_at,status='pending',last_error_code=NULL,completed_at=NULL
+      WHERE outbox_events.last_error_code='EMAIL_CARRIER_NOT_CONFIRMED'`,
+      ).bind(shipment.id, now, shipment.order_id, order.version, milestone),
+    );
+  }
+  if (direct && order && tracking.status === "delivered" && order.undelivered === 0) {
+    reconciliation.push(
+      guarded(`INSERT OR IGNORE INTO admin_notifications(id,notification_type,severity,title,message,entity_type,entity_id,deduplication_key,action_url)
+      SELECT 'sameday-cod-check/'||?3,'payment','info','SAMEDAY · verifică încasarea la easybox','Livrarea este confirmată. Confirmă încasarea din portalul SAMEDAY sau din borderoul de ramburs; suma declarată pe AWB nu dovedește plata.','order',?3,'sameday-cod-check/'||?3,'/admin/orders?orderId='||?3
+      WHERE ${gate} AND EXISTS(SELECT 1 FROM orders WHERE id=?3 AND payment_method_requested='cash_on_delivery' AND payment_status='unpaid')`),
+    );
+  }
   if (changedOrder) {
     const from = `${order.order_status}/${order.fulfillment_status}`;
     const to = `${nextOrder}/${nextFulfillment}`;
@@ -292,7 +400,7 @@ export async function refreshSmartShipTracking(
       env.DB.prepare(
         `INSERT INTO order_events
       (id,order_id,event_type,from_status,to_status,actor_type,actor_id,message,metadata_json)
-      SELECT ?5,?3,'shipping.status.reconciled',?6,?7,'system','smartship',?8,?9 WHERE ${gate}`,
+      SELECT ?5,?3,'shipping.status.reconciled',?6,?7,'system',?10,?8,?9 WHERE ${gate}`,
       ).bind(
         shipment.id,
         now,
@@ -303,8 +411,9 @@ export async function refreshSmartShipTracking(
         to,
         refusal
           ? "Refuzată la primire; returul fizic rămâne neconfirmat. E-mailuri suspendate."
-          : "Status comandă sincronizat cu expedierea SmartShip.",
+          : `Status comandă sincronizat cu expedierea ${carrierName}.`,
         JSON.stringify({ shipmentId: shipment.id, refused: refusal }),
+        shipment.provider,
       ),
     );
     reconciliation.push(
@@ -321,8 +430,8 @@ export async function refreshSmartShipTracking(
     env.DB.prepare(
       `UPDATE shipments SET status=?2,tracking_url=COALESCE(?3,tracking_url),
        shipped_at=CASE WHEN ?2='in_transit'
-         THEN COALESCE(shipped_at,?4) ELSE shipped_at END,
-       delivered_at=CASE WHEN ?2='delivered' THEN COALESCE(delivered_at,?4)
+         THEN COALESCE(shipped_at,?7,?4) WHEN ?2='delivered' AND ?7 IS NOT NULL THEN COALESCE(shipped_at,?7) ELSE shipped_at END,
+       delivered_at=CASE WHEN ?2='delivered' THEN COALESCE(delivered_at,?8,?4)
          ELSE delivered_at END,updated_at=?4,tracking_checked_at=?4 WHERE id=?1 AND status=?5 AND updated_at=?6 RETURNING id`,
     ).bind(
       shipment.id,
@@ -331,12 +440,14 @@ export async function refreshSmartShipTracking(
       now,
       shipment.status,
       shipment.updated_at,
+      sameday?.pickupAt ?? null,
+      sameday?.deliveredAt ?? null,
     ),
     ...eventStatements,
     ...reconciliation,
     env.DB.prepare(
       `INSERT INTO audit_log(id,actor_admin_user_id,action,entity_type,entity_id,before_json,
-       after_json,metadata_json) VALUES(?1,?2,'shipping.smartship_tracking.refresh',
+       after_json,metadata_json) VALUES(?1,?2,?7,
        'shipment',?3,?4,?5,?6)`,
     ).bind(
       crypto.randomUUID(),
@@ -345,6 +456,7 @@ export async function refreshSmartShipTracking(
       JSON.stringify({ status: shipment.status }),
       JSON.stringify({ status: tracking.status, checkedAt: now }),
       JSON.stringify({ awb: shipment.awb, eventsReceived: tracking.events.length }),
+      direct ? "shipping.sameday_tracking.refresh" : "shipping.smartship_tracking.refresh",
     ),
   ]);
   if (!refreshResult.results.length)
@@ -401,13 +513,15 @@ export async function refreshSmartShipTracking(
 export async function enqueueTrackingChecks(env: CommerceEnv) {
   const shipments = await env.DB.prepare(
     `SELECT s.id FROM shipments s JOIN orders o ON o.id=s.order_id
-    WHERE s.provider='smartship' AND s.awb IS NOT NULL AND o.channel_id='channel_website'
+    WHERE (s.provider='smartship' OR (?1=1 AND s.provider='sameday_eawb')) AND s.awb IS NOT NULL AND o.channel_id='channel_website'
     AND o.fulfillment_status NOT IN ('returned','delivered')
     AND (o.order_status!='cancelled' OR EXISTS(SELECT 1 FROM order_tags WHERE order_id=o.id AND tag='delivery_refused'))
     AND s.status IN ('label_created','picked_up','in_transit','exception')
     AND (s.tracking_checked_at IS NULL OR julianday(s.tracking_checked_at)<julianday('now','-50 minutes'))
     ORDER BY s.tracking_checked_at,s.created_at,s.id LIMIT 50`,
-  ).all<{ id: string }>();
+  )
+    .bind(samedayCredentials(env) ? 1 : 0)
+    .all<{ id: string }>();
   if (shipments.results.length)
     await env.COMMERCE_EVENTS.sendBatch(
       shipments.results.map(({ id }) => ({
@@ -419,16 +533,16 @@ export async function enqueueTrackingChecks(env: CommerceEnv) {
 export async function checkCustomerShipment(env: CommerceEnv, shipmentId: string) {
   const shipment = await env.DB.prepare(
     `UPDATE shipments SET tracking_checked_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')
-    WHERE id=?1 AND provider='smartship' AND awb IS NOT NULL AND status IN ('label_created','picked_up','in_transit','exception')
+    WHERE id=?1 AND (provider='smartship' OR (?2=1 AND provider='sameday_eawb')) AND awb IS NOT NULL AND status IN ('label_created','picked_up','in_transit','exception')
     AND (tracking_checked_at IS NULL OR julianday(tracking_checked_at)<julianday('now','-50 minutes'))
     AND EXISTS(SELECT 1 FROM orders WHERE id=shipments.order_id AND channel_id='channel_website'
       AND fulfillment_status NOT IN ('returned','delivered')
       AND (order_status!='cancelled' OR EXISTS(SELECT 1 FROM order_tags WHERE order_id=orders.id AND tag='delivery_refused'))) RETURNING order_id`,
   )
-    .bind(shipmentId)
+    .bind(shipmentId, samedayCredentials(env) ? 1 : 0)
     .first<{ order_id: string }>();
   if (!shipment) return;
-  await refreshSmartShipTracking(env, shipmentId, null);
+  await refreshCarrierTracking(env, shipmentId, null);
   const { enqueueOrderEmails } = await import("../queue/order-email");
   await enqueueOrderEmails(env, shipment.order_id);
 }

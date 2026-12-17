@@ -47,6 +47,12 @@ export function SamedayOrderFulfillment({
               .join(" · ")}
           </dd>
         </div>
+        {order.email && (
+          <div>
+            <dt className="text-slate-400">E-mail de contact al comenzii</dt>
+            <dd>{order.email}</dd>
+          </div>
+        )}
         <div>
           <dt className="text-slate-400">Ramburs de trecut pe AWB</dt>
           <dd className="font-semibold">
@@ -58,10 +64,19 @@ export function SamedayOrderFulfillment({
           </dd>
         </div>
       </dl>
+      {order.samedayPhoneReview && (
+        <p role="status" className="rounded-md border border-amber-300/30 p-2 text-amber-200">
+          Numărul destinatarului din comandă este confirmat. Verifică actualizarea lui pe AWB în
+          SAMEDAY înainte de transmiterea PIN-ului.
+        </p>
+      )}
       {order.awbRequestStatus && !order.awb ? (
         <p>Verifică întâi cererea SmartShip inițiată anterior, ca să eviți un AWB duplicat.</p>
       ) : order.awb ? (
-        <p>AWB-ul înregistrat se poate urmări în contul SAMEDAY.</p>
+        <p>
+          AWB înregistrat. Actualizează trackingul pentru confirmarea preluării și livrării prin
+          API, când accesul este activ. Încasarea rambursului se verifică separat în portal.
+        </p>
       ) : canRegister ? (
         <>
           <p>
@@ -127,7 +142,8 @@ export function SamedayOrderFulfillment({
             <label className="flex items-start gap-2">
               <input type="checkbox" name="verifiedRouteAndAmount" className="mt-0.5" required />
               <span>
-                Am verificat predarea la Easybox, lockerul destinatarului și rambursul în eAWB.
+                Am verificat predarea la easybox, lockerul destinatarului, numărul de telefon și
+                rambursul din eAWB.
               </span>
             </label>
             <button

@@ -8,6 +8,7 @@ import {
   getAdminSettingsData,
   listAdminProducts,
   searchAdminOrders,
+  updateOrderStatus,
   listOrderFilterProducts,
   saveAdminBusinessSettingsData,
 } from "./admin.repository";
@@ -283,6 +284,48 @@ describe("admin creation flows", () => {
     ]);
   });
 
+  it("permits reconciliation of a physically handed-over SAMEDAY order while preserving missing artwork", async () => {
+    const id = seedOrder("website", "product_hp_keeper");
+    sqlite
+      .prepare(
+        "UPDATE orders SET order_status='processing',fulfillment_status='packed',payment_method_requested='cash_on_delivery' WHERE id=?",
+      )
+      .run(id);
+    sqlite
+      .prepare("UPDATE order_items SET personalization_json=? WHERE order_id=?")
+      .run(
+        JSON.stringify({ source: "admin_manual", manual: { photoStatus: "awaiting_upload" } }),
+        id,
+      );
+    const update = {
+      orderId: id,
+      status: "Expediată" as const,
+      expectedVersion: 1,
+      actorId: "admin-test",
+      requestId: "direct-dropoff-test",
+    };
+    await expect(updateOrderStatus(database(), update)).rejects.toThrow(/Atașează fotografia/);
+    sqlite
+      .prepare(
+        "INSERT INTO shipments(id,order_id,provider,awb,status) VALUES('qa-direct',?,'sameday_eawb','QA-AWB-001','label_created')",
+      )
+      .run(id);
+    sqlite.exec(
+      "INSERT INTO shipment_events(id,shipment_id,status,occurred_at,metadata_json) VALUES('qa-dropoff','qa-direct','sender_dropoff_confirmed','2026-12-17T15:00:00Z','{\"source\":\"admin\"}')",
+    );
+    const updated = await updateOrderStatus(database(), update);
+    expect(updated.status).toBe("Expediată");
+    expect(
+      sqlite
+        .prepare(
+          "SELECT json_extract(personalization_json,'$.manual.photoStatus') AS photo FROM order_items WHERE order_id=?",
+        )
+        .get(id),
+    ).toMatchObject({ photo: "awaiting_upload" });
+    expect(sqlite.prepare("SELECT status FROM shipments WHERE id='qa-direct'").get()).toMatchObject(
+      { status: "in_transit" },
+    );
+  });
   it("finds personalizations before production in both order lists and scopes materials to the order", async () => {
     const manual = seedOrder("website", "product_hp_keeper");
     const standard = seedOrder("emag", "product_kitten");

@@ -30,7 +30,7 @@ import {
 } from "@/server/integrations/smartship";
 import {
   getAdminShippingInsightsData,
-  refreshSmartShipTracking,
+  refreshCarrierTracking,
 } from "@/server/services/shipping-insights";
 import {
   getAdminDashboardData,
@@ -217,13 +217,20 @@ export const diagnoseAdminSmartShipQuote = createServerFn({ method: "POST" })
 
 export const refreshAdminSmartShipTracking = createServerFn({ method: "POST" })
   .middleware([requireAdminAuth])
-  .validator(z.object({ shipmentId: z.string().uuid() }))
+  .validator(
+    z.object({
+      shipmentId: z.union([
+        z.string().uuid(),
+        z.string().regex(/^sameday-eawb-[A-Z0-9][A-Z0-9-]{4,39}$/),
+      ]),
+    }),
+  )
   .handler(async ({ context, data }) => {
     const request = getRequest();
     if (request.headers.get("origin") !== new URL(request.url).origin)
       throw new Error("Cerere de administrare nepermisă.");
     assertPermission(context.admin, "orders.write");
-    return refreshSmartShipTracking(env as CommerceEnv, data.shipmentId, context.admin.id);
+    return refreshCarrierTracking(env as CommerceEnv, data.shipmentId, context.admin.id);
   });
 
 const createOrderInput = z.object({

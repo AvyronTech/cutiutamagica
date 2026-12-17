@@ -193,7 +193,7 @@ function OrderDetailPanel({
   const directEasybox = order.channelCode === "website" && order.shippingOption === "easybox";
   const samedayShipment = order.shipmentProvider === SAMEDAY_EAWB_PROVIDER;
   const smartshipShipment = order.shipmentProvider === "smartship";
-  const canRefreshTracking = smartshipShipment && Boolean(order.shipmentId);
+  const canRefreshTracking = (smartshipShipment || samedayShipment) && Boolean(order.shipmentId);
   const shipmentState = order.shipmentStatus ? SHIPMENT_STATES[order.shipmentStatus] : undefined;
   const trackingActionCount =
     Number(Boolean(order.awb)) + Number(Boolean(order.trackingUrl)) + Number(canRefreshTracking);
@@ -231,6 +231,12 @@ function OrderDetailPanel({
       onClose();
       return;
     }
+    if (
+      currentStatus === "Expediată" &&
+      samedayShipment &&
+      !window.confirm("Confirmi din SAMEDAY că a fost preluat coletul de către curier din locker?")
+    )
+      return;
     if (
       currentStatus === "Livrată" &&
       samedayShipment &&
@@ -546,6 +552,7 @@ function OrderDetailPanel({
                     canTransitionOrderStatus(order.status, status) &&
                     (!order.deliveryRefused || status === order.status) &&
                     (!order.manualWorkshopPhotoPending ||
+                      (order.manualDropoffConfirmed && ["Expediată", "Livrată"].includes(status)) ||
                       status === "Anulată" ||
                       status === order.status) &&
                     (!awaitingOnlinePayment || status === "Anulată" || status === order.status);
