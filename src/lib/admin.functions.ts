@@ -884,6 +884,13 @@ export const updateAdminOrderStatus = createServerFn({ method: "POST" })
     };
   });
 
+async function prepareDispatchNotice(orderId: string) {
+  const { runDispatchNotices } = await import("@/server/services/dispatch-notices");
+  await runDispatchNotices(env as CommerceEnv, orderId).catch((error) =>
+    console.error("notice.awb", safeErrorMetadata(error)),
+  );
+}
+
 const smartShipOrderInput = z.object({ orderId: z.string().uuid() });
 
 export const registerAdminSamedayAwb = createServerFn({ method: "POST" })
@@ -894,7 +901,9 @@ export const registerAdminSamedayAwb = createServerFn({ method: "POST" })
     if (request.headers.get("origin") !== new URL(request.url).origin)
       throw new Error("Cerere de administrare nepermisă.");
     assertPermission(context.admin, "orders.write");
-    return registerSamedayAwb(env.DB, data, context.admin.id);
+    const result = await registerSamedayAwb(env.DB, data, context.admin.id);
+    await prepareDispatchNotice(data.orderId);
+    return result;
   });
 
 export const issueAdminSmartShipAwb = createServerFn({ method: "POST" })
@@ -902,7 +911,9 @@ export const issueAdminSmartShipAwb = createServerFn({ method: "POST" })
   .validator(smartShipOrderInput)
   .handler(async ({ context, data }) => {
     assertPermission(context.admin, "orders.write");
-    return issueSmartShipAwb(env as CommerceEnv, data.orderId, context.admin.id);
+    const result = await issueSmartShipAwb(env as CommerceEnv, data.orderId, context.admin.id);
+    await prepareDispatchNotice(data.orderId);
+    return result;
   });
 
 export const reconcileAdminSmartShipAwb = createServerFn({ method: "POST" })
@@ -910,7 +921,9 @@ export const reconcileAdminSmartShipAwb = createServerFn({ method: "POST" })
   .validator(smartShipOrderInput)
   .handler(async ({ context, data }) => {
     assertPermission(context.admin, "orders.write");
-    return reconcileSmartShipAwb(env as CommerceEnv, data.orderId, context.admin.id);
+    const result = await reconcileSmartShipAwb(env as CommerceEnv, data.orderId, context.admin.id);
+    await prepareDispatchNotice(data.orderId);
+    return result;
   });
 
 export const retryAdminSmartShipAwb = createServerFn({ method: "POST" })
@@ -918,7 +931,14 @@ export const retryAdminSmartShipAwb = createServerFn({ method: "POST" })
   .validator(smartShipOrderInput)
   .handler(async ({ context, data }) => {
     assertPermission(context.admin, "orders.write");
-    return issueSmartShipAwb(env as CommerceEnv, data.orderId, context.admin.id, true);
+    const result = await issueSmartShipAwb(
+      env as CommerceEnv,
+      data.orderId,
+      context.admin.id,
+      true,
+    );
+    await prepareDispatchNotice(data.orderId);
+    return result;
   });
 
 const updateProductStatusInput = z.object({

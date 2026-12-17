@@ -28,6 +28,7 @@ export interface OblioInvoiceInput {
   series: string;
   expectedNextNumber: number;
   deliveredAt?: string;
+  dispatchNotice?: { series: string; number: string };
   currency: string;
   customer: {
     name: string;
@@ -225,7 +226,8 @@ async function accessToken(env: CommerceEnv, accountEmail: string): Promise<stri
 
 async function verifyOblioNomenclature(
   token: string,
-  input: { taxId: string; series: string; expectedNextNumber: number },
+  input: { taxId: string; series: string; expectedNextNumber?: number },
+  documentType: "Factura" | "Aviz" = "Factura",
 ): Promise<string> {
   const cif = input.taxId.replace(/^RO/i, "").replace(/\D/g, "");
   const companies = await nomenclature<{ cif?: string }>(token, "companies");
@@ -246,12 +248,15 @@ async function verifyOblioNomenclature(
     next?: string | number;
   }>(token, `series?${query}`);
   const invoiceSeries = series.find(
-    (item) => item.type === "Factura" && item.name === input.series,
+    (item) => item.type === documentType && item.name === input.series,
   );
   if (
     !invoiceSeries ||
     Number(invoiceSeries.start) !== 1 ||
-    Number(invoiceSeries.next) !== input.expectedNextNumber
+    !Number.isSafeInteger(Number(invoiceSeries.next)) ||
+    Number(invoiceSeries.next) < 1 ||
+    (input.expectedNextNumber !== undefined &&
+      Number(invoiceSeries.next) !== input.expectedNextNumber)
   )
     throw new ProviderError(
       "Seria Oblio trebuie să înceapă cu 0001, iar următorul număr să corespundă registrului magazinului.",
@@ -311,6 +316,16 @@ export async function emitOblioInvoice(
     issueDate: today,
     ...(input.deliveredAt ? { deliveryDate: oblioIssueDate(new Date(input.deliveredAt)) } : {}),
     seriesName: input.series,
+    ...(input.dispatchNotice
+      ? {
+          referenceDocument: {
+            type: "Aviz",
+            seriesName: input.dispatchNotice.series,
+            number: input.dispatchNotice.number,
+          },
+          noticeNumber: `${input.dispatchNotice.series} ${input.dispatchNotice.number}`,
+        }
+      : {}),
     orderNumber: input.orderId,
     language: "RO",
     precision: 2,
@@ -369,9 +384,98 @@ export async function emitOblioInvoice(
   };
 }
 
+export type OblioNoticeInput = Omit<
+  OblioInvoiceInput,
+  "expectedNextNumber" | "deliveredAt" | "dispatchNotice"
+> & {
+  orderNumber: string;
+  destination: string;
+  awb: string;
+};
+
+export async function emitOblioNotice(
+  env: CommerceEnv,
+  input: OblioNoticeInput,
+): Promise<OblioInvoiceResult> {
+  if (
+    input.series !== "CMAV" ||
+    !input.lines.length ||
+    input.lines.some((line) => line.vatRate !== 0 || line.itemType !== "product")
+  )
+    throw new ProviderError("Verifică seria și marfa avizului.", "OBLIO_NOTICE_INVALID", 409);
+  const token = await accessToken(env, input.accountEmail);
+  const vatName = await verifyOblioNomenclature(token, input, "Aviz");
+  const response = await fetchWithTimeout(
+    `${OBLIO_API}/docs/notice`,
+    {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${token}`,
+        accept: "application/json",
+        "content-type": "application/json;charset=UTF-8",
+      },
+      body: JSON.stringify({
+        cif: input.taxId,
+        client: {
+          cif: input.customer.companyTaxId || "",
+          name: input.customer.name,
+          address: input.customer.address,
+          state: input.customer.county || "",
+          city: input.customer.city,
+          country: input.customer.country || "RO",
+          email: input.customer.email || "",
+          phone: input.customer.phone,
+          vatPayer: false,
+        },
+        seriesName: input.series,
+        currency: input.currency,
+        language: "RO",
+        precision: 2,
+        issueDate: oblioIssueDate(),
+        orderNumber: input.orderNumber,
+        useStock: 0,
+        internalNote: `Comanda ${input.orderNumber} (${input.orderId})`,
+        mentions: `Cutiuța Magică · cutiutamagica.eu · contact@cutiutamagica.eu. Marfă expediată la ${input.destination}. AWB ${input.awb}. Facturare după livrare.`,
+        products: input.lines.map((line) => ({
+          name: line.name,
+          code: line.sku,
+          price: line.unitPrice,
+          measuringUnit: "buc",
+          vatName,
+          vatPercentage: 0,
+          vatIncluded: 1,
+          quantity: line.quantity,
+          productType: "Marfa",
+        })),
+      }),
+    },
+    15_000,
+  );
+  const result = (await readProviderJson(response).catch(
+    () => null,
+  )) as OblioInvoiceResponse | null;
+  if (
+    !response.ok ||
+    result?.status !== 200 ||
+    result.data?.seriesName !== input.series ||
+    !/^\d{1,12}$/.test(String(result.data.number ?? ""))
+  )
+    throw new ProviderError(
+      "Emiterea avizului necesită verificare în Oblio.",
+      "OBLIO_NOTICE_UNVERIFIED",
+      409,
+    );
+  return {
+    series: input.series,
+    number: String(result.data.number),
+    pdfUrl: result.data.link ?? null,
+  };
+}
+
 export async function readOblioInvoiceLink(
   env: CommerceEnv,
   input: Pick<OblioCollectionInput, "accountEmail" | "taxId" | "series" | "number">,
+  document: "invoice" | "notice" = "invoice",
 ): Promise<string> {
   const token = await accessToken(env, input.accountEmail);
   const params = new URLSearchParams({
@@ -379,7 +483,7 @@ export async function readOblioInvoiceLink(
     seriesName: input.series,
     number: input.number,
   });
-  const response = await fetchWithTimeout(`${OBLIO_API}/docs/invoice?${params}`, {
+  const response = await fetchWithTimeout(`${OBLIO_API}/docs/${document}?${params}`, {
     redirect: "manual",
     headers: { authorization: `Bearer ${token}`, accept: "application/json" },
   });

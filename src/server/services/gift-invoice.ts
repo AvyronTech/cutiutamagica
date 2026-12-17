@@ -7,7 +7,7 @@ import type { CommerceEnv } from "../integrations/provider-runtime";
 /** The existing invoice operation creates the document. Gift Mode only delivers it to its buyer. */
 export async function deliverGiftInvoice(env: CommerceEnv, orderId: string) {
   const gift = await env.DB.prepare(
-    "SELECT order_id FROM order_gifts WHERE order_id=?1 AND invoice_delivery_status='pending'",
+    "SELECT g.order_id FROM order_gifts g JOIN orders o ON o.id=g.order_id WHERE g.order_id=?1 AND g.invoice_delivery_status='pending' AND o.fulfillment_status='delivered' AND o.order_status!='cancelled'",
   )
     .bind(orderId)
     .first();
@@ -73,7 +73,7 @@ export async function deliverPendingGiftInvoices(env: CommerceEnv) {
   ]);
 
   const rows = await env.DB.prepare(
-    "SELECT g.order_id FROM order_gifts g WHERE g.invoice_delivery_status='pending' AND EXISTS(SELECT 1 FROM invoices i WHERE i.order_id=g.order_id AND i.invoice_type='invoice' AND i.status IN('issued','paid')) ORDER BY g.created_at LIMIT 20",
+    "SELECT g.order_id FROM order_gifts g WHERE g.invoice_delivery_status='pending' AND EXISTS(SELECT 1 FROM orders o WHERE o.id=g.order_id AND o.fulfillment_status='delivered' AND o.order_status!='cancelled') AND EXISTS(SELECT 1 FROM invoices i WHERE i.order_id=g.order_id AND i.invoice_type='invoice' AND i.status IN('issued','paid')) ORDER BY g.created_at LIMIT 20",
   ).all<{ order_id: string }>();
   for (const row of rows.results) await deliverGiftInvoice(env, row.order_id);
 }

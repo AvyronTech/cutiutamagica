@@ -1,3 +1,4 @@
+import DispatchNoticePanel from "./DispatchNoticePanel";
 import DeliveryFailurePanel, { ManualFailureAction } from "./DeliveryFailurePanel";
 import { SAMEDAY_EAWB_PROVIDER, SAMEDAY_EAWB_URL } from "@/lib/sameday-eawb";
 import { SamedayOrderFulfillment } from "./SamedayOrderFulfillment";
@@ -529,6 +530,7 @@ function OrderDetailPanel({
             }
           />
 
+          {!marketplaceManaged && <DispatchNoticePanel orderId={order.id} />}
           {marketplaceManaged && <DeliveryFailurePanel orderId={order.id} />}
           {marketplaceManaged ? (
             <p className="mb-3 text-xs text-slate-300">
@@ -1241,6 +1243,7 @@ export default function Orders({
             });
             void orderDetail.refetch();
             void ordersQuery.refetch();
+            void queryClient.invalidateQueries({ queryKey: ["admin", "dispatch-notices"] });
           }}
           onAwbAction={async (mode) => {
             try {
@@ -1259,6 +1262,7 @@ export default function Orders({
               void orderDetail.refetch();
               await queryClient.invalidateQueries({ queryKey: ["admin", "orders"] });
               await queryClient.invalidateQueries({ queryKey: ["admin", "business-hub"] });
+              await queryClient.invalidateQueries({ queryKey: ["admin", "dispatch-notices"] });
               toast.success(`AWB ${result.awb} a fost înregistrat.`);
             } catch (error) {
               closeOrder();

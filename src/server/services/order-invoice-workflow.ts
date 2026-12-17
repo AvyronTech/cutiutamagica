@@ -37,6 +37,25 @@ export async function registerInvoiceCandidates(db: D1Database, orderId?: string
   const query = `INSERT OR IGNORE INTO order_invoice_workflows(order_id,trigger_event)
     ${candidates} AND NOT EXISTS(SELECT 1 FROM order_invoice_workflows w WHERE w.order_id=o.id)${orderId ? " AND o.id=?1" : ""} ORDER BY o.placed_at LIMIT 12`;
   await (orderId ? db.prepare(query).bind(orderId) : db.prepare(query)).run();
+  // Already-issued website invoices (e.g. migrated COD orders) are delivered electronically
+  // after confirmed delivery, without issuing any second document.
+  const existing = `INSERT OR IGNORE INTO order_invoice_workflows(order_id,trigger_event,status,invoice_id)
+    SELECT o.id,'delivery','issued',i.id FROM orders o JOIN invoices i ON i.order_id=o.id CROSS JOIN invoice_workflow_settings cfg
+    WHERE o.channel_id='channel_website' AND o.order_status='completed' AND o.fulfillment_status='delivered'
+      AND o.refunded_bani=0 AND julianday(o.completed_at)>=julianday(cfg.enabled_at)
+      AND i.invoice_type='invoice' AND i.external_provider='oblio' AND i.status IN('issued','paid')
+      AND NOT EXISTS(SELECT 1 FROM delivery_failures f WHERE f.order_id=o.id AND f.status!='resolved')
+      AND NOT EXISTS(SELECT 1 FROM order_invoice_workflows w WHERE w.order_id=o.id)${orderId ? " AND o.id=?1" : ""}
+    ORDER BY o.completed_at LIMIT 12`;
+  await (orderId ? db.prepare(existing).bind(orderId) : db.prepare(existing)).run();
+  // This error is raised before a provider operation is claimed. Resume only once the real billing address exists.
+  await db
+    .prepare(
+      `UPDATE order_invoice_workflows SET status='pending',error_code=NULL WHERE status='review'
+    AND error_code='WORKSHOP_BILLING_ADDRESS_REQUIRED' AND EXISTS(SELECT 1 FROM order_addresses a
+      WHERE a.order_id=order_invoice_workflows.order_id AND a.address_type='billing' AND trim(a.line1)!='' AND trim(a.city)!='')`,
+    )
+    .run();
 }
 
 export async function enqueueAutomaticInvoices(env: CommerceEnv, orderId?: string) {
@@ -46,6 +65,7 @@ export async function enqueueAutomaticInvoices(env: CommerceEnv, orderId?: strin
   const rows = await (orderId ? env.DB.prepare(query).bind(orderId) : env.DB.prepare(query)).all<{
     order_id: string;
   }>();
+  if (orderId) await deliverAutomaticInvoiceEmail(env, orderId);
   if (rows.results.length)
     await env.COMMERCE_EVENTS.sendBatch(
       rows.results.map((row) => ({
@@ -125,7 +145,7 @@ export async function processAutomaticInvoice(env: CommerceEnv, orderId: string)
 
 export async function deliverAutomaticInvoiceEmail(env: CommerceEnv, orderId: string) {
   const row = await env.DB.prepare(
-    `SELECT o.order_number,o.customer_email,o.channel_id,o.order_status,
+    `SELECT o.order_number,o.customer_email,o.channel_id,o.order_status,o.fulfillment_status,
     EXISTS(SELECT 1 FROM order_gifts WHERE order_id=o.id) AS gift
     FROM orders o WHERE o.id=?1`,
   )
@@ -135,6 +155,7 @@ export async function deliverAutomaticInvoiceEmail(env: CommerceEnv, orderId: st
       customer_email: string | null;
       channel_id: string;
       order_status: string;
+      fulfillment_status: string;
       gift: number;
     }>();
   if (!row) return;
@@ -144,6 +165,16 @@ export async function deliverAutomaticInvoiceEmail(env: CommerceEnv, orderId: st
     )
       .bind(orderId)
       .run();
+    return;
+  }
+  if (row.fulfillment_status !== "delivered") return;
+  if (!row.customer_email) {
+    await notifyFiscalReview(
+      env.DB,
+      orderId,
+      "Completează e-mailul clientului pentru transmiterea facturii.",
+      "email-address",
+    );
     return;
   }
   if (!(await getEmailSettings(env.DB)).customerEmailsEnabled) return;
@@ -156,7 +187,6 @@ export async function deliverAutomaticInvoiceEmail(env: CommerceEnv, orderId: st
     .first();
   if (!claim) return;
   try {
-    if (!row.customer_email) throw new Error("Missing customer email");
     const url = await officialOblioLink(env, invoice);
     const text = `Bună,\n\nÎți mulțumim pentru comanda ${row.order_number}! Factura ${invoice.invoice_number} este disponibilă aici:\n${url.href}\n\nSperăm ca melodia aleasă să îți aducă multe momente frumoase.\n\nCu drag,\nEchipa Cutiuța Magică\ncutiutamagica.eu · contact@cutiutamagica.eu · ${PHONE_DISPLAY}`;
     await sendEmail(env, {
@@ -208,7 +238,7 @@ export async function reconcileInvoiceWorkflows(env: CommerceEnv) {
     ),
   ]);
   const tasks = await env.DB.prepare(
-    `SELECT order_id FROM order_invoice_workflows WHERE status='issued' AND email_status='pending' ORDER BY updated_at LIMIT 5`,
+    `SELECT w.order_id FROM order_invoice_workflows w JOIN orders o ON o.id=w.order_id WHERE w.status='issued' AND w.email_status='pending' AND (o.fulfillment_status='delivered' OR o.channel_id!='channel_website' OR o.order_status='cancelled') ORDER BY w.updated_at LIMIT 5`,
   ).all<{ order_id: string }>();
   for (const task of tasks.results) await deliverAutomaticInvoiceEmail(env, task.order_id);
   const review = await env.DB.prepare(

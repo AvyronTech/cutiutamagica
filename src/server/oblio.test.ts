@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   collectOblioCardPayment,
   emitOblioInvoice,
+  emitOblioNotice,
   oblioIssueDate,
   verifyOblioSetup,
 } from "./integrations/oblio";
@@ -172,6 +173,7 @@ describe("Oblio invoice adapter", () => {
       taxId: "55055976",
       series: "CM",
       expectedNextNumber: 42,
+      dispatchNotice: { series: "CMAV", number: "0003" },
       currency: "RON",
       customer: {
         name: "Client Test",
@@ -211,6 +213,12 @@ describe("Oblio invoice adapter", () => {
     const tokenBody = fetchMock.mock.calls[0]?.[1]?.body as URLSearchParams;
     expect(tokenBody.get("client_secret")).toBe("secret-oblio-test");
     const invoiceBody = JSON.parse(String(fetchMock.mock.calls[4]?.[1]?.body));
+    expect(invoiceBody.referenceDocument).toEqual({
+      type: "Aviz",
+      seriesName: "CMAV",
+      number: "0003",
+    });
+    expect(invoiceBody.noticeNumber).toBe("CMAV 0003");
     expect(invoiceBody.idempotencyKey).toBe("cutiuta-magica/order-42/invoice-v1");
     expect(invoiceBody.products.map((line: { productType: string }) => line.productType)).toEqual([
       "Marfa",
@@ -223,6 +231,63 @@ describe("Oblio invoice adapter", () => {
     expect(fetchMock.mock.calls[4]?.[1]?.headers).toMatchObject({
       authorization: "Bearer temporary-access-token",
     });
+  });
+
+  it("emits only a CMAV transport notice with physical goods and no collection, stock deduction or SPV submission", async () => {
+    const request = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(Response.json({ access_token: "test" }))
+      .mockResolvedValueOnce(Response.json({ status: 200, data: [{ cif: "55055976" }] }))
+      .mockResolvedValueOnce(
+        Response.json({
+          status: 200,
+          data: [{ type: "Aviz", name: "CMAV", start: "0001", next: "0003" }],
+        }),
+      )
+      .mockResolvedValueOnce(
+        Response.json({ status: 200, data: [{ name: "Neplatitor TVA", percent: 0 }] }),
+      )
+      .mockResolvedValueOnce(
+        Response.json({ status: 200, data: { seriesName: "CMAV", number: "0003" } }),
+      );
+    await expect(
+      emitOblioNotice({} as never, {
+        orderId: "qa",
+        orderNumber: "CM-QA",
+        accountEmail: "qa@example.test",
+        taxId: "55055976",
+        series: "CMAV",
+        currency: "RON",
+        destination: "Locker QA",
+        awb: "QA-AWB",
+        customer: {
+          name: "Client QA",
+          phone: "+40700000000",
+          country: "RO",
+          city: "Cluj-Napoca",
+          address: "Adresă de livrare: Locker QA",
+        },
+        lines: [
+          {
+            name: "Cutiuță",
+            sku: "CM-QA",
+            quantity: 1,
+            unitPrice: 189,
+            vatRate: 0,
+            itemType: "product",
+          },
+        ],
+      }),
+    ).resolves.toMatchObject({ series: "CMAV", number: "0003" });
+    expect(String(request.mock.calls[4][0])).toContain("/docs/notice");
+    const payload = JSON.parse(String(request.mock.calls[4][1]?.body));
+    expect(payload).toMatchObject({
+      seriesName: "CMAV",
+      useStock: 0,
+      products: [{ code: "CM-QA", price: 189, quantity: 1, productType: "Marfa" }],
+    });
+    expect(payload).not.toHaveProperty("collect");
+    expect(payload).not.toHaveProperty("spvExtern");
   });
 
   it("does not issue when the connected Oblio account belongs to another company", async () => {

@@ -1,5 +1,9 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## 17 decembrie 2026 · Avize de însoțire și transmiterea facturilor la livrare
+
+[Fluxul și limitele de operare](qa/2026-12-17-dispatch-notices.md). Schema 141 adaugă registrul unic CMAV. Emiterea folosește AWB-ul înregistrat, cu excluderea comenzilor facturate și a istoricului. Factura fiscală utilizează avizul existent, iar comunicarea către client este declanșată numai după confirmarea livrării.
+
 ## 17 decembrie 2026 · SEO tehnic avansat
 
 Raportul, referința de performanță, implementarea și pașii de publicare sunt în [Audit SEO tehnic avansat](qa/2026-12-17-advanced-technical-seo.md). Ramură locală `codex/advanced-technical-seo-20261217`, pornită din `0551a73`. Migrarea aditivă 0139 introduce reviziile comerciale ale cache-ului și SEO Health Monitor în secțiunea `/admin/seo`. Verificările utilizează coada existentă, ținte din sitemap/catalog, maximum 8 pe lot, retenție brută de 30 zile. Starea indexării externe este disponibilă numai din rapoartele autorizate. Se păstrează URL-urile canonice și UI-ul public existent; aplicarea migrației și publicarea necesită cerere explicită.
