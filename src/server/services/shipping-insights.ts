@@ -137,6 +137,7 @@ export async function refreshSmartShipTracking(
   ) {
     tracking.status = shipment.status;
     tracking.refused = false;
+    tracking.failureReason = null;
   }
   const now = new Date().toISOString();
   const eventStatements = await Promise.all(
@@ -179,18 +180,25 @@ export async function refreshSmartShipTracking(
     }>();
   let nextOrder = order?.order_status;
   let nextFulfillment = order?.fulfillment_status;
-  const refusal = !!(
-    order &&
-    tracking.refused &&
-    order.others === 0 &&
-    !["delivered", "returned"].includes(order.fulfillment_status)
-  );
+  const failure =
+    order && !["delivered", "returned"].includes(order.fulfillment_status)
+      ? (tracking.failureReason ??
+        (tracking.status === "returned" ? "returned_before_delivery" : null))
+      : null;
+  const refusal = !!(order && failure && order.others === 0);
   if (order) {
     if (refusal) {
-      nextOrder = "cancelled";
-      nextFulfillment = "shipped"; // Refusal is not a physically received return.
+      // An administrator must approve closure. A physical return and a refused
+      // delivery remain distinct, including while the parcel is still in transit.
+      nextOrder = order.order_status === "cancelled" ? "cancelled" : "processing";
+      nextFulfillment = tracking.status === "returned" ? "returned" : "shipped";
     } else if (tracking.status === "returned" && order.unreturned === 0) {
-      nextOrder = order.order_status === "cancelled" ? "cancelled" : "completed";
+      nextOrder =
+        order.order_status === "cancelled"
+          ? "cancelled"
+          : order.fulfillment_status === "delivered"
+            ? "completed"
+            : "processing";
       nextFulfillment = "returned";
     } else if (
       order.order_status !== "cancelled" &&
@@ -217,16 +225,58 @@ export async function refreshSmartShipTracking(
   const guarded = (query: string) =>
     env.DB.prepare(query).bind(shipment.id, now, shipment.order_id, order?.version ?? -1);
   const reconciliation: D1PreparedStatement[] = [];
-  if (refusal) {
-    for (const tag of ["delivery_refused", "customer_email_suppressed", "review_email_declined"])
-      reconciliation.push(
-        guarded(`INSERT OR IGNORE INTO order_tags(order_id,tag)
-        SELECT ?3,'${tag}' WHERE ${gate}`),
-      );
+  if (failure && order) {
+    reconciliation.push(
+      env.DB.prepare(
+        `INSERT OR IGNORE INTO delivery_failures(order_id,shipment_id,reason,outbound_cost_bani,cost_reference)
+      SELECT ?3,?1,?5,(SELECT CASE WHEN json_type(metadata_json,'$.providerCostBani')='integer' THEN json_extract(metadata_json,'$.providerCostBani') END
+        FROM audit_log WHERE entity_id=?1 AND entity_type='shipment' AND action='shipping.awb.issue' ORDER BY created_at DESC LIMIT 1),'AWB '||(SELECT awb FROM shipments WHERE id=?1) WHERE ${gate}`,
+      ).bind(shipment.id, now, shipment.order_id, order.version, failure),
+    );
+    reconciliation.push(
+      guarded(`INSERT OR IGNORE INTO admin_notifications(id,notification_type,severity,title,message,entity_type,entity_id,deduplication_key,action_url)
+      SELECT 'delivery-failure/'||?3,'shipping','warning','Colet refuzat sau neridicat','Verifică returul și aprobă închiderea comenzii.','order',?3,'delivery-failure/'||?3,'/admin/orders?orderId='||?3 WHERE ${gate}`),
+    );
+  }
+  if (failure) {
+    reconciliation.push(
+      guarded(
+        `INSERT OR IGNORE INTO order_tags(order_id,tag) SELECT ?3,'delivery_refused' WHERE ${gate}`,
+      ),
+    );
     reconciliation.push(
       guarded(`UPDATE outbox_events SET status='completed',completed_at=?2,
       locked_at=NULL,last_error_code='ORDER_EMAIL_SUPPRESSED' WHERE aggregate_id=?3
       AND status IN ('pending','queued','failed') AND destination LIKE 'customer.%' AND ${gate}`),
+    );
+  }
+  if (
+    order &&
+    tracking.status === "delivered" &&
+    order.undelivered === 0 &&
+    order.order_status !== "cancelled"
+  ) {
+    reconciliation.push(
+      guarded(
+        `UPDATE delivery_failures SET status='resolved',updated_at=?2 WHERE order_id=?3 AND status='pending' AND ${gate}`,
+      ),
+    );
+    reconciliation.push(
+      guarded(
+        `DELETE FROM order_tags WHERE order_id=?3 AND tag='delivery_refused' AND EXISTS(SELECT 1 FROM delivery_failures WHERE order_id=?3 AND status='resolved' AND updated_at=?2) AND ${gate}`,
+      ),
+    );
+  }
+  if (
+    order &&
+    tracking.status === "delivered" &&
+    order.undelivered === 0 &&
+    order.order_status !== "cancelled"
+  ) {
+    reconciliation.push(
+      guarded(
+        `UPDATE admin_notifications SET read_at=COALESCE(read_at,?2),dismissed_at=?2 WHERE id='delivery-failure/'||?3 AND EXISTS(SELECT 1 FROM delivery_failures WHERE order_id=?3 AND status='resolved' AND updated_at=?2) AND ${gate}`,
+      ),
     );
   }
   if (order && (refusal || ["in_transit", "delivered", "returned"].includes(tracking.status))) {
@@ -314,6 +364,10 @@ export async function refreshSmartShipTracking(
     finalOrder.order_status !== "cancelled" &&
     !finalOrder.delivery_refused
   ) {
+    const { enqueueAutomaticInvoices } = await import("./order-invoice-workflow");
+    await enqueueAutomaticInvoices(env, shipment.order_id).catch(() =>
+      console.warn("invoice.delivery_enqueue_failed"),
+    );
     const { issuePostDeliveryReferral } = await import("./referrals");
     const { awardMagicStarsForDeliveredOrder } = await import("./magic-rewards");
     const result = await issuePostDeliveryReferral(env.DB, shipment.order_id, { invite: false });

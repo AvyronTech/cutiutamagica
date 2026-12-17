@@ -98,7 +98,21 @@ async function importOne(
     )
       .bind(number, result.reviewCode || "OK", result.reviewCode ? "open" : "resolved")
       .run();
-    if (!result.replayed) await enqueueOrderEmails(env, result.orderId);
+    if (!result.replayed) {
+      await enqueueOrderEmails(env, result.orderId);
+      if (env.APP_ENV === "production") {
+        const { registerTrendyolDeliveryFailure } = await import("./delivery-failures");
+        await registerTrendyolDeliveryFailure(env.DB, result.orderId).catch(() =>
+          console.warn("delivery.trendyol_incident_failed"),
+        );
+      }
+      if (!result.reviewCode) {
+        const { enqueueAutomaticInvoices } = await import("./order-invoice-workflow");
+        await enqueueAutomaticInvoices(env, result.orderId).catch(() =>
+          console.warn("invoice.trendyol_enqueue_failed"),
+        );
+      }
+    }
     return result;
   } catch (e) {
     const code = trendyolReviewCode(e);

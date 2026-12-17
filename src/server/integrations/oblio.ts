@@ -27,6 +27,7 @@ export interface OblioInvoiceInput {
   taxId: string;
   series: string;
   expectedNextNumber: number;
+  deliveredAt?: string;
   currency: string;
   customer: {
     name: string;
@@ -62,6 +63,7 @@ export interface OblioCollectionInput {
   reference: string;
   amountBani: number;
   capturedAt: string;
+  collectionType?: "Card" | "Ramburs";
 }
 
 type OblioCollection = { type?: string; number?: string; value?: number | string };
@@ -105,7 +107,7 @@ export async function collectOblioCardPayment(
     return result.data.collects ?? [];
   };
   const matches = (collection: OblioCollection) =>
-    collection.type === "Card" &&
+    collection.type === (input.collectionType ?? "Card") &&
     collection.number === input.reference &&
     Math.round(Number(collection.value) * 100) === input.amountBani;
   const current = await read();
@@ -120,7 +122,7 @@ export async function collectOblioCardPayment(
     cif: input.taxId,
     seriesName: input.series,
     number: input.number,
-    "collect[type]": "Card",
+    "collect[type]": input.collectionType ?? "Card",
     "collect[documentNumber]": input.reference,
     "collect[value]": (input.amountBani / 100).toFixed(2),
     "collect[issueDate]": oblioIssueDate(new Date(input.capturedAt)),
@@ -307,12 +309,14 @@ export async function emitOblioInvoice(
       vatPayer: false,
     },
     issueDate: today,
+    ...(input.deliveredAt ? { deliveryDate: oblioIssueDate(new Date(input.deliveredAt)) } : {}),
     seriesName: input.series,
     orderNumber: input.orderId,
     language: "RO",
     precision: 2,
     currency: input.currency,
     useStock: 0,
+    spvExtern: 1,
     idempotencyKey: `cutiuta-magica/${input.orderId}/invoice-v1`,
     internalNote: `Comanda ${input.orderId}`,
     products: input.lines.map((line) => ({
@@ -393,4 +397,44 @@ export async function readOblioInvoiceLink(
       409,
     );
   return result.data.link;
+}
+
+/** Read the real status of the exact fiscal document without submitting it again. */
+export async function readOblioSpvStatus(
+  env: CommerceEnv,
+  input: Pick<OblioCollectionInput, "accountEmail" | "taxId" | "series" | "number">,
+): Promise<number> {
+  const token = await accessToken(env, input.accountEmail);
+  const query = new URLSearchParams({
+    cif: input.taxId,
+    seriesName: input.series,
+    number: input.number,
+    withEinvoiceStatus: "1",
+  });
+  const response = await fetchWithTimeout(`${OBLIO_API}/docs/invoice/list?${query}`, {
+    headers: { authorization: `Bearer ${token}`, accept: "application/json" },
+  });
+  const result = (await readProviderJson(response)) as {
+    status?: number;
+    data?: Array<{
+      seriesName?: string;
+      number?: string | number;
+      einvoiceStatus?: { code?: number | string };
+    }>;
+  };
+  const matches = Array.isArray(result.data)
+    ? result.data.filter(
+        (row) => row.seriesName === input.series && String(row.number) === input.number,
+      )
+    : [];
+  const rawCode = matches[0]?.einvoiceStatus?.code;
+  const code = rawCode == null || rawCode === "" ? NaN : Number(rawCode);
+  if (
+    !response.ok ||
+    result.status !== 200 ||
+    matches.length !== 1 ||
+    ![-1, 0, 1, 2].includes(code)
+  )
+    throw new ProviderError("Status SPV neverificat.", "OBLIO_SPV_UNVERIFIED", 502);
+  return code;
 }

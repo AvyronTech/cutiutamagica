@@ -1,6 +1,7 @@
+import DeliveryFailurePanel, { ManualFailureAction } from "./DeliveryFailurePanel";
 import { SAMEDAY_EAWB_PROVIDER, SAMEDAY_EAWB_URL } from "@/lib/sameday-eawb";
 import { SamedayOrderFulfillment } from "./SamedayOrderFulfillment";
-import { OrderContact, OrderDelivery, OrderPayment } from "./OrderDetailSummary";
+import { OrderContact, OrderDelivery, OrderPayment, ConfirmCodButton } from "./OrderDetailSummary";
 import * as Dialog from "@radix-ui/react-dialog";
 import { lazy, Suspense, useState, useEffect } from "react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -173,7 +174,7 @@ function OrderDetailPanel({
 }: {
   order: AdminOrder;
   onClose: () => void;
-  onUpdateStatus: (status: AdminOrderStatus) => Promise<void>;
+  onUpdateStatus: (status: AdminOrderStatus, confirmedCodAmountBani?: number) => Promise<void>;
   onAwbAction: (mode: "issue" | "reconcile" | "retry") => Promise<void>;
   onTrackingRefresh: () => Promise<void>;
   onWorkshopPhotoSaved: () => void;
@@ -203,6 +204,8 @@ function OrderDetailPanel({
   const canIssueDirectInvoice =
     order.channelCode === "website" &&
     !awaitingOnlinePayment &&
+    !order.deliveryRefused &&
+    (order.paymentMethod === "card" || order.status === "Livrată") &&
     order.status !== "Anulată" &&
     order.status !== "Returnată";
 
@@ -227,9 +230,24 @@ function OrderDetailPanel({
       onClose();
       return;
     }
+    if (
+      currentStatus === "Livrată" &&
+      samedayShipment &&
+      !window.confirm(
+        order.paymentMethod === "cash_on_delivery"
+          ? `Confirmi din SAMEDAY că destinatarul a ridicat coletul și a achitat exact ${order.total.toLocaleString("ro-RO")} ${order.currency}? Factura va fi pregătită automat.`
+          : "Confirmi din SAMEDAY că destinatarul a ridicat coletul?",
+      )
+    )
+      return;
     setIsSaving(true);
     try {
-      await onUpdateStatus(currentStatus);
+      await onUpdateStatus(
+        currentStatus,
+        currentStatus === "Livrată" && samedayShipment && order.paymentMethod === "cash_on_delivery"
+          ? Math.round(order.total * 100)
+          : undefined,
+      );
       onClose();
     } finally {
       setIsSaving(false);
@@ -313,6 +331,7 @@ function OrderDetailPanel({
                 }
               />
             </dl>
+            <ConfirmCodButton order={order} />
             {!marketplaceManaged && (
               <>
                 {order.deliveryRefused && (
@@ -323,6 +342,10 @@ function OrderDetailPanel({
                       : "Returul fizic al coletului nu este încă confirmat."}{" "}
                     E-mailurile automate pentru această comandă sunt oprite.
                   </p>
+                )}
+                {order.deliveryRefused && <DeliveryFailurePanel orderId={order.id} />}
+                {!order.deliveryRefused && order.status === "Expediată" && order.awb && (
+                  <ManualFailureAction orderId={order.id} />
                 )}
                 {shipmentState && (
                   <div className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs">
@@ -506,6 +529,7 @@ function OrderDetailPanel({
             }
           />
 
+          {marketplaceManaged && <DeliveryFailurePanel orderId={order.id} />}
           {marketplaceManaged ? (
             <p className="mb-3 text-xs text-slate-300">
               Statusul se sincronizează din {order.channelCode === "trendyol" ? "Trendyol" : "eMAG"}
@@ -518,6 +542,7 @@ function OrderDetailPanel({
                 {ADMIN_ORDER_STATUSES.map((status) => {
                   const allowed =
                     canTransitionOrderStatus(order.status, status) &&
+                    (!order.deliveryRefused || status === order.status) &&
                     (!order.manualWorkshopPhotoPending ||
                       status === "Anulată" ||
                       status === order.status) &&
@@ -871,12 +896,21 @@ export default function Orders({
   });
 
   const statusMutation = useMutation({
-    mutationFn: ({ order, status }: { order: AdminOrder; status: AdminOrderStatus }) =>
+    mutationFn: ({
+      order,
+      status,
+      confirmedCodAmountBani,
+    }: {
+      order: AdminOrder;
+      status: AdminOrderStatus;
+      confirmedCodAmountBani?: number;
+    }) =>
       changeOrderStatus({
         data: {
           orderId: order.id,
           status,
           expectedVersion: order.version,
+          confirmedCodAmountBani,
         },
       }),
     onSuccess: () => {
@@ -1191,8 +1225,12 @@ export default function Orders({
           onWorkshopPhotoSaved={() => {
             void orderDetail.refetch();
           }}
-          onUpdateStatus={async (status) => {
-            await statusMutation.mutateAsync({ order: selectedOrder, status });
+          onUpdateStatus={async (status, confirmedCodAmountBani) => {
+            await statusMutation.mutateAsync({
+              order: selectedOrder,
+              status,
+              confirmedCodAmountBani,
+            });
           }}
           onSamedayAwbRegistered={(result) => {
             queryClient.setQueryData(detailKey, {

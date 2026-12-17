@@ -65,7 +65,7 @@ type CommerceQueueMessage =
         | "customer.shipped";
       orderId: string;
     }
-  | { version: 7; type: "marketplace.invoice"; orderId: string }
+  | { version: 7; type: "marketplace.invoice" | "invoice.automatic"; orderId: string }
   | { version: 7; type: "shipping.tracking"; shipmentId: string }
   | { version: 7; type: "emag.poll" };
 
@@ -293,6 +293,9 @@ export async function consumeCommerceEvents(batch: MessageBatch<unknown>, env: E
         ) {
           const { runWorkshopPrint } = await import("../services/workshop-print-tasks");
           await runWorkshopPrint(env, work.serial);
+        } else if (work.type === "invoice.automatic" && typeof work.orderId === "string") {
+          const { processAutomaticInvoice } = await import("../services/order-invoice-workflow");
+          await processAutomaticInvoice(env as CommerceEnv, work.orderId);
         } else if (work.type === "marketplace.invoice" && typeof work.orderId === "string") {
           const { processMarketplaceInvoice } = await import("../services/marketplace-invoices");
           await processMarketplaceInvoice(env as CommerceEnv, work.orderId);

@@ -15,6 +15,8 @@ import type { CheckoutSettings } from "@/lib/checkout-settings";
 import BillingActivity from "./BillingActivity";
 import CourierActivity from "./CourierActivity";
 import InvoiceArchive from "./InvoiceArchive";
+import InvoiceWorkflowStatus from "./InvoiceWorkflowStatus";
+import DeliveryFailurePanel from "./DeliveryFailurePanel";
 
 const inputClass =
   "w-full rounded-lg border border-[#334155] bg-[#0b1526] px-3 py-2.5 text-sm text-slate-100 focus:border-cyan-400/60 focus:outline-none";
@@ -26,6 +28,8 @@ export default function Billing() {
     <div className="space-y-3 md:space-y-4">
       <h1 className="text-xl font-semibold text-white sm:text-2xl">Facturare</h1>
       <BillingActivity />
+      <InvoiceWorkflowStatus />
+      <DeliveryFailurePanel />
       <CourierActivity billing />
       <BillingWorkflow />
     </div>
@@ -169,11 +173,11 @@ function BillingWorkflow() {
                 </div>
                 <button
                   type="button"
-                  disabled={!ready || invoiceMutation.isPending}
+                  disabled={!ready || !order.invoiceReady || invoiceMutation.isPending}
                   onClick={() => invoiceMutation.mutate(order.id)}
                   className="rounded-lg border border-cyan-400/30 px-3 py-2 text-xs text-cyan-200 disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  Emite prin Oblio
+                  {order.invoiceReady ? "Emite prin Oblio" : "Așteaptă confirmarea"}
                 </button>
               </div>
             ))

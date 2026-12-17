@@ -31,7 +31,37 @@ function amount(row: DbRow, key: string): number {
 export async function issueInvoiceForOrder(
   env: CommerceEnv,
   orderId: string,
-  admin: { id: string; email: string },
+  admin: { id: string | null; email: string },
+): Promise<{ invoiceId: string; invoiceNumber: string; pdfUrl: string | null }> {
+  if (env.APP_ENV !== "production") return issueInvoiceUnlocked(env, orderId, admin);
+  const token = crypto.randomUUID();
+  const now = Date.now();
+  const claim = await env.DB.prepare(
+    `UPDATE invoice_workflow_settings SET issue_lease_token=?1,issue_lease_until_ms=?2 WHERE id=1 AND issue_lease_until_ms<=?3 RETURNING id`,
+  )
+    .bind(token, now + 180_000, now)
+    .first();
+  if (!claim)
+    throw new ProviderError(
+      "O altă factură este în curs de emitere. Reîncearcă după finalizare.",
+      "OBLIO_ISSUE_BUSY",
+      409,
+    );
+  try {
+    return await issueInvoiceUnlocked(env, orderId, admin);
+  } finally {
+    await env.DB.prepare(
+      "UPDATE invoice_workflow_settings SET issue_lease_token=NULL,issue_lease_until_ms=0 WHERE id=1 AND issue_lease_token=?1",
+    )
+      .bind(token)
+      .run();
+  }
+}
+
+async function issueInvoiceUnlocked(
+  env: CommerceEnv,
+  orderId: string,
+  admin: { id: string | null; email: string },
 ): Promise<{ invoiceId: string; invoiceNumber: string; pdfUrl: string | null }> {
   const existing = await env.DB.prepare(
     `SELECT id, invoice_number FROM invoices
@@ -52,6 +82,9 @@ export async function issueInvoiceForOrder(
       `SELECT o.*, COALESCE(ba.full_name,o.customer_name) AS billing_full_name,
               ba.line1 AS billing_street,ba.city AS billing_city,
               EXISTS(SELECT 1 FROM order_tags WHERE order_id=o.id AND tag='studio_manual') AS manual_workshop,
+              EXISTS(SELECT 1 FROM delivery_failures WHERE order_id=o.id AND status!='resolved') AS delivery_failure,
+              EXISTS(SELECT 1 FROM order_tags WHERE order_id=o.id AND tag='shipping_quote_required') AS shipping_pending,
+              EXISTS(SELECT 1 FROM payment_attempts WHERE order_id=o.id AND status='captured' AND provider IN('stripe','netopia','revolut_pay') AND amount_bani=o.total_bani) AS captured_payment,
               COALESCE(ba.line1,oa.line1) AS line1,COALESCE(ba.line2,oa.line2) AS line2,
               COALESCE(ba.city,oa.city) AS city,COALESCE(ba.county,oa.county) AS county,
               COALESCE(ba.country_code,oa.country_code) AS country_code,
@@ -67,8 +100,8 @@ export async function issueInvoiceForOrder(
     ),
     env.DB.prepare(
       `SELECT * FROM invoice_series WHERE document_type = 'invoice' AND status = 'active'
-       ORDER BY updated_at DESC LIMIT 1`,
-    ),
+       AND (?1!='production' OR prefix='CM') ORDER BY updated_at DESC LIMIT 1`,
+    ).bind(env.APP_ENV ?? "sandbox"),
     env.DB.prepare("SELECT * FROM legal_entities WHERE id = 'legal_entity_main'"),
   ]);
   const order = orderResult.results[0];
@@ -77,7 +110,24 @@ export async function issueInvoiceForOrder(
   if (!order)
     throw new ProviderError("Comanda nu există sau este anulată.", "ORDER_NOT_INVOICEABLE", 404);
   if (
-    amount(order, "manual_workshop") === 1 &&
+    env.APP_ENV === "production" &&
+    order.channel_id === "channel_website" &&
+    (amount(order, "delivery_failure") === 1 ||
+      order.fulfillment_status === "returned" ||
+      (order.payment_method_requested === "cash_on_delivery" &&
+        order.fulfillment_status !== "delivered") ||
+      (order.payment_method_requested === "card" &&
+        (order.payment_status !== "paid" ||
+          amount(order, "paid_bani") !== amount(order, "total_bani") ||
+          amount(order, "captured_payment") !== 1)))
+  )
+    throw new ProviderError(
+      "Factura poate fi emisă după livrarea cu ramburs sau confirmarea plății online.",
+      "ORDER_INVOICE_TRIGGER_PENDING",
+      409,
+    );
+  if (
+    (env.APP_ENV === "production" || amount(order, "manual_workshop") === 1) &&
     order.shipping_option_requested === "easybox" &&
     (!value(order, "billing_street").trim() || !value(order, "billing_city").trim())
   ) {
@@ -87,6 +137,16 @@ export async function issueInvoiceForOrder(
       409,
     );
   }
+  if (
+    env.APP_ENV === "production" &&
+    order.channel_id === "channel_website" &&
+    amount(order, "shipping_pending") === 1
+  )
+    throw new ProviderError(
+      "Confirmă tariful de livrare convenit cu clientul înaintea facturării.",
+      "ORDER_INVOICE_SHIPPING_PENDING",
+      409,
+    );
   const marketplace = ["channel_trendyol", "channel_emag"].includes(String(order.channel_id));
   if (marketplace) {
     if (env.APP_ENV !== "production")
@@ -118,6 +178,16 @@ export async function issueInvoiceForOrder(
         409,
       );
   }
+  const verifiedLineTotal = lineResult.results.reduce(
+    (sum, line) => sum + amount(line, "line_total_bani"),
+    amount(order, "shipping_bani"),
+  );
+  if (verifiedLineTotal !== amount(order, "total_bani"))
+    throw new ProviderError(
+      "Liniile și transportul nu coincid cu totalul comenzii.",
+      "ORDER_INVOICE_TOTAL_MISMATCH",
+      409,
+    );
   if (!series) {
     throw new ProviderError(
       "Activează în admin seria Oblio confirmată înainte de emitere.",
@@ -192,6 +262,9 @@ export async function issueInvoiceForOrder(
       taxId: value(entity, "tax_id"),
       series: value(series, "prefix"),
       expectedNextNumber: amount(series, "next_number"),
+      ...(order.fulfillment_status === "delivered" && value(order, "completed_at")
+        ? { deliveredAt: value(order, "completed_at") }
+        : {}),
       currency: value(order, "currency") || "RON",
       customer: {
         name:

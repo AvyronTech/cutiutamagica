@@ -1584,7 +1584,7 @@ describe("delivery quote integrity", () => {
       expect(
         sqlite
           .prepare(
-            "SELECT line1,city,pickup_point_provider,pickup_point_id FROM order_addresses WHERE order_id=?",
+            "SELECT line1,city,pickup_point_provider,pickup_point_id FROM order_addresses WHERE order_id=? AND address_type='shipping'",
           )
           .get(created.orderId),
       ).toMatchObject({
@@ -1593,6 +1593,13 @@ describe("delivery quote integrity", () => {
         pickup_point_provider: "sameday",
         pickup_point_id: "7123",
       });
+      expect(
+        sqlite
+          .prepare(
+            "SELECT line1,city,pickup_point_id FROM order_addresses WHERE order_id=? AND address_type='billing'",
+          )
+          .get(created.orderId),
+      ).toMatchObject({ line1: "Strada Test 10", city: "Cluj-Napoca", pickup_point_id: null });
       await expect(issueSmartShipAwb(env, created.orderId, "test-admin")).rejects.toThrow(
         "SAMEDAY eAWB",
       );
