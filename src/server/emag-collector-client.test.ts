@@ -8,9 +8,11 @@ import { join, resolve } from "node:path";
 function runCollector(mode: "ok" | "temporary" | "review") {
   const dir = mkdtempSync(join(tmpdir(), "cm-collector-test-"));
   const state = join(dir, "cursor.json");
-  const mock = `globalThis.fetch=async (url,init)=>{
+  const mock = `let lastProviderCall=0;globalThis.fetch=async (url,init)=>{
     const u=new URL(url), body=JSON.parse(init.body);
     if(u.hostname==='marketplace-api.emag.ro') {
+      if(lastProviderCall && Date.now()-lastProviderCall<375) throw new Error('Provider request burst exceeds the safe rate');
+      lastProviderCall=Date.now();
       if(init.method!=='POST'||!['/api-3/order/read','/api-3/order/attachments/read'].includes(u.pathname)) throw new Error('Unexpected provider write');
       return Response.json({isError:false,results:u.pathname.endsWith('order/read')?[{id:2221}]:[]});
     }

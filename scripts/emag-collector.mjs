@@ -50,7 +50,12 @@ function bucharest(value) {
   const v = (k) => p.find((x) => x.type === k).value;
   return `${v("year")}-${v("month")}-${v("day")} ${v("hour")}:${v("minute")}:${v("second")}`;
 }
+let lastProviderReadAt = 0;
 async function read(endpoint, data) {
+  // Keep even fast responses below the provider's shared 3 requests/second limit.
+  const wait = 400 - (Date.now() - lastProviderReadAt);
+  if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+  lastProviderReadAt = Date.now();
   const response = await fetch(`https://marketplace-api.emag.ro/api-3/${endpoint}`, {
     method: "POST",
     redirect: "error",

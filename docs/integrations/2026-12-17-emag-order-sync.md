@@ -71,3 +71,7 @@ Referințe: [API eMAG](https://marketplace-api.emag.ro/api-doc), [Cloudflare —
 - Ramura pornește din `d0077e1`, identic cu ramura Cloudflare de referință după fetch. Worktree-ul inițial cu modificări fără legătură este păstrat. Nu s-au efectuat push, PR, merge, deploy, instalare launchd, creare de chei sau activare a colectorului. Aceste etape așteaptă aprobarea explicită.
 
 La publicare, se verifică din nou API-ul privat fără cheie (404), respingerea unei semnături false, primul lot real semnat, jurnalul din dashboard și absența dublurilor. Testarea unităților nu dovedește singură instalarea programării sau funcționarea API-ului din Worker; fluxul fiscal direct rămâne distinct.
+
+## Autorizare de publicare — 18 decembrie 2026
+
+Administratorul a aprobat push, PR/merge, deploy și programarea pe acest Mac la 15 minute, cu cheie dedicată în Keychain. [PR #193](https://github.com/AvyronTech/cutiutamagica/pull/193) păstrează verificările CI și receipt-ul final al publicării. La preflightul de activare s-a adăugat limitarea explicită a clientului la cel mult o citire eMAG la 400 ms, inclusiv pentru loturile cu răspunsuri foarte rapide. Testul de subprocess respinge rafalele peste limita sigură. Nu se extind operațiile API dincolo de citire și nu se schimbă permisiunile din eMAG.
