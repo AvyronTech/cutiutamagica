@@ -63,7 +63,7 @@ export async function readCourierActivity(db: D1Database, days: AnalyticsDays, n
       SELECT s.order_id,s.awb,COALESCE(NULLIF(s.provider,''),'manual') AS service,
         CASE WHEN s.provider=?3 THEN 'SAMEDAY Easybox'
           ELSE ${smartShipCarrierName} END AS carrier,
-        s.status, json_extract(a.metadata_json,'$.providerCostBani') AS billed,
+        s.status, COALESCE((SELECT SUM(CASE f.direction WHEN 'credit' THEN -f.amount_bani ELSE f.amount_bani END) FROM financial_entries f WHERE f.entry_type='shipping' AND f.currency='RON' AND (json_extract(f.metadata_json,'$.shipmentId')=s.id OR (json_extract(f.metadata_json,'$.source')='delivery_failure' AND EXISTS(SELECT 1 FROM delivery_failures df WHERE df.shipment_id=s.id AND df.order_id=f.order_id)))),json_extract(a.metadata_json,'$.providerCostBani')) AS billed,
         json_extract(a.metadata_json,'$.quotedProviderCostBani') AS estimate,
         0 AS priority,s.created_at AS sort_at,s.id AS source_id
       FROM shipments s

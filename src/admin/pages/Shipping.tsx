@@ -8,6 +8,7 @@ import { getCommerceOperations, saveShippingPolicy } from "@/lib/admin.functions
 import { CredentialPanel } from "@/admin/pages/GrowthSettings";
 import { ProviderSetupGuide } from "@/admin/pages/ProviderSetupGuide";
 import ShippingInsightsPanel from "@/admin/pages/ShippingInsightsPanel";
+import ShippingCostLedger from "./ShippingCostLedger";
 import CourierActivity from "@/admin/pages/CourierActivity";
 import { CarrierMark } from "@/admin/CarrierMark";
 import { SAMEDAY_EAWB_URL } from "@/lib/sameday-eawb";
@@ -36,6 +37,7 @@ export default function Shipping() {
         </button>
       </div>
       <CourierActivity />
+      <ShippingCostLedger />
       <ShippingInsightsPanel />
       <details
         id="configurari-livrare"

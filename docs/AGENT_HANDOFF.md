@@ -1,6 +1,16 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
 
+## 17 decembrie 2026 · Evidența costurilor de transport
+
+Ramura `codex/shipping-cost-ledger-20261217` extinde secțiunea Livrare cu un registru bazat pe `financial_entries` și arhiva `business_documents`. Fiecare cost confirmat se asociază unui AWB sau se păstrează ca valoare comună (abonament/document nealocat). Suma introdusă este totalul în RON, inclusiv TVA, justificat prin referința furnizorului, poziția din document și, dacă există, fișierul arhivat. Originea, destinația, serviciul și furnizorul sunt editabile. Zero este un cost confirmat explicit; lipsa unei sume se afișează ca informație de completat. Tariful comercial al comenzii rămâne distinct de cheltuiala furnizorului.
+
+Migrarea append-only `0142_shipping_cost_evidence.sql` adaugă indexul unic furnizor/document/poziție și indexul pe expediere. Salvarea este auditată, protejată prin permisiunile `orders.write` și `operations.read`, verificarea originii, versiune și cheie idempotentă. Corecțiile folosesc debit/credit și jurnalul existent. Costurile incidentelor de livrare sunt reutilizate; etapa existentă nu se reînregistrează în al doilea formular. Statisticile de curierat folosesc totalul confirmat din registru, cu suma comunicată la emitere ca alternativă atunci când nu există evidență financiară. Costurile comune apar în totalul registrului și se țin separat de sumele pe AWB. Afișarea listează ultimele 100 expedieri și 300 poziții; totalurile se calculează peste toate înregistrările.
+
+În portalul SAMEDAY a fost observată factura din 15 decembrie de 79,95 RON, marcată achitată. Descărcarea PDF a fost blocată de Opera. Defalcarea pe expedieri și tratamentul Easy Start necesită documentul/anexa; valorile afișate în lista AWB nu sunt importate automat ca cheltuieli confirmate. Niciun cost de client și niciun document fiscal de vânzare nu este rescris prin acest registru.
+
+Înainte de publicare se aplică migrarea 142, apoi Workerul. Rollbackul Workerului poate păstra indexurile aditive. Nu sunt necesare servicii externe noi. Publicarea acestei ramuri necesită aprobarea administratorului. Testele folosesc exclusiv comenzi și documente sintetice locale.
+
 ## 17 decembrie 2026 · Sincronizare directă SAMEDAY Easyway
 
 - Integrarea de citire folosește API-ul oficial SAMEDAY (SDK public: `SamedayGetAwbStatusHistoryRequest`) pentru AWB-uri deja asociate, cu secret Worker opțional `SAMEDAY_API_CREDENTIALS` (JSON `username` și `password`). În lipsa secretului, nu sunt programate cereri SAMEDAY; butonul din comandă indică lipsa accesului. Nu folosi credențialele portalului fără confirmarea furnizorului că sunt destinate API-ului. Nu extrage cookie-uri din eAWB.

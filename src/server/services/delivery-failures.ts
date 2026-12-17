@@ -190,11 +190,27 @@ export async function reviewDeliveryFailure(
     ["return", returnCostBani],
   ] as const) {
     if (cost === null) continue;
+    const recorded = await db
+      .prepare(
+        `SELECT SUM(CASE direction WHEN 'credit' THEN -amount_bani ELSE amount_bani END) AS amount
+      FROM financial_entries WHERE order_id=?1 AND entry_type='shipping' AND currency=?2 AND json_extract(metadata_json,'$.source')='shipping_cost' AND json_extract(metadata_json,'$.leg')=?3`,
+      )
+      .bind(orderId, row.currency, leg)
+      .first<{ amount: number | null }>();
+    if (recorded?.amount != null) {
+      if (recorded.amount !== cost)
+        throw new ProviderError(
+          "Costul acestei etape este în registrul Livrare. Corectează înregistrarea existentă înainte de închiderea incidentului.",
+          "DELIVERY_COST_CONFLICT",
+          409,
+        );
+      continue;
+    }
     b.push(
       db
         .prepare(
           `INSERT INTO financial_entries(id,order_id,entry_type,direction,amount_bani,currency,occurred_at,external_id,metadata_json)
-      SELECT 'delivery-failure/'||?1||'/'||?3,?1,'shipping','debit',?4,?5,?2,?6,json_object('source','delivery_failure','leg',?3) WHERE ${gated}
+      SELECT 'delivery-failure/'||?1||'/'||?3,?1,'shipping','debit',?4,?5,?2,?6,json_object('source','delivery_failure','leg',?3) WHERE ${gated} AND NOT EXISTS(SELECT 1 FROM financial_entries WHERE order_id=?1 AND entry_type='shipping' AND json_extract(metadata_json,'$.source')='shipping_cost' AND json_extract(metadata_json,'$.leg')=?3)
       ON CONFLICT(id) DO UPDATE SET amount_bani=excluded.amount_bani,external_id=excluded.external_id,metadata_json=excluded.metadata_json`,
         )
         .bind(orderId, now, leg, cost, row.currency, costReference),
