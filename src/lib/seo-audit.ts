@@ -1,5 +1,6 @@
 import { giftGuides } from "@/data/gift-guides";
 import { productPath } from "@/lib/product-url";
+import { isValidGtin } from "./gtin";
 import type { CatalogProduct } from "@/server/db/catalog.repository";
 
 export type SeoFinding = {
@@ -94,6 +95,15 @@ export function auditSeoCatalog(products: CatalogProduct[]) {
         `${product.name}: descriere SEO implicită`,
         "Descrierea pentru căutare se compune automat.",
         "Scrie un rezumat concret al modelului, fără promisiuni neverificate.",
+      );
+    }
+    if (product.gtin && !isValidGtin(product.gtin)) {
+      add(
+        "critical",
+        `${product.name}: GTIN invalid`,
+        "Cifra de control nu este validă; codul este omis din feed și JSON-LD.",
+        "Verifică identificatorul atribuit legitim și dovada asociată.",
+        "technical",
       );
     }
     if (!product.sku.trim()) {

@@ -21,6 +21,14 @@ describe("product public URLs", () => {
     expect(productIdFromPathname(productPath("hp-keeper"))).toBe("hp-keeper");
   });
 
+  it("does not truncate or collide with a newly created multi-word SKU slug", () => {
+    expect(productPath("cutiuta-cu-fluturi-de-noapte")).toBe(
+      "/produs-cutiuta-muzicala-cutiuta-cu-fluturi-de-noapte",
+    );
+    expect(productIdFromPathname(productPath("cutiuta-cu-fluturi-de-noapte"))).toBe(
+      "cutiuta-cu-fluturi-de-noapte",
+    );
+  });
   it("recognizes legacy product paths during the redirect transition", () => {
     expect(productIdFromPathname("/produs/hp-keeper")).toBe("hp-keeper");
     expect(isKnownProductId("got-winter")).toBe(true);

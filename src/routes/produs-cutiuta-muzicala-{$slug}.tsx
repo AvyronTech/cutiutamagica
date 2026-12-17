@@ -4,18 +4,18 @@ import { ProductExtraMagic } from "@/components/site/ProductExtraMagic";
 import { extraMagicTotal, type ExtraMagicId } from "@/lib/magic-cart";
 import { ProductEncyclopedia } from "@/components/site/ProductEncyclopedia";
 import { storeSchema } from "@/i18n/store-schema";
-import { storeText, storeFormat } from "@/i18n/storefront";
+import { storeText, storeFormat, storeHref } from "@/i18n/storefront";
 import { useReducedMotion } from "framer-motion";
 import { ArrowRight, Pause, Play } from "lucide-react";
 import { ProductReviews } from "@/components/site/ProductReviews";
 import { getPublicReviews } from "@/lib/reviews.functions";
-import { productReviewSchema } from "@/lib/review-schema";
+import { musicBoxProductSchema, visibleProductPrice } from "@/lib/commerce-structured-data";
 import { ProductDiscovery, ProductMakingNote } from "@/components/site/ProductDiscovery";
 
 import { ProductWorld } from "@/components/site/ProductWorld";
 import { animateIntoCart } from "@/lib/cart-flight";
 import { ProductInterest } from "@/components/site/ProductInterest";
-import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound, redirect, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ProductLightbox } from "@/components/site/ProductLightbox";
 import { FeatureBoundary } from "@/components/FeatureBoundary";
@@ -49,12 +49,16 @@ import { bucharestDay } from "@/lib/magic-express";
 
 export const Route = createFileRoute("/produs-cutiuta-muzicala-{$slug}")({
   component: ProductPage,
-  loader: async ({ params, context }) => {
+  loader: async ({ params, context, location }) => {
     const pricing = await loadStorefrontPricing(context.queryClient);
-    const productId = productIdFromPublicSlug(params.slug);
+    const productId = productIdFromPublicSlug(params.slug.toLowerCase());
     const product = catalogProducts(pricing.catalog).find((p) => p.id === productId);
     if (!product) throw notFound();
-    if (productPath(product.id) !== `/produs-cutiuta-muzicala-${params.slug}`) throw notFound();
+    if (productPath(product.id) !== `/produs-cutiuta-muzicala-${params.slug}`)
+      throw redirect({
+        href: storeHref(productPath(product.id)) + location.searchStr,
+        statusCode: 301,
+      });
     const [reviews, shippingPolicy, videoSchema] = await Promise.all([
       getPublicReviews({ data: { slug: product.id } }),
       getPublicShippingPolicy(),
@@ -81,10 +85,7 @@ export const Route = createFileRoute("/produs-cutiuta-muzicala-{$slug}")({
     const image = loaderData.product.image.startsWith("http")
       ? loaderData.product.image
       : `https://cutiutamagica.eu${loaderData.product.image}`;
-    const price =
-      loaderData.product.price != null && loaderData.product.price > 0
-        ? String(loaderData.product.price)
-        : undefined;
+    const price = visibleProductPrice(loaderData.product);
     const absolute = (src: string) =>
       src.startsWith("http") ? src : `https://cutiutamagica.eu${src}`;
     const images = [
@@ -108,7 +109,7 @@ export const Route = createFileRoute("/produs-cutiuta-muzicala-{$slug}")({
         ...seo.meta,
         ...(price
           ? [
-              { property: "product:price:amount", content: price },
+              { property: "product:price:amount", content: String(price) },
               { property: "product:price:currency", content: "RON" },
             ]
           : []),
@@ -129,60 +130,20 @@ export const Route = createFileRoute("/produs-cutiuta-muzicala-{$slug}")({
           : []),
         {
           type: "application/ld+json",
-          children: storeSchema({
-            "@context": "https://schema.org",
-            "@type": "Product",
-            inLanguage: "ro-RO",
-            "@id": `${url}#product`,
-            mainEntityOfPage: { "@type": "WebPage", "@id": url },
-            name: loaderData.product.name,
-            sku: loaderData.product.sku,
-            gtin: loaderData.product.gtin,
-            mpn: loaderData.product.mpn,
-            image: images,
-            description: [loaderData.product.description, loaderData.product.discovery?.intro]
-              .filter(Boolean)
-              .map((part) => storeText(part))
-              .join(" "),
-            keywords: loaderData.product.searchTerms.join(", "),
-            category: loaderData.product.category,
-            material: loaderData.product.material,
-            brand: { "@type": "Brand", name: loaderData.product.brand || "Cutiuța Magică" },
-            additionalProperty: [
-              ...loaderData.extraProperties,
-              { "@type": "PropertyValue", name: "Mecanism", value: "Manual, cu manivelă" },
-              ...(loaderData.product.melody
-                ? [{ "@type": "PropertyValue", name: "Melodie", value: loaderData.product.melody }]
-                : []),
-              ...(loaderData.product.limitedEdition
-                ? [
-                    {
-                      "@type": "PropertyValue",
-                      name: "Ediție",
-                      value: "Ediție limitată",
-                    },
-                  ]
-                : []),
-            ],
-            url,
-            ...productReviewSchema(loaderData.reviews),
-            offers: price
-              ? {
-                  "@type": "Offer",
-                  price,
-                  priceCurrency: "RON",
-                  availability: inStock
-                    ? "https://schema.org/InStock"
-                    : "https://schema.org/OutOfStock",
-                  itemCondition: "https://schema.org/NewCondition",
-                  url,
-                  seller: { "@id": "https://cutiutamagica.eu/#organization" },
-                  hasMerchantReturnPolicy: {
-                    "@id": "https://cutiutamagica.eu/retur",
-                  },
-                }
-              : undefined,
-          }),
+          children: storeSchema(
+            musicBoxProductSchema({
+              product: loaderData.product,
+              url,
+              images,
+              description: [loaderData.product.description, loaderData.product.discovery?.intro]
+                .filter(Boolean)
+                .map((part) => storeText(part))
+                .join(" "),
+              reviews: loaderData.reviews,
+              extras: loaderData.extraProperties,
+              shipping: loaderData.shippingPolicy,
+            }),
+          ),
         },
         {
           type: "application/ld+json",

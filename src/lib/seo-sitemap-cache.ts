@@ -15,7 +15,13 @@ type SitemapCache = {
   get(key: string): Promise<string | null>;
   put(key: string, value: string, options: { expirationTtl: number }): Promise<void>;
 };
-type CachedSitemap = { generatedAt: number; xml: string; productsXml: string; text: string };
+type CachedSitemap = {
+  generatedAt: number;
+  revision?: number;
+  xml: string;
+  productsXml: string;
+  text: string;
+};
 
 function parseCachedSitemap(value: string | null): CachedSitemap | null {
   if (!value) return null;
@@ -36,6 +42,7 @@ function parseCachedSitemap(value: string | null): CachedSitemap | null {
       record.text.endsWith("\n")
       ? {
           generatedAt: record.generatedAt,
+          revision: record.revision,
           xml: record.xml,
           productsXml: record.productsXml,
           text: record.text,
@@ -50,6 +57,7 @@ export async function loadSitemap(
   cache: SitemapCache,
   loadProducts: () => Promise<SitemapProduct[]>,
   now = Date.now(),
+  revision?: number,
 ): Promise<{ xml: string; productsXml: string; text: string; stale: boolean }> {
   let cached: CachedSitemap | null = null;
   try {
@@ -58,7 +66,12 @@ export async function loadSitemap(
     console.warn("sitemap.cache_read_failed", safeErrorMetadata(error));
   }
 
-  if (cached && now >= cached.generatedAt && now - cached.generatedAt < FRESH_FOR_MS) {
+  if (
+    cached &&
+    now >= cached.generatedAt &&
+    now - cached.generatedAt < FRESH_FOR_MS &&
+    (revision === undefined || cached.revision === revision)
+  ) {
     return { xml: cached.xml, productsXml: cached.productsXml, text: cached.text, stale: false };
   }
 
@@ -68,9 +81,13 @@ export async function loadSitemap(
     const productsXml = renderProductSitemap(products);
     const text = renderTextSitemap(products);
     try {
-      await cache.put(CACHE_KEY, JSON.stringify({ generatedAt: now, xml, productsXml, text }), {
-        expirationTtl: RETAIN_FOR_SECONDS,
-      });
+      await cache.put(
+        CACHE_KEY,
+        JSON.stringify({ generatedAt: now, revision, xml, productsXml, text }),
+        {
+          expirationTtl: RETAIN_FOR_SECONDS,
+        },
+      );
     } catch (error) {
       // A KV write failure must not make a valid sitemap unavailable.
       console.warn("sitemap.cache_write_failed", safeErrorMetadata(error));

@@ -17,6 +17,12 @@ import {
   sendReturnAcknowledgementForId,
   sendReturnOwnerNotification,
 } from "@/server/integrations/resend";
+import {
+  isSeoCheckMessage,
+  isSeoScheduleMessage,
+  type SeoCheckMessage,
+  type SeoScheduleMessage,
+} from "./seo-check-message";
 import type { CommerceEnv } from "@/server/integrations/provider-runtime";
 import {
   isTrendyolPoll,
@@ -48,6 +54,8 @@ type CommerceQueueMessage =
   | AvyronQueueMessage
   | TrendyolPollMessage
   | ScheduledMaintenanceMessage
+  | SeoCheckMessage
+  | SeoScheduleMessage
   | {
       version: 7;
       type:
@@ -235,6 +243,29 @@ async function processMessage(db: D1Database, outboxId: string): Promise<"ack" |
 
 export async function consumeCommerceEvents(batch: MessageBatch<unknown>, env: Env): Promise<void> {
   for (const message of batch.messages) {
+    if (isSeoScheduleMessage(message.body)) {
+      try {
+        const { scheduleSeoHealth } = await import("../services/seo-health-monitor");
+        await scheduleSeoHealth(env);
+        message.ack();
+      } catch (error) {
+        console.error("seo.schedule_failed", safeErrorMetadata(error));
+        message.ack();
+      }
+      continue;
+    }
+    if (isSeoCheckMessage(message.body)) {
+      try {
+        const { processSeoCheck } = await import("../services/seo-health-monitor");
+        await processSeoCheck(env, message.body);
+        message.ack();
+      } catch (error) {
+        console.error("seo.check_failed", safeErrorMetadata(error));
+        // One queue attempt; expired leases are recovered by the next bounded scheduler run.
+        message.ack();
+      }
+      continue;
+    }
     const work = message.body as {
       version?: unknown;
       type?: unknown;

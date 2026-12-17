@@ -1,5 +1,6 @@
 import type { CatalogProduct } from "@/server/db/catalog.repository";
 import { productPath } from "@/lib/product-url";
+import { publishedGtin, visibleProductPrice } from "@/lib/commerce-seo";
 
 const STORE_URL = "https://cutiutamagica.eu";
 const STORE_NAME = "Cutiuța Magică";
@@ -29,12 +30,7 @@ const tag = (name: string, value: string | null | undefined) =>
 
 export function merchantProducts(products: CatalogProduct[]) {
   return products.filter(
-    (product) =>
-      product.availability === "available" &&
-      product.price != null &&
-      Number.isFinite(product.price) &&
-      product.price > 0 &&
-      absoluteUrl(product.imageUrl),
+    (product) => visibleProductPrice(product) !== undefined && absoluteUrl(product.imageUrl),
   );
 }
 
@@ -56,7 +52,8 @@ export function renderGoogleMerchantFeed(products: CatalogProduct[]): string {
           product.shortDescription ||
           product.tagline,
       ).slice(0, 5_000);
-      const hasManufacturerIdentifier = Boolean(product.gtin || product.mpn);
+      const gtin = publishedGtin(product.gtin);
+      const hasManufacturerIdentifier = Boolean(gtin || product.mpn);
       const hasSalePrice =
         product.originalPrice != null &&
         Number.isFinite(product.originalPrice) &&
@@ -82,7 +79,7 @@ export function renderGoogleMerchantFeed(products: CatalogProduct[]): string {
         ),
         hasSalePrice ? tag("sale_price", `${product.price!.toFixed(2)} ${currency}`) : "",
         tag("brand", product.brand || STORE_NAME),
-        tag("gtin", product.gtin),
+        tag("gtin", gtin),
         tag("mpn", product.mpn),
         !hasManufacturerIdentifier ? tag("identifier_exists", "no") : "",
         tag("product_type", `Cadouri > Cutiuțe muzicale > ${product.category}`),

@@ -38,6 +38,8 @@ import { loadStorefrontPricing, needsStorefrontPricing } from "@/lib/storefront-
 import { trackGrowthEvent } from "@/lib/growth-events";
 import { subscribeConsent } from "@/lib/cookie-consent";
 import { DEFAULT_SOCIAL_IMAGE } from "@/lib/seo-head";
+import { storeOrganizationSchema } from "@/lib/commerce-structured-data";
+import { loadPublicShippingPolicy } from "@/lib/shipping-policy.functions";
 import { isProductPath, productIdFromPathname } from "@/lib/product-url";
 import { FeatureBoundary } from "@/components/FeatureBoundary";
 import { ErrorPage } from "@/components/site/ErrorPage";
@@ -146,8 +148,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     pricing: needsStorefrontPricing(location.pathname)
       ? await loadStorefrontPricing(context.queryClient)
       : null,
+    shippingPolicy: ["/livrare", "/en/delivery"].includes(location.pathname)
+      ? await loadPublicShippingPolicy(context.queryClient)
+      : null,
   }),
-  head: () => ({
+  head: ({ loaderData }) => ({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
@@ -196,52 +201,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         type: "application/ld+json",
         children: JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "OnlineStore",
-          "@id": "https://cutiutamagica.eu/#organization",
-          name: "Cutiuța Magică",
-          alternateName: "Cutiuta Magica",
-          legalName: "DIGITAL ECOTECH SOLUTIONS S.R.L.",
-          taxID: "55055976",
-          url: "https://cutiutamagica.eu",
-          logo: "https://cutiutamagica.eu/icon-512.png",
-          brand: {
-            "@type": "Brand",
-            "@id": "https://cutiutamagica.eu/#brand",
-            name: "Cutiuța Magică",
-            alternateName: "Cutiuta Magica",
-            logo: "https://cutiutamagica.eu/icon-512.png",
-          },
-          description: "Cutiuțe muzicale din lemn cu manivelă și mecanism manual.",
-          email: "contact@cutiutamagica.eu",
-          telephone: "+40734605742",
-          address: { "@type": "PostalAddress", addressCountry: "RO" },
-          areaServed: { "@type": "Country", name: "România" },
-          contactPoint: {
-            "@type": "ContactPoint",
-            contactType: "customer service",
-            telephone: "+40734605742",
-            email: "contact@cutiutamagica.eu",
-            availableLanguage: ["ro"],
-            areaServed: "RO",
-          },
-          hasMerchantReturnPolicy: {
-            "@type": "MerchantReturnPolicy",
-            "@id": "https://cutiutamagica.eu/retur",
-            applicableCountry: "RO",
-            returnPolicyCountry: "RO",
-            returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
-            merchantReturnDays: 14,
-            returnMethod: "https://schema.org/ReturnByMail",
-            returnFees: "https://schema.org/ReturnShippingFees",
-            refundType: "https://schema.org/FullRefund",
-            merchantReturnLink: "https://cutiutamagica.eu/retur",
-          },
-          sameAs: [
-            "https://www.facebook.com/profile.php?id=61590919580877",
-            "https://www.instagram.com/cutiutamagicaofficial/",
-            "https://www.tiktok.com/@cutiua.magic",
-          ],
+          ...storeOrganizationSchema(loaderData?.shippingPolicy ?? null),
         }),
       },
       {

@@ -1,0 +1,64 @@
+import { describe, expect, it } from "vitest";
+import { inspectSeoResponse, SEO_ORIGIN } from "./seo-health";
+const path = "/produse";
+const html = (extra = "", canonical = SEO_ORIGIN + path) =>
+  `<!doctype html><html lang="ro"><head><title>Catalog</title><meta name="description" content="Colecția magazinului"><link rel="canonical" href="${canonical}"><meta name="robots" content="index,follow"><meta property="og:image" content="${SEO_ORIGIN}/icon-192.png"><meta property="og:title" content="Catalog"><meta property="og:url" content="${canonical}">${extra}</head><body><main><h1>Cutiuțe muzicale</h1><p>Descoperă colecția de cutiuțe muzicale din lemn și melodii de poveste.</p><a href="/livrare">Livrare</a></main></body></html>`;
+const headers = new Headers({ "content-type": "text/html" });
+describe("SEO response checks", () => {
+  it("extracts useful SSR signals without inventing index status", () => {
+    const r = inspectSeoResponse(path, "page", {}, 200, headers, html());
+    expect(r.issues).toEqual([]);
+    expect(r.observation.links).toEqual(["/livrare"]);
+  });
+  it("flags bad canonical, invalid JSON-LD, noindex and soft 404", () => {
+    const r = inspectSeoResponse(
+      path,
+      "page",
+      {},
+      200,
+      new Headers({ "content-type": "text/html", "x-robots-tag": "noindex" }),
+      html('<script type="application/ld+json">{bad</script>', SEO_ORIGIN + "/bad").replace(
+        "<h1>Cutiuțe muzicale</h1>",
+        "<h1>Pagina nu a fost găsită</h1>",
+      ),
+    );
+    expect(r.issues.map((i) => i.code)).toEqual(
+      expect.arrayContaining(["canonical", "json-ld", "noindex", "soft-404"]),
+    );
+  });
+  it("detects a repeated sitemap URL and wrong merchant price", () => {
+    expect(
+      inspectSeoResponse(
+        "/sitemap.xml",
+        "document",
+        { urls: [SEO_ORIGIN + path] },
+        200,
+        headers,
+        `<urlset><url><loc>${SEO_ORIGIN + path}</loc></url><url><loc>${SEO_ORIGIN + path}</loc></url></urlset>`,
+      ).issues[0]?.code,
+    ).toBe("sitemap-mismatch");
+    expect(
+      inspectSeoResponse(
+        "/google-products.xml",
+        "document",
+        { merchant: [{ url: SEO_ORIGIN + path, sku: "CM1", price: 139 }] },
+        200,
+        headers,
+        `<item><g:link>${SEO_ORIGIN + path}</g:link><g:id>CM1</g:id><g:availability>in_stock</g:availability><g:price>149.00 RON</g:price></item>`,
+      ).issues[0]?.code,
+    ).toBe("feed-mismatch");
+  });
+  it("distinguishes a noindex public filter from a private route", () => {
+    const h = new Headers({ "x-robots-tag": "noindex, follow" });
+    expect(
+      inspectSeoResponse("/produse?q=x", "private", { publicExcluded: true }, 200, h).issues,
+    ).toEqual([]);
+    expect(inspectSeoResponse("/cont", "private", {}, 200, h).issues[0]?.code).toBe(
+      "private-cache",
+    );
+    expect(
+      inspectSeoResponse("/api/v1/admin/reviews", "private", { privateApi: true }, 200, h).issues[0]
+        ?.code,
+    ).toBe("private-indexing");
+  });
+});

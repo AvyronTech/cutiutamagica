@@ -31,11 +31,13 @@ const normalizeSlug = (value: string) =>
     .replace(/^-+|-+$/g, "")
     .split("-")
     .filter(Boolean)
-    .slice(0, 3)
     .join("-");
 
 export function productPublicSlug(productId: string): string {
-  return publicSlugs[productId] ?? normalizeSlug(productId);
+  return (
+    publicSlugs[productId] ??
+    (/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(productId) ? productId : normalizeSlug(productId))
+  );
 }
 
 export function productIdFromPublicSlug(publicSlug: string): string {

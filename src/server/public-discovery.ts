@@ -1,6 +1,6 @@
 import { renderLlmsTxt } from "@/lib/seo-llms";
 import { loadSitemap } from "@/lib/seo-sitemap-cache";
-import { listPublicCatalog } from "./db/catalog.repository";
+import { catalogRevision, listSeoCatalog } from "./seo-document-revisions";
 import { safeErrorMetadata } from "./security/logging";
 
 type DiscoveryBindings = Pick<Env, "CACHE" | "DB">;
@@ -10,7 +10,7 @@ export async function servePublicDiscovery(
   method: string,
   { CACHE, DB }: DiscoveryBindings,
 ): Promise<Response> {
-  const loadCatalog = () => listPublicCatalog(DB);
+  const loadCatalog = () => listSeoCatalog(DB);
   const contentType = pathname.endsWith(".xml")
     ? "application/xml; charset=utf-8"
     : "text/plain; charset=utf-8";
@@ -19,12 +19,13 @@ export async function servePublicDiscovery(
       return new Response(method === "HEAD" ? null : renderLlmsTxt(await loadCatalog()), {
         headers: {
           "Content-Type": contentType,
-          "Cache-Control": "public, max-age=300, s-maxage=3600",
+          "Cache-Control": "public, max-age=60, must-revalidate",
         },
       });
     }
 
-    const sitemap = await loadSitemap(CACHE, loadCatalog);
+    const revision = await catalogRevision(DB).catch(() => undefined);
+    const sitemap = await loadSitemap(CACHE, loadCatalog, Date.now(), revision);
     const content =
       pathname === "/sitemap.xml"
         ? sitemap.xml
@@ -36,7 +37,7 @@ export async function servePublicDiscovery(
         "Content-Type": contentType,
         "Cache-Control": sitemap.stale
           ? "public, max-age=60, s-maxage=60"
-          : "public, max-age=300, s-maxage=900",
+          : "public, max-age=60, must-revalidate",
         "X-Sitemap-Source": sitemap.stale ? "stale-cache" : "catalog-cache",
       },
     });

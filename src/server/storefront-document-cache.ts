@@ -2,8 +2,10 @@ import { editorialArticles, editorialArticlePath } from "@/data/editorial-articl
 import { englishPaths } from "@/lib/store-languages";
 
 const publicPaths = new Set([
-  ...Object.keys(englishPaths).filter((path) => path !== "/cos"),
-  ...Object.values(englishPaths).filter((path) => path !== "/en/cart"),
+  ...Object.keys(englishPaths).filter((path) => path !== "/cos" && path !== "/personalizeaza"),
+  ...Object.values(englishPaths).filter(
+    (path) => path !== "/en/cart" && path !== "/en/personalised-music-box",
+  ),
   "/cadouri",
   "/despre-noi",
   "/magic-rewards",
@@ -83,8 +85,19 @@ export async function renderStorefrontDocument(
   releaseId: string | undefined,
   render: (request: Request) => Promise<Response>,
   ctx: ExecutionContext,
+  revision?: (pathname: string) => Promise<string>,
 ): Promise<Response> {
-  const key = releaseId && storefrontDocumentKey(request, releaseId);
+  let key = releaseId && storefrontDocumentKey(request, releaseId);
+  if (key && revision) {
+    try {
+      const url = new URL(key.url);
+      url.searchParams.set("__cm_revision", await revision(url.pathname));
+      key = new Request(url);
+    } catch {
+      // A revision lookup failure must never reuse potentially stale commercial HTML.
+      return render(request);
+    }
+  }
   if (!key) return render(request);
 
   let cache: Cache | undefined;

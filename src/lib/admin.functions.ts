@@ -1,3 +1,4 @@
+import { productIdFromPublicSlug } from "@/lib/product-url";
 import { registerSamedayAwb, samedayAwbInput } from "@/server/services/sameday-eawb-fulfillment";
 import { safeErrorMetadata } from "@/server/security/logging";
 import { env } from "cloudflare:workers";
@@ -262,7 +263,11 @@ const createProductInput = z.object({
     .trim()
     .min(3)
     .max(100)
-    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slugul poate conține litere mici, cifre și cratime."),
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slugul poate conține litere mici, cifre și cratime.")
+    .refine(
+      (slug) => productIdFromPublicSlug(slug) === slug,
+      "Slugul este rezervat unei cutiuțe existente.",
+    ),
   sku: z
     .string()
     .trim()

@@ -1,79 +1,8 @@
+import SeoHealthMonitor from "./SeoHealthMonitor";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { AlertCircle, CheckCircle2, ExternalLink, RefreshCw, SearchCheck } from "lucide-react";
 import { getSeoAudit } from "@/lib/seo-audit.functions";
-
-const endpointChecks = [
-  {
-    label: "Robots",
-    path: "/robots.txt",
-    valid: (body: string) =>
-      body.includes("Sitemap: https://cutiutamagica.eu/sitemap.xml") &&
-      body.includes("Sitemap: https://cutiutamagica.eu/sitemap-core.xml") &&
-      body.includes("Sitemap: https://cutiutamagica.eu/sitemap-products.xml") &&
-      body.includes("Sitemap: https://cutiutamagica.eu/sitemap-guides.xml") &&
-      body.includes("Sitemap: https://cutiutamagica.eu/sitemap.txt"),
-    action: "Declară sitemapul complet, cele trei componente XML și lista text în robots.txt.",
-  },
-  {
-    label: "Sitemap complet",
-    path: "/sitemap.xml",
-    valid: (body: string) =>
-      body.includes("<urlset") &&
-      body.includes("/personalizeaza</loc>") &&
-      body.includes("/produs-cutiuta-muzicala-") &&
-      body.includes("/cadouri/"),
-    action: "Publică URL-urile canonice din aceleași surse ca sitemapurile componente.",
-  },
-  {
-    label: "Sitemap pagini esențiale",
-    path: "/sitemap-core.xml",
-    valid: (body: string) =>
-      body.includes("<urlset") && body.includes("https://cutiutamagica.eu/produse"),
-    action: "Publică paginile esențiale în sitemapul static.",
-  },
-  {
-    label: "Sitemap produse",
-    path: "/sitemap-products.xml",
-    valid: (body: string) => body.includes("<urlset") && body.includes("/produs-cutiuta-muzicala-"),
-    action: "Verifică citirea catalogului D1 și cache-ul produselor publicate.",
-  },
-  {
-    label: "Sitemap text de rezervă",
-    path: "/sitemap.txt",
-    valid: (body: string) =>
-      body.startsWith("https://cutiutamagica.eu/\n") &&
-      body.includes("https://cutiutamagica.eu/produse\n"),
-    action: "Servește URL-urile canonice din același catalog public ca sitemapul XML.",
-  },
-  {
-    label: "Sitemap ghiduri",
-    path: "/sitemap-guides.xml",
-    valid: (body: string) => body.includes("<urlset") && body.includes("/cadouri/"),
-    action: "Include sitemapul ghidurilor în buildul publicat.",
-  },
-  {
-    label: "llms.txt dinamic",
-    path: "/llms.txt",
-    valid: (body: string) =>
-      body.startsWith("# Cutiuța Magică") && body.includes("## Produse publicate"),
-    action: "Elimină fișierul static și servește ruta din catalogul D1.",
-  },
-] as const;
-
-async function checkPublicEndpoints() {
-  return Promise.all(
-    endpointChecks.map(async (check) => {
-      try {
-        const response = await fetch(check.path, { cache: "no-store", credentials: "omit" });
-        const body = await response.text();
-        return { ...check, ok: response.ok && check.valid(body), status: response.status };
-      } catch {
-        return { ...check, ok: false, status: 0 };
-      }
-    }),
-  );
-}
 
 export default function SeoAuditPage() {
   const load = useServerFn(getSeoAudit);
@@ -81,12 +10,6 @@ export default function SeoAuditPage() {
     queryKey: ["admin", "seo-audit"],
     queryFn: () => load(),
     staleTime: 60_000,
-  });
-  const technicalQuery = useQuery({
-    queryKey: ["admin", "seo-endpoints"],
-    queryFn: checkPublicEndpoints,
-    staleTime: 60_000,
-    enabled: typeof window !== "undefined",
   });
   const audit = query.data;
   return (
@@ -104,15 +27,15 @@ export default function SeoAuditPage() {
           type="button"
           onClick={() => {
             void query.refetch();
-            void technicalQuery.refetch();
           }}
-          disabled={query.isFetching || technicalQuery.isFetching}
+          disabled={query.isFetching}
           className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-lg border border-cyan-300/40 px-4 text-sm font-medium text-cyan-200 hover:bg-cyan-300/10 disabled:opacity-50"
         >
-          <RefreshCw size={16} /> Reverifică
+          <RefreshCw size={16} /> Reverifică datele catalogului
         </button>
       </header>
 
+      <SeoHealthMonitor />
       {query.isPending ? (
         <p role="status" className="text-sm text-slate-300">
           Se verifică produsele și ghidurile…
@@ -198,67 +121,6 @@ export default function SeoAuditPage() {
           </section>
         </>
       ) : null}
-      <section
-        aria-labelledby="seo-endpoints"
-        className="rounded-xl border border-slate-700 bg-slate-900/60 p-5"
-      >
-        <h2 id="seo-endpoints" className="text-lg font-semibold">
-          Verificări tehnice și externe
-        </h2>
-        <p className="mt-2 text-sm text-slate-400">
-          Răspunsurile sunt citite acum de pe acest domeniu. Un cod 200 și un conținut valid nu
-          confirmă că Google le-a preluat.
-        </p>
-        {technicalQuery.isPending ? (
-          <p role="status" className="mt-4 text-sm text-slate-300">
-            Se citesc fișierele publice…
-          </p>
-        ) : null}
-        <ul className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-          {(
-            technicalQuery.data ??
-            endpointChecks.map((check) => ({ ...check, ok: false, status: null }))
-          ).map((check) => (
-            <li key={check.path} className="rounded-lg border border-slate-700 bg-slate-950/50 p-3">
-              <p
-                className={`flex items-center gap-2 font-medium ${check.status == null ? "text-slate-300" : check.ok ? "text-emerald-200" : "text-rose-200"}`}
-              >
-                {check.status == null
-                  ? "Neverificat"
-                  : check.ok
-                    ? "Valid"
-                    : check.status === 0
-                      ? "Problemă · fără răspuns"
-                      : `Problemă · HTTP ${check.status}`}
-              </p>
-              <a
-                href={check.path}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-11 items-center gap-2 text-cyan-200 underline underline-offset-2"
-              >
-                {check.label} <ExternalLink size={14} />
-              </a>
-              {check.status != null && !check.ok ? (
-                <p className="text-xs leading-5 text-rose-200">{check.action}</p>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-        <p className="mt-4 text-sm text-slate-300">
-          În{" "}
-          <a
-            href="https://search.google.com/search-console"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-cyan-200 underline underline-offset-2"
-          >
-            Search Console
-          </a>{" "}
-          verifică „Sitemaps”, „Indexarea paginilor” și inspecția URL pentru paginile importante. Un
-          sitemap acceptat nu garantează indexarea.
-        </p>
-      </section>
     </div>
   );
 }

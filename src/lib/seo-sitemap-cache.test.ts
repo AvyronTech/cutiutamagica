@@ -45,6 +45,18 @@ describe("sitemap availability", () => {
     );
   });
 
+  it("refreshes a fresh cache when the commercial revision changes", async () => {
+    const cache = memoryCache();
+    const first = await loadSitemap(cache, async () => products, 1_000_000, 1);
+    const second = await loadSitemap(
+      cache,
+      async () => [{ ...products[0], updatedAt: "2026-12-17" }],
+      1_000_001,
+      2,
+    );
+    expect(first.xml).not.toEqual(second.xml);
+    expect(second.xml).toContain("2026-12-17");
+  });
   it("retains the last valid sitemap when the database is temporarily unavailable", async () => {
     const cache = memoryCache();
     const first = await loadSitemap(cache, async () => products, 1_000_000);

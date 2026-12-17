@@ -29,15 +29,24 @@ function date(value: string): string | undefined {
   const day = value.slice(0, 10);
   return /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(Date.parse(day)) ? day : undefined;
 }
-function sitemapEntries(products: SitemapProduct[]) {
+export function sitemapEntries(products: SitemapProduct[]) {
   const productImages = new Map(products.map((product) => [product.slug, product.imageUrl]));
+  const productDates = new Map(products.map((product) => [product.slug, date(product.updatedAt)]));
+  const later = (baseline: string, candidates: (string | undefined)[]) =>
+    candidates
+      .filter((value): value is string => Boolean(value))
+      .reduce((latest, value) => (value > latest ? value : latest), baseline);
   const catalogDate = products
     .map((p) => date(p.updatedAt))
     .filter((v): v is string => !!v)
     .sort()
     .at(-1);
   const entries: Array<{ path: string; lastmod?: string; images?: string[] }> = [
-    { path: "/", lastmod: HOME_UPDATED, images: ["/produse/hp-keeper/1.webp"] },
+    {
+      path: "/",
+      lastmod: catalogDate && catalogDate > HOME_UPDATED ? catalogDate : HOME_UPDATED,
+      images: ["/produse/hp-keeper/1.webp"],
+    },
     {
       path: "/produse",
       lastmod: catalogDate && catalogDate > CATALOG_UPDATED ? catalogDate : CATALOG_UPDATED,
@@ -55,7 +64,10 @@ function sitemapEntries(products: SitemapProduct[]) {
     { path: "/cadouri", lastmod: GIFT_HUB_UPDATED, images: [GIFT_HUB_IMAGE] },
     ...giftGuides.map((g) => ({
       path: `/cadouri/${g.slug}`,
-      lastmod: DISCOVERY_UPDATED,
+      lastmod: later(
+        DISCOVERY_UPDATED,
+        g.productIds.map((id) => productDates.get(id)),
+      ),
       images: g.productIds
         .map((productId) => productImages.get(productId))
         .filter((image): image is string => Boolean(image)),
@@ -65,24 +77,30 @@ function sitemapEntries(products: SitemapProduct[]) {
       lastmod: EDITORIAL_PUBLISHED,
       images: [editorialImage(article)],
     })),
-    { path: "/ghid-cadouri-personalizate", lastmod: EDITORIAL_PUBLISHED },
+    { path: "/ghid-cadouri-personalizate", lastmod: later(EDITORIAL_PUBLISHED, [catalogDate]) },
     ...Object.values(englishPaths)
       .filter((path) => path !== "/en/cart")
       .map((path) => ({
         path,
         lastmod:
           path === "/en"
-            ? HOME_UPDATED
-            : [
-                  "/en/music-boxes",
-                  "/en/how-a-music-box-works",
-                  "/en/personalised-music-box",
-                  "/en/delivery",
-                ].includes(path)
-              ? "2026-12-15"
-              : path === "/en/gift-guides"
-                ? "2026-12-14"
-                : "2026-12-13",
+            ? catalogDate && catalogDate > HOME_UPDATED
+              ? catalogDate
+              : HOME_UPDATED
+            : path === "/en/music-boxes"
+              ? catalogDate && catalogDate > CATALOG_UPDATED
+                ? catalogDate
+                : CATALOG_UPDATED
+              : [
+                    "/en/music-boxes",
+                    "/en/how-a-music-box-works",
+                    "/en/personalised-music-box",
+                    "/en/delivery",
+                  ].includes(path)
+                ? "2026-12-15"
+                : path === "/en/gift-guides"
+                  ? later("2026-12-14", [catalogDate])
+                  : "2026-12-13",
       })),
     ...products.map((p) => {
       const productDate = date(p.updatedAt);
