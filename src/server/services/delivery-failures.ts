@@ -40,7 +40,7 @@ export async function registerManualDeliveryFailure(
     db
       .prepare(
         `INSERT OR IGNORE INTO admin_notifications(id,notification_type,severity,title,message,entity_type,entity_id,deduplication_key,action_url)
-      VALUES('delivery-failure/'||?1,'shipping','warning','Colet refuzat sau neridicat','Verifică returul și aprobă închiderea comenzii.','order',?1,'delivery-failure/'||?1,'/admin/orders?orderId='||?1)`,
+      SELECT 'delivery-failure/'||?1,'shipping','warning','Colet refuzat sau neridicat','Verifică returul și aprobă închiderea comenzii.','order',?1,'delivery-failure/'||?1,'/admin/orders?orderId='||?1 WHERE EXISTS(SELECT 1 FROM delivery_failures WHERE order_id=?1 AND status='pending')`,
       )
       .bind(orderId),
     db
@@ -211,8 +211,8 @@ export async function reviewDeliveryFailure(
     b.push(
       db
         .prepare(
-          `UPDATE inventory_levels SET on_hand_quantity=on_hand_quantity+(SELECT COALESCE(SUM(r.quantity),0) FROM inventory_reservations r WHERE r.order_id=?1 AND r.id LIKE 'web_stock_%' AND r.status='consumed' AND r.variant_id=inventory_levels.variant_id AND r.location_id=inventory_levels.location_id),version=version+1,updated_at=?2
-      WHERE ${gated} AND EXISTS(SELECT 1 FROM inventory_reservations r WHERE r.order_id=?1 AND r.id LIKE 'web_stock_%' AND r.status='consumed' AND r.variant_id=inventory_levels.variant_id AND r.location_id=inventory_levels.location_id)`,
+          `UPDATE inventory_levels SET on_hand_quantity=on_hand_quantity+(SELECT COALESCE(SUM(r.quantity),0) FROM inventory_reservations r WHERE r.order_id=?1 AND r.id LIKE 'web_stock_%' AND r.status='consumed' AND NOT EXISTS(SELECT 1 FROM inventory_movements m WHERE m.id='delivery-return/'||r.id) AND r.variant_id=inventory_levels.variant_id AND r.location_id=inventory_levels.location_id),version=version+1,updated_at=?2
+      WHERE ${gated} AND EXISTS(SELECT 1 FROM inventory_reservations r WHERE r.order_id=?1 AND r.id LIKE 'web_stock_%' AND r.status='consumed' AND NOT EXISTS(SELECT 1 FROM inventory_movements m WHERE m.id='delivery-return/'||r.id) AND r.variant_id=inventory_levels.variant_id AND r.location_id=inventory_levels.location_id)`,
         )
         .bind(orderId, now),
     );
@@ -245,7 +245,7 @@ export async function reviewDeliveryFailure(
       db
         .prepare(
           `INSERT OR IGNORE INTO admin_notifications(id,notification_type,severity,title,message,entity_type,entity_id,deduplication_key,action_url)
-    SELECT 'delivery-fiscal/'||?1,'integration','warning','Retur: document fiscal existent','Verifică stornarea și eventualele încasări în Oblio; comanda are o factură emisă.','order',?1,'delivery-fiscal/'||?1,'/admin/billing#invoice-order-'||?1 WHERE ${gated}`,
+    SELECT 'delivery-fiscal/'||?1,'integration','warning','Retur: document fiscal existent','Verifică stornarea și eventualele încasări în Oblio; comanda are o factură emisă.','order',?1,'delivery-fiscal/'||?1,'/admin/orders?orderId='||?1 WHERE ${gated}`,
         )
         .bind(orderId, now),
     );

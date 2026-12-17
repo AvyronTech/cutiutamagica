@@ -586,6 +586,9 @@ describe("growth and commerce integration", () => {
     expect(sendBatch).toHaveBeenCalled(); // Cancelled refusal must still track the physical parcel.
     status = 6;
     await refreshSmartShipTracking(env, "refused-shipment", actor);
+    sql.exec(
+      `UPDATE inventory_levels SET on_hand_quantity=4 WHERE variant_id='variant_hp_keeper_standard' AND location_id='location_main'; INSERT INTO inventory_reservations(id,variant_id,location_id,order_id,quantity,status,expires_at) VALUES('web_stock_refused','variant_hp_keeper_standard','location_main','refused-order',1,'consumed','2026-12-17T23:59:59Z');`,
+    );
     for (let i = 0; i < 2; i++)
       await reviewDeliveryFailure(
         db,
@@ -593,13 +596,27 @@ describe("growth and commerce integration", () => {
           orderId: "refused-order",
           approve: false,
           received: true,
-          restock: false,
+          restock: true,
           outboundCostBani: 1199,
           returnCostBani: 600,
           costReference: "decont AWB123",
         },
         actor,
       );
+    expect(
+      sql
+        .prepare(
+          "SELECT on_hand_quantity FROM inventory_levels WHERE variant_id='variant_hp_keeper_standard' AND location_id='location_main'",
+        )
+        .get(),
+    ).toMatchObject({ on_hand_quantity: 5 });
+    expect(
+      sql
+        .prepare(
+          "SELECT COUNT(*) n FROM inventory_movements WHERE id='delivery-return/web_stock_refused'",
+        )
+        .get(),
+    ).toMatchObject({ n: 1 });
     expect(
       sql
         .prepare(
