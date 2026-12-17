@@ -121,8 +121,9 @@ function DeliverySummary({
             </summary>
             <p>
               Costuri pe AWB: registru, apoi suma la emitere sau cotația salvată, fără dublare.
-              Costurile comune folosesc data documentului. Costurile comenzilor anulate rămân
-              incluse. Valorile lipsă nu sunt zero; totalul este incomplet până la reconciliere.
+              Costurile confirmate folosesc data documentului/debitului, inclusiv pentru AWB-uri mai
+              vechi. Estimările folosesc data AWB. Costurile comenzilor anulate rămân incluse.
+              Valorile lipsă nu sunt zero; totalul este incomplet până la reconciliere.
             </p>
           </details>
         ) : (
