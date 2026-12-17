@@ -52,6 +52,7 @@ const issueLabels: Record<string, string> = {
   EMAG_TERMINAL_ORDER: "Verifică returul sau anularea",
   EMAG_HTTP_403: "Accesul API eMAG a fost refuzat",
   EMAG_HTTP_401: "Utilizatorul API eMAG a fost refuzat",
+  EMAG_IP_NOT_ALLOWED: "IP-ul conectorului nu este autorizat în eMAG",
 };
 type OrderData = {
   canFinance: boolean;
@@ -308,6 +309,13 @@ export function OrderFiscalActions({
 }
 
 type Settings = {
+  collector?: {
+    status: string;
+    finished_at: string;
+    records_seen: number;
+    records_changed: number;
+    records_failed: number;
+  } | null;
   emag: {
     enabled: number;
     verified_at: string | null;
@@ -345,6 +353,14 @@ export function MarketplaceFiscalOperations() {
       <div className="mt-3 grid gap-3 lg:grid-cols-2">
         <section className="rounded-lg border border-slate-700 p-3">
           <h3 className="text-sm font-semibold text-white">Comenzi eMAG RO · 3P</h3>
+          {d.collector && (
+            <p className="my-2 text-xs text-cyan-200">
+              Colector extern · {new Date(d.collector.finished_at).toLocaleString("ro-RO")} ·{" "}
+              {d.collector.records_seen} citite · {d.collector.records_changed} actualizate ·{" "}
+              {d.collector.records_failed} de verificat. Sincronizarea necesită calculatorul
+              conectat.
+            </p>
+          )}
           <p className="my-2 text-xs text-slate-300">
             {d.emag?.verified_at
               ? d.emag.enabled
@@ -385,7 +401,7 @@ export function MarketplaceFiscalOperations() {
                 <RefreshCw className="size-4" aria-hidden="true" /> Verifică API eMAG
               </button>
             )}
-            {d.canConfigure && d.emag?.verified_at && (
+            {d.canConfigure && d.emag?.verified_at && !d.collector && (
               <button
                 className={button}
                 type="button"

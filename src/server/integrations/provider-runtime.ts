@@ -13,6 +13,7 @@ export type CommerceEnv = Env & {
   REVOLUT_MERCHANT_WEBHOOK_SECRET?: string;
   OBLIO_CLIENT_SECRET?: string;
   EMAG_API_CREDENTIALS?: string;
+  EMAG_COLLECTOR_SECRET?: string;
   TRENDYOL_API_CREDENTIALS?: string;
   OLX_ACCESS_TOKEN?: string;
   OKAZII_API_KEY?: string;

@@ -15,16 +15,49 @@ const text = z.string().trim().max(300).nullish();
 const zeroOrOne = z
   .union([z.literal(0), z.literal(1), z.literal("0"), z.literal("1")])
   .transform(Number);
+const money = z.union([z.string(), z.number()]);
+const voucherSplit = z.object({
+  voucher_id: emagId,
+  value: money,
+  vat_value: money,
+  vat: money,
+  offered_by: z.string(),
+});
+const voucher = z.object({
+  voucher_id: emagId,
+  sale_price: money,
+  sale_price_vat: money,
+  vat: money,
+  status: zeroOrOne,
+});
+function financialReview(): never {
+  throw new ProviderError(
+    "Verifică baza de facturare pentru voucher, transport sau garanție înainte de import.",
+    "EMAG_FINANCIAL_REVIEW",
+    409,
+  );
+}
+function discountAmount(value: string | number) {
+  if (!/^-\d+(\.\d{1,6})?$/.test(String(value)) && Number(value) !== 0) return financialReview();
+  return bani(String(value).replace(/^-/, ""));
+}
 const product = z.object({
   id: emagId,
   ext_part_number: z.string().regex(/^[\w.-]{1,100}$/),
   quantity: z.coerce.number().int().min(0).max(100),
   sale_price: z.union([z.string(), z.number()]),
   status: zeroOrOne,
+  vat: money.optional(),
   currency: z.literal("RON").optional(),
   product_voucher_split: z.array(z.unknown()).nullish(),
   recycle_warranties: z.array(z.unknown()).nullish(),
-  campaign: z.object({ id: emagId, name: text }).nullish(),
+  campaign: z.preprocess(
+    (value) =>
+      value && typeof value === "object" && !Array.isArray(value) && !Object.keys(value).length
+        ? null
+        : value,
+    z.object({ id: emagId, name: text }).nullish(),
+  ),
 });
 const orderSchema = z.object({
   id: emagId,
@@ -37,6 +70,9 @@ const orderSchema = z.object({
   modified: stamp,
   shipping_tax: z.union([z.string(), z.number()]),
   delivery_mode: z.enum(["courier", "pickup"]),
+  details: z
+    .object({ locker_id: text, locker_name: text, courier_external_office_id: text })
+    .nullish(),
   vouchers: z.array(z.unknown()).nullish(),
   shipping_tax_voucher_split: z.array(z.unknown()).nullish(),
   products: z.array(product).min(1).max(12),
@@ -65,16 +101,34 @@ const orderSchema = z.object({
 
 export function normalizeEmagOrder(raw: unknown) {
   const o = orderSchema.parse(raw);
-  if (
-    o.vouchers?.length ||
-    o.shipping_tax_voucher_split?.length ||
-    o.products.some((line) => line.product_voucher_split?.length || line.recycle_warranties?.length)
-  )
-    throw new ProviderError(
-      "Verifică baza de facturare pentru voucher, transport sau garanție înainte de import.",
-      "EMAG_FINANCIAL_REVIEW",
-      409,
-    );
+  if (o.products.some((line) => line.recycle_warranties?.length || Number(line.vat ?? 0) !== 0))
+    financialReview();
+  const parsedVouchers = z.array(voucher).safeParse(o.vouchers ?? []);
+  if (!parsedVouchers.success) financialReview();
+  const activeVouchers = parsedVouchers.data.filter((v) => v.status === 1);
+  if (new Set(activeVouchers.map((v) => v.voucher_id)).size !== activeVouchers.length)
+    financialReview();
+  const allocated = new Map<number, number>();
+  function splitDiscount(rawSplits: unknown[]) {
+    const parsed = z.array(voucherSplit).safeParse(rawSplits);
+    if (!parsed.success) return financialReview();
+    if (new Set(parsed.data.map((s) => s.voucher_id)).size !== parsed.data.length)
+      return financialReview();
+    return parsed.data.reduce((sum, split) => {
+      // Seller-funded zero-VAT discounts are verified end to end. eMAG-funded
+      // payments do not necessarily reduce the taxable sale and remain in review.
+      if (
+        split.offered_by !== "seller" ||
+        Number(split.vat) !== 0 ||
+        Number(split.vat_value) !== 0 ||
+        !activeVouchers.some((v) => v.voucher_id === split.voucher_id)
+      )
+        return financialReview();
+      const amount = discountAmount(split.value);
+      allocated.set(split.voucher_id, (allocated.get(split.voucher_id) ?? 0) + amount);
+      return sum + amount;
+    }, 0);
+  }
   const c = o.customer;
   const name = c.billing_name || c.name;
   const phone = c.billing_phone || c.phone_1 || c.shipping_phone || "";
@@ -98,6 +152,8 @@ export function normalizeEmagOrder(raw: unknown) {
       sku: p.ext_part_number,
       quantity: p.quantity,
       unit: bani(p.sale_price),
+      discount: splitDiscount(p.product_voucher_split ?? []),
+      vouchers: p.product_voucher_split ?? [],
       campaign: p.campaign ?? null,
     }))
     .sort((a, b) => a.id - b.id);
@@ -106,7 +162,19 @@ export function normalizeEmagOrder(raw: unknown) {
   if (new Set(lines.map((line) => line.id)).size !== lines.length)
     throw new ProviderError("eMAG a returnat linii duplicate.", "EMAG_DUPLICATE_LINES", 409);
   const subtotal = lines.reduce((sum, line) => sum + line.quantity * line.unit, 0);
-  const shipping = bani(o.shipping_tax);
+  const discount = lines.reduce((sum, line) => sum + line.discount, 0);
+  const shippingDiscount = splitDiscount(o.shipping_tax_voucher_split ?? []);
+  const shipping = bani(o.shipping_tax) - shippingDiscount;
+  if (shipping < 0 || lines.some((line) => line.discount > line.quantity * line.unit))
+    financialReview();
+  for (const v of activeVouchers) {
+    if (
+      Number(v.vat) !== 0 ||
+      Number(v.sale_price_vat) !== 0 ||
+      discountAmount(v.sale_price) !== (allocated.get(v.voucher_id) ?? 0)
+    )
+      financialReview();
+  }
   const billing = {
     name,
     phone,
@@ -133,6 +201,8 @@ export function normalizeEmagOrder(raw: unknown) {
     customer: undefined,
     products: undefined,
     subtotal,
+    discount,
+    shippingDiscount,
     shipping,
     lines,
     billing,
@@ -165,6 +235,7 @@ export async function importEmagOrder(
   raw: unknown,
   existingInvoice: boolean,
   actorId: string | null = null,
+  allowHistorical = false,
 ) {
   const o = normalizeEmagOrder(raw);
   const source = await db
@@ -189,7 +260,7 @@ export async function importEmagOrder(
       .run();
     return { orderId, status: "review" as const, reviewCode: "EMAG_CHANGED_FINANCIALS" };
   }
-  if (!source && (terminal || o.status === 4))
+  if (!source && (terminal || (o.status === 4 && !allowHistorical)))
     throw new ProviderError(
       "Comanda istorică eMAG necesită reconcilierea stocului și a documentelor.",
       "EMAG_HISTORICAL_REVIEW",
@@ -218,30 +289,50 @@ export async function importEmagOrder(
       "EMAG_SKU_REVIEW",
       409,
     );
+  const historical =
+    (!source && o.status === 4 && allowHistorical) ||
+    source?.review_code === "EMAG_HISTORICAL_REVIEW";
   const needsStock =
-    !terminal &&
-    (variants.some((v) => v.inventory_policy !== "deny" || !v.location_id) ||
-      (o.status === 4 && source?.review_code === "EMAG_STOCK_BASELINE_REQUIRED"));
-  const review = terminal
-    ? "EMAG_TERMINAL_ORDER"
-    : needsStock
-      ? "EMAG_STOCK_BASELINE_REQUIRED"
-      : null;
+    historical ||
+    (!terminal &&
+      (variants.some((v) => v.inventory_policy !== "deny" || !v.location_id) ||
+        (o.status === 4 && source?.review_code === "EMAG_STOCK_BASELINE_REQUIRED")));
+  const review = historical
+    ? "EMAG_HISTORICAL_REVIEW"
+    : terminal
+      ? "EMAG_TERMINAL_ORDER"
+      : needsStock
+        ? "EMAG_STOCK_BASELINE_REQUIRED"
+        : null;
+  const pickupName = o.details?.locker_name ?? null;
+  const pickupProvider =
+    pickupName && /^easybox\b/i.test(pickupName)
+      ? "sameday"
+      : pickupName && /^fanbox\b/i.test(pickupName)
+        ? "FAN Courier"
+        : null;
+  const pickupId = o.details?.locker_id ?? o.details?.courier_external_office_id ?? null;
   if (
     source &&
     source.modified === o.modified &&
     source.status === o.status &&
     source.payment_status === o.payment_status &&
-    !source.review_code &&
-    !review
+    ((!source.review_code && !review) || (historical && source.review_code === review))
   ) {
+    if (o.delivery_mode === "pickup")
+      await db
+        .prepare(
+          `UPDATE order_addresses SET pickup_point_provider=?,pickup_point_id=?,line2=? WHERE order_id=? AND address_type='shipping' AND EXISTS(SELECT 1 FROM emag_order_sources WHERE order_id=? AND mutation_token=?)`,
+        )
+        .bind(pickupProvider, pickupId, pickupName, orderId, orderId, source.mutation_token)
+        .run();
     await db
       .prepare(
         "UPDATE emag_order_sources SET checked_at=?,existing_invoice=? WHERE order_id=? AND mutation_token=?",
       )
       .bind(now, existingInvoice ? 1 : 0, orderId, source.mutation_token)
       .run();
-    return { orderId, status: "synced" as const, reviewCode: null };
+    return { orderId, status: "synced" as const, reviewCode: review };
   }
   if (source && source.modified === o.modified && source.status !== o.status)
     throw new ProviderError(
@@ -261,8 +352,8 @@ export async function importEmagOrder(
   const token = crypto.randomUUID();
   if (!source) {
     add(
-      `INSERT INTO orders(id,order_number,public_token,idempotency_key,channel_id,external_order_id,order_status,payment_status,fulfillment_status,currency,subtotal_bani,shipping_bani,total_bani,customer_name,customer_phone_e164,payment_method_requested,shipping_option_requested,placed_at)
-      VALUES(?,?,?,?,'channel_emag',?,'processing',?,'unfulfilled','RON',?,?,?,?,?,?,?,?)`,
+      `INSERT INTO orders(id,order_number,public_token,idempotency_key,channel_id,external_order_id,order_status,payment_status,fulfillment_status,currency,subtotal_bani,discount_bani,shipping_bani,total_bani,customer_name,customer_phone_e164,payment_method_requested,shipping_option_requested,placed_at)
+      VALUES(?,?,?,?,'channel_emag',?,'processing',?,'unfulfilled','RON',?,?,?,?,?,?,?,?,?)`,
       orderId,
       `EMAG-${o.id}`,
       crypto.randomUUID(),
@@ -270,8 +361,9 @@ export async function importEmagOrder(
       String(o.id),
       o.payment_status ? "authorized" : "unpaid",
       o.subtotal,
+      o.discount,
       o.shipping,
-      o.subtotal + o.shipping,
+      o.subtotal - o.discount + o.shipping,
       o.billing.name,
       o.billing.phone,
       o.payment_mode_id === 1
@@ -300,8 +392,8 @@ export async function importEmagOrder(
     for (const line of o.lines) {
       const v = variants.find((v) => v.sku === line.sku)!;
       add(
-        `INSERT INTO order_items(id,order_id,product_id,variant_id,sku,product_name,quantity,unit_price_bani,tax_rate_bps,line_subtotal_bani,line_total_bani,personalization_json)
-        VALUES(?,?,?,?,?,?,?,?,0,?,?,?)`,
+        `INSERT INTO order_items(id,order_id,product_id,variant_id,sku,product_name,quantity,unit_price_bani,tax_rate_bps,line_subtotal_bani,line_discount_bani,line_total_bani,personalization_json)
+        VALUES(?,?,?,?,?,?,?,?,0,?,?,?,?)`,
         `${orderId}-${line.id}`,
         orderId,
         v.product_id,
@@ -311,8 +403,9 @@ export async function importEmagOrder(
         line.quantity,
         line.unit,
         line.unit * line.quantity,
-        line.unit * line.quantity,
-        JSON.stringify({ campaign: line.campaign }),
+        line.discount,
+        line.unit * line.quantity - line.discount,
+        JSON.stringify({ campaign: line.campaign, marketplaceVouchers: line.vouchers }),
       );
     }
     for (const [type, address] of [
@@ -353,6 +446,16 @@ export async function importEmagOrder(
     );
   }
   const status = o.status === 0 ? "cancelled" : o.status >= 4 ? "completed" : "processing";
+  if (o.delivery_mode === "pickup")
+    add(
+      `UPDATE order_addresses SET pickup_point_provider=?,pickup_point_id=?,line2=? WHERE order_id=? AND address_type='shipping' AND ${sourceGate}`,
+      pickupProvider,
+      pickupId,
+      pickupName,
+      orderId,
+      orderId,
+      token,
+    );
   const fulfillment =
     o.status === 5
       ? "returned"

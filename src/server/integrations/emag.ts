@@ -65,9 +65,22 @@ export async function emagRequest(c: EmagCredentials, endpoint: Endpoint, body: 
       409,
     );
   }
+  const raw = await readProviderJson(response, 1_500_000);
+  const failure = z
+    .object({ isError: z.literal(true), messages: z.array(z.string()) })
+    .safeParse(raw);
+  if (
+    failure.success &&
+    failure.data.messages.some((message) => /invalid vendor ip/i.test(message))
+  )
+    throw new ProviderError(
+      "eMAG a respins IP-ul de ieșire. Autorizează numai adresa verificată a conectorului.",
+      "EMAG_IP_NOT_ALLOWED",
+      409,
+    );
   const envelope = z
     .object({ isError: z.literal(false), results: z.array(z.unknown()).nullish() })
-    .safeParse(await readProviderJson(response, 1_500_000));
+    .safeParse(raw);
   if (!envelope.success)
     throw new ProviderError(
       "eMAG a respins cererea sau răspunsul nu a putut fi verificat.",
