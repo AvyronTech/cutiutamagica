@@ -4710,6 +4710,14 @@ describe("Magic Gift Mode and anonymous Magic Vote", () => {
         "UPDATE orders SET order_status='completed',fulfillment_status='delivered' WHERE id=?",
       )
       .run(created.orderId);
+    await deliverGiftInvoice(env, created.orderId);
+    expect(send).not.toHaveBeenCalled(); // A manual order status is not a carrier confirmation.
+    sqlite
+      .prepare(
+        `INSERT INTO shipments(id,order_id,provider,awb,status,delivered_at,tracking_checked_at)
+      VALUES('gift-carrier',?,'smartship','GIFT-AWB','delivered','2026-12-17T01:00:00Z','2026-12-17T01:01:00Z')`,
+      )
+      .run(created.orderId);
     await Promise.all([
       deliverGiftInvoice(env, created.orderId),
       deliverGiftInvoice(env, created.orderId),

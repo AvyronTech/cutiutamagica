@@ -1,3 +1,4 @@
+import { carrierDeliverySql, invoiceOrderOpenSql } from "./invoice-eligibility";
 import { sendEmail } from "../integrations/resend";
 import { invoiceForOrder, officialOblioLink } from "./fiscal-pdf";
 import { PHONE_DISPLAY } from "@/lib/whatsapp";
@@ -7,7 +8,7 @@ import type { CommerceEnv } from "../integrations/provider-runtime";
 /** The existing invoice operation creates the document. Gift Mode only delivers it to its buyer. */
 export async function deliverGiftInvoice(env: CommerceEnv, orderId: string) {
   const gift = await env.DB.prepare(
-    "SELECT g.order_id FROM order_gifts g JOIN orders o ON o.id=g.order_id WHERE g.order_id=?1 AND g.invoice_delivery_status='pending' AND o.fulfillment_status='delivered' AND o.order_status!='cancelled'",
+    `SELECT g.order_id FROM order_gifts g JOIN orders o ON o.id=g.order_id WHERE g.order_id=?1 AND g.invoice_delivery_status='pending' AND ${invoiceOrderOpenSql()} AND ${carrierDeliverySql()}`,
   )
     .bind(orderId)
     .first();

@@ -1,3 +1,4 @@
+import { automaticInvoiceEligibility } from "./invoice-eligibility";
 import { deliverGiftInvoice } from "./gift-invoice";
 import { safeErrorMetadata } from "@/server/security/logging";
 import { emitOblioInvoice } from "@/server/integrations/oblio";
@@ -32,8 +33,9 @@ export async function issueInvoiceForOrder(
   env: CommerceEnv,
   orderId: string,
   admin: { id: string | null; email: string },
+  options: { automatic?: boolean } = {},
 ): Promise<{ invoiceId: string; invoiceNumber: string; pdfUrl: string | null }> {
-  if (env.APP_ENV !== "production") return issueInvoiceUnlocked(env, orderId, admin);
+  if (env.APP_ENV !== "production") return issueInvoiceUnlocked(env, orderId, admin, options);
   const token = crypto.randomUUID();
   const now = Date.now();
   const claim = await env.DB.prepare(
@@ -48,7 +50,7 @@ export async function issueInvoiceForOrder(
       409,
     );
   try {
-    return await issueInvoiceUnlocked(env, orderId, admin);
+    return await issueInvoiceUnlocked(env, orderId, admin, options);
   } finally {
     await env.DB.prepare(
       "UPDATE invoice_workflow_settings SET issue_lease_token=NULL,issue_lease_until_ms=0 WHERE id=1 AND issue_lease_token=?1",
@@ -62,7 +64,17 @@ async function issueInvoiceUnlocked(
   env: CommerceEnv,
   orderId: string,
   admin: { id: string | null; email: string },
+  options: { automatic?: boolean } = {},
 ): Promise<{ invoiceId: string; invoiceNumber: string; pdfUrl: string | null }> {
+  if (
+    options.automatic &&
+    !(await env.DB.prepare(`${automaticInvoiceEligibility} AND o.id=?1`).bind(orderId).first())
+  )
+    throw new ProviderError(
+      "Factura automată așteaptă livrarea confirmată de transportator.",
+      "ORDER_INVOICE_TRIGGER_PENDING",
+      409,
+    );
   const existing = await env.DB.prepare(
     `SELECT id, invoice_number FROM invoices
      WHERE order_id = ?1 AND invoice_type = 'invoice' AND status NOT IN ('cancelled', 'error')
@@ -226,6 +238,15 @@ async function issueInvoiceUnlocked(
       409,
     );
   }
+  if (
+    options.automatic &&
+    !(await env.DB.prepare(`${automaticInvoiceEligibility} AND o.id=?1`).bind(orderId).first())
+  )
+    throw new ProviderError(
+      "Comanda nu mai este eligibilă pentru facturarea automată.",
+      "ORDER_INVOICE_TRIGGER_PENDING",
+      409,
+    );
   const environment = env.APP_ENV === "production" ? "production" : "sandbox";
   const idempotencyKey = `invoice/${orderId}/v1`;
   const claim = await env.DB.prepare(
