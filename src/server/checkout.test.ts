@@ -4703,6 +4703,13 @@ describe("Magic Gift Mode and anonymous Magic Vote", () => {
       )
       .run(created.orderId, JSON.stringify({ email: "buyer@example.test" }));
     const { deliverGiftInvoice } = await import("./services/gift-invoice");
+    await deliverGiftInvoice(env, created.orderId);
+    expect(send).not.toHaveBeenCalled();
+    sqlite
+      .prepare(
+        "UPDATE orders SET order_status='completed',fulfillment_status='delivered' WHERE id=?",
+      )
+      .run(created.orderId);
     await Promise.all([
       deliverGiftInvoice(env, created.orderId),
       deliverGiftInvoice(env, created.orderId),

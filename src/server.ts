@@ -401,6 +401,10 @@ export default {
       (async () => {
         const { enqueueAutomaticInvoices, reconcileInvoiceWorkflows } =
           await import("./server/services/order-invoice-workflow");
+        const { runDispatchNotices } = await import("./server/services/dispatch-notices");
+        await runDispatchNotices(env).catch((error) =>
+          console.error("notice.schedule", safeErrorMetadata(error)),
+        );
         await enqueueAutomaticInvoices(env).catch((error) =>
           console.error("invoice.schedule", safeErrorMetadata(error)),
         );

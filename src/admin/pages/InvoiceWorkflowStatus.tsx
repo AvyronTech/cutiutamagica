@@ -28,7 +28,8 @@ export default function InvoiceWorkflowStatus() {
       <h2 className="font-semibold text-white">Facturare automată · Oblio și SPV</h2>
       <p className="text-xs text-slate-400">
         Facturile cu ramburs sunt emise după livrarea confirmată. Plata online confirmată
-        declanșează facturarea. Statusul SPV este citit din Oblio.
+        declanșează facturarea. Factura este transmisă clientului după livrare. Statusul SPV este
+        citit din Oblio.
       </p>
       {query.isError ? (
         <p role="alert" className="text-xs text-rose-200">

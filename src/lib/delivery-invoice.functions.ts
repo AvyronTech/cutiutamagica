@@ -80,3 +80,39 @@ export const registerCodCollection = createServerFn({ method: "POST" })
     await enqueueAutomaticInvoices(env, data.orderId);
     return { ok: true };
   });
+
+export const getDispatchNotices = createServerFn({ method: "GET" })
+  .middleware([requireAdminAuth])
+  .validator(z.object({ orderId: orderId.optional() }))
+  .handler(async ({ context, data }) => {
+    assertPermission(context.admin, "orders.read");
+    assertPermission(context.admin, "operations.read");
+    const query = `SELECT n.order_id,o.order_number,n.status,n.series,n.number,n.goods_bani,n.error_code,n.issued_at,
+    (SELECT i.invoice_number FROM invoices i WHERE i.order_id=o.id AND i.invoice_type='invoice' AND i.status IN('issued','paid') ORDER BY i.issued_at DESC LIMIT 1) AS invoice_number
+    FROM order_dispatch_notices n JOIN orders o ON o.id=n.order_id ${data.orderId ? "WHERE n.order_id=?1" : ""} ORDER BY n.updated_at DESC LIMIT 50`;
+    return (
+      await (data.orderId ? env.DB.prepare(query).bind(data.orderId) : env.DB.prepare(query)).all<{
+        order_id: string;
+        order_number: string;
+        status: string;
+        series: string;
+        number: string | null;
+        goods_bani: number | null;
+        error_code: string | null;
+        issued_at: string | null;
+        invoice_number: string | null;
+      }>()
+    ).results;
+  });
+export const openDispatchNotice = createServerFn({ method: "POST" })
+  .middleware([requireAdminAuth])
+  .validator(z.object({ orderId }))
+  .handler(async ({ context, data }) => {
+    assertPermission(context.admin, "orders.read");
+    assertPermission(context.admin, "operations.read");
+    const { getDispatchNoticePdf } = await import("@/server/services/dispatch-notices");
+    return getDispatchNoticePdf(
+      env as unknown as import("@/server/integrations/provider-runtime").CommerceEnv,
+      data.orderId,
+    );
+  });

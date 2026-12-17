@@ -709,6 +709,47 @@ describe("growth and commerce integration", () => {
     ).toMatchObject({ status: "pending" });
   }, 20_000);
 
+  it("creates one dispatch notice only for a new verified AWB and references it during later billing", async () => {
+    const { db, sql } = database();
+    sql.exec(`UPDATE dispatch_notice_settings SET enabled_at='2026-12-16T00:00:00Z';
+      UPDATE legal_entities SET status='verified' WHERE id='legal_entity_main';
+      INSERT OR REPLACE INTO operational_settings(key,value_json,updated_at) VALUES('commerce.checkout','{"invoiceProvider":"oblio","oblioEmail":"billing@example.test"}',strftime('%Y-%m-%dT%H:%M:%fZ','now'));
+      INSERT INTO orders(id,order_number,public_token,idempotency_key,channel_id,order_status,fulfillment_status,payment_method_requested,subtotal_bani,shipping_bani,total_bani,customer_name,customer_phone_e164) VALUES('dispatch-qa','CM-QA-DISPATCH','dispatch-token','dispatch-idem','channel_website','confirmed','packed','cash_on_delivery',18900,1199,20099,'Client QA','+40700000000');
+      INSERT INTO order_addresses(id,order_id,address_type,full_name,phone_e164,line1,city,county) VALUES('qa-shipping','dispatch-qa','shipping','Client QA','+40700000000','Locker QA','Cluj-Napoca','Cluj');
+      INSERT INTO order_items(id,order_id,product_id,variant_id,sku,product_name,quantity,unit_price_bani,tax_rate_bps,line_subtotal_bani,line_total_bani) VALUES('dispatch-line','dispatch-qa','product_hp_keeper','variant_hp_keeper_standard','CM-QA','Cutiuță QA',1,18900,0,18900,18900);
+      INSERT INTO shipments(id,order_id,provider,awb,status,created_at) VALUES('dispatch-label','dispatch-qa','sameday_eawb','QA-AWB','label_created','2026-12-17T00:00:00Z');`);
+    const { registerDispatchNotices, processDispatchNotice } =
+      await import("./services/dispatch-notices");
+    const oblio = await import("./integrations/oblio");
+    const emit = vi
+      .spyOn(oblio, "emitOblioNotice")
+      .mockResolvedValue({ series: "CMAV", number: "0003", pdfUrl: null });
+    try {
+      await registerDispatchNotices(db);
+      await registerDispatchNotices(db);
+      const runtime = { DB: db, APP_ENV: "production" } as unknown as CommerceEnv;
+      await Promise.all([
+        processDispatchNotice(runtime, "dispatch-qa"),
+        processDispatchNotice(runtime, "dispatch-qa"),
+      ]);
+      expect(emit).toHaveBeenCalledTimes(1);
+      expect(emit.mock.calls[0][1]).toMatchObject({
+        series: "CMAV",
+        awb: "QA-AWB",
+        customer: { address: "Adresă de livrare: Locker QA, Cluj-Napoca, Cluj" },
+        lines: [{ sku: "CM-QA", unitPrice: 189, quantity: 1 }],
+      });
+      expect(
+        sql.prepare("SELECT status,number,goods_bani FROM order_dispatch_notices").get(),
+      ).toMatchObject({ status: "issued", number: "0003", goods_bani: 18900 });
+      expect(
+        sql.prepare("SELECT count(*) n FROM invoices WHERE order_id='dispatch-qa'").get(),
+      ).toMatchObject({ n: 0 });
+    } finally {
+      emit.mockRestore();
+    }
+  });
+
   it("emits and delivers a single CM invoice for a confirmed COD delivery and records the actual SPV status", async () => {
     const { db, sql } = database();
     sql.exec(`UPDATE invoice_workflow_settings SET enabled_at='2026-12-16T00:00:00Z';

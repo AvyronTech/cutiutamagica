@@ -15,6 +15,7 @@ import type { CheckoutSettings } from "@/lib/checkout-settings";
 import BillingActivity from "./BillingActivity";
 import CourierActivity from "./CourierActivity";
 import InvoiceArchive from "./InvoiceArchive";
+import DispatchNoticePanel from "./DispatchNoticePanel";
 import InvoiceWorkflowStatus from "./InvoiceWorkflowStatus";
 import DeliveryFailurePanel from "./DeliveryFailurePanel";
 
@@ -29,6 +30,7 @@ export default function Billing() {
       <h1 className="text-xl font-semibold text-white sm:text-2xl">Facturare</h1>
       <BillingActivity />
       <InvoiceWorkflowStatus />
+      <DispatchNoticePanel />
       <DeliveryFailurePanel />
       <CourierActivity billing />
       <BillingWorkflow />

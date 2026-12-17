@@ -256,7 +256,13 @@ async function issueInvoiceUnlocked(
       );
   }
   try {
+    const dispatchNotice = await env.DB.prepare(
+      "SELECT series,number FROM order_dispatch_notices WHERE order_id=?1 AND status='issued'",
+    )
+      .bind(orderId)
+      .first<{ series: string; number: string }>();
     const result = await emitOblioInvoice(env, {
+      ...(dispatchNotice ? { dispatchNotice } : {}),
       orderId,
       accountEmail: settings.oblioEmail,
       taxId: value(entity, "tax_id"),
