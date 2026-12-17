@@ -1,5 +1,13 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+
+## 17 decembrie 2026 · Sincronizare directă SAMEDAY Easyway
+
+- Integrarea de citire folosește API-ul oficial SAMEDAY (SDK public: `SamedayGetAwbStatusHistoryRequest`) pentru AWB-uri deja asociate, cu secret Worker opțional `SAMEDAY_API_CREDENTIALS` (JSON `username` și `password`). În lipsa secretului, nu sunt programate cereri SAMEDAY; butonul din comandă indică lipsa accesului. Nu folosi credențialele portalului fără confirmarea furnizorului că sunt destinate API-ului. Nu extrage cookie-uri din eAWB.
+- Statusurile confirmate sunt reconciliate prin același flux tranzacțional al expedierilor, cu jurnal separat pentru SAMEDAY, deduplicare, notificare de refuz/neridicare, verificarea rambursului declarat și inițierea facturării la livrare. Notificările de preluare și recenzie folosesc evenimentele confirmate și coada existentă. Tariful comercial Easybox este cel configurat în politica magazinului (11,99 RON, gratuit de la 300 RON); SmartShip furnizează separat directorul de lockere și cotațiile de curier. Costul efectiv pentru comerciant se reconciliază din documentele SAMEDAY, inclusiv Easy Start.
+- `cashOnDelivery` din răspunsul documentat este valoarea declarată pe AWB. Plata serviciului de transport, livrarea și viramentul sunt evenimente distincte. Confirmarea încasării continuă prin acțiunea administrativă existentă, cu suma verificată; nu se deduce automat din status. Descoperirea automată a AWB-urilor create în aplicație și încasarea automată necesită accesul oficial la referințe și dovezi financiare. Tichetul de acces a fost înregistrat la SAMEDAY; nu există încă credențiale confirmate pentru contul C2C. Datele de clienți și tichetele individuale se consultă în fișele private ale comenzilor.
+- Fără migrare D1. Testele folosesc răspunsuri API sintetice și comenzi locale; integrarea trebuie verificată cu un AWB real de îndată ce accesul de citire este acordat.
+
 ## 17 decembrie 2026 · Avize de însoțire și transmiterea facturilor la livrare
 
 [Fluxul și limitele de operare](qa/2026-12-17-dispatch-notices.md). Schema 141 adaugă registrul unic CMAV. Emiterea folosește AWB-ul înregistrat, cu excluderea comenzilor facturate și a istoricului. Factura fiscală utilizează avizul existent, iar comunicarea către client este declanșată numai după confirmarea livrării.

@@ -43,6 +43,7 @@ export interface AdminOrder {
   shipmentId?: string;
   shipmentStatus?: string;
   deliveryRefused?: boolean;
+  samedayPhoneReview?: boolean;
   shipmentUpdatedAt?: string;
   awbRequestStatus?: "issuing" | "needs_review" | "issued";
   awbRequestErrorCode?: string;

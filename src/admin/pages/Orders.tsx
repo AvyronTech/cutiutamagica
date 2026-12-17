@@ -193,7 +193,7 @@ function OrderDetailPanel({
   const directEasybox = order.channelCode === "website" && order.shippingOption === "easybox";
   const samedayShipment = order.shipmentProvider === SAMEDAY_EAWB_PROVIDER;
   const smartshipShipment = order.shipmentProvider === "smartship";
-  const canRefreshTracking = smartshipShipment && Boolean(order.shipmentId);
+  const canRefreshTracking = (smartshipShipment || samedayShipment) && Boolean(order.shipmentId);
   const shipmentState = order.shipmentStatus ? SHIPMENT_STATES[order.shipmentStatus] : undefined;
   const trackingActionCount =
     Number(Boolean(order.awb)) + Number(Boolean(order.trackingUrl)) + Number(canRefreshTracking);

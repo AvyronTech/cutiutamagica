@@ -35,6 +35,7 @@ import {
   enqueueTrackingChecks,
   getAdminShippingInsightsData,
   refreshSmartShipTracking,
+  refreshCarrierTracking,
 } from "./services/shipping-insights";
 import {
   createSmartShipAwb,
@@ -459,6 +460,98 @@ describe("growth and commerce integration", () => {
         )
         .get(),
     ).toMatchObject({ count: 2 });
+  });
+  it("reconciles direct SAMEDAY scans without treating the requested COD as paid", async () => {
+    const { db, sql, actor } = database();
+    sql.exec(`INSERT INTO orders(id,order_number,public_token,idempotency_key,channel_id,order_status,fulfillment_status,subtotal_bani,shipping_bani,total_bani,customer_name,customer_email,customer_phone_e164,payment_method_requested)
+      VALUES('direct-order','CM-DIRECT','direct-public','direct-idem','channel_website','confirmed','packed',11900,1199,13099,'Client QA','qa@example.test','+40700000000','cash_on_delivery');
+      INSERT INTO shipments(id,order_id,provider,external_shipment_id,awb,status) VALUES('direct-shipment','direct-order','sameday_eawb','TEST-AWB','TEST-AWB','label_created');`);
+    const sendBatch = vi.fn(async () => undefined);
+    const env = {
+      DB: db,
+      COMMERCE_EVENTS: { sendBatch },
+      SAMEDAY_API_CREDENTIALS: JSON.stringify({ username: "qa", password: "qa" }),
+    } as unknown as CommerceEnv;
+    const status = (statusLabel: string, delivered = false, cod = 130.99) => ({
+      expeditionSummary: {
+        awbNumber: "TEST-AWB",
+        delivered,
+        canceled: false,
+        cashOnDelivery: cod,
+        deliveredAt: delivered ? "2026-12-17T17:00:00+0200" : null,
+      },
+      expeditionStatus: {
+        statusId: delivered ? 2 : 1,
+        statusLabel,
+        statusDate: "2026-12-17T17:00:00+0200",
+      },
+      expeditionHistory: [],
+    });
+    let payload = status("Am înregistrat plata pentru serviciul de livrare");
+    const fetchMock = vi.fn(
+      async (url: string) =>
+        new Response(
+          JSON.stringify(url.endsWith("/authenticate") ? { token: "qa-token" } : payload),
+        ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    await enqueueTrackingChecks({ ...env, SAMEDAY_API_CREDENTIALS: undefined });
+    expect(sendBatch).not.toHaveBeenCalled();
+    await refreshCarrierTracking(env, "direct-shipment", actor);
+    expect(
+      sql.prepare("SELECT status FROM shipments WHERE id='direct-shipment'").get(),
+    ).toMatchObject({ status: "label_created" });
+    expect(
+      sql.prepare("SELECT payment_status,paid_bani FROM orders WHERE id='direct-order'").get(),
+    ).toMatchObject({ payment_status: "unpaid", paid_bani: 0 });
+    payload = status("Coletul a fost ridicat de către curier din punctul de predare");
+    await refreshCarrierTracking(env, "direct-shipment", actor);
+    expect(
+      sql.prepare("SELECT fulfillment_status FROM orders WHERE id='direct-order'").get(),
+    ).toMatchObject({ fulfillment_status: "shipped" });
+    expect(await customerOrderSnapshot(db, "direct-order")).toMatchObject({ in_transit: 1 });
+    expect(
+      sql
+        .prepare(
+          "SELECT COUNT(*) AS n FROM outbox_events WHERE aggregate_id='direct-order' AND destination='customer.shipped'",
+        )
+        .get(),
+    ).toMatchObject({ n: 1 });
+    payload = status("Coletul a fost livrat cu succes", true, 131);
+    await expect(refreshCarrierTracking(env, "direct-shipment", actor)).rejects.toThrow(
+      /Rambursul SAMEDAY/,
+    );
+    expect(
+      sql.prepare("SELECT fulfillment_status FROM orders WHERE id='direct-order'").get(),
+    ).toMatchObject({ fulfillment_status: "shipped" });
+    payload = status("Coletul a fost livrat cu succes", true);
+    await refreshCarrierTracking(env, "direct-shipment", actor);
+    await refreshCarrierTracking(env, "direct-shipment", actor);
+    expect(
+      sql
+        .prepare(
+          "SELECT fulfillment_status,payment_status,paid_bani FROM orders WHERE id='direct-order'",
+        )
+        .get(),
+    ).toMatchObject({ fulfillment_status: "delivered", payment_status: "unpaid", paid_bani: 0 });
+    expect(
+      sql.prepare("SELECT delivered_at FROM shipments WHERE id='direct-shipment'").get(),
+    ).toMatchObject({ delivered_at: "2026-12-17T15:00:00.000Z" });
+    expect(
+      sql
+        .prepare(
+          "SELECT COUNT(*) AS n FROM outbox_events WHERE aggregate_id='direct-order' AND destination='customer.review'",
+        )
+        .get(),
+    ).toMatchObject({ n: 1 });
+    expect(
+      sql
+        .prepare(
+          "SELECT COUNT(*) AS n FROM admin_notifications WHERE deduplication_key='sameday-cod-check/direct-order'",
+        )
+        .get(),
+    ).toMatchObject({ n: 1 });
+    expect(await customerOrderSnapshot(db, "direct-order")).toMatchObject({ arrived: 1 });
   });
   it("recognizes a refusal even after a later generic carrier notice, but honors actual delivery", () => {
     const payload = {
