@@ -823,7 +823,9 @@ function ProductPage() {
           key={product.id}
           slug={product.id}
           name={product.name}
-          products={products.map(({ id, name: productName }) => ({ id, name: productName }))}
+          products={products
+            .filter(({ availability }) => availability !== "coming_soon")
+            .map(({ id, name: productName }) => ({ id, name: productName }))}
           initial={reviews}
         />
 

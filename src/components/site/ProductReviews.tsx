@@ -4,7 +4,13 @@ import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { clearCustomerSession } from "@/lib/customer-session";
-import { reviewApi, reviewCountries, type Reviewer, type ReviewList } from "@/lib/reviews";
+import {
+  reviewApi,
+  reviewCountries,
+  type Reviewer,
+  type ReviewList,
+  type ReviewScope,
+} from "@/lib/reviews";
 import { ReviewCard, ReviewStars } from "./ReviewCard";
 import { ArrowLeft, ArrowRight, MessageSquare } from "lucide-react";
 import { useReducedMotion } from "framer-motion";
@@ -16,11 +22,13 @@ export function ProductReviews({
   name,
   products,
   initial,
+  scope = "product",
 }: {
   slug: string;
   name: string;
   products: Array<{ id: string; name: string }>;
   initial: ReviewList;
+  scope?: ReviewScope;
 }) {
   const id = useId(),
     carousel = useRef<HTMLDivElement>(null),
@@ -34,6 +42,9 @@ export function ProductReviews({
     [error, setError] = useState(""),
     [rating, setRating] = useState(0),
     reduced = useReducedMotion();
+  const isWorkshop = scope === "workshop";
+  const defaultProduct = products.some((product) => product.id === slug) ? slug : products[0]?.id;
+  const canReview = isWorkshop ? Boolean(defaultProduct) : defaultProduct === slug;
   const [savedReview, setSavedReview] = useState<SavedReview | null>(null);
   const sending = useRef(false);
   const queryClient = useQueryClient();
@@ -45,15 +56,15 @@ export function ProductReviews({
   const account = useQuery({
     queryKey: ["reviewer"],
     queryFn: () => reviewApi<Reviewer | null>("/api/v1/reviewer"),
-    enabled: open,
+    enabled: open && canReview,
     retry: false,
     staleTime: 30000,
   });
   const query = useQuery({
-    queryKey: ["reviews", slug, page],
+    queryKey: ["reviews", scope, isWorkshop ? null : slug, page],
     queryFn: () =>
       reviewApi<ReviewList>(
-        `/api/v1/reviews?product=${slug}&offset=${page * REVIEWS_PER_PAGE}&limit=${REVIEWS_PER_PAGE}`,
+        `/api/v1/reviews?scope=${scope}${isWorkshop ? "" : `&product=${slug}`}&offset=${page * REVIEWS_PER_PAGE}&limit=${REVIEWS_PER_PAGE}`,
       ),
     initialData: page === 0 ? initial : undefined,
     staleTime: 30000,
@@ -129,10 +140,14 @@ export function ProductReviews({
       if (!savedReview && !rating) throw new Error("Alege între 1 și 5 stele.");
       const photo = form.get("photo");
       const locale = inferredLocale();
-      const selectedProduct = savedReview?.productSlug ?? String(form.get("productSlug") || slug);
+      const selectedProduct =
+        savedReview?.productSlug ?? String(form.get("productSlug") || defaultProduct || slug);
+      if (!savedReview && !products.some((product) => product.id === selectedProduct))
+        throw new Error("Poți trimite o recenzie după lansarea cutiuței.");
       await saveReviewWithPhoto({
         draft: {
           productSlug: selectedProduct,
+          scope,
           displayName: account.data ? undefined : form.get("displayName"),
           email: account.data ? undefined : form.get("email"),
           rating,
@@ -149,7 +164,7 @@ export function ProductReviews({
       trackGrowthEvent("review_submitted", {
         productSlug: selectedProduct,
         quantity: 1,
-        properties: { rating, mode: account.data ? "account" : "guest" },
+        properties: { rating, mode: account.data ? "account" : "guest", scope },
       });
       setMessage("Mulțumim! Recenzia ta va apărea după verificare.");
       setOpen(false);
@@ -166,14 +181,16 @@ export function ProductReviews({
     <section id="recenzii" className="product-reviews scroll-mt-24" aria-labelledby={`${id}-title`}>
       <div className="product-reviews-heading">
         <div>
-          <p className="catalog-eyebrow">{storeText("Păreri și mici povești")}</p>
+          <p className="catalog-eyebrow">
+            {storeText(isWorkshop ? "Păreri din atelier" : "Păreri și mici povești")}
+          </p>
           <h2 id={`${id}-title`}>{storeText("Cum a sunat povestea ta?")}</h2>
           <p>{storeText(name)}</p>
           {!!data?.total && (
             <p>
               <ReviewStars rating={Math.round(data.average || 0)} />{" "}
-              {storeText(data.average?.toFixed(1))} / 5 · {storeText(data.total)}
-              {storeText(" recenzii aprobate")}
+              {storeText(data.average?.toFixed(1))} / 5 · {storeText(data.total)}{" "}
+              {storeText(data.total === 1 ? "recenzie" : "recenzii")}
             </p>
           )}
           {!!data?.nativeTotal && data.nativeTotal !== data.total && (
@@ -183,25 +200,27 @@ export function ProductReviews({
             </p>
           )}
         </div>
-        <button
-          className="review-button"
-          aria-expanded={open}
-          aria-controls={`${id}-form`}
-          onClick={() => {
-            setOpen(!open);
-            setError("");
-          }}
-        >
-          {" "}
-          {storeText(open ? "Închide formularul" : "Scrie o recenzie")}{" "}
-        </button>
+        {canReview && (
+          <button
+            className="review-button"
+            aria-expanded={open}
+            aria-controls={`${id}-form`}
+            onClick={() => {
+              setOpen(!open);
+              setError("");
+            }}
+          >
+            {" "}
+            {storeText(open ? "Închide formularul" : "Scrie o recenzie")}{" "}
+          </button>
+        )}
       </div>
       {message && (
         <p role="status" className="review-feedback">
           {storeText(message)}
         </p>
       )}
-      {open && (
+      {open && canReview && (
         <div id={`${id}-form`} className="review-form-wrap">
           {account.data ? (
             <p>
@@ -249,8 +268,10 @@ export function ProductReviews({
                 </label>
               </div>
               <label className="review-product-field">
-                {storeText("Cutiuța despre care scrii")}
-                <select name="productSlug" defaultValue={slug} required>
+                {storeText(
+                  isWorkshop ? "Modelul cutiuței personalizate" : "Cutiuța despre care scrii",
+                )}
+                <select name="productSlug" defaultValue={defaultProduct} required>
                   {products.map((product) => (
                     <option key={product.id} value={product.id}>
                       {storeText(product.name)}
@@ -317,7 +338,9 @@ export function ProductReviews({
                   <label className="review-consent">
                     <input type="checkbox" name="consent" required />
                     {storeText(
-                      "Accept publicarea numelui afișat și a părerii mele după verificare.",
+                      isWorkshop
+                        ? "Accept publicarea numelui afișat, a părerii mele și a fotografiei alese, dacă încarc una, după verificare."
+                        : "Accept publicarea numelui afișat și a părerii mele după verificare.",
                     )}{" "}
                     <Link to="/politica-de-confidentialitate">
                       {storeText("Confidențialitate")}
@@ -368,6 +391,17 @@ export function ProductReviews({
           onFocusCapture={() => setPaused(true)}
           onBlurCapture={() => setPaused(false)}
         >
+          <div
+            ref={carousel}
+            className="product-review-carousel__track"
+            aria-label={storeFormat`Recenzii pentru ${name}`}
+          >
+            {displayedReviews.map((review, index) => (
+              <div key={review.id} data-review-slide={index}>
+                <ReviewCard review={review} />
+              </div>
+            ))}
+          </div>
           {displayedReviews.length > 1 && (
             <div className="product-review-carousel__meta">
               <div className="product-review-carousel__controls">
@@ -391,17 +425,6 @@ export function ProductReviews({
               </div>
             </div>
           )}
-          <div
-            ref={carousel}
-            className="product-review-carousel__track"
-            aria-label={storeFormat`Recenzii pentru ${name}`}
-          >
-            {displayedReviews.map((review, index) => (
-              <div key={review.id} data-review-slide={index}>
-                <ReviewCard review={review} />
-              </div>
-            ))}
-          </div>
           {displayedReviews.length > 1 && (
             <div className="product-review-carousel__dots" aria-hidden>
               {displayedReviews.map((review, index) => (
@@ -413,7 +436,15 @@ export function ProductReviews({
       ) : (
         <div className="product-reviews-empty">
           <MessageSquare size={19} aria-hidden />
-          <p>{storeText("Lasă prima recenzie pentru această cutiuță.")}</p>
+          <p>
+            {storeText(
+              isWorkshop
+                ? "Povestește-ne despre cutiuța pe care ai personalizat-o."
+                : canReview
+                  ? "Lasă prima recenzie pentru această cutiuță."
+                  : "Recenziile vor fi disponibile după lansarea cutiuței.",
+            )}
+          </p>
         </div>
       )}
       {(page > 0 || (data?.total ?? 0) > (page + 1) * REVIEWS_PER_PAGE) && (

@@ -553,7 +553,7 @@ export async function listAdminProducts(
       (
         SELECT AVG(CAST(r.rating AS REAL))
         FROM product_reviews r
-        WHERE r.product_id = ap.id AND r.status = 'approved'
+        WHERE r.product_id = ap.id AND r.status = 'approved' AND r.review_scope = 'product'
       ) AS average_rating
     FROM v_admin_product_catalog ap
     JOIN products p ON p.id = ap.id

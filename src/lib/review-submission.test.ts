@@ -40,6 +40,18 @@ describe("review and photo recovery", () => {
     ).rejects.toThrow("JPG, PNG sau WebP");
     expect(fetch).not.toHaveBeenCalled();
   });
+  it("refuses photos above the same 5 MB limit as the API before creating a review", async () => {
+    vi.stubGlobal("fetch", vi.fn());
+    await expect(
+      saveReviewWithPhoto({
+        draft: { productSlug: "kitten", scope: "workshop" },
+        photo: new File([new Uint8Array(5_000_001)], "large.png", { type: "image/png" }),
+        saved: null,
+        onSaved: vi.fn(),
+      }),
+    ).rejects.toThrow("maximum 5 MB");
+    expect(fetch).not.toHaveBeenCalled();
+  });
   it("can finish without a photo when a review is already saved", async () => {
     vi.stubGlobal("fetch", vi.fn());
     const saved = { id: "review-test", productSlug: "hp-keeper" };

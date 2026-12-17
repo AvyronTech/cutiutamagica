@@ -1,4 +1,6 @@
 import { playStoreAudio, stopStoreAudio } from "@/lib/store-audio";
+import { ProductReviews } from "@/components/site/ProductReviews";
+import { getPublicReviews } from "@/lib/reviews.functions";
 import { useDisplayMoney } from "@/store/store-preferences-context";
 import { ChevronRight, CreditCard, Play, Square, Truck } from "lucide-react";
 import { isEnglishStore, storeText } from "@/i18n/storefront";
@@ -45,7 +47,13 @@ export const Route = createFileRoute("/personalizeaza")({
     model: typeof raw.model === "string" ? raw.model : undefined,
     resume: raw.resume === true ? true : undefined,
   }),
-  loader: () => getPublicShippingPolicy(),
+  loader: async () => {
+    const [shipping, reviews] = await Promise.all([
+      getPublicShippingPolicy(),
+      getPublicReviews({ data: { slug: null, scope: "workshop" } }),
+    ]);
+    return { shipping, reviews };
+  },
   component: WorkshopPage,
   head: () => {
     const seo = seoHead({
@@ -63,7 +71,7 @@ export const Route = createFileRoute("/personalizeaza")({
   },
 });
 function WorkshopPage() {
-  const shipping = Route.useLoaderData();
+  const { shipping, reviews } = Route.useLoaderData();
   const { model, resume } = Route.useSearch(),
     { products } = useShop();
   const query = useQuery({
@@ -187,6 +195,15 @@ function WorkshopPage() {
         </p>
       </details>
       <ReturnBenefit footer />
+      <ProductReviews
+        scope="workshop"
+        slug="kitten"
+        name="Cutiuță muzicală personalizată"
+        initial={reviews}
+        products={(data?.bodies ?? [])
+          .filter((model) => ["kitten", "sunshine"].includes(model.slug))
+          .map((model) => ({ id: model.slug, name: model.slug === "kitten" ? "Bej" : "Negru" }))}
+      />
     </div>
   );
 }

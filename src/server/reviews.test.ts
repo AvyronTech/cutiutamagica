@@ -34,6 +34,7 @@ class Statement {
 }
 function bindings() {
   const cache = new Map<string, string>();
+  const media = new Map<string, { bytes: ArrayBuffer; contentType: string }>();
   return {
     DB: {
       prepare: (sql: string) => new Statement(sql),
@@ -61,10 +62,33 @@ function bindings() {
       },
     },
     MEDIA: {
-      async put(_key: string, body: ReadableStream) {
-        return { size: (await new Response(body).arrayBuffer()).byteLength };
+      async put(
+        key: string,
+        body: BodyInit,
+        options?: { httpMetadata?: { contentType?: string } },
+      ) {
+        const bytes = await new Response(body).arrayBuffer();
+        media.set(key, {
+          bytes,
+          contentType: options?.httpMetadata?.contentType || "application/octet-stream",
+        });
+        return { size: bytes.byteLength };
       },
-      async delete() {},
+      async get(key: string) {
+        const object = media.get(key);
+        return (
+          object && {
+            body: object.bytes.slice(0),
+            httpEtag: '"local-test-photo"',
+            writeHttpMetadata(headers: Headers) {
+              headers.set("content-type", object.contentType);
+            },
+          }
+        );
+      },
+      async delete(key: string) {
+        media.delete(key);
+      },
     },
   } as unknown as Env;
 }
@@ -211,6 +235,58 @@ describe("reviews and moderation using real SQLite", () => {
       "catalog.write",
     );
   });
+  it("deletes a review from active moderation and restores it without changing submission time", async () => {
+    const id = await reviewId();
+    const submittedAt = "2026-12-17T05:23:41.123Z";
+    sqlite.prepare("UPDATE product_reviews SET created_at=? WHERE id=?").run(submittedAt, id);
+    expect((await moderate(id, "approved")).status).toBe(200);
+    expect((await listReviews(env, null)).total).toBe(1);
+
+    expect((await moderate(id, "deleted", 2)).status).toBe(200);
+    expect((await listReviews(env, null)).total).toBe(0);
+    expect(await listPublicReviewRatings(env)).toEqual({});
+    const active = (await handleReviews(request("admin/reviews?status=all"), env))!;
+    expect(((await active.json()) as { data: unknown }).data).toMatchObject({
+      reviews: [],
+      counts: [{ status: "deleted", count: 1 }],
+    });
+    const archive = (await handleReviews(request("admin/reviews?status=deleted"), env))!;
+    expect(
+      ((await archive.json()) as { data: { reviews: unknown[] } }).data.reviews[0],
+    ).toMatchObject({
+      id,
+      status: "deleted",
+      createdAt: submittedAt,
+      version: 3,
+      featured: 0,
+    });
+    expect((await moderate(id, "approved", 3)).status).toBe(409);
+    expect(() =>
+      sqlite.prepare("UPDATE product_reviews SET status='approved' WHERE id=?").run(id),
+    ).toThrow();
+
+    expect((await moderate(id, "pending", 3)).status).toBe(200);
+    const pending = (await handleReviews(request("admin/reviews?status=pending"), env))!;
+    expect(
+      ((await pending.json()) as { data: { reviews: unknown[] } }).data.reviews[0],
+    ).toMatchObject({
+      id,
+      status: "pending",
+      createdAt: submittedAt,
+      deletedAt: null,
+      version: 4,
+    });
+    expect((await moderate(id, "approved", 4)).status).toBe(200);
+    expect((await listReviews(env, null)).total).toBe(1);
+    expect(
+      sqlite.prepare("SELECT created_at,deleted_at FROM product_reviews WHERE id=?").get(id),
+    ).toMatchObject({ created_at: submittedAt, deleted_at: null });
+    expect(
+      sqlite
+        .prepare("SELECT count(*) n FROM audit_log WHERE entity_id=? AND action='review.moderated'")
+        .get(id)!.n,
+    ).toBe(4);
+  });
   it("validates stars, guest data, consent, honeypot and body size", async () => {
     for (const extra of [
       { rating: 0 },
@@ -244,6 +320,128 @@ describe("reviews and moderation using real SQLite", () => {
       sqlite.prepare("SELECT status,source,featured,account_id FROM product_reviews").get(),
     ).toMatchObject({ status: "pending", source: "store", featured: 0, account_id: null });
     expect((await submit()).status).toBe(409);
+  });
+  it("keeps personalized reviews separate from catalog reviews and their ratings", async () => {
+    sqlite.prepare("UPDATE products SET storefront_state='available' WHERE slug='kitten'").run();
+    const wrongBody = await submit({ ...input, scope: "workshop" });
+    expect(wrongBody.status).toBe(404);
+
+    const normal = await submit({ ...input, productSlug: "kitten", rating: 5 });
+    const workshop = await submit({
+      ...input,
+      productSlug: "kitten",
+      scope: "workshop",
+      rating: 2,
+    });
+    expect(normal.status).toBe(201);
+    expect(workshop.status).toBe(201);
+    const normalId = (await normal.json<{ data: { id: string } }>()).data.id;
+    const workshopId = (await workshop.json<{ data: { id: string } }>()).data.id;
+    expect((await listReviews(env, null, 0, 20, "workshop")).total).toBe(0);
+    expect((await moderate(normalId)).status).toBe(200);
+    expect((await moderate(workshopId)).status).toBe(200);
+    expect((await listReviews(env, "kitten")).reviews.map((review) => review.id)).toEqual([
+      normalId,
+    ]);
+    expect(await listPublicReviewRatings(env)).toEqual({ kitten: { total: 1, average: 5 } });
+    const atelier = await listReviews(env, null, 0, 20, "workshop");
+    expect(atelier).toMatchObject({
+      total: 1,
+      average: 2,
+      nativeTotal: 0,
+      reviews: [
+        {
+          id: workshopId,
+          scope: "workshop",
+          productName: "Cutiuță muzicală personalizată · Bej",
+          schemaEligible: false,
+        },
+      ],
+    });
+    const admin = (await handleReviews(
+      request("admin/reviews?status=approved&scope=workshop"),
+      env,
+    ))!;
+    expect((await admin.json<{ data: { reviews: unknown[] } }>()).data.reviews).toMatchObject([
+      { id: workshopId },
+    ]);
+  });
+  it("permits an authenticated atelier reviewer to upload a photo, visible to admins before approval and public only after approval", async () => {
+    const accountId = "workshop-review-account";
+    const token = "a".repeat(64);
+    sqlite
+      .prepare(
+        "INSERT INTO review_accounts(id,email,display_name,password_hash,password_salt) VALUES(?,?,?,?,?)",
+      )
+      .run(
+        accountId,
+        "atelier@example.test",
+        "Atelier test",
+        "unused-test-hash",
+        "unused-test-salt",
+      );
+    sqlite
+      .prepare("INSERT INTO review_sessions(token_hash,account_id,expires_at) VALUES(?,?,?)")
+      .run(await digest(token), accountId, Math.floor(Date.now() / 1000) + 3600);
+    const cookie = `cm_reviewer=${token}`;
+    const review = await submit({ ...input, productSlug: "kitten", scope: "workshop" }, cookie);
+    expect(review.status).toBe(201);
+    const id = (await review.json<{ data: { id: string } }>()).data.id;
+    const image = readFileSync(resolve("public/icon-192.png"));
+    const form = new FormData();
+    form.set("photo", new File([new Uint8Array(image)], "review-test.png", { type: "image/png" }));
+    const upload = new Request(`https://cutiutamagica.eu/api/v1/reviews/${id}/photo`, {
+      method: "POST",
+      headers: { origin: "https://cutiutamagica.eu", cookie },
+      body: form,
+    });
+    expect((await handleReviews(upload, env))!.status).toBe(201);
+    expect((await handleReviews(request(`review-media/${id}`), env))!.status).toBe(404);
+    vi.mocked(authenticateAdminRequest).mockRejectedValueOnce(
+      Object.assign(new Error("Interzis"), { statusCode: 403 }),
+    );
+    expect((await handleReviews(request(`admin/reviews/${id}/photo`), env))!.status).toBe(403);
+    const adminPhoto = (await handleReviews(request(`admin/reviews/${id}/photo`), env))!;
+    expect(adminPhoto.status).toBe(200);
+    expect(adminPhoto.headers.get("cache-control")).toBe("private, no-store");
+    expect(adminPhoto.headers.get("content-type")).toBe("image/png");
+    expect((await moderate(id)).status).toBe(200);
+    const reviews = await listReviews(env, null, 0, 20, "workshop");
+    expect(reviews.reviews[0]).toMatchObject({
+      scope: "workshop",
+      photoUrl: `/api/v1/review-media/${id}`,
+    });
+    const photo = (await handleReviews(request(`review-media/${id}`), env))!;
+    expect(photo.status).toBe(200);
+    expect(photo.headers.get("cache-control")).toBe("public, no-cache, must-revalidate");
+    expect(await photo.arrayBuffer()).toEqual(await adminPhoto.arrayBuffer());
+    expect((await moderate(id, "pending", 2)).status).toBe(200);
+    const withdrawnPhoto = (await handleReviews(request(`review-media/${id}`), env))!;
+    expect(withdrawnPhoto.status).toBe(404);
+    expect(withdrawnPhoto.headers.get("cache-control")).toBe("no-store");
+  });
+  it("accepts reviews for launched and sold-out models but rejects future products", async () => {
+    sqlite
+      .prepare("UPDATE products SET storefront_state='coming_soon' WHERE slug=?")
+      .run(input.productSlug);
+    const future = await submit();
+    expect(future.status).toBe(409);
+    expect((await future.json()) as object).toMatchObject({
+      error: { message: "Poți trimite o recenzie după lansarea cutiuței." },
+    });
+    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM product_reviews").get()!.count).toBe(0);
+    expect((await listReviews(env, input.productSlug)).total).toBe(0);
+
+    sqlite
+      .prepare("UPDATE products SET storefront_state='out_of_stock' WHERE slug=?")
+      .run(input.productSlug);
+    expect((await submit()).status).toBe(201);
+
+    sqlite
+      .prepare("UPDATE products SET storefront_state='available' WHERE slug=?")
+      .run(input.productSlug);
+    expect((await submit({ ...input, email: "another@example.test" })).status).toBe(201);
+    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM product_reviews").get()!.count).toBe(2);
   });
   it("accepts critical reviews and limits repeated submissions atomically", async () => {
     expect((await submit({ ...input, rating: 1 })).status).toBe(201);

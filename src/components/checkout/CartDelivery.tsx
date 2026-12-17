@@ -276,6 +276,7 @@ export function CartDelivery({
                 setQuote({ offer, context });
               }}
               autoSelectBestOffer
+              showIncompleteHint={false}
             />
           )}
           <p className="magic-cart-delivery-status" role="status">
