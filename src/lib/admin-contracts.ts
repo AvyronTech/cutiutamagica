@@ -28,6 +28,7 @@ export interface AdminOrder {
   manualWorkshop?: boolean;
   personalized?: boolean;
   manualWorkshopPhotoPending?: boolean;
+  manualDropoffConfirmed?: boolean;
   fulfillmentStatus: string;
   date: string;
   deliveryMethod: string;

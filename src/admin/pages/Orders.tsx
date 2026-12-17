@@ -232,6 +232,12 @@ function OrderDetailPanel({
       return;
     }
     if (
+      currentStatus === "Expediată" &&
+      samedayShipment &&
+      !window.confirm("Confirmi din SAMEDAY că a fost preluat coletul de către curier din locker?")
+    )
+      return;
+    if (
       currentStatus === "Livrată" &&
       samedayShipment &&
       !window.confirm(
@@ -546,6 +552,7 @@ function OrderDetailPanel({
                     canTransitionOrderStatus(order.status, status) &&
                     (!order.deliveryRefused || status === order.status) &&
                     (!order.manualWorkshopPhotoPending ||
+                      (order.manualDropoffConfirmed && ["Expediată", "Livrată"].includes(status)) ||
                       status === "Anulată" ||
                       status === order.status) &&
                     (!awaitingOnlinePayment || status === "Anulată" || status === order.status);

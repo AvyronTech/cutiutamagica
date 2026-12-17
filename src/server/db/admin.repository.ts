@@ -42,6 +42,7 @@ const ORDER_DETAIL_FIELDS = `,
     EXISTS(SELECT 1 FROM order_items i WHERE i.order_id=o.id
       AND json_extract(i.personalization_json,'$.source')='admin_manual'
       AND json_extract(i.personalization_json,'$.manual.photoStatus') IS NOT 'ready') AS manual_photo_pending,
+    EXISTS(SELECT 1 FROM shipments s JOIN shipment_events e ON e.shipment_id=s.id WHERE s.order_id=o.id AND s.provider='sameday_eawb' AND s.awb IS NOT NULL AND s.status NOT IN('cancelled','returned') AND e.status='sender_dropoff_confirmed' AND json_extract(e.metadata_json,'$.source')='admin') AS manual_dropoff_confirmed,
     oa.pickup_point_provider,
     es.carrier AS emag_carrier, es.payment_status AS emag_payment_status,
     (SELECT group_concat(DISTINCT NULLIF(cargo_provider,'')) FROM marketplace_packages
@@ -165,6 +166,7 @@ function mapOrder(row: DbRow): AdminOrder {
     personalized: numberValue(row.personalized) === 1,
     manualWorkshopPhotoPending:
       row.manual_photo_pending == null ? undefined : numberValue(row.manual_photo_pending) === 1,
+    manualDropoffConfirmed: numberValue(row.manual_dropoff_confirmed) === 1,
     paymentProvider:
       stringValue(row.payment_provider_actual) ||
       stringValue(row.payment_provider_requested) ||
@@ -1279,7 +1281,8 @@ export async function updateOrderStatus(
       EXISTS(SELECT 1 FROM order_tags WHERE order_id=orders.id AND tag='studio_payment_unconfirmed') AS manual_payment_pending,
       EXISTS(SELECT 1 FROM order_items i WHERE i.order_id=orders.id
         AND json_extract(i.personalization_json,'$.source')='admin_manual'
-        AND json_extract(i.personalization_json,'$.manual.photoStatus') IS NOT 'ready') AS manual_photo_pending
+        AND json_extract(i.personalization_json,'$.manual.photoStatus') IS NOT 'ready') AS manual_photo_pending,
+      EXISTS(SELECT 1 FROM shipments s JOIN shipment_events e ON e.shipment_id=s.id WHERE s.order_id=orders.id AND s.provider='sameday_eawb' AND s.awb IS NOT NULL AND s.status NOT IN('cancelled','returned') AND e.status='sender_dropoff_confirmed' AND json_extract(e.metadata_json,'$.source')='admin') AS manual_dropoff_confirmed
     FROM orders
     WHERE id = ?1
   `,
@@ -1330,7 +1333,10 @@ export async function updateOrderStatus(
     return mapOrder(existing);
   }
 
-  if (input.status !== "Anulată" && numberValue(current.manual_photo_pending) === 1)
+  const handedOver =
+    numberValue(current.manual_dropoff_confirmed) === 1 &&
+    ["Expediată", "Livrată"].includes(input.status);
+  if (input.status !== "Anulată" && numberValue(current.manual_photo_pending) === 1 && !handedOver)
     throw new Error("Atașează fotografia înainte de a trimite personalizarea în lucru.");
 
   if (input.status === "Expediată" && numberValue(current.manual_payment_pending) === 1)
