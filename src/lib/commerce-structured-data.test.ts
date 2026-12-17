@@ -24,12 +24,54 @@ describe("commercial structured data", () => {
     expect(out?.price).toBeUndefined();
     expect(productOffer(product("coming_soon"), url, shipping)).toBeUndefined();
   });
-  it("only describes exact free shipping when the verified policy applies to one unit", () => {
-    expect(productOffer(product("available"), url, shipping)?.shippingDetails).toBeUndefined();
-    expect(
-      productOffer(product("available", 300), url, shipping)?.shippingDetails?.shippingRate.value,
-    ).toBe(0);
+  it("references the global shipping services without inventing a courier quote", () => {
+    const details = productOffer(product("available"), url, shipping)?.shippingDetails;
+    expect(details).toEqual([
+      {
+        "@type": "OfferShippingDetails",
+        hasShippingService: { "@id": "https://cutiutamagica.eu/livrare#ro-curier" },
+      },
+      {
+        "@type": "OfferShippingDetails",
+        hasShippingService: { "@id": "https://cutiutamagica.eu/livrare#ro-easybox" },
+      },
+    ]);
+    expect(productOffer(product("available", 300), url, shipping)?.shippingDetails).toEqual(
+      details,
+    );
     expect(productOffer(product("available", 300), url, null)?.shippingDetails).toBeUndefined();
+    const policies = storeOrganizationSchema(shipping).hasShippingService;
+    expect(
+      details?.every((detail) =>
+        policies?.some((policy) => policy["@id"] === detail.hasShippingService["@id"]),
+      ),
+    ).toBe(true);
+    expect(policies?.[1].shippingConditions).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          orderValue: expect.objectContaining({ maxValue: 299.99 }),
+          shippingRate: expect.objectContaining({ value: 11.99 }),
+        }),
+        expect.objectContaining({
+          orderValue: expect.objectContaining({ minValue: 300 }),
+          shippingRate: expect.objectContaining({ value: 0 }),
+        }),
+      ]),
+    );
+  });
+  it("does not refer to an unavailable locker service or an unconfigured policy", () => {
+    const details = productOffer(product("available"), url, {
+      ...shipping,
+      easybox: false,
+    })?.shippingDetails;
+    expect(details).toHaveLength(1);
+    expect(details?.[0].hasShippingService["@id"]).toBe(
+      "https://cutiutamagica.eu/livrare#ro-curier",
+    );
+    expect(
+      productOffer(product("available"), url, { ...shipping, easybox: false, freeOverRon: null })
+        ?.shippingDetails,
+    ).toBeUndefined();
   });
   it("omits invalid GTINs and preserves store policy identity", () => {
     expect(publishedGtin("4006381333932")).toBeUndefined();

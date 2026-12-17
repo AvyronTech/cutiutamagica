@@ -1,5 +1,11 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## 17 decembrie 2026 · GSC și politicile comerciale
+
+[Auditul GSC și Merchant Center](qa/2026-12-17-gsc-commerce-health.md) consemnează verificările directe în ambele proprietăți: 51 indexate, toate cele cinci intrări de sitemap la Succes, 14 elemente comerciale valide și 0 nevalide. Nu se retrimite sitemapul. `/en` și `/en/delivery` sunt încă în reevaluarea Google; testul live `/en` este indexabil, în engleză și cu canonical propriu. URL-urile private, căutările și adresele inexistente rămân excluse justificat.
+
+Ofertele produselor trimit la serviciile globale existente prin `shippingDetails.hasShippingService.@id`, conform formei actuale documentate de Google. Se păstrează politica locker 11,99 RON, gratuitatea de la 300 RON și separarea tarifelor variabile de curier. Auditul live validează rezolvarea acestor referințe. Fără migrare, cost, DNS sau modificare de design public. Release-ul din `codex/gsc-commerce-health-20261217` include și cele două commituri pregătite anterior pentru sumele din fișa comenzii și Calculator Brut. Administratorul a autorizat push și deploy; publicarea este condiționată de verificările locale și CI. Starea finală a publicării se verifică în PR și în Worker, nu se deduce din această notă de pregătire.
+
 
 ## 17 decembrie 2026 · Evidența costurilor de transport
 
