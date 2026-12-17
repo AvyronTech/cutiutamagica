@@ -7,6 +7,8 @@ import {
   readCourierActivity,
 } from "@/server/services/commerce-admin-insights";
 import { listAdminInvoiceArchive } from "@/server/db/commerce-operations.repository";
+import { samedayCredentials } from "@/server/integrations/sameday";
+import type { CommerceEnv } from "@/server/integrations/provider-runtime";
 
 const periodInput = z.object({ days: z.union([z.literal(7), z.literal(30), z.literal(90)]) });
 
@@ -22,10 +24,13 @@ export const getAdminBillingActivity = createServerFn({ method: "GET" })
 export const getAdminCourierActivity = createServerFn({ method: "GET" })
   .middleware([requireAdminAuth])
   .validator(periodInput)
-  .handler(({ context, data }) => {
+  .handler(async ({ context, data }) => {
     assertPermission(context.admin, "orders.read");
     assertPermission(context.admin, "operations.read");
-    return readCourierActivity(env.DB, data.days);
+    return {
+      ...(await readCourierActivity(env.DB, data.days)),
+      tracking: { samedayConfigured: Boolean(samedayCredentials(env as CommerceEnv)) },
+    };
   });
 
 export const getAdminInvoiceArchive = createServerFn({ method: "GET" })

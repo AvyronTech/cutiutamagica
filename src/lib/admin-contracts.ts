@@ -109,10 +109,14 @@ export interface AdminChannelMetric {
   lastOrderAt: string | null;
   lastHealthcheckAt: string | null;
   lastHealthcheckStatus: string | null;
+  lastSyncAt?: string | null;
+  syncError?: string | null;
+  syncMode?: string | null;
 }
 
 export interface AdminDashboardStats {
   ordersTotal: number;
+  ordersCancelled: number;
   ordersOpen: number;
   paymentsFailed: number;
   fulfillmentOpen: number;
@@ -130,7 +134,6 @@ export interface AdminDashboardData {
   stats: AdminDashboardStats;
   recentOrders: AdminOrder[];
   channels: AdminChannelMetric[];
-  shipping: AdminShippingInsights["summary"];
 }
 
 export interface AdminShippingShipment {

@@ -1,3 +1,4 @@
+import { registeredOrderSql, saleOrderSql } from "../services/commerce-scope";
 import { SAMEDAY_EAWB_PROVIDER, SAMEDAY_TRACKING_URL } from "@/lib/sameday-eawb";
 import type {
   AdminChannelMetric,
@@ -23,7 +24,6 @@ import {
 } from "@/lib/order-status";
 import { productPath } from "@/lib/product-url";
 import { formatSku, skuPrefix } from "@/lib/product-identification";
-import { getAdminShippingSummary } from "@/server/services/shipping-insights";
 
 import { workshopOrderLine } from "./workshop-admin.repository";
 
@@ -261,6 +261,9 @@ function mapChannel(row: DbRow): AdminChannelMetric {
     lastOrderAt: nullableString(row.last_order_at),
     lastHealthcheckAt: nullableString(row.last_healthcheck_at),
     lastHealthcheckStatus: nullableString(row.last_healthcheck_status),
+    lastSyncAt: nullableString(row.last_sync_at),
+    syncError: nullableString(row.sync_error),
+    syncMode: nullableString(row.sync_mode),
   };
 }
 
@@ -268,6 +271,7 @@ function mapDashboard(row: DbRow | null): AdminDashboardStats {
   const source = row ?? {};
   return {
     ordersTotal: numberValue(source.orders_total),
+    ordersCancelled: numberValue(source.orders_cancelled),
     ordersOpen: numberValue(source.orders_open),
     paymentsFailed: numberValue(source.payments_failed),
     fulfillmentOpen: numberValue(source.fulfillment_open),
@@ -792,18 +796,37 @@ export async function updateProductStatus(
 }
 
 export async function getAdminDashboardData(db: D1Database): Promise<AdminDashboardData> {
-  const [results, shipping] = await Promise.all([
-    db.batch<DbRow>([
-      db.prepare(`SELECT d.*,
-        (SELECT COUNT(*) FROM orders WHERE fulfillment_status='shipped'
-          AND order_status NOT IN ('draft','cancelled')) AS orders_in_transit,
+  const results = await db.batch<DbRow>([
+    db.prepare(`SELECT
+        (SELECT COUNT(*) FROM orders o WHERE ${registeredOrderSql}) AS orders_total,
+        (SELECT COUNT(*) FROM orders o WHERE ${registeredOrderSql} AND o.order_status='cancelled') AS orders_cancelled,
+        (SELECT COUNT(*) FROM orders o WHERE ${saleOrderSql} AND o.order_status IN ('pending','confirmed','processing')) AS orders_open,
+        (SELECT COUNT(*) FROM orders o WHERE ${saleOrderSql} AND o.payment_status='failed') AS payments_failed,
+        d.fulfillment_open,d.net_revenue_30d_bani,d.orders_30d,d.products_total,d.products_active,
+        d.products_incomplete,d.sync_failures_open,d.notifications_unread,
+        (SELECT COUNT(*) FROM orders o WHERE o.fulfillment_status='shipped' AND ${saleOrderSql}) AS orders_in_transit,
         (SELECT COUNT(*) FROM products WHERE product_type='music_box' AND status='active'
           AND published_at IS NOT NULL) AS products_published
         FROM v_admin_dashboard d LIMIT 1`),
-      db.prepare(`${ORDER_SELECT} ORDER BY vo.placed_at DESC LIMIT 7`),
-      db.prepare("SELECT * FROM v_admin_channel_metrics ORDER BY name ASC"),
-    ]),
-    getAdminShippingSummary(db),
+    db.prepare(`${ORDER_SELECT} WHERE ${registeredOrderSql} ORDER BY vo.placed_at DESC LIMIT 6`),
+    db.prepare(`SELECT sc.id AS channel_id,sc.code,sc.name,sc.channel_type,sc.connection_mode,sc.status,
+        sc.last_healthcheck_at,sc.last_healthcheck_status,COUNT(o.id) AS orders_count,
+        COALESCE(SUM(CASE WHEN o.order_status!='cancelled' THEN 1 ELSE 0 END),0) AS valid_orders_count,
+        COALESCE(SUM(CASE WHEN o.order_status!='cancelled' THEN o.total_bani-o.refunded_bani ELSE 0 END),0) AS revenue_bani,
+        MAX(o.created_at) AS last_order_at,
+        (SELECT COUNT(*) FROM channel_listings cl WHERE cl.channel_id=sc.id AND cl.status='active') AS active_listings,
+        (SELECT COUNT(*) FROM sync_failures sf JOIN sync_jobs sj ON sj.id=sf.sync_job_id WHERE sj.channel_id=sc.id AND sf.resolved_at IS NULL) AS open_sync_failures,
+        CASE sc.code WHEN 'trendyol' THEN (SELECT last_order_sync_at FROM trendyol_sync_state WHERE id=1)
+          WHEN 'emag' THEN (SELECT last_sync_at FROM emag_sync_state WHERE id=1) END AS last_sync_at,
+        CASE sc.code WHEN 'trendyol' THEN (SELECT last_error_code FROM trendyol_sync_state WHERE id=1)
+          WHEN 'emag' THEN (SELECT last_error_code FROM emag_sync_state WHERE id=1) END AS sync_error,
+        CASE sc.code WHEN 'website' THEN 'direct' WHEN 'trendyol' THEN
+          CASE WHEN (SELECT enabled FROM trendyol_sync_state WHERE id=1)=1 THEN 'scheduled' ELSE 'paused' END
+          WHEN 'emag' THEN CASE WHEN EXISTS(SELECT 1 FROM sync_jobs WHERE channel_id=sc.id AND requested_by='emag-collector') THEN 'local_collector'
+            WHEN (SELECT enabled FROM emag_sync_state WHERE id=1)=1 THEN 'scheduled' ELSE 'paused' END END AS sync_mode
+        FROM sales_channels sc LEFT JOIN orders o ON o.channel_id=sc.id AND ${registeredOrderSql}
+        WHERE sc.status!='disabled' OR EXISTS(SELECT 1 FROM orders h WHERE h.channel_id=sc.id)
+        GROUP BY sc.id ORDER BY valid_orders_count DESC,orders_count DESC,sc.name`),
   ]);
   const [dashboardResult, ordersResult, channelsResult] = results;
 
@@ -811,7 +834,6 @@ export async function getAdminDashboardData(db: D1Database): Promise<AdminDashbo
     stats: mapDashboard(dashboardResult.results[0] ?? null),
     recentOrders: ordersResult.results.map(mapOrder),
     channels: channelsResult.results.map(mapChannel),
-    shipping,
   };
 }
 
