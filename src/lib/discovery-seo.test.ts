@@ -9,6 +9,14 @@ import {
   giftGuide,
   giftGuides,
 } from "@/data/gift-guides";
+import {
+  EDITORIAL_PUBLISHED,
+  editorialArticles,
+  editorialArticlePath,
+  editorialImage,
+  findEditorialArticle,
+} from "@/data/editorial-articles";
+import { renderLlmsTxt } from "./seo-llms";
 import { renderProductSitemap, renderSitemap, renderTextSitemap } from "./seo-sitemap";
 import type { SitemapProduct } from "./seo-sitemap";
 
@@ -19,6 +27,9 @@ describe("product discovery and search metadata", () => {
     const expected = [
       "https://cutiutamagica.eu/cadouri",
       ...giftGuides.map((guide) => `https://cutiutamagica.eu/cadouri/${guide.slug}`),
+      ...editorialArticles.map(
+        (article) => `https://cutiutamagica.eu${editorialArticlePath(article.slug)}`,
+      ),
     ];
     expect(urls).toEqual(expected);
     expect(new Set(urls).size).toBe(expected.length);
@@ -38,7 +49,10 @@ describe("product discovery and search metadata", () => {
     );
     expect(coreUrls).toEqual(
       allStaticUrls.filter(
-        (url) => url !== "https://cutiutamagica.eu/cadouri" && !url.includes("/cadouri/"),
+        (url) =>
+          url !== "https://cutiutamagica.eu/cadouri" &&
+          !url.includes("/cadouri/") &&
+          !url.includes("/articole/"),
       ),
     );
     expect(new Set([...coreUrls, ...urls]).size).toBe(coreUrls.length + urls.length);
@@ -59,6 +73,27 @@ describe("product discovery and search metadata", () => {
       "sitemap.txt",
     ])
       expect(robots).toContain(`Sitemap: https://cutiutamagica.eu/${path}`);
+  });
+  it("publishes original articles with canonical images and discovery links", () => {
+    const sitemap = renderSitemap([]);
+    const llms = renderLlmsTxt([]);
+    expect(editorialArticles).toHaveLength(4);
+    expect(new Set(editorialArticles.map(({ image }) => image)).size).toBe(4);
+    expect(findEditorialArticle("inexistent")).toBeUndefined();
+    for (const article of editorialArticles) {
+      const url = "https://cutiutamagica.eu" + editorialArticlePath(article.slug);
+      expect(findEditorialArticle(article.slug)).toEqual(article);
+      expect(sitemap).toContain(`<loc>${url}</loc><lastmod>${EDITORIAL_PUBLISHED}</lastmod>`);
+      expect(sitemap).toContain(
+        `<image:loc>https://cutiutamagica.eu${editorialImage(article)}</image:loc>`,
+      );
+      expect(llms).toContain(url);
+      expect(JSON.stringify(article)).not.toMatch(/harry potter|hp-keeper/i);
+      for (const suffix of ["-1600.jpg", "-800.jpg", "-4x3.jpg", "-square.jpg"]) {
+        const image = readFileSync(resolve("public" + article.image + suffix));
+        expect(image.subarray(0, 2).toString("hex")).toBe("ffd8");
+      }
+    }
   });
   it("has distinct valid editorial profiles for all ten models", () => {
     const entries = Object.values(

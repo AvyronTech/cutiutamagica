@@ -1,3 +1,4 @@
+import { editorialArticles, editorialArticlePath } from "@/data/editorial-articles";
 import { englishPaths } from "@/lib/store-languages";
 
 const publicPaths = new Set([
@@ -6,6 +7,7 @@ const publicPaths = new Set([
   "/cadouri",
   "/despre-noi",
   "/magic-rewards",
+  ...editorialArticles.map((article) => editorialArticlePath(article.slug)),
 ]);
 const publicProductOrGuide =
   /^\/(?:produs-cutiuta-muzicala-|en\/music-box\/|cadouri\/)[a-z0-9]+(?:-[a-z0-9]+)*$/;

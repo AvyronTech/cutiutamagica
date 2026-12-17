@@ -19,6 +19,7 @@ import { handleProductTechnicalSheet } from "./api/product-technical-sheet";
 import { getPublicProductExperience } from "./api/product-experience";
 import { encodeAudioClip } from "@/lib/audio-clip";
 import { englishPaths } from "@/lib/store-languages";
+import { editorialArticles } from "@/data/editorial-articles";
 import { giftGuides } from "@/data/gift-guides";
 vi.mock("@/lib/admin-auth", () => ({
   authenticateAdminRequest: vi.fn(async () => ({
@@ -616,6 +617,7 @@ describe("storefront and dashboard share one catalog", () => {
       10 +
         Object.keys(englishPaths).filter((path) => path !== "/cos").length +
         giftGuides.length +
+        editorialArticles.length +
         products.length * 2,
     );
     expect(sitemap).toContain("<loc>https://cutiutamagica.eu/despre-noi</loc>");

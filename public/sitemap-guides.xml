@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url><loc>https://cutiutamagica.eu/cadouri</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://cutiutamagica.eu/cadouri/halloween</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://cutiutamagica.eu/cadouri/secret-santa</loc><lastmod>2026-12-15</lastmod></url>
@@ -23,4 +23,8 @@
   <url><loc>https://cutiutamagica.eu/cadouri/fani-game-of-thrones</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://cutiutamagica.eu/cadouri/fani-fantasy</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://cutiutamagica.eu/cadouri/cadouri-mici</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://cutiutamagica.eu/articole/cum-alegi-un-cadou-mic-cu-insemnatate</loc><lastmod>2026-12-17</lastmod><image:image><image:loc>https://cutiutamagica.eu/editorial/dar-cu-poveste-1600.jpg</image:loc></image:image></url>
+  <url><loc>https://cutiutamagica.eu/articole/o-melodie-pentru-o-pauza-fara-ecrane</loc><lastmod>2026-12-17</lastmod><image:image><image:loc>https://cutiutamagica.eu/editorial/pauza-cu-melodie-1600.jpg</image:loc></image:image></url>
+  <url><loc>https://cutiutamagica.eu/articole/cum-prinde-viata-melodia-intr-o-cutiuta-muzicala</loc><lastmod>2026-12-17</lastmod><image:image><image:loc>https://cutiutamagica.eu/editorial/melodia-din-lemn-1600.jpg</image:loc></image:image></url>
+  <url><loc>https://cutiutamagica.eu/articole/cum-alegi-fotografia-pentru-o-cutiuta-personalizata</loc><lastmod>2026-12-17</lastmod><image:image><image:loc>https://cutiutamagica.eu/editorial/fotografia-de-suflet-1600.jpg</image:loc></image:image></url>
 </urlset>

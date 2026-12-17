@@ -1,3 +1,6 @@
+import editorialStyles from "@/components/site/editorial-articles.css?url";
+import { EditorialCards } from "@/components/site/EditorialCards";
+import { EDITORIAL_PUBLISHED, editorialArticles } from "@/data/editorial-articles";
 import guideStyles from "@/components/site/guide-hub.css?url";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -47,7 +50,7 @@ export const Route = createFileRoute("/ghid-cadouri-personalizate")({
           description: description(),
           url: "https://cutiutamagica.eu" + storeHref("/ghid-cadouri-personalizate"),
           inLanguage: isEnglishStore() ? "en-GB" : "ro-RO",
-          dateModified: "2026-12-14",
+          dateModified: isEnglishStore() ? "2026-12-14" : EDITORIAL_PUBLISHED,
           about: [
             copy("Cadouri după destinatar", "Gifts by recipient"),
             copy("Cadouri după buget", "Gifts by budget"),
@@ -133,6 +136,9 @@ function GuidePage() {
   return (
     <>
       <link rel="stylesheet" href={guideStyles} precedence="guide-hub" />
+      {!isEnglishStore() && (
+        <link rel="stylesheet" href={editorialStyles} precedence="editorial-articles" />
+      )}
       <article className="guide-hub">
         <header className="guide-hub__hero">
           <picture aria-hidden>
@@ -164,6 +170,7 @@ function GuidePage() {
           </div>
         </header>
         <nav className="guide-hub__nav" aria-label={copy("Cuprins ghiduri", "Guide contents")}>
+          {!isEnglishStore() && <a href="#articole">Articole</a>}
           <a href="#destinatar">{copy("Pentru cine", "For whom")}</a>
           <a href="#buget">
             <Gift size={16} aria-hidden />
@@ -183,6 +190,15 @@ function GuidePage() {
           </a>
         </nav>
         <div className="guide-hub__content">
+          {!isEnglishStore() && (
+            <section id="articole" aria-labelledby="editorial-title">
+              <h2 id="editorial-title">Din jurnalul Cutiuței Magice</h2>
+              <p>
+                Povești despre daruri cu însemnătate, amintiri, melodii și detaliile din atelier.
+              </p>
+              <EditorialCards articles={editorialArticles} />
+            </section>
+          )}
           <section id="buget" aria-labelledby="budget-title">
             <p className="catalog-eyebrow">01</p>
             <h2 id="budget-title">{copy("Cadouri după buget", "Gifts by budget")}</h2>

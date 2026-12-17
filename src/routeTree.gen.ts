@@ -30,6 +30,7 @@ import { Route as RetragereRouteImport } from './routes/retragere'
 import { Route as ReturRouteImport } from './routes/retur'
 import { Route as TermeniDeUtilizareRouteImport } from './routes/termeni-de-utilizare'
 import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authenticated/admin/route'
+import { Route as ArticoleSlugRouteImport } from './routes/articole.$slug'
 import { Route as CadouriIndexRouteImport } from './routes/cadouri.index'
 import { Route as CadouriOcazieRouteImport } from './routes/cadouri.$ocazie'
 import { Route as DarTokenRouteImport } from './routes/dar.$token'
@@ -185,6 +186,11 @@ const AuthenticatedAdminRouteRoute = AuthenticatedAdminRouteRouteImport.update({
   id: '/admin',
   path: '/admin',
   getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const ArticoleSlugRoute = ArticoleSlugRouteImport.update({
+  id: '/articole/$slug',
+  path: '/articole/$slug',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const CadouriIndexRoute = CadouriIndexRouteImport.update({
   id: '/cadouri/',
@@ -483,6 +489,7 @@ export interface FileRoutesByFullPath {
   '/retur': typeof ReturRoute
   '/termeni-de-utilizare': typeof TermeniDeUtilizareRoute
   '/admin': typeof AuthenticatedAdminRouteRouteWithChildren
+  '/articole/$slug': typeof ArticoleSlugRoute
   '/cadouri/$ocazie': typeof CadouriOcazieRoute
   '/dar/$token': typeof DarTokenRoute
   '/magic-id/$token': typeof MagicIdTokenRoute
@@ -552,6 +559,7 @@ export interface FileRoutesByTo {
   '/retragere': typeof RetragereRoute
   '/retur': typeof ReturRoute
   '/termeni-de-utilizare': typeof TermeniDeUtilizareRoute
+  '/articole/$slug': typeof ArticoleSlugRoute
   '/cadouri/$ocazie': typeof CadouriOcazieRoute
   '/dar/$token': typeof DarTokenRoute
   '/magic-id/$token': typeof MagicIdTokenRoute
@@ -623,6 +631,7 @@ export interface FileRoutesById {
   '/retur': typeof ReturRoute
   '/termeni-de-utilizare': typeof TermeniDeUtilizareRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteRouteWithChildren
+  '/articole/$slug': typeof ArticoleSlugRoute
   '/cadouri/$ocazie': typeof CadouriOcazieRoute
   '/dar/$token': typeof DarTokenRoute
   '/magic-id/$token': typeof MagicIdTokenRoute
@@ -695,6 +704,7 @@ export interface FileRouteTypes {
     | '/retur'
     | '/termeni-de-utilizare'
     | '/admin'
+    | '/articole/$slug'
     | '/cadouri/$ocazie'
     | '/dar/$token'
     | '/magic-id/$token'
@@ -764,6 +774,7 @@ export interface FileRouteTypes {
     | '/retragere'
     | '/retur'
     | '/termeni-de-utilizare'
+    | '/articole/$slug'
     | '/cadouri/$ocazie'
     | '/dar/$token'
     | '/magic-id/$token'
@@ -834,6 +845,7 @@ export interface FileRouteTypes {
     | '/retur'
     | '/termeni-de-utilizare'
     | '/_authenticated/admin'
+    | '/articole/$slug'
     | '/cadouri/$ocazie'
     | '/dar/$token'
     | '/magic-id/$token'
@@ -905,6 +917,7 @@ export interface RootRouteChildren {
   RetragereRoute: typeof RetragereRoute
   ReturRoute: typeof ReturRoute
   TermeniDeUtilizareRoute: typeof TermeniDeUtilizareRoute
+  ArticoleSlugRoute: typeof ArticoleSlugRoute
   CadouriOcazieRoute: typeof CadouriOcazieRoute
   DarTokenRoute: typeof DarTokenRoute
   MagicIdTokenRoute: typeof MagicIdTokenRoute
@@ -1061,6 +1074,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin'
       preLoaderRoute: typeof AuthenticatedAdminRouteRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/articole/$slug': {
+      id: '/articole/$slug'
+      path: '/articole/$slug'
+      fullPath: '/articole/$slug'
+      preLoaderRoute: typeof ArticoleSlugRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/cadouri/': {
       id: '/cadouri/'
@@ -1546,6 +1566,7 @@ const rootRouteChildren: RootRouteChildren = {
   RetragereRoute: RetragereRoute,
   ReturRoute: ReturRoute,
   TermeniDeUtilizareRoute: TermeniDeUtilizareRoute,
+  ArticoleSlugRoute: ArticoleSlugRoute,
   CadouriOcazieRoute: CadouriOcazieRoute,
   DarTokenRoute: DarTokenRoute,
   MagicIdTokenRoute: MagicIdTokenRoute,

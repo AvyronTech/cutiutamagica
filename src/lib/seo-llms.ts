@@ -1,4 +1,5 @@
 import { englishPaths, languagePair } from "./store-languages";
+import { editorialArticles, editorialArticlePath } from "@/data/editorial-articles";
 import { giftGuides } from "@/data/gift-guides";
 import { productPath } from "@/lib/product-url";
 import { SITE_ORIGIN } from "@/lib/seo-head";
@@ -78,6 +79,11 @@ export function renderLlmsTxt(products: LlmsProduct[]): string {
       "Cadouri după destinatar, sub 150 și 200 lei, după dor, recunoștință, iubire sau nostalgie. Cadouri cu fotografii și melodii, ghiduri despre funcționare, întreținere și mecanisme.",
     ),
     ...giftGuides.map((guide) => link(guide.title, `/cadouri/${guide.slug}`, guide.description)),
+    "",
+    "## Jurnalul Cutiuței Magice",
+    ...editorialArticles.map((article) =>
+      link(article.title, editorialArticlePath(article.slug), article.description),
+    ),
     "",
     "## Cum alegi o cutiuță muzicală",
     "Cutiuțele cântă când rotești manivela, fără baterii. În catalog poți asculta melodiile produselor care au mostre audio, printre care La Vie en Rose, You Are My Sunshine și melodii din filme sau seriale.",
