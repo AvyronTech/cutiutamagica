@@ -1,5 +1,9 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## 18 decembrie 2026 · Costuri SmartShip confirmate și intervale financiare
+
+PR #195 este integrat la `128d12a`; publicarea acestei runde include corecția din `codex/shipping-expense-period`. Cheltuielile confirmate se filtrează după data documentului/debitului, inclusiv pentru AWB-uri mai vechi; estimările rămân după data AWB. Testul verifică debitul și corecția unui retur recent pentru un AWB vechi, fără dublare. Desfășurătorul SmartShip a confirmat și registrul existent a salvat trei costuri: 25,92 RON dus, 20,74 RON retur, 23,98 RON livrare. Cu abonamentul SAMEDAY, costul confirmat este 150,59 RON în 30 zile și 124,67 RON în ultimele 7 zile la momentul verificării. Anularea nu a eliminat cheltuiala de 46,66 RON a coletului refuzat. Nu s-au modificat facturi, încasări, AWB-uri sau tarife comerciale. [Probe și limite](qa/2026-12-18-operations-shipping-reconciliation.md). Receipt-ul PR stabilește revizia publicată și rezultatul final CI.
+
 ## 18 decembrie 2026 · Reconcilierea canalelor și a transportului
 
 [Audit, implementare și limite](qa/2026-12-18-operations-shipping-reconciliation.md). Au fost confirmate 15 comenzi, 13 neanulate în istoric și 11 în 30 zile. Dashboardul omitea Trendyol prin trunchiere alfabetică, iar sumarul vechi includea numai SmartShip. Ramura `codex/operations-shipping-reconciliation`, din `835d986`, unifică vizibilitatea canalelor și cohorta AWB, adaugă mini-sumare în Prezentare generală/Financiar și expune costul/sursa fiecărui transport. Anulările sunt excluse din vânzări, costurile lor se păstrează; sumele necunoscute nu devin zero. Registrul și schema 142 existente sunt reutilizate, fără migrare sau cost nou.

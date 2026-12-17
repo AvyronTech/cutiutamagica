@@ -287,3 +287,31 @@ describe("marketplace locker classification", () => {
     expect(result.pipeline.shippedWithoutAwb).toBe(0);
   });
 });
+
+describe("shipping expense dates", () => {
+  it("includes a recent return debit for an older AWB and excludes earlier debits and duplicate estimates", async () => {
+    const { db, sql } = database();
+    sql.exec(`INSERT INTO orders(id,order_number,public_token,idempotency_key,channel_id,order_status,subtotal_bani,total_bani,customer_name,customer_phone_e164)
+      VALUES('old-return','QA-OLD-RETURN','old-return','old-return','channel_website','cancelled',10000,10000,'Fixture','0700000000');
+      INSERT INTO shipments(id,order_id,provider,awb,status,created_at)
+      VALUES('old-awb','old-return','smartship','QA-OLD-AWB','returned','2026-12-01T12:00:00Z');
+      INSERT INTO financial_entries(id,order_id,entry_type,direction,amount_bani,currency,occurred_at,metadata_json) VALUES
+      ('old-debit','old-return','shipping','debit',1000,'RON','2026-12-01T12:00:00Z','{"source":"shipping_cost","shipmentId":"old-awb","leg":"outbound"}'),
+      ('new-return','old-return','shipping','debit',500,'RON','2026-12-17T12:00:00Z','{"source":"shipping_cost","shipmentId":"old-awb","leg":"return"}'),
+      ('new-credit','old-return','shipping','credit',100,'RON','2026-12-17T13:00:00Z','{"source":"shipping_cost","shipmentId":"old-awb","leg":"return"}');`);
+    const recent = await readCourierActivity(db, 7, new Date("2026-12-17T18:00:00Z"));
+    expect(recent.rows).toEqual([]);
+    expect(recent.costs).toMatchObject({
+      confirmedBani: 400,
+      indicativeBani: 400,
+      cancelledOrderBani: 400,
+      commonBani: 0,
+    });
+    const month = await readCourierActivity(db, 30, new Date("2026-12-17T18:00:00Z"));
+    expect(month.costs).toMatchObject({
+      confirmedBani: 1400,
+      indicativeBani: 1400,
+      cancelledOrderBani: 1400,
+    });
+  });
+});

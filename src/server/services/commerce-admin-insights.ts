@@ -128,15 +128,19 @@ export async function readCourierActivity(db: D1Database, days: AnalyticsDays, n
         COALESCE(SUM(CASE WHEN billed IS NULL AND status<>'cancelled' THEN estimate END),0) AS estimatedBani,
         COUNT(confirmed) AS documented,COALESCE(SUM(confirmed),0) AS documentedBani,
         COALESCE(SUM(CASE WHEN order_cancelled THEN COALESCE(billed,CASE WHEN status<>'cancelled' THEN estimate END,0) ELSE 0 END),0) AS cancelledOrderBani,
-        SUM(order_cancelled AND billed IS NULL AND (estimate IS NULL OR status='cancelled')) AS cancelledMissing
+        SUM(order_cancelled AND billed IS NULL AND (estimate IS NULL OR status='cancelled')) AS cancelledMissing,
+        COALESCE(SUM(CASE WHEN order_cancelled AND confirmed IS NULL THEN COALESCE(issued,CASE WHEN status<>'cancelled' THEN estimate END,0) ELSE 0 END),0) AS cancelledUnconfirmedBani
       FROM deliveries GROUP BY service,carrier ORDER BY awbs DESC,carrier`),
     scope(`${shipmentActivityCte} SELECT source_id AS id,order_id,order_number,order_cancelled,
       awb,service,carrier,delivery_type,status,currency,shipping_bani,confirmed,issued,estimate,portal,sort_at
       FROM deliveries ORDER BY sort_at DESC,source_id LIMIT 100`),
-    scope(`SELECT COUNT(*) AS positions,COALESCE(SUM(CASE f.direction WHEN 'credit' THEN -f.amount_bani ELSE f.amount_bani END),0) AS amount
-      FROM financial_entries f WHERE f.entry_type='shipping' AND f.currency='RON'
-        AND julianday(f.occurred_at)>=julianday(?1) AND julianday(f.occurred_at)<julianday(?2)
-        AND NOT EXISTS(SELECT 1 FROM shipments s WHERE ${shipmentCostMatch})`),
+    scope(`SELECT
+      SUM(NOT EXISTS(SELECT 1 FROM shipments s WHERE ${shipmentCostMatch})) AS positions,
+      COALESCE(SUM(CASE WHEN NOT EXISTS(SELECT 1 FROM shipments s WHERE ${shipmentCostMatch}) THEN CASE f.direction WHEN 'credit' THEN -f.amount_bani ELSE f.amount_bani END ELSE 0 END),0) AS amount,
+      COALESCE(SUM(CASE f.direction WHEN 'credit' THEN -f.amount_bani ELSE f.amount_bani END),0) AS ledger_amount,
+      COALESCE(SUM(CASE WHEN o.order_status='cancelled' THEN CASE f.direction WHEN 'credit' THEN -f.amount_bani ELSE f.amount_bani END ELSE 0 END),0) AS cancelled_ledger
+      FROM financial_entries f LEFT JOIN orders o ON o.id=f.order_id WHERE f.entry_type='shipping' AND f.currency='RON'
+        AND julianday(f.occurred_at)>=julianday(?1) AND julianday(f.occurred_at)<julianday(?2)`),
     db.prepare(`SELECT
       COALESCE(SUM(o.order_status IN ('pending','confirmed','processing') AND o.fulfillment_status!='shipped'),0) AS awaiting,
       COALESCE(SUM(o.fulfillment_status='shipped'),0) AS shipped
@@ -151,6 +155,7 @@ export async function readCourierActivity(db: D1Database, days: AnalyticsDays, n
       documentedBani: number;
       cancelledOrderBani: number;
       cancelledMissing: number;
+      cancelledUnconfirmedBani: number;
     }
   >;
   const sum = (key: keyof (typeof rows)[number]) =>
@@ -180,9 +185,14 @@ export async function readCourierActivity(db: D1Database, days: AnalyticsDays, n
     costs: {
       commonBani,
       commonPositions: Number(common.results[0]?.positions ?? 0),
-      confirmedBani: sum("documentedBani") + commonBani,
-      indicativeBani: sum("billedBani") + sum("estimatedBani") + commonBani,
-      cancelledOrderBani: sum("cancelledOrderBani"),
+      confirmedBani: Number(common.results[0]?.ledger_amount ?? 0),
+      indicativeBani:
+        Number(common.results[0]?.ledger_amount ?? 0) +
+        sum("billedBani") -
+        sum("documentedBani") +
+        sum("estimatedBani"),
+      cancelledOrderBani:
+        Number(common.results[0]?.cancelled_ledger ?? 0) + sum("cancelledUnconfirmedBani"),
       cancelledOrderMissing: sum("cancelledMissing"),
       missing: sum("awbs") - sum("rated") - sum("estimated"),
     },
