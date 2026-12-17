@@ -3,6 +3,7 @@ import { z } from "zod";
 import { awardMagicStarsForApprovedReview } from "@/server/services/magic-rewards";
 import { authenticateAdminRequest } from "@/lib/admin-auth";
 import {
+  REVIEW_PHOTO_MAX_BYTES,
   reviewInput,
   reviewScope,
   type ReviewScope,
@@ -142,15 +143,17 @@ async function serveReviewPhoto(env: Env, id: string, adminPreview: boolean) {
   )
     .bind(id)
     .first<{ photo_r2_key: string }>();
-  if (!row) return new Response("Not found", { status: 404 });
+  if (!row)
+    return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
   const object = await env.MEDIA.get(row.photo_r2_key);
-  if (!object) return new Response("Not found", { status: 404 });
+  if (!object)
+    return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
   const headers = new Headers();
   object.writeHttpMetadata(headers);
   headers.set("etag", object.httpEtag);
   headers.set(
     "cache-control",
-    adminPreview ? "private, no-store" : "public, max-age=3600, stale-while-revalidate=86400",
+    adminPreview ? "private, no-store" : "public, no-cache, must-revalidate",
   );
   headers.set("x-content-type-options", "nosniff");
   return new Response(object.body, { headers });
@@ -184,7 +187,7 @@ export async function handleReviews(request: Request, env: Env): Promise<Respons
         throw reviewFailure("Fotografia poate avea maximum 5 MB.", 413);
       const form = await boundedFormData(request, 5_500_000);
       const file = form.get("photo");
-      if (!(file instanceof File) || file.size < 100 || file.size > 5_000_000)
+      if (!(file instanceof File) || file.size < 100 || file.size > REVIEW_PHOTO_MAX_BYTES)
         throw reviewFailure("Alege o fotografie JPG, PNG sau WebP de maximum 5 MB.");
       const bytes = new Uint8Array(await file.arrayBuffer());
       const extension = imageExtension(bytes, file.type);

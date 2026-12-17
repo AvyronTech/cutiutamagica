@@ -1,4 +1,4 @@
-import { reviewApi } from "./reviews";
+import { REVIEW_PHOTO_MAX_BYTES, reviewApi } from "./reviews";
 import { storefrontRequest } from "./storefront-request";
 export type SavedReview = { id: string; productSlug: string };
 
@@ -17,7 +17,7 @@ export async function saveReviewWithPhoto({
   if (
     photo &&
     photo.size > 0 &&
-    (photo.size > 5 * 1024 * 1024 ||
+    (photo.size > REVIEW_PHOTO_MAX_BYTES ||
       !["image/jpeg", "image/png", "image/webp"].includes(photo.type))
   )
     throw new Error("Alege o fotografie JPG, PNG sau WebP de maximum 5 MB.");

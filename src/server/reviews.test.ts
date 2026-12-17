@@ -413,9 +413,12 @@ describe("reviews and moderation using real SQLite", () => {
     });
     const photo = (await handleReviews(request(`review-media/${id}`), env))!;
     expect(photo.status).toBe(200);
+    expect(photo.headers.get("cache-control")).toBe("public, no-cache, must-revalidate");
     expect(await photo.arrayBuffer()).toEqual(await adminPhoto.arrayBuffer());
     expect((await moderate(id, "pending", 2)).status).toBe(200);
-    expect((await handleReviews(request(`review-media/${id}`), env))!.status).toBe(404);
+    const withdrawnPhoto = (await handleReviews(request(`review-media/${id}`), env))!;
+    expect(withdrawnPhoto.status).toBe(404);
+    expect(withdrawnPhoto.headers.get("cache-control")).toBe("no-store");
   });
   it("accepts reviews for launched and sold-out models but rejects future products", async () => {
     sqlite

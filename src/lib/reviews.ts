@@ -33,6 +33,7 @@ const reviewCountrySchema = z.enum(
 );
 export const reviewScope = z.enum(["product", "workshop"]);
 export type ReviewScope = z.infer<typeof reviewScope>;
+export const REVIEW_PHOTO_MAX_BYTES = 5_000_000;
 export const reviewInput = z.object({
   scope: reviewScope.default("product"),
   productSlug: z.string().regex(/^[a-z0-9-]{1,128}$/),
