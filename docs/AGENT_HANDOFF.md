@@ -1,5 +1,11 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## 17 decembrie 2026 · GA4 și conectarea instrumentelor Google
+
+- Asocierea domeniului Search Console cu fluxul web GA4 și contul Merchant Center este confirmată. Merchant Center are proprietatea GA4 existentă ca sursă activă de conversii. Pentru 17 noiembrie–14 decembrie, raportul pe pagini GSC și raportul de trafic organic din GA4 coincid la 57 clicuri și 822 afișări. Merchant Center avea 69 de clicuri și zero achiziții atribuite în același interval. Validările GSC pentru `/en` și cele 12 URL-uri EN rămân în curs; ultima inspecție `/en` arăta crawlul vechi, cu homepage-ul RO ales de Google.
+- Checkoutul livrează în răspunsul confirmat liniile comerciale publice pentru `purchase`, cu SKU-ul din feed, numele, cantitatea și prețul calculat de server după reduceri. Serviciile păstrează codurile existente. Fracțiunile de ban sunt alocate exact, iar transportul rămâne separat. La recuperarea unei plăți vechi se citesc liniile persistate ale comenzii autentificate prin mecanismul existent. Nu sunt necesare migrații. Datele despre client, fotografiile și ID-urile private ale personalizărilor sunt excluse din eveniment. Datele istorice trimise deja către GA4 nu sunt rescrise.
+- Evenimentele `view_item`, `add_to_cart`, `view_cart` și `begin_checkout` folosesc aceiași identificatori de catalog pentru produsele comerciale. Valorile acestor evenimente de explorare reflectă produsele selectate; evenimentul final include și serviciile facturate. Ruta `/cos` este eligibilă pentru GA4 conform consimțământului existent. Testele folosesc comenzi locale sintetice; confirmarea conversiilor reale în Merchant Center necesită procesarea unor achiziții viitoare eligibile. Sitemapurile, canonical și indexarea tehnică nu sunt schimbate în acest lot.
+
 ## 17 decembrie 2026 · Recenzii și comandă directă din atelier
 
 - Cardurile de colecție și de catalog afișează media și numărul recenziilor publicate, prin o singură interogare grupată per pagină. Stelele fracționare reflectă media reală. Mesajul despre aprobarea recenziilor a fost eliminat din caruselul de pe fișele produselor. Titlurile și descrierile cardurilor de colecție sunt centrate și traducerile EN sunt sincronizate.

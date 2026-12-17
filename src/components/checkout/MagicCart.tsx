@@ -48,6 +48,7 @@ export default function MagicCart() {
   const {
     products,
     itemsDetailed,
+    analyticsCartItems,
     cart,
     hydrated,
     catalogPending,
@@ -185,14 +186,13 @@ export default function MagicCart() {
     viewed.current = true;
     googleShopEvent("view_cart", {
       currency: "RON",
-      value: totals.total,
-      items: itemsDetailed.map((i) => ({
-        item_id: i.id,
-        item_name: i.product.name,
-        quantity: i.qty,
-      })),
+      value:
+        Math.round(
+          analyticsCartItems.reduce((sum, item) => sum + item.price * item.quantity, 0) * 100,
+        ) / 100,
+      items: analyticsCartItems,
     });
-  }, [cartReady, itemsDetailed, totals.total]);
+  }, [cartReady, itemsDetailed.length, analyticsCartItems]);
   const eligibleQty = itemsDetailed.reduce((n, i) => n + (i.workshop ? 0 : i.qty), 0);
   const offer =
     promotion && eligibleQty >= promotion.minQuantity ? { ...promotion, minQuantity: 1 } : null;

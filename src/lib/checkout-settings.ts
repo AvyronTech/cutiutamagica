@@ -1,3 +1,4 @@
+import type { CommerceAnalyticsItem } from "./order-contracts";
 import { z } from "zod";
 export const paymentProviders = ["stripe", "revolut_pay", "netopia"] as const;
 export type PaymentProvider = (typeof paymentProviders)[number];
@@ -31,4 +32,5 @@ export type PaymentStatus = {
   status: "paid" | "pending" | "cancelled" | "refunded";
   canResume: boolean;
   canChangeMethod?: boolean;
+  analyticsItems?: CommerceAnalyticsItem[];
 };

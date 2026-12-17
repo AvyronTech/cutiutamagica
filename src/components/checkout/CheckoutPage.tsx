@@ -7,7 +7,7 @@ import { CartExtraMagic } from "@/components/site/ProductExtraMagic";
 import { RECOVERY_CONSENT_TEXT } from "@/lib/cart-recovery-contracts";
 import { useCheckoutProgress } from "@/lib/use-checkout-progress";
 import { completeCartProgress, flushCartSession } from "@/lib/cart-session-client";
-import { googleShopEvent } from "@/lib/google-analytics";
+import { googlePurchase } from "@/lib/google-analytics";
 import { ReturnBenefit } from "@/components/workshop/ReturnBenefit";
 import { storefrontRequest } from "@/lib/storefront-request";
 import type { PaymentProvider } from "@/lib/checkout-settings";
@@ -81,20 +81,6 @@ const emptyForm = {
 const inputClass =
   "mt-1.5 w-full rounded-xl border border-border bg-card/90 px-3 py-2.5 text-base outline-none transition focus:border-[color:var(--gold)] focus:ring-2 focus:ring-[color:var(--gold)]/20 sm:text-sm";
 
-function measurePurchase(order: WebsiteOrderPublicResult, items: { id: string; qty: number }[]) {
-  // The analytics transaction identifier is the order UUID, never its access token.
-  googleShopEvent("purchase", {
-    transaction_id: order.orderId,
-    currency: order.currency,
-    value: order.subtotal - order.discount,
-    shipping: order.shipping,
-    items: items.map((item) => ({
-      item_id: item.id.startsWith("studio-") ? "personalizat" : item.id,
-      quantity: item.qty,
-    })),
-  });
-}
-
 function money(value: number, currency = "RON") {
   return new Intl.NumberFormat("ro-RO", { style: "currency", currency }).format(value);
 }
@@ -143,6 +129,7 @@ export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {})
     products,
     promotion,
     itemsDetailed,
+    analyticsCartItems,
     addToCart,
     setQty,
     removeFromCart,
@@ -412,10 +399,29 @@ export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {})
     const eventKey = `checkout:${cartSignature}`;
     trackGrowthEvent("checkout_start", {
       value: checkoutValue,
+      analyticsItems: workshop
+        ? [
+            {
+              item_id: "personalizat",
+              item_name: "Cutiuță muzicală personalizată",
+              price: workshop.totalBani / 100,
+              quantity: 1,
+            },
+          ]
+        : analyticsCartItems,
       quantity: totalQty,
       once: `${eventKey}:start`,
     });
-  }, [cartSignature, confirmation, pendingPayment, recovering, totalQty, checkoutValue]);
+  }, [
+    cartSignature,
+    confirmation,
+    pendingPayment,
+    recovering,
+    totalQty,
+    checkoutValue,
+    workshop,
+    analyticsCartItems,
+  ]);
 
   abandonmentState.current = {
     enabled: !recovering && totalQty > 0 && !confirmation && !pendingPayment,
@@ -666,8 +672,14 @@ export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {})
               idempotencyKey.current = null;
               submissionBody.current = null;
             }}
-            onPaid={() => {
-              measurePurchase(pendingPayment.order, pendingPayment.items);
+            onPaid={(status) => {
+              googlePurchase(
+                {
+                  ...pendingPayment.order,
+                  analyticsItems: pendingPayment.order.analyticsItems ?? status.analyticsItems,
+                },
+                pendingPayment.items,
+              );
               // Consume only purchased quantities; preserve other items added after checkout began.
               for (const purchased of pendingPayment.source === "workshop_direct"
                 ? []
@@ -848,7 +860,7 @@ export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {})
         return;
       }
       checkoutFinished.current = true;
-      measurePurchase(result, trackedLines);
+      googlePurchase(result, trackedLines);
       setConfirmation(result);
       if (!workshop) clearCart();
     } catch (error) {

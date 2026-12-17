@@ -33,7 +33,7 @@ it("starts after consent, strips private URL data and disposes the tag on withdr
     createElement: () => frame,
     body: { appendChild: append },
   });
-  const { googlePageView, googleShopEvent } = await import("./google-analytics");
+  const { googlePageView, googleShopEvent, googlePurchase } = await import("./google-analytics");
   googlePageView();
   expect(append).not.toHaveBeenCalled();
   consent = true;
@@ -57,6 +57,49 @@ it("starts after consent, strips private URL data and disposes the tag on withdr
     page_referrer: "https://www.google.ro",
   });
   expect(JSON.stringify(events)).not.toContain("private");
+  page.pathname = "/cos";
+  googleShopEvent("view_cart", {
+    currency: "RON",
+    value: 119,
+    items: [{ item_id: "CM-SUNSHINE", price: 119, quantity: 1 }],
+  });
+  page.pathname = "/comanda";
+  googlePurchase(
+    {
+      orderId: "test-order",
+      orderNumber: "test-number",
+      publicToken: "secret-token",
+      subtotal: 119,
+      discount: 10,
+      total: 120.99,
+      currency: "RON",
+      shipping: 11.99,
+      shippingPending: false,
+      analyticsItems: [{ item_id: "CM-SUNSHINE", item_name: "Sunshine", price: 109, quantity: 1 }],
+    },
+    [{ id: "private-studio-id", qty: 1 }],
+  );
+  const commercialEvents = target.dataLayer
+    .map((args) => Array.from(args))
+    .filter((args) => args[0] === "event");
+  expect(commercialEvents).toContainEqual([
+    "event",
+    "view_cart",
+    expect.objectContaining({ items: [{ item_id: "CM-SUNSHINE", price: 119, quantity: 1 }] }),
+  ]);
+  expect(commercialEvents).toContainEqual([
+    "event",
+    "purchase",
+    expect.objectContaining({
+      value: 109,
+      shipping: 11.99,
+      transaction_id: "test-order",
+      items: [{ item_id: "CM-SUNSHINE", item_name: "Sunshine", price: 109, quantity: 1 }],
+    }),
+  ]);
+  expect(JSON.stringify(commercialEvents)).not.toMatch(
+    /secret-token|test-number|private-studio-id/,
+  );
   consent = false;
   googlePageView();
   expect(frame.remove).toHaveBeenCalledOnce();
