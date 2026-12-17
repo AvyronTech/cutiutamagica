@@ -42,7 +42,7 @@ export async function registerInvoiceCandidates(db: D1Database, orderId?: string
 export async function enqueueAutomaticInvoices(env: CommerceEnv, orderId?: string) {
   if (env.APP_ENV !== "production") return;
   await registerInvoiceCandidates(env.DB, orderId);
-  const query = `SELECT order_id FROM order_invoice_workflows WHERE status='pending' AND order_id IN (${automaticInvoiceEligibility})${orderId ? " AND order_id=?1" : ""} ORDER BY created_at LIMIT 5`;
+  const query = `SELECT order_id FROM order_invoice_workflows WHERE status='pending' AND EXISTS(${automaticInvoiceEligibility} AND o.id=order_invoice_workflows.order_id)${orderId ? " AND order_id=?1" : ""} ORDER BY created_at LIMIT 5`;
   const rows = await (orderId ? env.DB.prepare(query).bind(orderId) : env.DB.prepare(query)).all<{
     order_id: string;
   }>();
@@ -70,7 +70,7 @@ export async function processAutomaticInvoice(env: CommerceEnv, orderId: string)
   if (env.APP_ENV !== "production") return;
   const job = await env.DB.prepare(
     `UPDATE order_invoice_workflows SET status='processing',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')
-    WHERE order_id=?1 AND status='pending' AND order_id IN (${automaticInvoiceEligibility}) RETURNING trigger_event`,
+    WHERE order_id=?1 AND status='pending' AND EXISTS(${automaticInvoiceEligibility} AND o.id=order_invoice_workflows.order_id) RETURNING trigger_event`,
   )
     .bind(orderId)
     .first<{ trigger_event: string }>();
