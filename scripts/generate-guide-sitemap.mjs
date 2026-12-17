@@ -11,8 +11,8 @@ const source = ts.createSourceFile(
   true,
 );
 
-function declaration(name) {
-  for (const statement of source.statements) {
+function declaration(name, sourceFile = source) {
+  for (const statement of sourceFile.statements) {
     if (!ts.isVariableStatement(statement)) continue;
     const match = statement.declarationList.declarations.find(
       (item) => ts.isIdentifier(item.name) && item.name.text === name,
@@ -22,9 +22,9 @@ function declaration(name) {
   throw new Error(`Missing ${name} in gift guides`);
 }
 
-function stringProperty(object, name) {
+function stringProperty(object, name, sourceFile = source) {
   const property = object.properties.find(
-    (item) => ts.isPropertyAssignment(item) && item.name.getText(source) === name,
+    (item) => ts.isPropertyAssignment(item) && item.name.getText(sourceFile) === name,
   );
   if (
     !property ||
@@ -43,8 +43,8 @@ while (guides && (ts.isSatisfiesExpression(guides) || ts.isAsExpression(guides))
 if (!guides || !ts.isArrayLiteralExpression(guides)) {
   throw new Error("Gift guide sitemap source has an unexpected shape");
 }
-function lastmod(name) {
-  const value = declaration(name);
+function lastmod(name, sourceFile = source) {
+  const value = declaration(name, sourceFile);
   if (!value || !ts.isStringLiteral(value) || !/^\d{4}-\d{2}-\d{2}$/.test(value.text)) {
     throw new Error(`${name} must be a YYYY-MM-DD date`);
   }
@@ -63,13 +63,45 @@ if (slugs.length === 0 || new Set(slugs).size !== slugs.length) {
   throw new Error("Gift guide slugs must be nonempty and unique");
 }
 
+const articleSourcePath = resolve("src/data/editorial-articles.ts");
+const articleSource = ts.createSourceFile(
+  articleSourcePath,
+  readFileSync(articleSourcePath, "utf8"),
+  ts.ScriptTarget.Latest,
+  true,
+);
+let articles = declaration("editorialArticles", articleSource);
+while (articles && (ts.isSatisfiesExpression(articles) || ts.isAsExpression(articles))) {
+  articles = articles.expression;
+}
+if (!articles || !ts.isArrayLiteralExpression(articles)) {
+  throw new Error("Editorial sitemap source has an unexpected shape");
+}
+const editorialUpdated = lastmod("EDITORIAL_PUBLISHED", articleSource);
+const articleEntries = articles.elements.map((article) => {
+  if (!ts.isObjectLiteralExpression(article)) throw new Error("Expected an editorial object");
+  const slug = stringProperty(article, "slug", articleSource);
+  const image = stringProperty(article, "image", articleSource);
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || !/^\/editorial\/[a-z0-9-]+$/.test(image)) {
+    throw new Error(`Invalid editorial entry: ${slug}`);
+  }
+  return { path: `/articole/${slug}`, image: `${image}-1600.jpg` };
+});
+if (new Set(articleEntries.map(({ path }) => path)).size !== articleEntries.length) {
+  throw new Error("Editorial slugs must be unique");
+}
 const paths = ["/cadouri", ...slugs.map((slug) => `/cadouri/${slug}`)];
+
 const xml = [
   '<?xml version="1.0" encoding="UTF-8"?>',
-  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">',
   ...paths.map(
     (path) =>
       `  <url><loc>https://cutiutamagica.eu${path}</loc><lastmod>${path === "/cadouri" ? hubUpdated : guideUpdated}</lastmod></url>`,
+  ),
+  ...articleEntries.map(
+    ({ path, image }) =>
+      `  <url><loc>https://cutiutamagica.eu${path}</loc><lastmod>${editorialUpdated}</lastmod><image:image><image:loc>https://cutiutamagica.eu${image}</image:loc></image:image></url>`,
   ),
   "</urlset>",
   "",
@@ -81,5 +113,5 @@ if (process.argv.includes("--check")) {
   }
 } else {
   writeFileSync(outputPath, xml);
-  console.log(`Generated sitemap-guides.xml with ${paths.length} URLs`);
+  console.log(`Generated sitemap-guides.xml with ${paths.length + articleEntries.length} URLs`);
 }

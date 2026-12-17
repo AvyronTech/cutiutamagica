@@ -6,6 +6,12 @@ import {
   GIFT_HUB_UPDATED,
   giftGuides,
 } from "@/data/gift-guides";
+import {
+  EDITORIAL_PUBLISHED,
+  editorialArticlePath,
+  editorialArticles,
+  editorialImage,
+} from "@/data/editorial-articles";
 import { productPath } from "@/lib/product-url";
 const base = "https://cutiutamagica.eu";
 const PRODUCT_EXPERIENCE_UPDATED = "2026-12-14";
@@ -54,7 +60,12 @@ function sitemapEntries(products: SitemapProduct[]) {
         .map((productId) => productImages.get(productId))
         .filter((image): image is string => Boolean(image)),
     })),
-    { path: "/ghid-cadouri-personalizate", lastmod: "2026-12-14" },
+    ...editorialArticles.map((article) => ({
+      path: editorialArticlePath(article.slug),
+      lastmod: EDITORIAL_PUBLISHED,
+      images: [editorialImage(article)],
+    })),
+    { path: "/ghid-cadouri-personalizate", lastmod: EDITORIAL_PUBLISHED },
     ...Object.values(englishPaths)
       .filter((path) => path !== "/en/cart")
       .map((path) => ({

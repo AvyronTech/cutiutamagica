@@ -239,6 +239,26 @@ async function main() {
     for (const [img] of body.matchAll(/<img\b[^>]*>/gi)) {
       if (!/\s+alt\s*=/i.test(img)) problems.push(`${url}: imagine fără atribut alt.`);
     }
+    if (pathname.startsWith("/articole/")) {
+      const article = nodes.find((node) => node?.["@type"] === "Article");
+      const imageWidth = Number(
+        attribute(meta(body, "property", "og:image:width") || "", "content"),
+      );
+      if (
+        article?.mainEntityOfPage?.["@id"] !== url ||
+        !article.headline ||
+        !article.author?.name ||
+        !article.publisher?.name ||
+        !article.datePublished ||
+        !Array.isArray(article.image) ||
+        !article.image.includes(image) ||
+        !robotsMeta.includes("max-image-preview:large") ||
+        imageWidth < 1200
+      )
+        problems.push(
+          `${url}: metadatele editoriale sau imaginea mare pentru Discover sunt incomplete.`,
+        );
+    }
     if (product && (!productData || productData.offers?.["@type"] !== "Offer")) {
       problems.push(`${url}: date structurate Product/Offer absente.`);
     }
@@ -418,6 +438,7 @@ async function main() {
     "/audit-pagina-inexistenta-20261107",
     "/produs-cutiuta-muzicala-inexistent-20261107",
     "/cadouri/inexistent-20261107",
+    "/articole/inexistent-20261217",
   ];
   await mapLimited(missingPaths, async (path) => {
     const { response } = await request(new URL(path, site));

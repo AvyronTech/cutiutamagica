@@ -363,6 +363,8 @@ function storefrontBackFallback(pathname: string) {
   if (pathname === "/comanda") return { fallbackTo: "/cos", fallbackLabel: "Înapoi" };
   if (pathname === "/cos" || pathname === "/personalizeaza" || isProductPath(pathname))
     return { fallbackTo: "/produse", fallbackLabel: "Înapoi la cutiuțe" };
+  if (pathname.startsWith("/articole/"))
+    return { fallbackTo: "/ghid-cadouri-personalizate", fallbackLabel: "Înapoi la ghiduri" };
   if (pathname.startsWith("/cadouri/") && pathname !== "/cadouri/")
     return { fallbackTo: "/cadouri", fallbackLabel: "Înapoi la idei de cadouri" };
   return { fallbackTo: "/", fallbackLabel: "Înapoi acasă" };
