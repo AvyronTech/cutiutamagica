@@ -5,6 +5,33 @@ const html = (extra = "", canonical = SEO_ORIGIN + path) =>
   `<!doctype html><html lang="ro"><head><title>Catalog</title><meta name="description" content="Colecția magazinului"><link rel="canonical" href="${canonical}"><meta name="robots" content="index,follow"><meta property="og:image" content="${SEO_ORIGIN}/icon-192.png"><meta property="og:title" content="Catalog"><meta property="og:url" content="${canonical}">${extra}</head><body><main><h1>Cutiuțe muzicale</h1><p>Descoperă colecția de cutiuțe muzicale din lemn și melodii de poveste.</p><a href="/livrare">Livrare</a></main></body></html>`;
 const headers = new Headers({ "content-type": "text/html" });
 describe("SEO response checks", () => {
+  it("requires informational markup for future models, preserving indexability and rejecting fake commerce", () => {
+    const schema = {
+      "@type": "WebPage",
+      "@id": SEO_ORIGIN + path,
+      url: SEO_ORIGIN + path,
+      identifier: "CM-FUTURE",
+      name: "Model viitor",
+      description: "Avanpremieră",
+      image: ["/image.webp"],
+    };
+    const check = (node: Record<string, unknown>, availability: "coming_soon" | "available") =>
+      inspectSeoResponse(
+        path,
+        "page",
+        { product: { availability, sku: "CM-FUTURE" } },
+        200,
+        headers,
+        html(`<script type="application/ld+json">${JSON.stringify(node)}</script>`),
+      );
+    expect(check(schema, "coming_soon").issues).toEqual([]);
+    expect(check(schema, "available").issues.map((i) => i.code)).toContain("product-schema");
+    expect(
+      check({ ...schema, "@type": "Product", sku: "CM-FUTURE" }, "coming_soon").issues.map(
+        (i) => i.code,
+      ),
+    ).toContain("product-schema");
+  });
   it("extracts useful SSR signals without inventing index status", () => {
     const r = inspectSeoResponse(path, "page", {}, 200, headers, html());
     expect(r.issues).toEqual([]);

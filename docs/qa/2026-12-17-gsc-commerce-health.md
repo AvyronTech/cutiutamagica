@@ -46,7 +46,7 @@ Pentru `/en`, Google indică ultima accesare la **16 decembrie, 23:29:35**. Cano
 - Politica Easybox verificată: punct de colectare, **11,99 RON**, gratuit de la **300 RON**. Nicio modificare a tarifului.
 - Retur Merchant Center: politică **verificată**, 14 zile, cost de retur în responsabilitatea clientului, aplicată celor 5 produse.
 - HTTPS: 0 URL-uri non-HTTPS problematice; fără probleme în raport.
-- Acțiuni manuale și securitate: Google nu raportează probleme în proprietatea HTTPS.
+- Acțiuni manuale și securitate: Google nu raportează probleme în niciuna dintre cele două proprietăți.
 - Core Web Vitals: date de utilizare insuficiente pentru mobil și desktop. Acesta nu reprezintă un rezultat măsurat de performanță.
 
 ## Remediere implementată
@@ -55,7 +55,9 @@ Pentru `/en`, Google indică ultima accesare la **16 decembrie, 23:29:35**. Cano
 
 Auditul live verifică prezența referințelor și rezolvarea lor în politica globală, inclusiv din paginile EN. Testele acoperă pragul de 300 RON, tariful lockerului 11,99 RON, locker dezactivat și politică absentă. Nicio migrare, dependență, schimbare vizuală, abonament ori setare DNS nouă.
 
-Fișiere SEO modificate: `src/lib/commerce-structured-data.ts`, testul asociat și `scripts/audit-seo-live.mjs`. Release-ul include și cele două commituri locale anterioare pentru detalierea sumelor comenzilor și Calculator Brut, documentate în `docs/finance/2026-12-17-order-costs-calculator.md`.
+O a doua neconcordanță a fost confirmată în HTML-ul live pentru modelele viitoare One Ring și Pirații din Caraibe: `Product` fără `offers`, `review` sau `aggregateRating`. Paginile sunt avanpremiere, nu oferte comerciale. Acestea primesc acum marcaj `WebPage`, cu numele, imaginea, descrierea și identificatorul real. Păstrează HTTP 200, canonical propriu, legături interne și indexabilitate. Monitorul existent verifică această diferență față de produsele efectiv disponibile, iar auditul respinge un Product incomplet. Nu se inventează precomenzi, prețuri sau recenzii.
+
+Fișiere SEO modificate: `src/lib/commerce-structured-data.ts`, `src/lib/seo-health.ts`, testele asociate și `scripts/audit-seo-live.mjs`. Release-ul include și cele două commituri locale anterioare pentru detalierea sumelor comenzilor și Calculator Brut, documentate în `docs/finance/2026-12-17-order-costs-calculator.md`.
 
 Referință: [Google Merchant listing — referințe la politica globală de transport](https://developers.google.com/search/docs/appearance/structured-data/merchant-listing#offer).
 

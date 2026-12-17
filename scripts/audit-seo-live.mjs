@@ -260,7 +260,15 @@ async function main() {
         );
     }
     const priceVisible = /class="product-detail-price"/.test(body);
-    if (product && !productData) problems.push(`${url}: date structurate Product absente.`);
+    const previewData = nodes.find(
+      (node) => node?.["@type"] === "WebPage" && node["@id"] === url && node.identifier,
+    );
+    if (product && !productData && !(previewData && !priceVisible))
+      problems.push(`${url}: date structurate pentru produs sau avanpremieră absente.`);
+    if (productData && !productData.offers && !productData.aggregateRating && !productData.review)
+      problems.push(
+        `${url}: Product fără ofertă sau evaluări; avanpremiera trebuie descrisă informativ.`,
+      );
     if (
       product &&
       priceVisible &&

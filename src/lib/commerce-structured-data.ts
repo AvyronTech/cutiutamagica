@@ -58,6 +58,22 @@ export function musicBoxProductSchema({
   extras: Record<string, unknown>[];
   shipping: PublicShippingPolicy | null;
 }) {
+  // An unreleased model is an informational preview, not a merchant offer.
+  // Do not emit an incomplete rich-result Product or invent a price/reviews.
+  if (product.availability === "coming_soon")
+    return {
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      "@id": url,
+      url,
+      inLanguage: "ro-RO",
+      name: product.name,
+      description,
+      image: images,
+      identifier: product.sku || undefined,
+      isPartOf: { "@id": STORE_WEBSITE_ID },
+      publisher: { "@id": STORE_ORGANIZATION_ID },
+    };
   return {
     "@context": "https://schema.org",
     "@type": "Product",

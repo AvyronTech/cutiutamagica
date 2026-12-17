@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { productOffer, storeOrganizationSchema } from "./commerce-structured-data";
+import {
+  musicBoxProductSchema,
+  productOffer,
+  storeOrganizationSchema,
+} from "./commerce-structured-data";
 import type { Product } from "@/data/products";
 import { publishedGtin } from "./commerce-seo";
 const url = "https://cutiutamagica.eu/produs-cutiuta-muzicala-pisicuta-si-luna";
@@ -13,6 +17,27 @@ const shipping = {
   lockerPriceBani: 1199,
 };
 describe("commercial structured data", () => {
+  it("keeps unreleased models indexable as informative pages without invented offers or ratings", () => {
+    const schema = musicBoxProductSchema({
+      product: { ...product("coming_soon"), name: "Model viitor", sku: "CM-FUTURE" },
+      url,
+      images: ["https://cutiutamagica.eu/icon-512.png"],
+      description: "Un model prezentat în avanpremieră.",
+      reviews: { reviews: [], total: 0, average: null, hasMore: false },
+      extras: [],
+      shipping,
+    });
+    expect(schema).toMatchObject({
+      "@type": "WebPage",
+      "@id": url,
+      url,
+      identifier: "CM-FUTURE",
+      name: "Model viitor",
+    });
+    expect(schema).not.toHaveProperty("offers");
+    expect(schema).not.toHaveProperty("aggregateRating");
+    expect(schema).not.toHaveProperty("review");
+  });
   it("uses the visible single-item price only for a purchasable product", () => {
     expect(productOffer(product("available"), url, shipping)).toMatchObject({
       price: "139",
