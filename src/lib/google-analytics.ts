@@ -1,10 +1,11 @@
 import { languagePair } from "./store-languages";
 import { analyticsAllowed, subscribeConsent } from "./cookie-consent";
+import type { WebsiteOrderPublicResult } from "./order-contracts";
 
 const measurementId = "G-SPE00VWPQ7";
 const site = "https://cutiutamagica.eu";
 const publicPath =
-  /^\/(?:produse|cadouri(?:\/[a-z0-9-]+)?|produs-cutiuta-muzicala-[a-z0-9-]+|personalizeaza|ghid-cadouri-personalizate|despre-cutiuta|despre-noi|livrare|retur|retragere|magic-rewards|comanda)?$/;
+  /^\/(?:produse|cadouri(?:\/[a-z0-9-]+)?|produs-cutiuta-muzicala-[a-z0-9-]+|personalizeaza|ghid-cadouri-personalizate|despre-cutiuta|despre-noi|livrare|retur|retragere|magic-rewards|cos|comanda)?$/;
 let frame: HTMLIFrameElement | undefined;
 let pending: unknown[][] = [];
 let ready = false;
@@ -193,5 +194,25 @@ export function googleShopEvent(
     send_to: measurementId,
     page_location: site + location.pathname,
     page_referrer: lastReferrer,
+  });
+}
+
+export function googlePurchase(
+  order: WebsiteOrderPublicResult,
+  items: { id: string; qty: number }[],
+) {
+  // The analytics transaction identifier is the order UUID, never its access token.
+  googleShopEvent("purchase", {
+    transaction_id: order.orderId,
+    currency: order.currency,
+    value: Math.round((order.subtotal - order.discount) * 100) / 100,
+    shipping: order.shipping,
+    // Older pending payment sessions lack the immutable price snapshot.
+    items:
+      order.analyticsItems ??
+      items.map((item) => ({
+        item_id: item.id.startsWith("studio-") ? "personalizat" : item.id,
+        quantity: item.qty,
+      })),
   });
 }

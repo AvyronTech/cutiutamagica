@@ -1,5 +1,6 @@
 import { googleShopEvent } from "./google-analytics";
 import { analyticsAllowed } from "./cookie-consent";
+import type { CommerceAnalyticsItem } from "./order-contracts";
 
 export const GROWTH_EVENT_NAMES = [
   "page_view",
@@ -25,6 +26,7 @@ export type GrowthEventName = (typeof GROWTH_EVENT_NAMES)[number];
 type PropertyValue = string | number | boolean;
 type GrowthEventOptions = {
   productSlug?: string;
+  analyticsItems?: CommerceAnalyticsItem[];
   value?: number;
   quantity?: number;
   properties?: Record<string, PropertyValue>;
@@ -68,12 +70,21 @@ export function trackGrowthEvent(name: GrowthEventName, options: GrowthEventOpti
   if (name === "personalization_start" || name === "audio_play") googleShopEvent(name, {});
   if (name === "add_to_cart" || name === "product_view" || name === "checkout_start") {
     const item = options.productSlug?.startsWith("studio-") ? "personalizat" : options.productSlug;
+    const value = options.analyticsItems
+      ? Math.round(
+          options.analyticsItems.reduce((sum, line) => sum + line.price * line.quantity, 0) * 100,
+        ) / 100
+      : options.value;
     googleShopEvent(
       name === "product_view" ? "view_item" : name === "checkout_start" ? "begin_checkout" : name,
       {
         currency: "RON",
-        ...(typeof options.value === "number" ? { value: options.value } : {}),
-        ...(item ? { items: [{ item_id: item, quantity: options.quantity ?? 1 }] } : {}),
+        ...(typeof value === "number" ? { value } : {}),
+        ...(options.analyticsItems
+          ? { items: options.analyticsItems }
+          : item
+            ? { items: [{ item_id: item, quantity: options.quantity ?? 1 }] }
+            : {}),
       },
     );
   }

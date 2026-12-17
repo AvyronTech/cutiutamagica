@@ -17,7 +17,7 @@ export function PaymentRecovery({
   onDismiss,
 }: {
   pending: PendingPayment;
-  onPaid: () => void;
+  onPaid: (status: PaymentStatus) => void;
   onDismiss: () => void;
 }) {
   const [status, setStatus] = useState<PaymentStatus | null>(null),
@@ -54,7 +54,7 @@ export function PaymentRecovery({
         setError(false);
         if (result.data.status === "paid" && !notified.current) {
           notified.current = true;
-          onPaidRef.current();
+          onPaidRef.current(result.data);
         }
         if (result.data.status === "pending" && ++count < 10) timer = setTimeout(check, 3000);
       } catch {

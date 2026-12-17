@@ -12,23 +12,18 @@ import { readCartFragrance } from "../services/cart-fragrance";
 import { checkoutHomeCourier } from "../services/smartship-couriers";
 import { shippingFingerprint } from "../services/shipping-fingerprint";
 import { MAX_CART_QUANTITY, MAX_ITEM_QUANTITY, STORE_CURRENCY } from "@/lib/pricing";
-import type { WebsiteOrderInput, WebsiteOrderPublicResult } from "@/lib/order-contracts";
+import type {
+  CommerceAnalyticsItem,
+  WebsiteOrderInput,
+  WebsiteOrderPublicResult,
+} from "@/lib/order-contracts";
 import { evaluateCheckoutCode, PromotionCodeError } from "../services/referrals";
 import { deliverySector } from "@/lib/bucharest-sector";
 
 type DbValue = string | number | null;
 type DbRow = Record<string, DbValue>;
 
-export interface WebsiteOrderResult {
-  orderId: string;
-  orderNumber: string;
-  publicToken: string;
-  subtotal: number;
-  discount: number;
-  shipping: number;
-  total: number;
-  currency: string;
-  shippingPending: boolean;
+export interface WebsiteOrderResult extends WebsiteOrderPublicResult {
   replayed: boolean;
   outboxId: string | null;
 }
@@ -101,6 +96,52 @@ function createOrderNumber(now: Date): string {
   return `CM-${date}-${suffix}`;
 }
 
+function appendAnalyticsLine(
+  items: CommerceAnalyticsItem[],
+  id: string,
+  name: string,
+  quantity: number,
+  totalBani: number,
+) {
+  // Allocate indivisible cents without changing the authoritative line total.
+  const unitBani = Math.floor(totalBani / quantity);
+  const remainder = totalBani - unitBani * quantity;
+  if (quantity > remainder)
+    items.push({
+      item_id: id,
+      item_name: name,
+      price: unitBani / 100,
+      quantity: quantity - remainder,
+    });
+  if (remainder)
+    items.push({ item_id: id, item_name: name, price: (unitBani + 1) / 100, quantity: remainder });
+}
+
+/** Rebuild public item data for payment sessions created before item tracking was added. */
+export async function readOrderAnalytics(
+  db: D1Database,
+  orderId: string,
+): Promise<CommerceAnalyticsItem[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT sku,product_name,quantity,line_total_bani,studio_configuration_id FROM order_items WHERE order_id=?1 ORDER BY created_at,id`,
+    )
+    .bind(orderId)
+    .all<DbRow>();
+  const items: CommerceAnalyticsItem[] = [];
+  for (const row of results) {
+    const personal = Boolean(row.studio_configuration_id);
+    appendAnalyticsLine(
+      items,
+      personal ? "personalizat" : stringValue(row.sku),
+      personal ? "Cutiuță muzicală personalizată" : stringValue(row.product_name),
+      numberValue(row.quantity),
+      numberValue(row.line_total_bani),
+    );
+  }
+  return items;
+}
+
 function parseStoredResponse(value: DbValue | undefined): WebsiteOrderPublicResult | null {
   if (typeof value !== "string") return null;
   try {
@@ -142,6 +183,7 @@ async function findExistingOrder(
 
   const response = parseStoredResponse(existing.response_json);
   if (!response) throw new Error("Comanda există, dar răspunsul salvat este incomplet.");
+  response.analyticsItems ??= await readOrderAnalytics(db, response.orderId);
   return {
     ...response,
     replayed: true,
@@ -599,6 +641,7 @@ export async function createWebsiteOrder(
   const eventId = crypto.randomUUID();
   const outboxId = crypto.randomUUID();
   const idempotencyId = crypto.randomUUID();
+  const analyticsItems: CommerceAnalyticsItem[] = [];
   const response: WebsiteOrderPublicResult = {
     orderId,
     orderNumber,
@@ -609,6 +652,7 @@ export async function createWebsiteOrder(
     total: totalBani / 100,
     currency: STORE_CURRENCY,
     shippingPending: shipping.pending,
+    analyticsItems,
   };
   const expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString();
   const hasPersonalization = catalogItems.some((item) => item.workshop);
@@ -812,6 +856,13 @@ export async function createWebsiteOrder(
     const lineId = crypto.randomUUID();
     const base = item.workshop?.base ?? item.unitPriceBani;
     const extrasBani = (item.unitPriceBani - base) * item.quantity;
+    appendAnalyticsLine(
+      analyticsItems,
+      item.workshop ? "personalizat" : item.sku || item.slug,
+      item.workshop ? "Cutiuță muzicală personalizată" : item.productName,
+      item.quantity,
+      item.lineTotalBani - extrasBani,
+    );
     statements.push(
       db
         .prepare(
@@ -874,7 +925,14 @@ export async function createWebsiteOrder(
               ]),
         ),
     );
-    if (item.fragranceUnits.length && fragrance)
+    if (item.fragranceUnits.length && fragrance) {
+      appendAnalyticsLine(
+        analyticsItems,
+        fragrance.code,
+        fragrance.name,
+        item.fragranceUnits.length,
+        fragrance.price * item.fragranceUnits.length,
+      );
       statements.push(
         db
           .prepare(
@@ -894,12 +952,20 @@ export async function createWebsiteOrder(
             JSON.stringify({ parentLine: lineId, fragranceUnits: item.fragranceUnits }),
           ),
       );
+    }
     for (const selected of item.extraMagic ?? []) {
       const service = extraQuote.options.find((o) => o.id === selected.id)!;
       if (service.id === "extra-priority" && priorityWritten) continue;
       if (service.id === "extra-priority") priorityWritten = true;
       const count = service.id === "extra-priority" ? 1 : selected.units.length;
       const extraLine = crypto.randomUUID();
+      appendAnalyticsLine(
+        analyticsItems,
+        service.physical ? service.code + "-" + item.sku : service.code,
+        service.name,
+        count,
+        count * service.price,
+      );
       statements.push(
         db
           .prepare(
@@ -937,6 +1003,13 @@ export async function createWebsiteOrder(
         );
     }
     for (const service of item.workshop?.extras ?? []) {
+      appendAnalyticsLine(
+        analyticsItems,
+        service.code,
+        service.name,
+        item.quantity,
+        service.price * item.quantity,
+      );
       statements.push(
         db
           .prepare(

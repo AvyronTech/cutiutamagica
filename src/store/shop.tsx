@@ -30,6 +30,7 @@ import { catalogProducts } from "@/lib/catalog-products";
 import { getStorePricing } from "@/lib/store-pricing.functions";
 import { calculateProductDiscountTotals } from "@/lib/product-price";
 import { trackGrowthEvent } from "@/lib/growth-events";
+import type { CommerceAnalyticsItem } from "@/lib/order-contracts";
 import {
   CART_RECOVERY_STORAGE_KEY,
   GIFT_LIST_STORAGE_KEY,
@@ -94,6 +95,7 @@ type ShopCtx = {
     discount: number;
   };
   itemsDetailed: (CartItem & { product: Product })[];
+  analyticsCartItems: CommerceAnalyticsItem[];
 };
 
 const Ctx = createContext<ShopCtx | null>(null);
@@ -333,6 +335,12 @@ export function ShopProvider({
         !item.workshop,
       ),
     );
+    const analyticsCartItems = itemsDetailed.map((item, index) => ({
+      item_id: item.workshop ? "personalizat" : item.product.sku || item.product.id,
+      item_name: item.workshop ? "Cutiuță muzicală personalizată" : item.product.name,
+      price: linePrices[index].unitBani / 100,
+      quantity: item.qty,
+    }));
     const subtotalBani = linePrices.reduce(
       (sum, line, index) => sum + line.unitBani * itemsDetailed[index].qty,
       0,
@@ -456,17 +464,25 @@ export function ShopProvider({
         updateCart((c) => (existing ? c.map((i) => (i.id === id ? next : i)) : [...c, next]));
         setGiftList((current) => current.filter((giftId) => giftId !== id));
         recordCartInteraction();
+        const unitBani = magicBundlePrice(
+          Math.round((product.price ?? 0) * 100),
+          offset + added,
+          promotion && eligibleQty + added >= promotion.minQuantity
+            ? Math.round(promotion.unitPrice * 100)
+            : null,
+        ).unitBani;
         trackGrowthEvent("add_to_cart", {
           productSlug: product.id,
+          analyticsItems: [
+            {
+              item_id: product.sku || product.id,
+              item_name: product.name,
+              price: unitBani / 100,
+              quantity: added,
+            },
+          ],
           value:
-            (magicBundlePrice(
-              Math.round((product.price ?? 0) * 100),
-              (existing?.qty ?? 0) + added,
-              promotion && eligibleQty + added >= promotion.minQuantity
-                ? Math.round(promotion.unitPrice * 100)
-                : null,
-            ).unitBani *
-              added +
+            (unitBani * added +
               extraMagicTotal(
                 [...cartRef.current.filter((i) => i.id !== id), next],
                 pricing?.extras ?? [],
@@ -561,6 +577,7 @@ export function ShopProvider({
       totalQty,
       totals,
       itemsDetailed,
+      analyticsCartItems,
     };
   }, [
     catalogPending,

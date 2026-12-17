@@ -24,7 +24,7 @@ import {
 } from "../integrations/stripe";
 import { completeStripeCardSetup } from "../services/customer-stripe-cards";
 import { syncPaidInvoiceCollection } from "../services/oblio-payment-sync";
-import { markOrderNotificationQueued } from "../db/order.repository";
+import { markOrderNotificationQueued, readOrderAnalytics } from "../db/order.repository";
 import { sendOrderOwnerNotification } from "../integrations/resend";
 import { currentReviewer } from "../review-accounts";
 import {
@@ -33,7 +33,10 @@ import {
   verifyRevolutWebhook,
 } from "../integrations/revolut-merchant";
 import type { PaymentProvider } from "@/lib/checkout-settings";
-const capability = z.object({ orderId: z.string().uuid(), publicToken: z.string().uuid() });
+const capability = z.object({
+  orderId: z.string().uuid(),
+  publicToken: z.string().uuid(),
+});
 const json = (data: unknown, status = 200) =>
   Response.json(data, {
     status,
@@ -775,6 +778,9 @@ export async function handlePayments(
           total: order.total_bani / 100,
           currency: order.currency,
           status,
+          ...(status === "paid"
+            ? { analyticsItems: await readOrderAnalytics(env.DB, order.id) }
+            : {}),
           canResume:
             status === "pending" &&
             !order.shipping_pending &&

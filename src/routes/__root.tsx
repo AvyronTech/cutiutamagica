@@ -22,7 +22,7 @@ import heroRomanianFont from "@/assets/mobile/cormorant-garamond-ro-400-normal.w
 import { LANDING_HERO_ARTWORK, LANDING_HERO_MOBILE_MEDIA } from "@/lib/landing-artwork";
 import appCss from "../styles.css?url";
 import { StorePreferencesProvider } from "@/store/store-preferences";
-import { ShopProvider } from "@/store/shop";
+import { ShopProvider, useShop } from "@/store/shop";
 import { Header } from "@/components/site/Header";
 import { PreviousPageLink } from "@/components/site/PreviousPageLink";
 import { Footer } from "@/components/site/Footer";
@@ -69,9 +69,11 @@ function VisibleChatWidget() {
 }
 
 function GrowthPageView({ pathname }: { pathname: string }) {
+  const { products, catalogPending } = useShop();
+  const productSlug = productIdFromPathname(pathname);
+  const product = products.find((entry) => entry.id === productSlug);
   useEffect(() => {
     const track = () => {
-      const productSlug = productIdFromPathname(pathname);
       trackGrowthEvent("page_view", {
         productSlug,
         once: `page_view:${pathname}`,
@@ -87,16 +89,28 @@ function GrowthPageView({ pathname }: { pathname: string }) {
                   : "content",
         },
       });
-      if (productSlug) {
+      if (productSlug && !catalogPending) {
         trackGrowthEvent("product_view", {
           productSlug,
+          ...(product && typeof product.price === "number"
+            ? {
+                analyticsItems: [
+                  {
+                    item_id: product.sku || product.id,
+                    item_name: product.name,
+                    price: product.price,
+                    quantity: 1,
+                  },
+                ],
+              }
+            : {}),
           once: `product_view:${productSlug}`,
         });
       }
     };
     track();
     return subscribeConsent(track);
-  }, [pathname]);
+  }, [pathname, productSlug, product, catalogPending]);
   return null;
 }
 

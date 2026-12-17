@@ -198,6 +198,13 @@ export function canQuoteDelivery(request: DeliveryQuoteRequest) {
   }).success;
 }
 
+export interface CommerceAnalyticsItem {
+  item_id: string;
+  item_name: string;
+  price: number;
+  quantity: number;
+}
+
 export interface WebsiteOrderPublicResult {
   orderId: string;
   orderNumber: string;
@@ -208,4 +215,6 @@ export interface WebsiteOrderPublicResult {
   currency: string;
   shipping: number;
   shippingPending: boolean;
+  /** Public commercial line data, calculated and frozen by checkout. */
+  analyticsItems?: CommerceAnalyticsItem[];
 }

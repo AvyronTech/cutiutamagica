@@ -959,6 +959,7 @@ describe("secure checkout", () => {
     expect(((await status!.json()) as { data: unknown }).data).toMatchObject({
       status: "paid",
       canResume: false,
+      analyticsItems: created.analyticsItems,
     });
   });
   it("confirms a real provider result after a missing webhook and dispatches order notifications only once", async () => {
@@ -2739,7 +2740,18 @@ describe("atelierul comercial", () => {
     };
     const retry = await renderOrder();
     expect(retry?.status).toBe(200);
-    expect(await retry!.json()).toMatchObject({ data: { orderId: created.orderId } });
+    expect(await retry!.json()).toMatchObject({
+      data: { orderId: created.orderId, analyticsItems: created.analyticsItems },
+    });
+    expect(created.analyticsItems).toEqual([
+      {
+        item_id: "personalizat",
+        item_name: "Cutiuță muzicală personalizată",
+        price: config.total / 100,
+        quantity: 1,
+      },
+    ]);
+    expect(JSON.stringify(created.analyticsItems)).not.toContain(config.id);
     expect(storedPayment(created.orderId)).toBe("unpaid");
     expect(
       sqlite.prepare("SELECT status,converted_order_id,checkout_ciphertext FROM carts").get(),
@@ -3044,6 +3056,27 @@ describe("Magic Cart orders and private progress", () => {
         line_total_bani: scent,
       });
       expect(rows.find((r) => r.item_type === "product")?.quantity).toBe(quantity);
+      const productSku = rows.find((r) => r.item_type === "product")?.sku;
+      expect(created.analyticsItems).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            item_id: productSku,
+            quantity,
+            price: merchandise / quantity / 100,
+          }),
+          expect.objectContaining({
+            item_id: rows.find((r) => r.item_type === "service")?.sku,
+            quantity: Math.ceil(quantity / 2),
+            price: 15,
+          }),
+        ]),
+      );
+      expect(
+        created.analyticsItems?.reduce(
+          (sum, item) => sum + Math.round(item.price * 100) * item.quantity,
+          0,
+        ),
+      ).toBe(merchandise + scent);
       expect(() =>
         sqlite
           .prepare("UPDATE order_items SET personalization_json='{}' WHERE order_id=?")
@@ -3299,8 +3332,20 @@ it("Magic Cart preserves Rewards rules and allocates its discount only to mercha
   expect(created.shipping).toBe(19);
   expect(created.total).toBe((30345 - reward.valueBani + 4500 + 1900) / 100);
   const lines = sqlite
-    .prepare("SELECT item_type,line_total_bani FROM order_items WHERE order_id=?")
+    .prepare("SELECT item_type,line_total_bani,sku FROM order_items WHERE order_id=?")
     .all(created.orderId);
+  const productSku = lines.find((r) => r.item_type === "product")?.sku;
+  const reportedProducts = created.analyticsItems?.filter((item) => item.item_id === productSku);
+  expect(reportedProducts?.reduce((sum, item) => sum + item.quantity, 0)).toBe(3);
+  expect(
+    reportedProducts?.reduce((sum, item) => sum + Math.round(item.price * 100) * item.quantity, 0),
+  ).toBe(30345 - reward.valueBani);
+  expect(
+    created.analyticsItems?.reduce(
+      (sum, item) => sum + Math.round(item.price * 100) * item.quantity,
+      0,
+    ),
+  ).toBe(30345 - reward.valueBani + 4500);
   expect(lines.find((r) => r.item_type === "service")?.line_total_bani).toBe(4500);
   expect(lines.reduce((sum, r) => sum + Number(r.line_total_bani), 0)).toBe(
     Math.round((created.total - created.shipping) * 100),
@@ -3470,6 +3515,13 @@ describe("Product Extra Magic", () => {
     expect(await checkoutFragranceTotal(env.DB, items)).toBe(9500);
     expect(created.shipping).toBe(19); // Services never unlock free shipping.
     expect(created.total).toBe(352);
+    expect(
+      created.analyticsItems?.reduce(
+        (sum, item) => sum + Math.round(item.price * 100) * item.quantity,
+        0,
+      ),
+    ).toBe(33300);
+    expect(created.analyticsItems?.filter((item) => item.price === 25)).toHaveLength(1);
     expect(
       sqlite
         .prepare(
