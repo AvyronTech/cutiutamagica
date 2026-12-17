@@ -4,7 +4,13 @@ import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { clearCustomerSession } from "@/lib/customer-session";
-import { reviewApi, reviewCountries, type Reviewer, type ReviewList } from "@/lib/reviews";
+import {
+  reviewApi,
+  reviewCountries,
+  type Reviewer,
+  type ReviewList,
+  type ReviewScope,
+} from "@/lib/reviews";
 import { ReviewCard, ReviewStars } from "./ReviewCard";
 import { ArrowLeft, ArrowRight, MessageSquare } from "lucide-react";
 import { useReducedMotion } from "framer-motion";
@@ -16,11 +22,13 @@ export function ProductReviews({
   name,
   products,
   initial,
+  scope = "product",
 }: {
   slug: string;
   name: string;
   products: Array<{ id: string; name: string }>;
   initial: ReviewList;
+  scope?: ReviewScope;
 }) {
   const id = useId(),
     carousel = useRef<HTMLDivElement>(null),
@@ -34,7 +42,9 @@ export function ProductReviews({
     [error, setError] = useState(""),
     [rating, setRating] = useState(0),
     reduced = useReducedMotion();
-  const canReview = products.some((product) => product.id === slug);
+  const isWorkshop = scope === "workshop";
+  const defaultProduct = products.some((product) => product.id === slug) ? slug : products[0]?.id;
+  const canReview = isWorkshop ? Boolean(defaultProduct) : defaultProduct === slug;
   const [savedReview, setSavedReview] = useState<SavedReview | null>(null);
   const sending = useRef(false);
   const queryClient = useQueryClient();
@@ -51,10 +61,10 @@ export function ProductReviews({
     staleTime: 30000,
   });
   const query = useQuery({
-    queryKey: ["reviews", slug, page],
+    queryKey: ["reviews", scope, isWorkshop ? null : slug, page],
     queryFn: () =>
       reviewApi<ReviewList>(
-        `/api/v1/reviews?product=${slug}&offset=${page * REVIEWS_PER_PAGE}&limit=${REVIEWS_PER_PAGE}`,
+        `/api/v1/reviews?scope=${scope}${isWorkshop ? "" : `&product=${slug}`}&offset=${page * REVIEWS_PER_PAGE}&limit=${REVIEWS_PER_PAGE}`,
       ),
     initialData: page === 0 ? initial : undefined,
     staleTime: 30000,
@@ -130,12 +140,14 @@ export function ProductReviews({
       if (!savedReview && !rating) throw new Error("Alege între 1 și 5 stele.");
       const photo = form.get("photo");
       const locale = inferredLocale();
-      const selectedProduct = savedReview?.productSlug ?? String(form.get("productSlug") || slug);
+      const selectedProduct =
+        savedReview?.productSlug ?? String(form.get("productSlug") || defaultProduct || slug);
       if (!savedReview && !products.some((product) => product.id === selectedProduct))
         throw new Error("Poți trimite o recenzie după lansarea cutiuței.");
       await saveReviewWithPhoto({
         draft: {
           productSlug: selectedProduct,
+          scope,
           displayName: account.data ? undefined : form.get("displayName"),
           email: account.data ? undefined : form.get("email"),
           rating,
@@ -152,7 +164,7 @@ export function ProductReviews({
       trackGrowthEvent("review_submitted", {
         productSlug: selectedProduct,
         quantity: 1,
-        properties: { rating, mode: account.data ? "account" : "guest" },
+        properties: { rating, mode: account.data ? "account" : "guest", scope },
       });
       setMessage("Mulțumim! Recenzia ta va apărea după verificare.");
       setOpen(false);
@@ -169,7 +181,9 @@ export function ProductReviews({
     <section id="recenzii" className="product-reviews scroll-mt-24" aria-labelledby={`${id}-title`}>
       <div className="product-reviews-heading">
         <div>
-          <p className="catalog-eyebrow">{storeText("Păreri și mici povești")}</p>
+          <p className="catalog-eyebrow">
+            {storeText(isWorkshop ? "Păreri din atelier" : "Păreri și mici povești")}
+          </p>
           <h2 id={`${id}-title`}>{storeText("Cum a sunat povestea ta?")}</h2>
           <p>{storeText(name)}</p>
           {!!data?.total && (
@@ -254,8 +268,10 @@ export function ProductReviews({
                 </label>
               </div>
               <label className="review-product-field">
-                {storeText("Cutiuța despre care scrii")}
-                <select name="productSlug" defaultValue={slug} required>
+                {storeText(
+                  isWorkshop ? "Modelul cutiuței personalizate" : "Cutiuța despre care scrii",
+                )}
+                <select name="productSlug" defaultValue={defaultProduct} required>
                   {products.map((product) => (
                     <option key={product.id} value={product.id}>
                       {storeText(product.name)}
@@ -322,7 +338,9 @@ export function ProductReviews({
                   <label className="review-consent">
                     <input type="checkbox" name="consent" required />
                     {storeText(
-                      "Accept publicarea numelui afișat și a părerii mele după verificare.",
+                      isWorkshop
+                        ? "Accept publicarea numelui afișat, a părerii mele și a fotografiei alese, dacă încarc una, după verificare."
+                        : "Accept publicarea numelui afișat și a părerii mele după verificare.",
                     )}{" "}
                     <Link to="/politica-de-confidentialitate">
                       {storeText("Confidențialitate")}
@@ -420,9 +438,11 @@ export function ProductReviews({
           <MessageSquare size={19} aria-hidden />
           <p>
             {storeText(
-              canReview
-                ? "Lasă prima recenzie pentru această cutiuță."
-                : "Recenziile vor fi disponibile după lansarea cutiuței.",
+              isWorkshop
+                ? "Povestește-ne despre cutiuța pe care ai personalizat-o."
+                : canReview
+                  ? "Lasă prima recenzie pentru această cutiuță."
+                  : "Recenziile vor fi disponibile după lansarea cutiuței.",
             )}
           </p>
         </div>

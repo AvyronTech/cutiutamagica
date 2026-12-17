@@ -4,6 +4,8 @@ import { awardMagicStarsForApprovedReview } from "@/server/services/magic-reward
 import { authenticateAdminRequest } from "@/lib/admin-auth";
 import {
   reviewInput,
+  reviewScope,
+  type ReviewScope,
   validReviewSource,
   type PublicReview,
   type PublicReviewRating,
@@ -28,7 +30,7 @@ const sourceEnum = z.enum([
   "okazii",
 ]);
 const importInput = reviewInput
-  .omit({ email: true, website: true, consent: true })
+  .omit({ email: true, website: true, consent: true, scope: true })
   .extend({
     displayName: z.string().trim().min(2).max(60),
     source: sourceEnum,
@@ -45,8 +47,12 @@ const moderationInput = z.object({
   note: z.string().trim().max(500).default(""),
 });
 const visible = "p.status='active' AND p.published_at IS NOT NULL AND p.product_type='music_box'";
-const nativeReview = "r.source='store' AND r.origin IN ('guest','account')";
-const publicSelect = `r.id,p.slug AS productSlug,p.name AS productName,r.display_name AS displayName,r.rating,r.body,r.language,r.country_code AS countryCode,r.source,r.source_url AS sourceUrl,CASE WHEN r.photo_r2_key IS NOT NULL THEN '/api/v1/review-media/'||r.id ELSE NULL END AS photoUrl,CASE WHEN ${nativeReview} THEN substr(r.created_at,1,10) END AS publishedAt,CASE WHEN ${nativeReview} THEN 1 ELSE 0 END AS schemaEligible`;
+const workshopVisible =
+  "p.status='active' AND p.product_type='music_box' AND p.slug IN ('kitten','sunshine') AND EXISTS(SELECT 1 FROM studio_profile_versions sp WHERE sp.product_id=p.id)";
+const reviewVisibility = (scope: ReviewScope) => (scope === "workshop" ? workshopVisible : visible);
+const nativeReview =
+  "r.review_scope='product' AND r.source='store' AND r.origin IN ('guest','account')";
+const publicSelect = `r.id,p.slug AS productSlug,r.review_scope AS scope,CASE WHEN r.review_scope='workshop' THEN 'Cutiuță muzicală personalizată · '||CASE p.slug WHEN 'kitten' THEN 'Bej' WHEN 'sunshine' THEN 'Negru' ELSE p.name END ELSE p.name END AS productName,r.display_name AS displayName,r.rating,r.body,r.language,r.country_code AS countryCode,r.source,r.source_url AS sourceUrl,CASE WHEN r.photo_r2_key IS NOT NULL THEN '/api/v1/review-media/'||r.id ELSE NULL END AS photoUrl,CASE WHEN ${nativeReview} THEN substr(r.created_at,1,10) END AS publishedAt,CASE WHEN ${nativeReview} THEN 1 ELSE 0 END AS schemaEligible`;
 
 function imageExtension(bytes: Uint8Array, type: string): "jpg" | "png" | "webp" | null {
   if (type === "image/jpeg" && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff)
@@ -67,9 +73,9 @@ function imageExtension(bytes: Uint8Array, type: string): "jpg" | "png" | "webp"
     return "webp";
   return null;
 }
-async function product(env: Env, slug: string) {
+async function product(env: Env, slug: string, scope: ReviewScope = "product") {
   const p = await env.DB.prepare(
-    `SELECT p.id,p.name,p.storefront_state AS storefrontState FROM products p WHERE p.slug=?1 AND ${visible}`,
+    `SELECT p.id,p.name,p.storefront_state AS storefrontState FROM products p WHERE p.slug=?1 AND ${reviewVisibility(scope)}`,
   )
     .bind(slug)
     .first<{
@@ -86,25 +92,31 @@ export async function listPublicReviewRatings(
   const { results } = await env.DB.prepare(
     `SELECT p.slug,COUNT(*) AS total,AVG(r.rating) AS average
      FROM product_reviews r JOIN products p ON p.id=r.product_id
-     WHERE ${visible} AND r.status='approved'
+     WHERE ${visible} AND r.status='approved' AND r.review_scope='product'
      GROUP BY p.slug`,
   ).all<PublicReviewRating & { slug: string }>();
   return Object.fromEntries(results.map(({ slug, total, average }) => [slug, { total, average }]));
 }
 
-export async function listReviews(env: Env, slug: string | null, offset = 0, limit = 20) {
-  if (slug) await product(env, slug);
-  const where = `${visible} AND r.status='approved' AND (?1 IS NULL OR p.slug=?1)`;
+export async function listReviews(
+  env: Env,
+  slug: string | null,
+  offset = 0,
+  limit = 20,
+  scope: ReviewScope = "product",
+) {
+  if (slug) await product(env, slug, scope);
+  const where = `${reviewVisibility(scope)} AND r.status='approved' AND r.review_scope=?2 AND (?1 IS NULL OR p.slug=?1)`;
   const [rows, summary] = await Promise.all([
     env.DB.prepare(
-      `SELECT ${publicSelect} FROM product_reviews r JOIN products p ON p.id=r.product_id WHERE ${where} ORDER BY r.featured DESC,r.created_at DESC,r.id LIMIT ?3 OFFSET ?2`,
+      `SELECT ${publicSelect} FROM product_reviews r JOIN products p ON p.id=r.product_id WHERE ${where} ORDER BY r.featured DESC,r.created_at DESC,r.id LIMIT ?4 OFFSET ?3`,
     )
-      .bind(slug, offset, limit)
+      .bind(slug, scope, offset, limit)
       .all<PublicReview>(),
     env.DB.prepare(
       `SELECT COUNT(*) AS total,AVG(r.rating) AS average,COUNT(CASE WHEN ${nativeReview} THEN 1 END) AS nativeTotal,AVG(CASE WHEN ${nativeReview} THEN r.rating END) AS nativeAverage FROM product_reviews r JOIN products p ON p.id=r.product_id WHERE ${where}`,
     )
-      .bind(slug)
+      .bind(slug, scope)
       .first<{
         total: number;
         average: number | null;
@@ -124,6 +136,26 @@ export async function listReviews(env: Env, slug: string | null, offset = 0, lim
     nativeAverage: summary?.nativeAverage || null,
   };
 }
+async function serveReviewPhoto(env: Env, id: string, adminPreview: boolean) {
+  const row = await env.DB.prepare(
+    `SELECT photo_r2_key FROM product_reviews WHERE id=?1 AND photo_r2_key IS NOT NULL ${adminPreview ? "" : "AND status='approved'"}`,
+  )
+    .bind(id)
+    .first<{ photo_r2_key: string }>();
+  if (!row) return new Response("Not found", { status: 404 });
+  const object = await env.MEDIA.get(row.photo_r2_key);
+  if (!object) return new Response("Not found", { status: 404 });
+  const headers = new Headers();
+  object.writeHttpMetadata(headers);
+  headers.set("etag", object.httpEtag);
+  headers.set(
+    "cache-control",
+    adminPreview ? "private, no-store" : "public, max-age=3600, stale-while-revalidate=86400",
+  );
+  headers.set("x-content-type-options", "nosniff");
+  return new Response(object.body, { headers });
+}
+
 export async function handleReviews(request: Request, env: Env): Promise<Response | null> {
   const url = new URL(request.url),
     path = url.pathname,
@@ -133,20 +165,7 @@ export async function handleReviews(request: Request, env: Env): Promise<Respons
   if (!admin && path !== "/api/v1/reviews" && !photoMatch && !publicPhotoMatch) return null;
   try {
     if (publicPhotoMatch && request.method === "GET") {
-      const row = await env.DB.prepare(
-        "SELECT photo_r2_key FROM product_reviews WHERE id=?1 AND status='approved' AND photo_r2_key IS NOT NULL",
-      )
-        .bind(publicPhotoMatch[1])
-        .first<{ photo_r2_key: string }>();
-      if (!row) return new Response("Not found", { status: 404 });
-      const object = await env.MEDIA.get(row.photo_r2_key);
-      if (!object) return new Response("Not found", { status: 404 });
-      const headers = new Headers();
-      object.writeHttpMetadata(headers);
-      headers.set("etag", object.httpEtag);
-      headers.set("cache-control", "public, max-age=3600, stale-while-revalidate=86400");
-      headers.set("x-content-type-options", "nosniff");
-      return new Response(object.body, { headers });
+      return await serveReviewPhoto(env, publicPhotoMatch[1], false);
     }
     if (photoMatch && request.method === "POST") {
       sameOrigin(request);
@@ -192,6 +211,9 @@ export async function handleReviews(request: Request, env: Env): Promise<Respons
         env,
         request.method === "GET" ? "catalog.read" : "catalog.write",
       );
+      const adminPhoto = path.match(/^\/api\/v1\/admin\/reviews\/([a-f0-9-]{36})\/photo$/);
+      if (adminPhoto && request.method === "GET")
+        return await serveReviewPhoto(env, adminPhoto[1], true);
       if (request.method === "GET" && path === "/api/v1/admin/reviews") {
         const status = z
           .enum(["pending", "approved", "rejected", "deleted", "all"])
@@ -203,21 +225,24 @@ export async function handleReviews(request: Request, env: Env): Promise<Respons
           .max(100000)
           .parse(url.searchParams.get("offset") || 0);
         const productFilter = url.searchParams.get("product") || "";
+        const scopeFilter = z
+          .enum(["all", "product", "workshop"])
+          .parse(url.searchParams.get("scope") || "all");
         const adminStatus = "CASE WHEN r.deleted_at IS NOT NULL THEN 'deleted' ELSE r.status END";
         const rows = await env.DB.prepare(
           `SELECT ${publicSelect},r.email,r.origin,${adminStatus} AS status,r.featured,r.version,r.moderation_note AS note,r.created_at AS createdAt,r.deleted_at AS deletedAt
            FROM product_reviews r JOIN products p ON p.id=r.product_id
            WHERE ((?1='all' AND r.deleted_at IS NULL) OR ${adminStatus}=?1)
-             AND (?3='' OR p.slug=?3) ORDER BY r.created_at DESC,r.id LIMIT 51 OFFSET ?2`,
+             AND (?3='' OR p.slug=?3) AND (?4='all' OR r.review_scope=?4) ORDER BY r.created_at DESC,r.id LIMIT 51 OFFSET ?2`,
         )
-          .bind(status, offset, productFilter)
+          .bind(status, offset, productFilter, scopeFilter)
           .all();
         const counts = await env.DB.prepare(
           `SELECT ${adminStatus} AS status,COUNT(*) AS count
            FROM product_reviews r JOIN products p ON p.id=r.product_id
-           WHERE (?1='' OR p.slug=?1) GROUP BY 1`,
+           WHERE (?1='' OR p.slug=?1) AND (?2='all' OR r.review_scope=?2) GROUP BY 1`,
         )
-          .bind(productFilter)
+          .bind(productFilter, scopeFilter)
           .all();
         return reviewJson({
           data: {
@@ -298,6 +323,7 @@ export async function handleReviews(request: Request, env: Env): Promise<Respons
     }
     if (request.method === "GET") {
       const slug = url.searchParams.get("product"),
+        scope = reviewScope.parse(url.searchParams.get("scope") || "product"),
         offset = z.coerce
           .number()
           .int()
@@ -311,7 +337,7 @@ export async function handleReviews(request: Request, env: Env): Promise<Respons
           .max(20)
           .parse(url.searchParams.get("limit") || 20);
       if (slug && !/^[a-z0-9-]{1,128}$/.test(slug)) throw reviewFailure("Produs invalid.");
-      return reviewJson({ data: await listReviews(env, slug, offset, limit) });
+      return reviewJson({ data: await listReviews(env, slug, offset, limit, scope) });
     }
     if (request.method !== "POST") throw reviewFailure("Metodă nepermisă.", 405);
     sameOrigin(request);
@@ -326,14 +352,15 @@ export async function handleReviews(request: Request, env: Env): Promise<Respons
       name = account?.displayName || v.displayName;
     if (!email || !name) throw reviewFailure("Completează numele și e-mailul.");
     await reviewRate(env, ["review-ip:" + requestIP(request), "review-email:" + email], 6);
-    const p = await product(env, v.productSlug);
-    if (p.storefrontState === "coming_soon")
+    const p = await product(env, v.productSlug, v.scope);
+    if (v.scope === "product" && p.storefrontState === "coming_soon")
       throw reviewFailure("Poți trimite o recenzie după lansarea cutiuței.", 409);
     const id = crypto.randomUUID();
     const result = await env.DB.prepare(
-      `INSERT OR IGNORE INTO product_reviews(id,product_id,account_id,display_name,email,rating,body,language,country_code,origin)
-       SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9,?10
-       FROM products p WHERE p.id=?2 AND ${visible} AND p.storefront_state IN ('available','out_of_stock')`,
+      `INSERT OR IGNORE INTO product_reviews(id,product_id,account_id,display_name,email,rating,body,language,country_code,origin,review_scope)
+       SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11
+       FROM products p WHERE p.id=?2 AND ${reviewVisibility(v.scope)}
+       ${v.scope === "product" ? "AND p.storefront_state IN ('available','out_of_stock')" : ""}`,
     )
       .bind(
         id,
@@ -346,6 +373,7 @@ export async function handleReviews(request: Request, env: Env): Promise<Respons
         v.language,
         v.countryCode || null,
         account ? "account" : "guest",
+        v.scope,
       )
       .run();
     if (!result.meta.changes)

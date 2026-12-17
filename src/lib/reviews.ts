@@ -31,7 +31,10 @@ export type ReviewCountry = keyof typeof reviewCountries;
 const reviewCountrySchema = z.enum(
   Object.keys(reviewCountries) as [ReviewCountry, ...ReviewCountry[]],
 );
+export const reviewScope = z.enum(["product", "workshop"]);
+export type ReviewScope = z.infer<typeof reviewScope>;
 export const reviewInput = z.object({
+  scope: reviewScope.default("product"),
   productSlug: z.string().regex(/^[a-z0-9-]{1,128}$/),
   displayName: z.string().trim().min(2).max(60).optional(),
   email: z
@@ -52,6 +55,7 @@ export type PublicReview = {
   id: string;
   productSlug: string;
   productName: string;
+  scope?: ReviewScope;
   displayName: string;
   rating: number;
   body: string;

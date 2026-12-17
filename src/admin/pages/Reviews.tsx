@@ -1,6 +1,12 @@
 import { useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { reviewApi, reviewCountries, reviewSources, type PublicReview } from "@/lib/reviews";
+import {
+  reviewApi,
+  reviewCountries,
+  reviewSources,
+  type PublicReview,
+  type ReviewScope,
+} from "@/lib/reviews";
 import { productPath } from "@/lib/product-url";
 import { Check, Clock3, EyeOff, RotateCcw, Trash2, X } from "lucide-react";
 
@@ -46,6 +52,7 @@ export default function Reviews({ productSlug }: { productSlug?: string }) {
   const [status, setStatus] = useState<ReviewStatus | "all">("pending"),
     [page, setPage] = useState(0),
     [product, setProduct] = useState(productSlug || ""),
+    [scope, setScope] = useState<ReviewScope | "all">("all"),
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [busy, setBusy] = useState(false),
@@ -56,10 +63,10 @@ export default function Reviews({ productSlug }: { productSlug?: string }) {
     queryFn: () => reviewApi<Array<{ slug: string; name: string }>>("/api/v1/catalog/products"),
   });
   const query = useQuery({
-    queryKey: ["admin", "reviews", status, page, product],
+    queryKey: ["admin", "reviews", status, page, product, scope],
     queryFn: () =>
       reviewApi<Page>(
-        `/api/v1/admin/reviews?status=${status}&offset=${page * 50}&product=${encodeURIComponent(product)}`,
+        `/api/v1/admin/reviews?status=${status}&offset=${page * 50}&product=${encodeURIComponent(product)}&scope=${scope}`,
       ),
     refetchInterval: 30000,
   });
@@ -129,6 +136,7 @@ export default function Reviews({ productSlug }: { productSlug?: string }) {
         }),
       });
       setShowImport(false);
+      setScope("product");
       setStatus("pending");
       setPage(0);
       await refresh();
@@ -191,6 +199,21 @@ export default function Reviews({ productSlug }: { productSlug?: string }) {
                 {p.name}
               </option>
             ))}
+          </select>
+        </label>
+        <label>
+          Tip recenzie
+          <select
+            className={field}
+            value={scope}
+            onChange={(e) => {
+              setScope(e.target.value as ReviewScope | "all");
+              setPage(0);
+            }}
+          >
+            <option value="all">Toate recenziile</option>
+            <option value="product">Cutiuțe din colecție</option>
+            <option value="workshop">Cutiuțe personalizate</option>
           </select>
         </label>
         <button
@@ -335,13 +358,32 @@ export default function Reviews({ productSlug }: { productSlug?: string }) {
             </div>
             <a
               className="text-sm text-cyan-300"
-              href={productPath(review.productSlug)}
+              href={
+                review.scope === "workshop" ? "/personalizeaza" : productPath(review.productSlug)
+              }
               target="_blank"
               rel="noreferrer"
             >
               {review.productName} ↗
             </a>
             <p className="whitespace-pre-wrap break-words text-sm leading-7">{review.body}</p>
+            {review.photoUrl && (
+              <a
+                href={`/api/v1/admin/reviews/${review.id}/photo`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex max-w-full flex-col gap-1 text-xs text-cyan-300"
+              >
+                <img
+                  src={`/api/v1/admin/reviews/${review.id}/photo`}
+                  alt="Fotografia trimisă cu recenzia"
+                  loading="lazy"
+                  decoding="async"
+                  className="max-h-44 max-w-full rounded-lg border border-slate-700 object-contain"
+                />
+                Vezi fotografia pentru moderare ↗
+              </a>
+            )}
             {review.sourceUrl && (
               <a
                 className="block break-all text-xs text-cyan-300"
