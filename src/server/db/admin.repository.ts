@@ -1,3 +1,4 @@
+import { getAdminShippingSummary } from "@/server/services/shipping-insights";
 import { registeredOrderSql, saleOrderSql } from "../services/commerce-scope";
 import { SAMEDAY_EAWB_PROVIDER, SAMEDAY_TRACKING_URL } from "@/lib/sameday-eawb";
 import type {
@@ -796,8 +797,9 @@ export async function updateProductStatus(
 }
 
 export async function getAdminDashboardData(db: D1Database): Promise<AdminDashboardData> {
-  const results = await db.batch<DbRow>([
-    db.prepare(`SELECT
+  const [results, shipping] = await Promise.all([
+    db.batch<DbRow>([
+      db.prepare(`SELECT
         (SELECT COUNT(*) FROM orders o WHERE ${registeredOrderSql}) AS orders_total,
         (SELECT COUNT(*) FROM orders o WHERE ${registeredOrderSql} AND o.order_status='cancelled') AS orders_cancelled,
         (SELECT COUNT(*) FROM orders o WHERE ${saleOrderSql} AND o.order_status IN ('pending','confirmed','processing')) AS orders_open,
@@ -808,8 +810,8 @@ export async function getAdminDashboardData(db: D1Database): Promise<AdminDashbo
         (SELECT COUNT(*) FROM products WHERE product_type='music_box' AND status='active'
           AND published_at IS NOT NULL) AS products_published
         FROM v_admin_dashboard d LIMIT 1`),
-    db.prepare(`${ORDER_SELECT} WHERE ${registeredOrderSql} ORDER BY vo.placed_at DESC LIMIT 6`),
-    db.prepare(`SELECT sc.id AS channel_id,sc.code,sc.name,sc.channel_type,sc.connection_mode,sc.status,
+      db.prepare(`${ORDER_SELECT} WHERE ${registeredOrderSql} ORDER BY vo.placed_at DESC LIMIT 6`),
+      db.prepare(`SELECT sc.id AS channel_id,sc.code,sc.name,sc.channel_type,sc.connection_mode,sc.status,
         sc.last_healthcheck_at,sc.last_healthcheck_status,COUNT(o.id) AS orders_count,
         COALESCE(SUM(CASE WHEN o.order_status!='cancelled' THEN 1 ELSE 0 END),0) AS valid_orders_count,
         COALESCE(SUM(CASE WHEN o.order_status!='cancelled' THEN o.total_bani-o.refunded_bani ELSE 0 END),0) AS revenue_bani,
@@ -827,6 +829,8 @@ export async function getAdminDashboardData(db: D1Database): Promise<AdminDashbo
         FROM sales_channels sc LEFT JOIN orders o ON o.channel_id=sc.id AND ${registeredOrderSql}
         WHERE sc.status!='disabled' OR EXISTS(SELECT 1 FROM orders h WHERE h.channel_id=sc.id)
         GROUP BY sc.id ORDER BY valid_orders_count DESC,orders_count DESC,sc.name`),
+    ]),
+    getAdminShippingSummary(db),
   ]);
   const [dashboardResult, ordersResult, channelsResult] = results;
 
@@ -834,6 +838,7 @@ export async function getAdminDashboardData(db: D1Database): Promise<AdminDashbo
     stats: mapDashboard(dashboardResult.results[0] ?? null),
     recentOrders: ordersResult.results.map(mapOrder),
     channels: channelsResult.results.map(mapChannel),
+    shipping, // Existing clients keep their explicitly SmartShip-only legacy summary until reload.
   };
 }
 

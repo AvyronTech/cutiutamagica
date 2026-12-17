@@ -267,3 +267,23 @@ describe("shipment pipeline coverage", () => {
     expect(result.pipeline).toEqual({ awaitingAwb: 1, shippedWithoutAwb: 1 });
   });
 });
+
+describe("marketplace locker classification", () => {
+  it("uses the saved pickup point even when eMAG calls a FANbox delivery courier", async () => {
+    const { db, sql } = database();
+    const day = "2026-12-17T12:00:00Z";
+    sql.exec(`INSERT INTO orders(id,order_number,public_token,idempotency_key,channel_id,order_status,fulfillment_status,subtotal_bani,total_bani,customer_name,customer_phone_e164,placed_at)
+      VALUES('fanbox','QA-FANBOX','fanbox','fanbox','channel_emag','completed','shipped',10000,10000,'Fixture','0700000000','${day}');
+      INSERT INTO order_addresses(id,order_id,address_type,full_name,phone_e164,line1,city,county,country_code,pickup_point_id,pickup_point_provider)
+      VALUES('fanbox-address','fanbox','shipping','Fixture','0700000000','Punct QA','Iași','Iași','RO','qa-locker','fancourier');
+      INSERT INTO emag_order_sources(order_id,external_id,modified,financial_hash,mutation_token,status,payment_status,delivery_mode,awb_number,carrier,checked_at)
+      VALUES('fanbox',99,'test','test','test',4,1,'courier','QA-FANBOX-AWB','FAN Courier','${day}');`);
+    const result = await readCourierActivity(db, 7, new Date(day));
+    expect(result.shipments[0]).toMatchObject({
+      service: "emag",
+      carrier: "FAN Courier",
+      delivery_type: "locker",
+    });
+    expect(result.pipeline.shippedWithoutAwb).toBe(0);
+  });
+});

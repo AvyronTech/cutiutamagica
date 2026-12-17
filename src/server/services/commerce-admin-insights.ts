@@ -60,13 +60,15 @@ export const shipmentCostMatch = `(json_extract(f.metadata_json,'$.shipmentId')=
   (json_extract(f.metadata_json,'$.source')='delivery_failure' AND EXISTS(
     SELECT 1 FROM delivery_failures df WHERE df.shipment_id=s.id AND df.order_id=f.order_id)))`;
 
+const hasLockerAddress = `EXISTS(SELECT 1 FROM order_addresses address WHERE address.order_id=o.id AND address.address_type='shipping' AND NULLIF(trim(address.pickup_point_id),'') IS NOT NULL)`;
+
 export const shipmentActivityCte = `WITH ${smartShipShipmentAudit}, candidates AS (
   SELECT s.order_id,o.order_number,o.order_status='cancelled' AS order_cancelled,
     s.awb,COALESCE(NULLIF(s.provider,''),'manual') AS service,
     CASE WHEN s.provider='sameday_eawb' THEN 'SAMEDAY Easybox'
       ELSE COALESCE(NULLIF(json_extract(a.metadata_json,'$.courier'),''),NULLIF(q.courier_name,''),
         NULLIF(e.carrier,''),NULLIF(sm.name,''),'Curier necunoscut') END AS carrier,
-    COALESCE(NULLIF(sm.method_type,''),o.shipping_option_requested,'') AS delivery_type,
+    CASE WHEN ${hasLockerAddress} THEN 'locker' ELSE COALESCE(NULLIF(sm.method_type,''),o.shipping_option_requested,'') END AS delivery_type,
     s.status,o.currency,o.shipping_bani,
     (SELECT SUM(CASE f.direction WHEN 'credit' THEN -f.amount_bani ELSE f.amount_bani END)
       FROM financial_entries f WHERE f.entry_type='shipping' AND f.currency='RON' AND ${shipmentCostMatch}) AS confirmed,
@@ -84,7 +86,7 @@ export const shipmentActivityCte = `WITH ${smartShipShipmentAudit}, candidates A
     AND julianday(s.created_at)>=julianday(?1) AND julianday(s.created_at)<julianday(?2)
   UNION ALL
   SELECT p.order_id,o.order_number,o.order_status='cancelled',p.cargo_number,'trendyol',
-    COALESCE(NULLIF(p.cargo_provider,''),'Curier necunoscut'),COALESCE(o.shipping_option_requested,''),
+    COALESCE(NULLIF(p.cargo_provider,''),'Curier necunoscut'),CASE WHEN ${hasLockerAddress} THEN 'locker' ELSE COALESCE(o.shipping_option_requested,'') END,
     CASE lower(p.status) WHEN 'delivered' THEN 'delivered' WHEN 'shipped' THEN 'in_transit'
       WHEN 'returned' THEN 'returned' WHEN 'cancelled' THEN 'cancelled'
       WHEN 'canceled' THEN 'cancelled' WHEN 'undelivered' THEN 'exception' ELSE 'label_created' END,
@@ -96,7 +98,7 @@ export const shipmentActivityCte = `WITH ${smartShipShipmentAudit}, candidates A
     AND julianday(o.placed_at)>=julianday(?1) AND julianday(o.placed_at)<julianday(?2)
   UNION ALL
   SELECT e.order_id,o.order_number,o.order_status='cancelled',e.awb_number,'emag',
-    COALESCE(NULLIF(e.carrier,''),'Curier necunoscut'),COALESCE(e.delivery_mode,''),
+    COALESCE(NULLIF(e.carrier,''),'Curier necunoscut'),CASE WHEN ${hasLockerAddress} THEN 'locker' ELSE COALESCE(e.delivery_mode,'') END,
     CASE WHEN o.order_status='cancelled' THEN 'cancelled' WHEN o.fulfillment_status='shipped' THEN 'in_transit'
       WHEN o.fulfillment_status IN ('delivered','returned') THEN o.fulfillment_status ELSE 'label_created' END,
     o.currency,o.shipping_bani,NULL,NULL,NULL,NULL,1,o.placed_at,e.order_id
