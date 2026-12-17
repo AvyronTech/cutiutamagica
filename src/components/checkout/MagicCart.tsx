@@ -29,6 +29,7 @@ import { reviewApi, type Reviewer } from "@/lib/reviews";
 import { isCurrentCustomer } from "@/lib/customer-session";
 import { loadCartSession, scheduleCartSession, flushCartSession } from "@/lib/cart-session-client";
 import { googleShopEvent } from "@/lib/google-analytics";
+import { analyticsAllowed, subscribeConsent } from "@/lib/cookie-consent";
 import { MagicCartHeading, MagicCartLoading } from "@/components/checkout/MagicCartShell";
 
 type Rewards = {
@@ -182,16 +183,20 @@ export default function MagicCart() {
   }, [cartReady, codeContext]);
   const viewed = useRef(false);
   useEffect(() => {
-    if (!cartReady || !itemsDetailed.length || viewed.current) return;
-    viewed.current = true;
-    googleShopEvent("view_cart", {
-      currency: "RON",
-      value:
-        Math.round(
-          analyticsCartItems.reduce((sum, item) => sum + item.price * item.quantity, 0) * 100,
-        ) / 100,
-      items: analyticsCartItems,
-    });
+    const measure = () => {
+      if (!cartReady || !itemsDetailed.length || viewed.current || !analyticsAllowed()) return;
+      viewed.current = true;
+      googleShopEvent("view_cart", {
+        currency: "RON",
+        value:
+          Math.round(
+            analyticsCartItems.reduce((sum, item) => sum + item.price * item.quantity, 0) * 100,
+          ) / 100,
+        items: analyticsCartItems,
+      });
+    };
+    measure();
+    return subscribeConsent(measure);
   }, [cartReady, itemsDetailed.length, analyticsCartItems]);
   const eligibleQty = itemsDetailed.reduce((n, i) => n + (i.workshop ? 0 : i.qty), 0);
   const offer =

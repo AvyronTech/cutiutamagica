@@ -8,6 +8,7 @@ import { RECOVERY_CONSENT_TEXT } from "@/lib/cart-recovery-contracts";
 import { useCheckoutProgress } from "@/lib/use-checkout-progress";
 import { completeCartProgress, flushCartSession } from "@/lib/cart-session-client";
 import { googlePurchase } from "@/lib/google-analytics";
+import { subscribeConsent } from "@/lib/cookie-consent";
 import { ReturnBenefit } from "@/components/workshop/ReturnBenefit";
 import { storefrontRequest } from "@/lib/storefront-request";
 import type { PaymentProvider } from "@/lib/checkout-settings";
@@ -396,22 +397,26 @@ export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {})
 
   useEffect(() => {
     if (recovering || totalQty < 1 || confirmation || pendingPayment) return;
-    const eventKey = `checkout:${cartSignature}`;
-    trackGrowthEvent("checkout_start", {
-      value: checkoutValue,
-      analyticsItems: workshop
-        ? [
-            {
-              item_id: "personalizat",
-              item_name: "Cutiuță muzicală personalizată",
-              price: workshop.totalBani / 100,
-              quantity: 1,
-            },
-          ]
-        : analyticsCartItems,
-      quantity: totalQty,
-      once: `${eventKey}:start`,
-    });
+    const measure = () => {
+      const eventKey = `checkout:${cartSignature}`;
+      trackGrowthEvent("checkout_start", {
+        value: checkoutValue,
+        analyticsItems: workshop
+          ? [
+              {
+                item_id: "personalizat",
+                item_name: "Cutiuță muzicală personalizată",
+                price: workshop.totalBani / 100,
+                quantity: 1,
+              },
+            ]
+          : analyticsCartItems,
+        quantity: totalQty,
+        once: `${eventKey}:start`,
+      });
+    };
+    measure();
+    return subscribeConsent(measure);
   }, [
     cartSignature,
     confirmation,
