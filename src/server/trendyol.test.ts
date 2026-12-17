@@ -1318,12 +1318,16 @@ describe("eMAG marketplace fiscal API contract", () => {
         });
         return Response.json({ isError: false });
       }
-      expect(body).toEqual({ order_id: 2221, order_type: 3 });
+      expect(body).toEqual({ order_mkt_id: 2221, order_type: 3 });
       return Response.json({
         isError: false,
         results: [
-          { order_id: 2221, type: 1, name: "Factura CM-42.pdf" },
-          { order_id: 999, type: 1, name: "Other" },
+          {
+            order_mkt_id: 2221,
+            order_type: 3,
+            attachments: [{ type: 1, name: "Factura CM-42.pdf" }],
+          },
+          { order_mkt_id: 999, order_type: 3, attachments: [{ type: 1, name: "Other" }] },
         ],
       });
     });

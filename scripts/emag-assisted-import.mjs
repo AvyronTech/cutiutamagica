@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { build } from "esbuild";
+import { orderAttachments } from "./lib/emag-attachments.mjs";
 
 const args = process.argv.slice(2);
 const apply = args.includes("--apply");
@@ -142,10 +143,13 @@ try {
       throw new Error("Seller or order identity mismatch.");
     const raw = orders[0],
       normalized = normalizeEmagOrder(raw);
-    const attachments = await read("order/attachments/read", {
-      order_id: Number(id),
-      order_type: 3,
-    });
+    const attachments = orderAttachments(
+      await read("order/attachments/read", {
+        order_mkt_id: Number(id),
+        order_type: 3,
+      }),
+      Number(id),
+    );
     const existingInvoice = attachments.some(
       (a) => a.type === 1 && (a.order_id == null || a.order_id === Number(id)),
     );

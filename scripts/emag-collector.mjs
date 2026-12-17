@@ -3,6 +3,7 @@
 import { createHash, createHmac, randomUUID } from "node:crypto";
 import { readFile, mkdir, writeFile, rename } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
+import { orderAttachments } from "./lib/emag-attachments.mjs";
 
 const credentials = JSON.parse(process.env.EMAG_API_CREDENTIALS || "{}");
 const secret = process.env.EMAG_COLLECTOR_SECRET || "";
@@ -87,7 +88,10 @@ for (let batch = 0; batch < 8; batch++) {
   for (const order of orders)
     entries.push({
       order,
-      attachments: await read("order/attachments/read", { order_id: order.id, order_type: 3 }),
+      attachments: orderAttachments(
+        await read("order/attachments/read", { order_mkt_id: order.id, order_type: 3 }),
+        order.id,
+      ),
     });
   const body = JSON.stringify({
     account: credentials.username,
