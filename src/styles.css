@@ -15797,8 +15797,8 @@ body:has(.personalization-page) :is(.magic-scroll-rail, .cart-recovery) {
 .product-review-carousel__meta {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  margin-bottom: 14px;
+  justify-content: center;
+  margin-top: 10px;
 }
 .product-review-carousel__controls {
   display: flex;
@@ -15837,12 +15837,11 @@ body:has(.personalization-page) :is(.magic-scroll-rail, .cart-recovery) {
   display: none;
 }
 .product-review-carousel__track > div {
-  flex: 0 0 min(640px, calc(100% - 72px));
+  flex: 0 0 min(560px, calc(100% - 52px));
   scroll-snap-align: start;
 }
 .product-review-carousel__track .review-card {
-  min-height: 230px;
-  height: 100%;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   background:
@@ -15946,16 +15945,6 @@ body:has(.personalization-page) :is(.magic-scroll-rail, .cart-recovery) {
   }
   .product-review-carousel__track > div {
     flex-basis: calc(100% - 25px);
-  }
-  .product-review-carousel__track .review-card {
-    min-height: 260px;
-  }
-  .product-review-carousel__meta {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-  .product-review-carousel__controls {
-    align-self: flex-end;
   }
 }
 
@@ -17091,6 +17080,11 @@ body.product-lightbox-open
   .review-carousel-heading {
     padding-right: 24px;
     padding-left: 24px;
+  }
+  .review-carousel__score {
+    justify-content: center;
+    text-align: center;
+    flex-wrap: wrap;
   }
   .gift-calendar {
     padding-right: 48px;
@@ -19447,24 +19441,35 @@ body[data-store-footer-visible="true"] .checkout-mobile-bar {
   font-size: clamp(25px, 3vw, 32px);
 }
 .product-review-carousel__meta {
-  margin-bottom: 9px;
+  margin-top: 9px;
+}
+.product-review-carousel__track {
+  align-items: flex-start;
+  gap: 12px;
 }
 .product-review-carousel__track .review-card {
-  min-height: 0;
-  padding: 16px;
+  padding: 12px 14px;
 }
 .product-review-carousel__track .review-product-name {
-  margin-block: 6px;
+  margin-block: 4px;
 }
 .product-review-carousel__track .review-card blockquote {
-  margin-block: 8px 12px;
-  line-height: 1.55;
+  margin-block: 6px 9px;
+  line-height: 1.5;
+}
+.product-review-carousel__track .review-card blockquote > svg {
+  display: inline;
+  width: 14px;
+  height: 14px;
+  margin: 0 5px 0 0;
+  vertical-align: -2px;
 }
 .product-review-carousel__track .review-card-photo {
-  max-height: 180px;
+  max-height: 140px;
+  margin-block: 6px 8px;
 }
 .product-review-carousel__dots {
-  margin-top: 10px;
+  margin-top: 7px;
 }
 .product-reviews-empty {
   padding: 15px;
@@ -19536,9 +19541,6 @@ body[data-store-footer-visible="true"] .checkout-mobile-bar {
   }
   .product-making-note {
     width: min(100% - 20px, 720px);
-  }
-  .product-review-carousel__track .review-card {
-    min-height: 0;
   }
 }
 @media (max-width: 520px) {

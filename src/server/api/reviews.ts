@@ -40,7 +40,7 @@ const importInput = reviewInput
   });
 const moderationInput = z.object({
   expectedVersion: z.number().int().positive(),
-  status: z.enum(["pending", "approved", "rejected"]),
+  status: z.enum(["pending", "approved", "rejected", "deleted"]),
   featured: z.boolean(),
   note: z.string().trim().max(500).default(""),
 });
@@ -190,7 +190,7 @@ export async function handleReviews(request: Request, env: Env): Promise<Respons
       );
       if (request.method === "GET" && path === "/api/v1/admin/reviews") {
         const status = z
-          .enum(["pending", "approved", "rejected", "all"])
+          .enum(["pending", "approved", "rejected", "deleted", "all"])
           .parse(url.searchParams.get("status") || "pending");
         const offset = z.coerce
           .number()
@@ -199,14 +199,22 @@ export async function handleReviews(request: Request, env: Env): Promise<Respons
           .max(100000)
           .parse(url.searchParams.get("offset") || 0);
         const productFilter = url.searchParams.get("product") || "";
+        const adminStatus = "CASE WHEN r.deleted_at IS NOT NULL THEN 'deleted' ELSE r.status END";
         const rows = await env.DB.prepare(
-          `SELECT ${publicSelect},r.email,r.origin,r.status,r.featured,r.version,r.moderation_note AS note,r.created_at AS createdAt FROM product_reviews r JOIN products p ON p.id=r.product_id WHERE (?1='all' OR r.status=?1) AND (?3='' OR p.slug=?3) ORDER BY r.created_at DESC,r.id LIMIT 51 OFFSET ?2`,
+          `SELECT ${publicSelect},r.email,r.origin,${adminStatus} AS status,r.featured,r.version,r.moderation_note AS note,r.created_at AS createdAt,r.deleted_at AS deletedAt
+           FROM product_reviews r JOIN products p ON p.id=r.product_id
+           WHERE ((?1='all' AND r.deleted_at IS NULL) OR ${adminStatus}=?1)
+             AND (?3='' OR p.slug=?3) ORDER BY r.created_at DESC,r.id LIMIT 51 OFFSET ?2`,
         )
           .bind(status, offset, productFilter)
           .all();
         const counts = await env.DB.prepare(
-          "SELECT status,COUNT(*) AS count FROM product_reviews GROUP BY status",
-        ).all();
+          `SELECT ${adminStatus} AS status,COUNT(*) AS count
+           FROM product_reviews r JOIN products p ON p.id=r.product_id
+           WHERE (?1='' OR p.slug=?1) GROUP BY 1`,
+        )
+          .bind(productFilter)
+          .all();
         return reviewJson({
           data: {
             reviews: rows.results.slice(0, 50),
@@ -250,17 +258,31 @@ export async function handleReviews(request: Request, env: Env): Promise<Respons
         const parsed = moderationInput.safeParse(await boundedJson(request, 4096));
         if (!parsed.success) throw reviewFailure("Date de moderare invalide.");
         const v = parsed.data;
+        const deleted = v.status === "deleted";
+        const featured = !deleted && v.featured;
         const result = await env.DB.batch([
           env.DB.prepare(
-            "UPDATE product_reviews SET status=?1,featured=?2,moderation_note=?3,moderated_by=?4,version=version+1,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?5 AND version=?6",
-          ).bind(v.status, Number(v.featured), v.note, identity.id, match[1], v.expectedVersion),
+            `UPDATE product_reviews
+             SET status=?1,featured=?2,moderation_note=?3,moderated_by=?4,version=version+1,
+                 deleted_at=CASE WHEN ?7='deleted' THEN strftime('%Y-%m-%dT%H:%M:%fZ','now') ELSE NULL END,
+                 updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')
+             WHERE id=?5 AND version=?6 AND (deleted_at IS NULL OR ?7='pending')`,
+          ).bind(
+            deleted ? "rejected" : v.status,
+            Number(featured),
+            v.note,
+            identity.id,
+            match[1],
+            v.expectedVersion,
+            v.status,
+          ),
           env.DB.prepare(
             "INSERT INTO audit_log(id,actor_admin_user_id,action,entity_type,entity_id,after_json,metadata_json) SELECT ?1,?2,'review.moderated','product_review',?3,?4,'{}' WHERE changes()=1",
           ).bind(
             crypto.randomUUID(),
             identity.id,
             match[1],
-            JSON.stringify({ status: v.status, featured: v.featured }),
+            JSON.stringify({ status: v.status, featured }),
           ),
         ]);
         if (!result[0].meta.changes)

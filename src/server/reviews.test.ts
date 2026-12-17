@@ -211,6 +211,58 @@ describe("reviews and moderation using real SQLite", () => {
       "catalog.write",
     );
   });
+  it("deletes a review from active moderation and restores it without changing submission time", async () => {
+    const id = await reviewId();
+    const submittedAt = "2026-12-17T05:23:41.123Z";
+    sqlite.prepare("UPDATE product_reviews SET created_at=? WHERE id=?").run(submittedAt, id);
+    expect((await moderate(id, "approved")).status).toBe(200);
+    expect((await listReviews(env, null)).total).toBe(1);
+
+    expect((await moderate(id, "deleted", 2)).status).toBe(200);
+    expect((await listReviews(env, null)).total).toBe(0);
+    expect(await listPublicReviewRatings(env)).toEqual({});
+    const active = (await handleReviews(request("admin/reviews?status=all"), env))!;
+    expect(((await active.json()) as { data: unknown }).data).toMatchObject({
+      reviews: [],
+      counts: [{ status: "deleted", count: 1 }],
+    });
+    const archive = (await handleReviews(request("admin/reviews?status=deleted"), env))!;
+    expect(
+      ((await archive.json()) as { data: { reviews: unknown[] } }).data.reviews[0],
+    ).toMatchObject({
+      id,
+      status: "deleted",
+      createdAt: submittedAt,
+      version: 3,
+      featured: 0,
+    });
+    expect((await moderate(id, "approved", 3)).status).toBe(409);
+    expect(() =>
+      sqlite.prepare("UPDATE product_reviews SET status='approved' WHERE id=?").run(id),
+    ).toThrow();
+
+    expect((await moderate(id, "pending", 3)).status).toBe(200);
+    const pending = (await handleReviews(request("admin/reviews?status=pending"), env))!;
+    expect(
+      ((await pending.json()) as { data: { reviews: unknown[] } }).data.reviews[0],
+    ).toMatchObject({
+      id,
+      status: "pending",
+      createdAt: submittedAt,
+      deletedAt: null,
+      version: 4,
+    });
+    expect((await moderate(id, "approved", 4)).status).toBe(200);
+    expect((await listReviews(env, null)).total).toBe(1);
+    expect(
+      sqlite.prepare("SELECT created_at,deleted_at FROM product_reviews WHERE id=?").get(id),
+    ).toMatchObject({ created_at: submittedAt, deleted_at: null });
+    expect(
+      sqlite
+        .prepare("SELECT count(*) n FROM audit_log WHERE entity_id=? AND action='review.moderated'")
+        .get(id)!.n,
+    ).toBe(4);
+  });
   it("validates stars, guest data, consent, honeypot and body size", async () => {
     for (const extra of [
       { rating: 0 },

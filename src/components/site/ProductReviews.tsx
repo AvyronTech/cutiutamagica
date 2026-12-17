@@ -172,8 +172,8 @@ export function ProductReviews({
           {!!data?.total && (
             <p>
               <ReviewStars rating={Math.round(data.average || 0)} />{" "}
-              {storeText(data.average?.toFixed(1))} / 5 · {storeText(data.total)}
-              {storeText(" recenzii aprobate")}
+              {storeText(data.average?.toFixed(1))} / 5 · {storeText(data.total)}{" "}
+              {storeText(data.total === 1 ? "recenzie" : "recenzii")}
             </p>
           )}
           {!!data?.nativeTotal && data.nativeTotal !== data.total && (
@@ -368,6 +368,17 @@ export function ProductReviews({
           onFocusCapture={() => setPaused(true)}
           onBlurCapture={() => setPaused(false)}
         >
+          <div
+            ref={carousel}
+            className="product-review-carousel__track"
+            aria-label={storeFormat`Recenzii pentru ${name}`}
+          >
+            {displayedReviews.map((review, index) => (
+              <div key={review.id} data-review-slide={index}>
+                <ReviewCard review={review} />
+              </div>
+            ))}
+          </div>
           {displayedReviews.length > 1 && (
             <div className="product-review-carousel__meta">
               <div className="product-review-carousel__controls">
@@ -391,17 +402,6 @@ export function ProductReviews({
               </div>
             </div>
           )}
-          <div
-            ref={carousel}
-            className="product-review-carousel__track"
-            aria-label={storeFormat`Recenzii pentru ${name}`}
-          >
-            {displayedReviews.map((review, index) => (
-              <div key={review.id} data-review-slide={index}>
-                <ReviewCard review={review} />
-              </div>
-            ))}
-          </div>
           {displayedReviews.length > 1 && (
             <div className="product-review-carousel__dots" aria-hidden>
               {displayedReviews.map((review, index) => (
