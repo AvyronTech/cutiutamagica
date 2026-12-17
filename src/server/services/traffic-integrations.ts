@@ -266,6 +266,7 @@ const gscResponse = z.object({
         keys: z.array(z.string()),
         clicks: z.number().nonnegative(),
         impressions: z.number().nonnegative(),
+        position: z.number().finite().nonnegative().optional(),
       }),
     )
     .max(100)
@@ -319,6 +320,16 @@ export async function syncTraffic(env: CommerceEnv, source: "ga4" | "gsc") {
       metrics.push(
         { day: row.keys[0], metric: "clicks", value: row.clicks },
         { day: row.keys[0], metric: "impressions", value: row.impressions },
+        ...(row.position === undefined
+          ? []
+          : [
+              { day: row.keys[0], metric: "position_impressions", value: row.impressions },
+              {
+                day: row.keys[0],
+                metric: "weighted_position",
+                value: row.position * row.impressions,
+              },
+            ]),
       );
     }
   if (

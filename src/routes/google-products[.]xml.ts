@@ -12,7 +12,7 @@ export const Route = createFileRoute("/google-products.xml")({
         return new Response(renderGoogleMerchantFeed(products), {
           headers: {
             "Content-Type": "application/xml; charset=utf-8",
-            "Cache-Control": "public, max-age=300, s-maxage=900",
+            "Cache-Control": "public, max-age=60, must-revalidate",
             "X-Content-Type-Options": "nosniff",
             "X-Robots-Tag": "noindex, follow",
           },

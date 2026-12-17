@@ -59,6 +59,8 @@ describe("public storefront document cache", () => {
     "/dar/qr",
     "/urmareste-comanda/token",
     "/personalizeaza?model=kitten",
+    "/personalizeaza",
+    "/en/personalised-music-box",
     "/produse?q=cadou",
   ])("excludes %s", (path) => {
     expect(storefrontDocumentKey(page(path), "one")).toBeNull();
@@ -96,6 +98,21 @@ describe("public storefront document cache", () => {
     expect(put).not.toHaveBeenCalled();
   });
 
+  it("invalidates a cached page when its catalog revision changes", async () => {
+    const entries = new Map<string, Response>();
+    vi.stubGlobal("caches", {
+      open: async () => ({
+        match: async (req: Request) => entries.get(req.url)?.clone(),
+        put: async (req: Request, res: Response) => entries.set(req.url, res),
+      }),
+    });
+    const ctx = { waitUntil: vi.fn() } as unknown as ExecutionContext;
+    const render = vi.fn(async () => html());
+    await renderStorefrontDocument(page("/produse"), "one", render, ctx, async () => "1");
+    await renderStorefrontDocument(page("/produse"), "one", render, ctx, async () => "1");
+    await renderStorefrontDocument(page("/produse"), "one", render, ctx, async () => "2");
+    expect(render).toHaveBeenCalledTimes(2);
+  });
   it("builds the cache from anonymous HTML and serves hits without re-rendering", async () => {
     const entries = new Map<string, Response>();
     vi.stubGlobal("caches", {

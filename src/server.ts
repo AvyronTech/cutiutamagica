@@ -1,5 +1,7 @@
 import "./lib/error-capture";
 import { languagePair, retiredEnglishPaths } from "./lib/store-languages";
+import { isParameterizedSearchPage } from "./lib/seo-visibility";
+import { isKnownProductId, productPublicSlug } from "./lib/product-url";
 
 import { safeErrorMetadata } from "./server/security/logging";
 import { consumeLastCapturedError, withRequestErrorCapture } from "./lib/error-capture";
@@ -59,7 +61,7 @@ function withOperationalHeaders(
     pagePath === "/comanda" ||
     pagePath === "/cos" ||
     pagePath === "/cont" ||
-    (pagePath === "/personalizeaza" && url.searchParams.has("model")) ||
+    isParameterizedSearchPage(url) ||
     url.hostname === API_HOSTNAME ||
     url.hostname === (env as Env & { ADMIN_HOSTNAME?: string }).ADMIN_HOSTNAME ||
     url.hostname === APP_HOSTNAME ||
@@ -73,11 +75,19 @@ function withOperationalHeaders(
     headers.set("x-robots-tag", "noindex, nofollow");
   }
   if (
+    env.APP_ENV === "production" &&
+    response.status === 200 &&
+    pagePath === "/produse" &&
+    isParameterizedSearchPage(url)
+  )
+    headers.set("x-robots-tag", "noindex, follow");
+  if (
     pagePath.startsWith("/admin") ||
     pagePath === "/auth" ||
     pagePath === "/cont" ||
     pagePath === "/comanda" ||
     pagePath === "/cos" ||
+    (pagePath === "/personalizeaza" && isParameterizedSearchPage(url)) ||
     pagePath.startsWith("/dar/") ||
     pagePath.startsWith("/urmareste-comanda/")
   ) {
@@ -248,10 +258,27 @@ export default {
         const pathname = new URL(request.url).pathname;
         const securityBlock = await guardSecurityEdge(request, env);
         if (securityBlock) return withOperationalHeaders(request, securityBlock, requestId, env);
-        const retired = retiredEnglishPaths[pathname.replace(/\/+$/, "")];
-        if (typeof retired === "string" && ["GET", "HEAD"].includes(request.method)) {
+        // Ordinary canonical URLs never import the editorial route normalization table.
+        const alias = pathname.match(
+          /^\/(?:produs-cutiuta-muzicala-|en\/music-box\/)([a-z0-9-]+)$/,
+        );
+        const needsCanonicalCheck =
+          (pathname !== "/" && pathname.endsWith("/")) ||
+          pathname !== pathname.toLowerCase() ||
+          Object.hasOwn(retiredEnglishPaths, pathname) ||
+          Boolean(alias && isKnownProductId(alias[1]) && productPublicSlug(alias[1]) !== alias[1]);
+        const canonical = needsCanonicalCheck
+          ? (await import("./lib/seo-url-integrity")).publicCanonicalRedirect(pathname)
+          : null;
+        if (
+          canonical &&
+          ["GET", "HEAD"].includes(request.method) &&
+          (new URL(request.url).hostname === "cutiutamagica.eu" ||
+            (String(env.APP_ENV) === "local" &&
+              ["127.0.0.1", "localhost"].includes(new URL(request.url).hostname)))
+        ) {
           const target = new URL(request.url);
-          target.pathname = retired;
+          target.pathname = canonical;
           return withOperationalHeaders(request, Response.redirect(target, 301), requestId, env);
         }
         if (pathname === "/admin" || pathname.startsWith("/admin/")) {
@@ -305,6 +332,8 @@ export default {
                   await (await getServerEntry()).fetch(documentRequest, env, ctx),
                 ),
               ctx,
+              async (path) =>
+                (await import("./server/seo-document-revisions")).storefrontRevision(env.DB, path),
             );
         const response = withOperationalHeaders(request, normalized, requestId, env);
         recordRequestMetric(env, request, response, startedAt);
@@ -397,6 +426,11 @@ export default {
         if (enabled)
           await env.COMMERCE_EVENTS.send({ version: 7, type: "emag.poll" }, { delaySeconds: 90 });
       })().catch((error: unknown) => console.error("emag.queue_failed", safeErrorMetadata(error))),
+    );
+    ctx.waitUntil(
+      env.COMMERCE_EVENTS.send({ version: 8, type: "seo.schedule" }, { delaySeconds: 2400 }).catch(
+        (error) => console.error("seo.schedule_enqueue_failed", safeErrorMetadata(error)),
+      ),
     );
     ctx.waitUntil(
       enqueueScheduledMaintenance(env).catch((error: unknown) => {

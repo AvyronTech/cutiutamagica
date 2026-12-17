@@ -46,12 +46,16 @@ export const Route = createFileRoute("/produse")({
     ]);
     return { ...pricing, ratings };
   },
-  head: ({ loaderData }) => {
+  head: ({ loaderData, match }) => {
     const seo = seoHead({
       title: "Cutii muzicale din lemn cu manivelă | Cutiuța Magică",
       description:
         "Compară cutiile muzicale din lemn cu manivelă și ascultă melodiile din colecție. Vezi fotografiile, prețurile și modelele disponibile pentru cadou.",
       path: "/produse",
+      robots:
+        match.search.q || match.search.collection || match.search.available
+          ? "noindex, follow"
+          : undefined,
       image: "/partajare/produse.jpg",
       imageAlt: "Cutiuțe muzicale într-un decor de lectură, colecție și daruri",
     });

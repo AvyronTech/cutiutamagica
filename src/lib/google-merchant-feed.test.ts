@@ -49,6 +49,7 @@ describe("Google Merchant feed", () => {
     const products = [
       product(),
       product({ id: "soon", slug: "soon", availability: "coming_soon" }),
+      product({ id: "out-of-stock", slug: "out-of-stock", availability: "out_of_stock" }),
       product({ id: "no-price", slug: "no-price", price: null }),
       product({ id: "no-image", slug: "no-image", imageUrl: null }),
     ];
@@ -66,8 +67,8 @@ describe("Google Merchant feed", () => {
   });
 
   it("uses verified manufacturer identifiers when they exist", () => {
-    const feed = renderGoogleMerchantFeed([product({ gtin: "0123456789012", mpn: "MPN-1" })]);
-    expect(feed).toContain("<g:gtin>0123456789012</g:gtin>");
+    const feed = renderGoogleMerchantFeed([product({ gtin: "4006381333931", mpn: "MPN-1" })]);
+    expect(feed).toContain("<g:gtin>4006381333931</g:gtin>");
     expect(feed).toContain("<g:mpn>MPN-1</g:mpn>");
     expect(feed).not.toContain("<g:identifier_exists>no</g:identifier_exists>");
   });

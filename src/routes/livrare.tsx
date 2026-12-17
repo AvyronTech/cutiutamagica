@@ -16,14 +16,13 @@ import {
 
 import { waLink } from "@/lib/whatsapp";
 import { seoHead } from "@/lib/seo-head";
-import { getPublicShippingPolicy } from "@/lib/shipping-policy.functions";
-import { freeShippingLabel, shippingServices } from "@/lib/shipping-seo";
+import { loadPublicShippingPolicy } from "@/lib/shipping-policy.functions";
+import { freeShippingLabel } from "@/lib/shipping-seo";
 
 export const Route = createFileRoute("/livrare")({
   component: DeliveryPage,
-  loader: () => getPublicShippingPolicy(),
-  head: ({ loaderData }) => {
-    const services = shippingServices(loaderData ?? null);
+  loader: ({ context }) => loadPublicShippingPolicy(context.queryClient),
+  head: () => {
     const seo = seoHead({
       title: "Livrare prin curier sau SAMEDAY easybox | Cutiuța Magică",
       description:
@@ -49,19 +48,6 @@ export const Route = createFileRoute("/livrare")({
             isPartOf: { "@id": "https://cutiutamagica.eu/#website" },
           }),
         },
-        ...(services.length
-          ? [
-              {
-                type: "application/ld+json",
-                children: storeSchema({
-                  "@context": "https://schema.org",
-                  "@type": "OnlineStore",
-                  "@id": "https://cutiutamagica.eu/#organization",
-                  hasShippingService: services,
-                }),
-              },
-            ]
-          : []),
       ],
     };
   },

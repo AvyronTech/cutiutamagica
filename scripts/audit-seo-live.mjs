@@ -259,17 +259,31 @@ async function main() {
           `${url}: metadatele editoriale sau imaginea mare pentru Discover sunt incomplete.`,
         );
     }
-    if (product && (!productData || productData.offers?.["@type"] !== "Offer")) {
-      problems.push(`${url}: date structurate Product/Offer absente.`);
-    }
+    const priceVisible = /class="product-detail-price"/.test(body);
+    if (product && !productData) problems.push(`${url}: date structurate Product absente.`);
+    if (
+      product &&
+      priceVisible &&
+      (!productData?.offers ||
+        productData.offers.availability !== "https://schema.org/InStock" ||
+        !(Number(productData.offers.price) > 0) ||
+        productData.offers.priceCurrency !== "RON")
+    )
+      problems.push(`${url}: oferta produsului disponibil este incompletă.`);
     if (
       productData?.offers &&
-      (!(Number(productData.offers.price) > 0) || productData.offers.url !== url)
+      (productData.offers.url !== url ||
+        (!priceVisible &&
+          (productData.offers.price !== undefined ||
+            productData.offers.availability !== "https://schema.org/OutOfStock")))
     )
-      problems.push(`${url}: preț sau URL Offer invalid.`);
+      problems.push(`${url}: oferta diferă de prețul sau disponibilitatea afișate.`);
     if (productData?.offers) {
       const policy = nodes.find(
-        (node) => node?.["@type"] === "OnlineStore" && node.hasMerchantReturnPolicy,
+        (node) =>
+          (node?.["@type"] === "OnlineStore" ||
+            (Array.isArray(node?.["@type"]) && node["@type"].includes("OnlineStore"))) &&
+          node.hasMerchantReturnPolicy,
       )?.hasMerchantReturnPolicy;
       if (!policy || productData.offers.hasMerchantReturnPolicy?.["@id"] !== policy["@id"])
         problems.push(`${url}: referința politicii de retur nu corespunde entității globale.`);
@@ -374,6 +388,16 @@ async function main() {
   if (!feedLinks.length || feedLinks.some((url) => !productUrls.includes(url))) {
     problems.push("Feedul Merchant este gol sau conține produse în afara sitemapului.");
   }
+  if (new Set(feedLinks).size !== feedLinks.length)
+    problems.push("Feedul Merchant conține URL-uri duplicate.");
+  for (const page of pages.filter(
+    (p) =>
+      p.productData?.offers?.availability === "https://schema.org/InStock" &&
+      !new URL(p.url).pathname.startsWith("/en/"),
+  )) {
+    if (!feedLinks.includes(page.url))
+      problems.push(`${page.url}: produs disponibil absent din feedul Merchant.`);
+  }
   for (const [, item] of feed.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
     const url = item.match(/<g:link>([^<]+)<\/g:link>/)?.[1];
     const offer = pages.find((page) => page.url === url)?.productData?.offers;
@@ -384,7 +408,9 @@ async function main() {
       !offer ||
       !effective ||
       Number(effective[1]) !== Number(offer.price) ||
-      effective[2] !== offer.priceCurrency
+      effective[2] !== offer.priceCurrency ||
+      item.match(/<g:availability>([^<]+)<\/g:availability>/)?.[1] !== "in_stock" ||
+      offer.availability !== "https://schema.org/InStock"
     )
       problems.push(`${url}: prețul Merchant diferă de oferta paginii.`);
   }

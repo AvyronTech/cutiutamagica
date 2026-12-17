@@ -1,5 +1,9 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## 17 decembrie 2026 · SEO tehnic avansat
+
+Raportul, referința de performanță, implementarea și pașii de publicare sunt în [Audit SEO tehnic avansat](qa/2026-12-17-advanced-technical-seo.md). Ramură locală `codex/advanced-technical-seo-20261217`, pornită din `0551a73`. Migrarea aditivă 0139 introduce reviziile comerciale ale cache-ului și SEO Health Monitor în secțiunea `/admin/seo`. Verificările utilizează coada existentă, ținte din sitemap/catalog, maximum 8 pe lot, retenție brută de 30 zile. Starea indexării externe este disponibilă numai din rapoartele autorizate. Se păstrează URL-urile canonice și UI-ul public existent; aplicarea migrației și publicarea necesită cerere explicită.
+
 ## 17 decembrie 2026 · GA4 și conectarea instrumentelor Google
 
 - Asocierea domeniului Search Console cu fluxul web GA4 și contul Merchant Center este confirmată. Merchant Center are proprietatea GA4 existentă ca sursă activă de conversii. Pentru 17 noiembrie–14 decembrie, raportul pe pagini GSC și raportul de trafic organic din GA4 coincid la 57 clicuri și 822 afișări. Merchant Center avea 69 de clicuri și zero achiziții atribuite în același interval. Validările GSC pentru `/en` și cele 12 URL-uri EN rămân în curs; ultima inspecție `/en` arăta crawlul vechi, cu homepage-ul RO ales de Google.

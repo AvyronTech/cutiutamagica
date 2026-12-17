@@ -14,23 +14,23 @@ export function useLandingInteractions(root: RefObject<HTMLDivElement | null>) {
     const revealNodes = Array.from(node.querySelectorAll<HTMLElement>("[data-reveal]"));
     const reveal = new IntersectionObserver(
       (entries) => {
-        for (const entry of entries)
-          if (entry.isIntersecting) {
-            entry.target.classList.remove("reveal-pending");
-            entry.target.classList.add("reveal-arrived");
+        for (const entry of entries) {
+          // IntersectionObserver already supplies the initial geometry. Reading every
+          // chapter synchronously defeats content-visibility and forces distant layout.
+          if (!entry.isIntersecting && entry.boundingClientRect.top > innerHeight * 0.9) {
+            entry.target.classList.add("reveal-pending");
+          } else {
+            if (entry.target.classList.contains("reveal-pending")) {
+              entry.target.classList.remove("reveal-pending");
+              entry.target.classList.add("reveal-arrived");
+            }
             reveal.unobserve(entry.target);
           }
+        }
       },
       { threshold: 0.08, rootMargin: "0px 0px -5% 0px" },
     );
-    // Measure the initial layout once before changing classes that affect painting.
-    const pending = revealNodes.filter(
-      (item) => item.getBoundingClientRect().top > innerHeight * 0.9,
-    );
-    for (const item of pending) {
-      item.classList.add("reveal-pending");
-      reveal.observe(item);
-    }
+    for (const item of revealNodes) reveal.observe(item);
     const hero = node.querySelector(".magic-hero");
     let heroVisible = false;
     const sunlight = () => node.classList.toggle("hero-sunlit", heroVisible && !document.hidden);

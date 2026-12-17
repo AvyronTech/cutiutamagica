@@ -1,0 +1,151 @@
+import type { Product } from "@/data/products";
+import { publishedGtin, visibleProductPrice } from "./commerce-seo";
+export { visibleProductPrice } from "./commerce-seo";
+import { productReviewSchema } from "./review-schema";
+import type { ReviewList } from "./reviews";
+import { shippingServices, type PublicShippingPolicy } from "./shipping-seo";
+import { SITE_ORIGIN } from "./seo-head";
+
+export const STORE_ORGANIZATION_ID = `${SITE_ORIGIN}/#organization`;
+export const STORE_BRAND_ID = `${SITE_ORIGIN}/#brand`;
+export const STORE_RETURN_POLICY_ID = `${SITE_ORIGIN}/retur`;
+export const STORE_WEBSITE_ID = `${SITE_ORIGIN}/#website`;
+
+export function productOffer(product: Product, url: string, shipping: PublicShippingPolicy | null) {
+  if (product.availability === "coming_soon") return undefined;
+  const price = visibleProductPrice(product);
+  const free =
+    price !== undefined && shipping?.freeOverRon != null && price >= shipping.freeOverRon;
+  return {
+    "@type": "Offer",
+    "@id": `${url}#offer`,
+    ...(price === undefined ? {} : { price: String(price), priceCurrency: "RON" }),
+    availability:
+      product.availability === "available" && price !== undefined
+        ? "https://schema.org/InStock"
+        : "https://schema.org/OutOfStock",
+    itemCondition: "https://schema.org/NewCondition",
+    url,
+    seller: { "@id": STORE_ORGANIZATION_ID },
+    hasMerchantReturnPolicy: { "@id": STORE_RETURN_POLICY_ID },
+    // Only express an exact offer-level rate when a single unit already meets
+    // the verified free-shipping threshold. Variable courier quotes stay in the shipping policy.
+    ...(free
+      ? {
+          shippingDetails: {
+            "@type": "OfferShippingDetails",
+            shippingDestination: { "@type": "DefinedRegion", addressCountry: shipping!.country },
+            shippingRate: { "@type": "MonetaryAmount", value: 0, currency: shipping!.currency },
+          },
+        }
+      : {}),
+  };
+}
+
+export function musicBoxProductSchema({
+  product,
+  url,
+  images,
+  description,
+  reviews,
+  extras,
+  shipping,
+}: {
+  product: Product;
+  url: string;
+  images: string[];
+  description: string;
+  reviews: ReviewList;
+  extras: Record<string, unknown>[];
+  shipping: PublicShippingPolicy | null;
+}) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    inLanguage: "ro-RO",
+    "@id": `${url}#product`,
+    mainEntityOfPage: { "@type": "WebPage", "@id": url },
+    name: product.name,
+    sku: product.sku || undefined,
+    gtin: publishedGtin(product.gtin),
+    mpn: product.mpn || undefined,
+    image: images,
+    description,
+    keywords: product.searchTerms.join(", "),
+    category: product.category,
+    material: product.material,
+    brand: {
+      "@type": "Brand",
+      ...(product.brand && product.brand !== "Cutiuța Magică" ? {} : { "@id": STORE_BRAND_ID }),
+      name: product.brand || "Cutiuța Magică",
+    },
+    additionalProperty: [
+      ...extras,
+      { "@type": "PropertyValue", name: "Mecanism", value: "Manual, cu manivelă" },
+      ...(product.dimensions
+        ? [{ "@type": "PropertyValue", name: "Dimensiuni", value: product.dimensions }]
+        : []),
+      ...(product.melody
+        ? [{ "@type": "PropertyValue", name: "Melodie", value: product.melody }]
+        : []),
+      ...(product.limitedEdition
+        ? [{ "@type": "PropertyValue", name: "Ediție", value: "Ediție limitată" }]
+        : []),
+    ],
+    url,
+    ...productReviewSchema(reviews),
+    offers: productOffer(product, url, shipping),
+  };
+}
+
+export function storeOrganizationSchema(policy: PublicShippingPolicy | null = null) {
+  return {
+    "@context": "https://schema.org",
+    "@type": ["Organization", "OnlineStore"],
+    "@id": STORE_ORGANIZATION_ID,
+    name: "Cutiuța Magică",
+    alternateName: "Cutiuta Magica",
+    legalName: "DIGITAL ECOTECH SOLUTIONS S.R.L.",
+    taxID: "55055976",
+    url: "https://cutiutamagica.eu",
+    logo: "https://cutiutamagica.eu/icon-512.png",
+    brand: {
+      "@type": "Brand",
+      "@id": STORE_BRAND_ID,
+      name: "Cutiuța Magică",
+      alternateName: "Cutiuta Magica",
+      logo: "https://cutiutamagica.eu/icon-512.png",
+    },
+    description: "Cutiuțe muzicale din lemn cu manivelă și mecanism manual.",
+    email: "contact@cutiutamagica.eu",
+    telephone: "+40734605742",
+    address: { "@type": "PostalAddress", addressCountry: "RO" },
+    areaServed: { "@type": "Country", name: "România" },
+    contactPoint: {
+      "@type": "ContactPoint",
+      contactType: "customer service",
+      telephone: "+40734605742",
+      email: "contact@cutiutamagica.eu",
+      availableLanguage: ["ro"],
+      areaServed: "RO",
+    },
+    hasMerchantReturnPolicy: {
+      "@type": "MerchantReturnPolicy",
+      "@id": STORE_RETURN_POLICY_ID,
+      applicableCountry: "RO",
+      returnPolicyCountry: "RO",
+      returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+      merchantReturnDays: 14,
+      returnMethod: "https://schema.org/ReturnByMail",
+      returnFees: "https://schema.org/ReturnShippingFees",
+      refundType: "https://schema.org/FullRefund",
+      merchantReturnLink: "https://cutiutamagica.eu/retur",
+    },
+    sameAs: [
+      "https://www.facebook.com/profile.php?id=61590919580877",
+      "https://www.instagram.com/cutiutamagicaofficial/",
+      "https://www.tiktok.com/@cutiua.magic",
+    ],
+    ...(policy ? { hasShippingService: shippingServices(policy) } : {}),
+  };
+}

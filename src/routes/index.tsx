@@ -79,7 +79,7 @@ function Index() {
           __html: storeSchema(collectionSchema),
         }}
       />
-      {english && (
+      {
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -88,14 +88,16 @@ function Index() {
               "@type": "WebPage",
               "@id": `${homeUrl}#webpage`,
               url: homeUrl,
-              name: "Wooden music boxes from Cutiuța Magică",
-              inLanguage: "en",
+              name: english
+                ? "Wooden music boxes from Cutiuța Magică"
+                : "Cutiuțe muzicale din lemn de la Cutiuța Magică",
+              inLanguage: english ? "en-GB" : "ro-RO",
               isPartOf: { "@id": `${SITE_ORIGIN}/#website` },
               mainEntity: { "@id": collectionSchema["@id"] },
             }),
           }}
         />
-      )}
+      }
       <HeroWorld>
         <section
           id="inceput"
