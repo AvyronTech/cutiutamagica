@@ -14,8 +14,7 @@ export const STORE_WEBSITE_ID = `${SITE_ORIGIN}/#website`;
 export function productOffer(product: Product, url: string, shipping: PublicShippingPolicy | null) {
   if (product.availability === "coming_soon") return undefined;
   const price = visibleProductPrice(product);
-  const free =
-    price !== undefined && shipping?.freeOverRon != null && price >= shipping.freeOverRon;
+  const services = shippingServices(shipping);
   return {
     "@type": "Offer",
     "@id": `${url}#offer`,
@@ -28,15 +27,15 @@ export function productOffer(product: Product, url: string, shipping: PublicShip
     url,
     seller: { "@id": STORE_ORGANIZATION_ID },
     hasMerchantReturnPolicy: { "@id": STORE_RETURN_POLICY_ID },
-    // Only express an exact offer-level rate when a single unit already meets
-    // the verified free-shipping threshold. Variable courier quotes stay in the shipping policy.
-    ...(free
+    // Reference the existing global policies using Google's documented form.
+    // This preserves the order-value threshold and collection-point conditions;
+    // a variable courier quote must never become a fabricated flat product rate.
+    ...(services.length
       ? {
-          shippingDetails: {
+          shippingDetails: services.map((service) => ({
             "@type": "OfferShippingDetails",
-            shippingDestination: { "@type": "DefinedRegion", addressCountry: shipping!.country },
-            shippingRate: { "@type": "MonetaryAmount", value: 0, currency: shipping!.currency },
-          },
+            hasShippingService: { "@id": service["@id"] },
+          })),
         }
       : {}),
   };
@@ -59,6 +58,22 @@ export function musicBoxProductSchema({
   extras: Record<string, unknown>[];
   shipping: PublicShippingPolicy | null;
 }) {
+  // An unreleased model is an informational preview, not a merchant offer.
+  // Do not emit an incomplete rich-result Product or invent a price/reviews.
+  if (product.availability === "coming_soon")
+    return {
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      "@id": url,
+      url,
+      inLanguage: "ro-RO",
+      name: product.name,
+      description,
+      image: images,
+      identifier: product.sku || undefined,
+      isPartOf: { "@id": STORE_WEBSITE_ID },
+      publisher: { "@id": STORE_ORGANIZATION_ID },
+    };
   return {
     "@context": "https://schema.org",
     "@type": "Product",

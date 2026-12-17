@@ -18,6 +18,11 @@ export interface AdminOrder {
   customer: string;
   products: string;
   total: number;
+  /** Persisted customer charges, never today's tariff or the carrier's supplier cost. */
+  shippingTotal?: number;
+  itemsTotal?: number;
+  discountTotal?: number;
+  itemAmounts?: Array<{ id: string; name: string; quantity: number; total: number }>;
   currency: string;
   status: AdminOrderStatus;
   paymentStatus: string;

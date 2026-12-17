@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import {
   createAdminOrder,
+  findAdminOrder,
   createAdminProduct,
   getAdminSettingsData,
   listAdminProducts,
@@ -226,6 +227,42 @@ describe("admin creation flows", () => {
       .prepare("SELECT action FROM audit_log WHERE entity_id=?")
       .get(order.id) as { action: string };
     expect(audit.action).toBe("order.manual.create");
+  });
+
+  it("returns persisted product and shipping amounts without using current tariffs", async () => {
+    const order = await createAdminOrder(database(), {
+      requestId: crypto.randomUUID(),
+      channelCode: "vinted",
+      actorId: "admin-test",
+      productId: "product_hp_keeper",
+      quantity: 2,
+      customerName: "Client QA",
+      customerPhone: "0740000000",
+      customerEmail: "qa@example.test",
+      shippingBani: 1199,
+      internalNote: "",
+      externalOrderId: "",
+    });
+    const initial = await findAdminOrder(database(), order.id);
+    expect(initial?.shippingTotal).toBe(11.99);
+    expect(initial?.itemAmounts).toHaveLength(1);
+    expect(initial?.itemAmounts?.[0]).toMatchObject({ quantity: 2, total: initial!.itemsTotal });
+    expect(Math.round(initial!.itemsTotal! * 100) + Math.round(initial!.shippingTotal! * 100)).toBe(
+      Math.round(initial!.total * 100),
+    );
+    sqlite
+      .prepare("UPDATE orders SET discount_bani=1000,total_bani=total_bani-1000 WHERE id=?")
+      .run(order.id);
+    const discounted = await findAdminOrder(database(), order.id);
+    expect(discounted?.shippingTotal).toBe(11.99);
+    expect(discounted?.discountTotal).toBe(10);
+    expect(discounted?.itemsTotal).toBe(initial!.itemsTotal! - 10);
+    sqlite
+      .prepare("UPDATE orders SET total_bani=total_bani-shipping_bani,shipping_bani=0 WHERE id=?")
+      .run(order.id);
+    const free = await findAdminOrder(database(), order.id);
+    expect(free?.shippingTotal).toBe(0);
+    expect(free?.itemsTotal).toBe(free?.total);
   });
 
   it("intersects product and platform filters while preserving historical orders", async () => {

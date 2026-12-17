@@ -408,15 +408,24 @@ export function inspectSeoResponse(
   if (expected.product) {
     const p = expected.product;
     const product = nodes.find((n) => nodeType(n, "Product"));
+    const preview =
+      p.availability === "coming_soon"
+        ? nodes.find((n) => nodeType(n, "WebPage") && n["@id"] === SEO_ORIGIN + path)
+        : undefined;
+    const identity = product ?? preview;
     const offer = product?.offers as Record<string, unknown> | undefined;
     const available = p.availability === "available" && p.price !== undefined;
     if (
-      !product ||
-      product.sku !== p.sku ||
-      product.url !== SEO_ORIGIN + path ||
-      !(product.name && product.description && product.image) ||
-      ((product.gtin !== undefined || p.gtin !== undefined) &&
-        (typeof product.gtin !== "string" || !isValidGtin(product.gtin) || product.gtin !== p.gtin))
+      !identity ||
+      (preview ? identity.identifier : identity.sku) !== p.sku ||
+      identity.url !== SEO_ORIGIN + path ||
+      !(identity.name && identity.description && identity.image) ||
+      (!preview &&
+        (identity.gtin !== undefined || p.gtin !== undefined) &&
+        (typeof identity.gtin !== "string" ||
+          !isValidGtin(identity.gtin) ||
+          identity.gtin !== p.gtin)) ||
+      (p.availability === "coming_soon" && product !== undefined)
     )
       add(
         "product-schema",

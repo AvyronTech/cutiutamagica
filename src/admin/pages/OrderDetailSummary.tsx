@@ -134,6 +134,71 @@ export function OrderDelivery({
   );
 }
 
+/** Customer amounts captured at placement; supplier shipping costs live in the ledger. */
+export function OrderAmounts({
+  order,
+  marketplaceManaged,
+}: {
+  order: AdminOrder;
+  marketplaceManaged: boolean;
+}) {
+  const money = (value: number) =>
+    value.toLocaleString("ro-RO", { style: "currency", currency: order.currency });
+  return (
+    <div className="space-y-2">
+      {order.itemAmounts?.length ? (
+        <ul aria-label="Produsele comenzii" className="space-y-2 text-xs">
+          {order.itemAmounts.map((item) => (
+            <li key={item.id} className="flex items-start justify-between gap-3">
+              <span className="min-w-0 text-slate-200">
+                {item.name}{" "}
+                <span className="whitespace-nowrap text-slate-400">× {item.quantity}</span>
+              </span>
+              <span className="shrink-0 tabular-nums text-slate-100">{money(item.total)}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-slate-200">{order.products}</p>
+      )}
+      <dl className="space-y-2 border-t border-slate-700/60 pt-3 text-xs">
+        {order.itemsTotal != null && (
+          <div className="flex justify-between gap-3">
+            <dt className="text-slate-400">
+              Produse și servicii{order.discountTotal ? " · după reduceri" : ""}
+            </dt>
+            <dd className="shrink-0 tabular-nums text-slate-100">{money(order.itemsTotal)}</dd>
+          </div>
+        )}
+        {order.discountTotal != null && order.discountTotal > 0 && (
+          <div className="flex justify-between gap-3">
+            <dt className="text-slate-400">Reduceri incluse</dt>
+            <dd className="shrink-0 tabular-nums text-emerald-300">
+              −{money(order.discountTotal)}
+            </dd>
+          </div>
+        )}
+        {order.shippingTotal != null && (
+          <div className="flex justify-between gap-3">
+            <dt className="min-w-0 text-slate-400">
+              Transport · {orderDeliveryLabel(order, marketplaceManaged)}
+            </dt>
+            <dd className="shrink-0 tabular-nums text-slate-100">{money(order.shippingTotal)}</dd>
+          </div>
+        )}
+        <div className="flex items-center justify-between gap-3 border-t border-slate-700/60 pt-2">
+          <dt className="font-medium text-slate-300">Total comandă</dt>
+          <dd className="text-lg font-semibold tabular-nums text-white">{money(order.total)}</dd>
+        </div>
+      </dl>
+      <p className="text-[10px] leading-4 text-slate-400">
+        Transportul este suma din comandă pentru client. Costul efectiv facturat magazinului se
+        urmărește separat în Livrare.
+      </p>
+    </div>
+  );
+}
+
 const PAYMENT_PROVIDERS: Record<string, string> = {
   stripe: "Stripe",
   netopia: "NETOPIA",

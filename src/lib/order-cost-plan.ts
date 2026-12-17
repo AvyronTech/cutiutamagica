@@ -6,6 +6,7 @@ export const orderPlanLimits = {
   money: 100_000_000,
   delivery: 8,
   extras: 20,
+  products: 20,
 };
 export const orderPlanCurrencies = ["RON", "EUR", "USD", "CNY"] as const;
 export type OrderPlanCurrency = (typeof orderPlanCurrencies)[number];
@@ -16,6 +17,19 @@ const lineName = z.string().trim().min(1).max(64);
 export const orderCostPlanSchema = z
   .object({
     currency: z.enum(orderPlanCurrencies),
+    salesBasis: z.enum(["order", "products"]).default("order"),
+    products: z
+      .array(
+        z.object({
+          id,
+          name: lineName,
+          units: z.number().int().min(1).max(orderPlanLimits.units),
+          unitCost: money.nullable(),
+          salePrice: money.nullable(),
+        }),
+      )
+      .max(orderPlanLimits.products)
+      .default([]),
     units: z.number().int().min(1).max(orderPlanLimits.units),
     orders: z.number().int().min(1).max(orderPlanLimits.units),
     months: z.number().int().min(0).max(orderPlanLimits.months),
@@ -53,11 +67,26 @@ export const orderCostPlanSchema = z
       .max(orderPlanLimits.extras),
   })
   .superRefine((plan, context) => {
-    if (plan.orders > plan.units) {
+    const units = orderPlanUnits(plan);
+    if (units > orderPlanLimits.units || plan.orders > units) {
       context.addIssue({
         code: "custom",
         path: ["orders"],
         message: "Comenzile estimate pot avea cel puțin o bucată fiecare.",
+      });
+    }
+    if (new Set(plan.products.map((line) => line.id)).size !== plan.products.length) {
+      context.addIssue({
+        code: "custom",
+        path: ["products"],
+        message: "Produsele trebuie să aibă identificatori diferiți.",
+      });
+    }
+    if (plan.salesBasis === "products" && !plan.products.length) {
+      context.addIssue({
+        code: "custom",
+        path: ["products"],
+        message: "Adaugă cel puțin un produs.",
       });
     }
     const deliveryIds = new Set(plan.delivery.map((option) => option.id));
@@ -82,6 +111,8 @@ export type OrderCostPlan = z.infer<typeof orderCostPlanSchema>;
 export function newOrderCostPlan(currency: OrderPlanCurrency = "RON"): OrderCostPlan {
   return {
     currency,
+    products: [],
+    salesBasis: "order",
     units: 100,
     orders: 100,
     months: 1,
@@ -104,23 +135,67 @@ export function newOrderCostPlan(currency: OrderPlanCurrency = "RON"): OrderCost
   };
 }
 
+export function orderPlanUnits(plan: Pick<OrderCostPlan, "products" | "units">) {
+  return plan.products.length
+    ? plan.products.reduce((sum, line) => sum + line.units, 0)
+    : plan.units;
+}
+
+// Old saved plans retain their exact per-order sales amount and lot quantity.
+export function detailOrderCostPlan(plan: OrderCostPlan): OrderCostPlan {
+  return plan.products.length
+    ? plan
+    : {
+        ...plan,
+        products: [
+          {
+            id: "product-1",
+            name: "Produs 1",
+            units: plan.units,
+            unitCost: plan.unitCost,
+            salePrice: null,
+          },
+        ],
+      };
+}
+
+export function newDetailedOrderCostPlan(currency: OrderPlanCurrency = "RON"): OrderCostPlan {
+  return {
+    ...detailOrderCostPlan({ ...newOrderCostPlan(currency), units: 1, orders: 1 }),
+    salesBasis: "products",
+  };
+}
+
 export function estimateOrderCost(plan: OrderCostPlan) {
-  const purchase = plan.unitCost == null ? null : plan.unitCost * plan.units;
+  const units = orderPlanUnits(plan);
+  const purchase = plan.products.length
+    ? plan.products.some((line) => line.unitCost == null)
+      ? null
+      : plan.products.reduce((sum, line) => sum + line.unitCost! * line.units, 0)
+    : plan.unitCost == null
+      ? null
+      : plan.unitCost * units;
+  const productRevenue =
+    plan.salesBasis === "products"
+      ? plan.products.some((line) => line.salePrice == null)
+        ? null
+        : plan.products.reduce((sum, line) => sum + line.salePrice! * line.units, 0)
+      : plan.salePerOrder == null
+        ? null
+        : plan.salePerOrder * plan.orders;
   const landed =
     purchase == null ? null : purchase + plan.inbound + plan.importVat + plan.duty + plan.receiving;
   const storage = plan.storagePerMonth * plan.months;
   const handling = plan.handlingPerOrder * plan.orders;
   const ads = plan.ads * (plan.adsBasis === "order" ? plan.orders : 1);
-  const multipliers = { lot: 1, unit: plan.units, month: plan.months, order: plan.orders };
+  const multipliers = { lot: 1, unit: units, month: plan.months, order: plan.orders };
   const extras = plan.extras.reduce((sum, line) => sum + line.amount * multipliers[line.basis], 0);
   const base = landed == null ? null : landed + storage + handling + ads + extras;
   const scenarios = plan.delivery.map((option) => {
     const delivery = option.charge == null ? null : option.charge * plan.orders;
     const total = base == null || delivery == null ? null : base + delivery;
     const revenue =
-      plan.salePerOrder == null
-        ? null
-        : (plan.salePerOrder + option.customerShipping) * plan.orders;
+      productRevenue == null ? null : productRevenue + option.customerShipping * plan.orders;
     const result = total == null || revenue == null ? null : revenue - total;
     return {
       ...option,
@@ -137,9 +212,11 @@ export function estimateOrderCost(plan: OrderCostPlan) {
     };
   });
   return {
+    units,
+    productRevenue,
     purchase,
     landed,
-    landedPerUnit: landed == null ? null : Math.round(landed / plan.units),
+    landedPerUnit: landed == null ? null : Math.round(landed / units),
     storage,
     handling,
     ads,

@@ -1,5 +1,13 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## 17 decembrie 2026 · GSC și politicile comerciale
+
+[Auditul GSC și Merchant Center](qa/2026-12-17-gsc-commerce-health.md) consemnează verificările directe în ambele proprietăți: 51 indexate, toate cele cinci intrări de sitemap la Succes, 14 elemente comerciale valide și 0 nevalide. Nu se retrimite sitemapul. `/en` și `/en/delivery` sunt încă în reevaluarea Google; testul live `/en` este indexabil, în engleză și cu canonical propriu. URL-urile private, căutările și adresele inexistente rămân excluse justificat.
+
+Ofertele produselor trimit la serviciile globale existente prin `shippingDetails.hasShippingService.@id`, conform formei actuale documentate de Google. Se păstrează politica locker 11,99 RON, gratuitatea de la 300 RON și separarea tarifelor variabile de curier. Auditul live validează rezolvarea acestor referințe. Fără migrare, cost, DNS sau modificare de design public. Release-ul din `codex/gsc-commerce-health-20261217` include și cele două commituri pregătite anterior pentru sumele din fișa comenzii și Calculator Brut. Administratorul a autorizat push și deploy; publicarea este condiționată de verificările locale și CI. Starea finală a publicării se verifică în PR și în Worker, nu se deduce din această notă de pregătire.
+
+Modelele viitoare fără ofertă comercială sunt descrise prin `WebPage`, nu printr-un `Product` incomplet. SEO Health Monitor și auditul live validează distincția și păstrează indexabilitatea, canonical și identificatorul modelului.
+
 
 ## 17 decembrie 2026 · Evidența costurilor de transport
 
@@ -1422,3 +1430,11 @@ Contul Merchant rămâne respins pentru „Denaturarea adevărului”; reexamina
 
 - Limita fotografiei folosește aceeași constantă de 5.000.000 octeți în formular și API. Fotografiile publicate trebuie revalidate la acces, astfel încât retragerea moderării să fie respectată; răspunsul de lipsă și previzualizarea administrativă nu se stochează în cache. Cele 31 de teste țintite au trecut, inclusiv limita din formular și retragerea fotografiei.
 - Preflight D1: schema 136, migrări restante exact 0137–0138; ambele profiluri de atelier există. O copie privată a bazei de producție a trecut cele două migrări până la schema 138, cu 13 comenzi, 16 linii, 5 conturi și 12 recenzii păstrate integral, `integrity_check` și `foreign_key_check` curate. Verificarea agregată nu a identificat recenzii duplicate după e-mail și produs. Datele copiei rămân exclusiv locale și ignorate de Git.
+
+## 17 decembrie 2026 · Costuri în fișa comenzii și Calculator Brut cu mai multe produse
+
+- Fișa comenzii afișează pozițiile cu cantitate și valoare, suma produselor/serviciilor după reduceri, reducerile incluse, transportul clientului cu metoda salvată și totalul. Sumele provin din comandă; catalogul și tarifele de azi nu recalculează comenzile istorice. Costurile furnizorului de transport rămân distincte în registrul Livrare.
+- Calculatorul existent din Financiar permite până la 20 de produse diferite cu cantități și prețuri proprii. Transportul se calculează per expediere, nu per produs; un plan nou pornește cu o expediere. Costurile avansate sunt în panouri extensibile, cu rezultat actualizat local. Planurile vechi își păstrează valorile per comandă și cantitățile, fără modificare automată în D1. Salvarea normalizează schema pentru reluarea idempotentă a cererilor.
+- Avizul CMAV nu include transportul și serviciile fără marfă fizică. Fișa explică diferența între valoarea avizului și totalul comenzii/rambursului. Nu s-au modificat sau reemis documente existente.
+- Nu este necesară migrare. Datele extinse folosesc JSON-ul din tabelul existent `admin_order_cost_plans`, cu autentificare, permisiuni și izolare pe administrator. [Administrare, formule și rollback](finance/2026-12-17-order-costs-calculator.md).
+- Verificări: 907/907 teste în 126 de fișiere, inclusiv totaluri persistate, reduceri, transport zero, produse multiple, transport comun și planuri istorice; TypeScript, lint (numai avertismentul CarrierMark preexistent), build și dry-run Cloudflare trecute. Verificarea de securitate a surselor: 0 constatări. Preview local cu date sintetice, Chrome desktop 1440 px și WebKit iPhone 390 px: fișă comandă, calcule în timp real, salvare/redeschidere plan mixt, plan istoric și eliminarea unei poziții, fără overflow sau excepții JS. Capturi: `/tmp/cm-calculator-qa-screens/{order,calculator}-{desktop,iphone}.png`. Nu s-au făcut mutații externe pentru acest lot.

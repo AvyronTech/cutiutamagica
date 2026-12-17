@@ -37,7 +37,8 @@ export default function DispatchNoticePanel({ orderId }: { orderId?: string }) {
       <h2 className="font-semibold text-white">Avize de însoțire · CMAV</h2>
       <p className="text-xs text-slate-400">
         Aviz automat la înregistrarea AWB-ului pentru marfa cu ramburs care va fi facturată după
-        livrare.
+        livrare. Valoarea avizului este valoarea mărfii, fără transport; totalul comenzii și
+        rambursul includ separat transportul datorat de client.
       </p>
       {query.isError ? (
         <p role="alert" className="text-xs text-rose-200">
