@@ -36,12 +36,14 @@ export function CheckoutDelivery({
   selected,
   autoSelectBestOffer = false,
   preferredCourier,
+  showIncompleteHint = true,
 }: {
   request: DeliveryQuoteRequest;
   preferredCourier?: string;
   onSelect: (offer: DeliveryOffer) => void;
   selected: string | undefined;
   autoSelectBestOffer?: boolean;
+  showIncompleteHint?: boolean;
 }) {
   const [offers, setOffers] = useState<DeliveryOffer[]>([]),
     [busy, setBusy] = useState(false),
@@ -127,7 +129,7 @@ export function CheckoutDelivery({
             ? "Confirmă tariful Easybox"
             : "Actualizează ofertele de curierat"}
       </button>
-      {!canCalculate && (
+      {showIncompleteHint && !canCalculate && (
         <p className="mt-2 text-xs text-muted-foreground">
           {request.shippingOption === "easybox" && request.easyboxLockerId
             ? "Completează datele de contact și adresa pentru calculul tarifului punctului ales."

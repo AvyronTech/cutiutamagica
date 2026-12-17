@@ -297,6 +297,29 @@ describe("reviews and moderation using real SQLite", () => {
     ).toMatchObject({ status: "pending", source: "store", featured: 0, account_id: null });
     expect((await submit()).status).toBe(409);
   });
+  it("accepts reviews for launched and sold-out models but rejects future products", async () => {
+    sqlite
+      .prepare("UPDATE products SET storefront_state='coming_soon' WHERE slug=?")
+      .run(input.productSlug);
+    const future = await submit();
+    expect(future.status).toBe(409);
+    expect((await future.json()) as object).toMatchObject({
+      error: { message: "Poți trimite o recenzie după lansarea cutiuței." },
+    });
+    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM product_reviews").get()!.count).toBe(0);
+    expect((await listReviews(env, input.productSlug)).total).toBe(0);
+
+    sqlite
+      .prepare("UPDATE products SET storefront_state='out_of_stock' WHERE slug=?")
+      .run(input.productSlug);
+    expect((await submit()).status).toBe(201);
+
+    sqlite
+      .prepare("UPDATE products SET storefront_state='available' WHERE slug=?")
+      .run(input.productSlug);
+    expect((await submit({ ...input, email: "another@example.test" })).status).toBe(201);
+    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM product_reviews").get()!.count).toBe(2);
+  });
   it("accepts critical reviews and limits repeated submissions atomically", async () => {
     expect((await submit({ ...input, rating: 1 })).status).toBe(201);
     for (let i = 0; i < 5; i++) await submit({ ...input, email: `person${i}@example.test` });

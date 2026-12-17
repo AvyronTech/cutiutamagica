@@ -69,10 +69,14 @@ function imageExtension(bytes: Uint8Array, type: string): "jpg" | "png" | "webp"
 }
 async function product(env: Env, slug: string) {
   const p = await env.DB.prepare(
-    `SELECT p.id,p.name FROM products p WHERE p.slug=?1 AND ${visible}`,
+    `SELECT p.id,p.name,p.storefront_state AS storefrontState FROM products p WHERE p.slug=?1 AND ${visible}`,
   )
     .bind(slug)
-    .first<{ id: string; name: string }>();
+    .first<{
+      id: string;
+      name: string;
+      storefrontState: "available" | "out_of_stock" | "coming_soon";
+    }>();
   if (!p) throw reviewFailure("Cutiuța nu este disponibilă.", 404);
   return p;
 }
@@ -322,10 +326,14 @@ export async function handleReviews(request: Request, env: Env): Promise<Respons
       name = account?.displayName || v.displayName;
     if (!email || !name) throw reviewFailure("Completează numele și e-mailul.");
     await reviewRate(env, ["review-ip:" + requestIP(request), "review-email:" + email], 6);
-    const p = await product(env, v.productSlug),
-      id = crypto.randomUUID();
+    const p = await product(env, v.productSlug);
+    if (p.storefrontState === "coming_soon")
+      throw reviewFailure("Poți trimite o recenzie după lansarea cutiuței.", 409);
+    const id = crypto.randomUUID();
     const result = await env.DB.prepare(
-      "INSERT OR IGNORE INTO product_reviews(id,product_id,account_id,display_name,email,rating,body,language,country_code,origin) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)",
+      `INSERT OR IGNORE INTO product_reviews(id,product_id,account_id,display_name,email,rating,body,language,country_code,origin)
+       SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9,?10
+       FROM products p WHERE p.id=?2 AND ${visible} AND p.storefront_state IN ('available','out_of_stock')`,
     )
       .bind(
         id,

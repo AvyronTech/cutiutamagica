@@ -34,6 +34,7 @@ export function ProductReviews({
     [error, setError] = useState(""),
     [rating, setRating] = useState(0),
     reduced = useReducedMotion();
+  const canReview = products.some((product) => product.id === slug);
   const [savedReview, setSavedReview] = useState<SavedReview | null>(null);
   const sending = useRef(false);
   const queryClient = useQueryClient();
@@ -45,7 +46,7 @@ export function ProductReviews({
   const account = useQuery({
     queryKey: ["reviewer"],
     queryFn: () => reviewApi<Reviewer | null>("/api/v1/reviewer"),
-    enabled: open,
+    enabled: open && canReview,
     retry: false,
     staleTime: 30000,
   });
@@ -130,6 +131,8 @@ export function ProductReviews({
       const photo = form.get("photo");
       const locale = inferredLocale();
       const selectedProduct = savedReview?.productSlug ?? String(form.get("productSlug") || slug);
+      if (!savedReview && !products.some((product) => product.id === selectedProduct))
+        throw new Error("Poți trimite o recenzie după lansarea cutiuței.");
       await saveReviewWithPhoto({
         draft: {
           productSlug: selectedProduct,
@@ -183,25 +186,27 @@ export function ProductReviews({
             </p>
           )}
         </div>
-        <button
-          className="review-button"
-          aria-expanded={open}
-          aria-controls={`${id}-form`}
-          onClick={() => {
-            setOpen(!open);
-            setError("");
-          }}
-        >
-          {" "}
-          {storeText(open ? "Închide formularul" : "Scrie o recenzie")}{" "}
-        </button>
+        {canReview && (
+          <button
+            className="review-button"
+            aria-expanded={open}
+            aria-controls={`${id}-form`}
+            onClick={() => {
+              setOpen(!open);
+              setError("");
+            }}
+          >
+            {" "}
+            {storeText(open ? "Închide formularul" : "Scrie o recenzie")}{" "}
+          </button>
+        )}
       </div>
       {message && (
         <p role="status" className="review-feedback">
           {storeText(message)}
         </p>
       )}
-      {open && (
+      {open && canReview && (
         <div id={`${id}-form`} className="review-form-wrap">
           {account.data ? (
             <p>
@@ -413,7 +418,13 @@ export function ProductReviews({
       ) : (
         <div className="product-reviews-empty">
           <MessageSquare size={19} aria-hidden />
-          <p>{storeText("Lasă prima recenzie pentru această cutiuță.")}</p>
+          <p>
+            {storeText(
+              canReview
+                ? "Lasă prima recenzie pentru această cutiuță."
+                : "Recenziile vor fi disponibile după lansarea cutiuței.",
+            )}
+          </p>
         </div>
       )}
       {(page > 0 || (data?.total ?? 0) > (page + 1) * REVIEWS_PER_PAGE) && (
