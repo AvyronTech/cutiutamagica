@@ -20,6 +20,8 @@ Toate cele cinci intrări de sitemap sunt la **Succes**, în ambele proprietăț
 
 Nu s-a retrimis niciun sitemap. Diferența dintre 53 și 57 include cele patru articole noi din `/articole/`; data raportării diferă. Nu se declară indexate doar pentru că sunt în sitemap.
 
+Inspecția individuală ulterioară confirmă că **toate cele patru articole sunt deja indexate cu propriul canonic ales de Google**: `cum-alegi-un-cadou-mic-cu-insemnatate` (17 decembrie 07:00:55), `o-melodie-pentru-o-pauza-fara-ecrane` (07:06:02), `cum-prinde-viata-melodia-intr-o-cutiuta-muzicala` (07:11:11) și `cum-alegi-fotografia-pentru-o-cutiuta-personalizata` (07:16:17). Prin urmare sunt confirmate **55 din cele 57 URL-uri din sitemap**, deși raportul agregat rămâne la 51. La două articole câmpul de descoperire „Sitemaps” afișează „Eroare temporară de procesare”, în timp ce indexarea, preluarea și canonicul sunt confirmate, iar raportul Sitemaps este la Succes. Nu se confundă acest câmp intern Google cu o eroare HTTP demonstrată a site-ului.
+
 ### URL-uri excluse identificate efectiv
 
 | URL / categorie | Evaluare |
@@ -63,6 +65,6 @@ Referință: [Google Merchant listing — referințe la politica globală de tra
 
 ## Validare și publicare
 
-Verificări locale înainte de PR: TypeScript, lint (0 erori, avertismentul existent CarrierMark), build de producție și `cf:deploy:dry` reușite; 4 teste comerciale dedicate reușite; verificarea sursei de securitate: 1847 fișiere, 135 funcții server, 0 constatări. Probele administrative au trecut în Chromium desktop și WebKit iPhone pentru fișa sumelor și Calculator Brut, inclusiv planuri salvate și planuri istorice.
+Verificări locale: TypeScript, lint (0 erori, avertismentul existent CarrierMark), build de producție și `cf:deploy:dry` reușite; 10 teste dedicate structurii comerciale și monitorului reușite; verificarea sursei de securitate: 1847 fișiere, 135 funcții server, 0 constatări. Probele administrative au trecut în Chromium desktop și WebKit iPhone pentru fișa sumelor și Calculator Brut, inclusiv planuri salvate și planuri istorice.
 
-Suita integrală și probele publice sunt condiții înainte de merge; rularea locală cu build/browser simultan a atins limite de timp în teste existente de securitate, astfel că reluarea folosește doi executori și limite de 60 s, fără modificarea testelor ori a aserțiunilor. CI verifică separat configurația standard. Rezultatele finale și versiunea publicată se consemnează în PR-ul release-ului. Nu este necesară migrare; rollbackul de cod este compatibil cu schema 142 existentă. Avertismentele Google pot rămâne până la recrawl; validarea pornită sau testul live reușit nu echivalează cu indexare finalizată.
+Suita integrală locală a trecut **126 fișiere / 910 teste**, în 460,43 s, cu doi executori și limite de 60 s; rularea inițială cu build/browser simultan atinsese limitele de timp în teste existente de securitate. Nu s-au modificat testele ori aserțiunile de securitate pentru a ascunde erori. CI a trecut și în configurația standard pe revizia de cod `9da29d3`, inclusiv auditul dependențelor, tipuri, teste, lint și dry-run. Rezultatele probelor publice finale și versiunea publicată se consemnează în [PR #192](https://github.com/AvyronTech/cutiutamagica/pull/192). Nu este necesară migrare; rollbackul de cod este compatibil cu schema 142 existentă. Avertismentele Google pot rămâne până la recrawl; validarea pornită sau testul live reușit nu echivalează cu indexare finalizată.
