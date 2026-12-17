@@ -6,45 +6,26 @@ import { ProviderError, type CommerceEnv } from "../integrations/provider-runtim
 import { issueInvoiceForOrder } from "./commerce-operations.service";
 import { emailTextToHtml, escapeEmailHtml, getEmailSettings } from "./email-center";
 import { invoiceForOrder, officialOblioLink } from "./fiscal-pdf";
+import {
+  automaticInvoiceEligibility,
+  carrierDeliverySql,
+  invoiceOrderOpenSql,
+} from "./invoice-eligibility";
 
-// A real payment or delivery is required for the website. Marketplace rules use their
-// separately verified, imported order snapshot and explicit upload authorization.
-const candidates = `SELECT o.id,
-  CASE WHEN o.channel_id!='channel_website' THEN 'marketplace_order'
-    WHEN o.payment_method_requested='card' THEN 'payment' ELSE 'delivery' END AS trigger_event
-  FROM orders o CROSS JOIN invoice_workflow_settings cfg
-  WHERE o.order_status NOT IN ('cancelled','draft') AND o.fulfillment_status!='returned'
-    AND o.refunded_bani=0 AND o.currency='RON' AND o.total_bani>0
-    AND NOT EXISTS(SELECT 1 FROM order_tags WHERE order_id=o.id AND tag IN ('delivery_refused','studio_payment_unconfirmed'))
-    AND NOT EXISTS(SELECT 1 FROM delivery_failures WHERE order_id=o.id AND status!='resolved')
-    AND NOT EXISTS(SELECT 1 FROM invoices WHERE order_id=o.id AND invoice_type='invoice')
-    AND (
-      (o.channel_id='channel_website' AND (
-        (o.payment_method_requested='card' AND o.payment_status='paid' AND o.paid_bani=o.total_bani
-          AND EXISTS(SELECT 1 FROM payment_attempts p WHERE p.order_id=o.id AND p.status='captured'
-            AND p.provider IN('stripe','netopia','revolut_pay') AND p.amount_bani=o.total_bani
-            AND julianday(p.updated_at)>=julianday(cfg.enabled_at)))
-        OR (o.payment_method_requested='cash_on_delivery' AND o.fulfillment_status='delivered'
-          AND julianday(o.completed_at)>=julianday(cfg.enabled_at))))
-      OR (o.channel_id IN ('channel_emag','channel_trendyol') AND julianday(o.placed_at)>=julianday(cfg.enabled_at)
-        AND EXISTS(SELECT 1 FROM marketplace_invoice_settings s WHERE 'channel_'||s.provider=o.channel_id AND s.enabled_at IS NOT NULL)
-        AND ((o.channel_id='channel_trendyol' AND EXISTS(SELECT 1 FROM marketplace_order_sources s WHERE s.order_id=o.id AND s.review_code IS NULL)
-          AND NOT EXISTS(SELECT 1 FROM marketplace_packages p WHERE p.order_id=o.id AND (p.status IN('Awaiting','Returned','UnDelivered','Cancelled','Canceled') OR NULLIF(p.invoice_number,'') IS NOT NULL)))
-        OR (o.channel_id='channel_emag' AND EXISTS(SELECT 1 FROM emag_order_sources s WHERE s.order_id=o.id AND s.review_code IS NULL AND s.status IN(1,2,3,4) AND s.existing_invoice=0))))
-    )`;
+const candidates = `${automaticInvoiceEligibility}
+  AND NOT EXISTS(SELECT 1 FROM invoices WHERE order_id=o.id AND invoice_type='invoice')`;
 
 export async function registerInvoiceCandidates(db: D1Database, orderId?: string) {
   const query = `INSERT OR IGNORE INTO order_invoice_workflows(order_id,trigger_event)
-    ${candidates} AND NOT EXISTS(SELECT 1 FROM order_invoice_workflows w WHERE w.order_id=o.id)${orderId ? " AND o.id=?1" : ""} ORDER BY o.placed_at LIMIT 12`;
+    ${candidates.replace("SELECT o.id", "SELECT o.id,CASE WHEN o.channel_id='channel_website' THEN 'delivery' ELSE 'marketplace_order' END")} AND NOT EXISTS(SELECT 1 FROM order_invoice_workflows w WHERE w.order_id=o.id)${orderId ? " AND o.id=?1" : ""} ORDER BY o.placed_at LIMIT 12`;
   await (orderId ? db.prepare(query).bind(orderId) : db.prepare(query)).run();
   // Already-issued website invoices (e.g. migrated COD orders) are delivered electronically
   // after confirmed delivery, without issuing any second document.
   const existing = `INSERT OR IGNORE INTO order_invoice_workflows(order_id,trigger_event,status,invoice_id)
     SELECT o.id,'delivery','issued',i.id FROM orders o JOIN invoices i ON i.order_id=o.id CROSS JOIN invoice_workflow_settings cfg
     WHERE o.channel_id='channel_website' AND o.order_status='completed' AND o.fulfillment_status='delivered'
-      AND o.refunded_bani=0 AND julianday(o.completed_at)>=julianday(cfg.enabled_at)
+      AND ${invoiceOrderOpenSql()} AND ${carrierDeliverySql()} AND julianday(o.completed_at)>=julianday(cfg.enabled_at)
       AND i.invoice_type='invoice' AND i.external_provider='oblio' AND i.status IN('issued','paid')
-      AND NOT EXISTS(SELECT 1 FROM delivery_failures f WHERE f.order_id=o.id AND f.status!='resolved')
       AND NOT EXISTS(SELECT 1 FROM order_invoice_workflows w WHERE w.order_id=o.id)${orderId ? " AND o.id=?1" : ""}
     ORDER BY o.completed_at LIMIT 12`;
   await (orderId ? db.prepare(existing).bind(orderId) : db.prepare(existing)).run();
@@ -61,7 +42,7 @@ export async function registerInvoiceCandidates(db: D1Database, orderId?: string
 export async function enqueueAutomaticInvoices(env: CommerceEnv, orderId?: string) {
   if (env.APP_ENV !== "production") return;
   await registerInvoiceCandidates(env.DB, orderId);
-  const query = `SELECT order_id FROM order_invoice_workflows WHERE status='pending'${orderId ? " AND order_id=?1" : ""} ORDER BY created_at LIMIT 5`;
+  const query = `SELECT order_id FROM order_invoice_workflows WHERE status='pending' AND EXISTS(${automaticInvoiceEligibility} AND o.id=order_invoice_workflows.order_id)${orderId ? " AND order_id=?1" : ""} ORDER BY created_at LIMIT 5`;
   const rows = await (orderId ? env.DB.prepare(query).bind(orderId) : env.DB.prepare(query)).all<{
     order_id: string;
   }>();
@@ -89,16 +70,18 @@ export async function processAutomaticInvoice(env: CommerceEnv, orderId: string)
   if (env.APP_ENV !== "production") return;
   const job = await env.DB.prepare(
     `UPDATE order_invoice_workflows SET status='processing',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')
-    WHERE order_id=?1 AND status='pending' RETURNING trigger_event`,
+    WHERE order_id=?1 AND status='pending' AND EXISTS(${automaticInvoiceEligibility} AND o.id=order_invoice_workflows.order_id) RETURNING trigger_event`,
   )
     .bind(orderId)
     .first<{ trigger_event: string }>();
   if (!job) return;
   try {
     const existing = await invoiceForOrder(env.DB, orderId);
-    if (!existing && !(await env.DB.prepare(`${candidates} AND o.id=?1`).bind(orderId).first())) {
+    if (
+      !(await env.DB.prepare(`${automaticInvoiceEligibility} AND o.id=?1`).bind(orderId).first())
+    ) {
       await env.DB.prepare(
-        "UPDATE order_invoice_workflows SET status='closed',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE order_id=?1",
+        "UPDATE order_invoice_workflows SET status='pending',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE order_id=?1",
       )
         .bind(orderId)
         .run();
@@ -106,7 +89,12 @@ export async function processAutomaticInvoice(env: CommerceEnv, orderId: string)
     }
     const result =
       existing ??
-      (await issueInvoiceForOrder(env, orderId, { id: null, email: "Facturare automată" }));
+      (await issueInvoiceForOrder(
+        env,
+        orderId,
+        { id: null, email: "Facturare automată" },
+        { automatic: true },
+      ));
     const invoiceId = "invoiceId" in result ? result.invoiceId : result.id;
     await env.DB.prepare(
       `UPDATE order_invoice_workflows SET status='issued',invoice_id=?2,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE order_id=?1 AND status='processing'`,
@@ -120,7 +108,7 @@ export async function processAutomaticInvoice(env: CommerceEnv, orderId: string)
       await deliverAutomaticInvoiceEmail(env, orderId);
   } catch (error) {
     const code = error instanceof ProviderError ? error.code : "INVOICE_WORKFLOW_ERROR";
-    if (code === "OBLIO_ISSUE_BUSY") {
+    if (code === "OBLIO_ISSUE_BUSY" || code === "ORDER_INVOICE_TRIGGER_PENDING") {
       await env.DB.prepare(
         "UPDATE order_invoice_workflows SET status='pending' WHERE order_id=?1 AND status='processing'",
       )
@@ -146,7 +134,8 @@ export async function processAutomaticInvoice(env: CommerceEnv, orderId: string)
 export async function deliverAutomaticInvoiceEmail(env: CommerceEnv, orderId: string) {
   const row = await env.DB.prepare(
     `SELECT o.order_number,o.customer_email,o.channel_id,o.order_status,o.fulfillment_status,
-    EXISTS(SELECT 1 FROM order_gifts WHERE order_id=o.id) AS gift
+    EXISTS(SELECT 1 FROM order_gifts WHERE order_id=o.id) AS gift,
+    (${invoiceOrderOpenSql()} AND ${carrierDeliverySql()}) AS eligible
     FROM orders o WHERE o.id=?1`,
   )
     .bind(orderId)
@@ -157,6 +146,7 @@ export async function deliverAutomaticInvoiceEmail(env: CommerceEnv, orderId: st
       order_status: string;
       fulfillment_status: string;
       gift: number;
+      eligible: number;
     }>();
   if (!row) return;
   if (row.channel_id !== "channel_website" || row.gift || row.order_status === "cancelled") {
@@ -167,7 +157,7 @@ export async function deliverAutomaticInvoiceEmail(env: CommerceEnv, orderId: st
       .run();
     return;
   }
-  if (row.fulfillment_status !== "delivered") return;
+  if (!row.eligible) return;
   if (!row.customer_email) {
     await notifyFiscalReview(
       env.DB,

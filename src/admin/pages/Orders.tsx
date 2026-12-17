@@ -248,7 +248,7 @@ function OrderDetailPanel({
       samedayShipment &&
       !window.confirm(
         order.paymentMethod === "cash_on_delivery"
-          ? `Confirmi din SAMEDAY că destinatarul a ridicat coletul și a achitat exact ${order.total.toLocaleString("ro-RO")} ${order.currency}? Factura va fi pregătită automat.`
+          ? `Confirmi din SAMEDAY că destinatarul a ridicat coletul și a achitat exact ${order.total.toLocaleString("ro-RO")} ${order.currency}? Facturarea automată așteaptă confirmarea din tracking; emiterea manuală rămâne disponibilă.`
           : "Confirmi din SAMEDAY că destinatarul a ridicat coletul?",
       )
     )

@@ -1,5 +1,7 @@
 # Facturarea la livrare și incidentele de curierat
 
+> Actualizare 18 decembrie: regula curentă este documentată în [Facturare numai după confirmarea livrării](2026-12-18-delivered-only-invoicing.md). Declanșatoarele de plată/import descrise mai jos sunt istorice și sunt înlocuite prin această corecție.
+
 ## Flux
 
 - Magazin online, ramburs la domiciliu sau locker: factura CM devine eligibilă la confirmarea livrării complete. SmartShip furnizează statusul verificat al AWB-ului. Pentru AWB-urile SAMEDAY înregistrate manual, administratorul confirmă ridicarea și, pentru ramburs, plata din portalul eAWB. La SAMEDAY, confirmarea administratorului a ridicării și a valorii exacte a rambursului înregistrează încasarea de la client. Pentru alte metode, fișa comenzii permite confirmarea valorii reale din portalul curierului. Încasarea se sincronizează către Oblio cu tipul Ramburs și referința AWB, separat de viramentul curierului în contul bancar.
