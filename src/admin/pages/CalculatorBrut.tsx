@@ -11,7 +11,9 @@ import {
 } from "@/components/ui/dialog";
 import {
   estimateOrderCost,
-  newOrderCostPlan,
+  newDetailedOrderCostPlan,
+  detailOrderCostPlan,
+  orderPlanUnits,
   orderCostPlanSchema,
   orderPlanCurrencies,
   orderPlanLimits,
@@ -196,7 +198,8 @@ function PlanEstimate({
       <div>
         <h3 className="text-base font-semibold text-white">Rezultatul estimat</h3>
         <p className="mt-1 break-words text-xs text-amber-100/85">
-          {selected.name || "Opțiunea selectată"} · {model.orders.toLocaleString("ro-RO")} comenzi
+          {selected.name || "Opțiunea selectată"} · {totals.units} buc. ·{" "}
+          {model.orders.toLocaleString("ro-RO")} {model.orders === 1 ? "expediere" : "expedieri"}
         </p>
       </div>
       <dl className="grid grid-cols-2 gap-1.5">
@@ -225,7 +228,7 @@ function PlanEstimate({
           zero, scrie 0.
         </p>
       )}
-      {selected.total != null && model.salePerOrder == null && (
+      {selected.total != null && totals.productRevenue == null && (
         <p className="text-xs leading-5 text-slate-300">
           Adaugă prețul de vânzare ca să vezi rezultatul și marja.
         </p>
@@ -260,6 +263,9 @@ function PlanEstimate({
           )}
         </div>
       )}
+      <p className="text-[11px] leading-4 text-slate-400">
+        Estimare internă pe baza sumelor introduse; nu modifică prețuri, stocuri sau comenzi.
+      </p>
       <dl className="space-y-1.5">
         {breakdown.map(({ label, amount, tone }) => (
           <div key={label} className="flex justify-between gap-2 text-[11px] sm:text-xs">
@@ -278,7 +284,7 @@ function PlanEstimate({
 export default function CalculatorBrut({ currency }: { currency: string }) {
   const defaultCurrency = orderPlanCurrencies.find((code) => code === currency) ?? "RON";
   const [open, setOpen] = useState(false);
-  const [model, setModel] = useState(() => newOrderCostPlan(defaultCurrency));
+  const [model, setModel] = useState(() => newDetailedOrderCostPlan(defaultCurrency));
   const [name, setName] = useState("");
   const [active, setActive] = useState<SavedOrderPlan | null>(null);
   const [draftId, setDraftId] = useState<string | null>(null);
@@ -296,9 +302,10 @@ export default function CalculatorBrut({ currency }: { currency: string }) {
   });
   const calculations = estimateOrderCost(model);
   const dirty = active
-    ? name.trim() !== active.name || JSON.stringify(model) !== JSON.stringify(active.values)
+    ? name.trim() !== active.name ||
+      JSON.stringify(model) !== JSON.stringify(detailOrderCostPlan(active.values))
     : Boolean(name.trim()) ||
-      JSON.stringify(model) !== JSON.stringify(newOrderCostPlan(model.currency));
+      JSON.stringify(model) !== JSON.stringify(newDetailedOrderCostPlan(model.currency));
   const set = <K extends keyof OrderCostPlan>(key: K, value: OrderCostPlan[K]) =>
     setModel((previous) => ({ ...previous, [key]: value }));
 
@@ -307,7 +314,7 @@ export default function CalculatorBrut({ currency }: { currency: string }) {
     onSuccess: (plan) => {
       setActive(plan);
       setName(plan.name);
-      setModel(plan.values);
+      setModel(detailOrderCostPlan(plan.values));
       setDraftId(null);
       setNotice(null);
     },
@@ -319,7 +326,9 @@ export default function CalculatorBrut({ currency }: { currency: string }) {
     onSuccess: (plan, submitted) => {
       setActive(plan);
       setName((current) => (current.trim() === submitted.name ? plan.name : current));
-      setModel((current) => (current === submitted.values ? plan.values : current));
+      setModel((current) =>
+        current === submitted.values ? detailOrderCostPlan(plan.values) : current,
+      );
       setNotice({ text: "Plan salvat în contul tău." });
       void client.invalidateQueries({ queryKey: ["admin", "order-cost-plans"] });
     },
@@ -332,7 +341,7 @@ export default function CalculatorBrut({ currency }: { currency: string }) {
     setActive(null);
     setDraftId(null);
     setName("");
-    setModel(newOrderCostPlan(defaultCurrency));
+    setModel(newDetailedOrderCostPlan(defaultCurrency));
     setNotice(null);
   };
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -346,7 +355,7 @@ export default function CalculatorBrut({ currency }: { currency: string }) {
     if (!validated.success) {
       setNotice({
         error: true,
-        text: "Completează denumirile livrărilor și ale costurilor suplimentare.",
+        text: validated.error.issues[0]?.message || "Verifică produsele și costurile planului.",
       });
       return;
     }
@@ -355,6 +364,12 @@ export default function CalculatorBrut({ currency }: { currency: string }) {
     setNotice(null);
     savePlan.mutate({ id, version: active?.version ?? 0, name: validatedName.data, values: model });
   };
+  const updateProduct = (id: string, patch: Partial<OrderCostPlan["products"][number]>) =>
+    setModel((previous) => ({
+      ...previous,
+      products: previous.products.map((line) => (line.id === id ? { ...line, ...patch } : line)),
+    }));
+  const totalUnits = orderPlanUnits(model);
   const updateDelivery = (id: string, patch: Partial<OrderCostPlan["delivery"][number]>) =>
     setModel((previous) => ({
       ...previous,
@@ -397,8 +412,8 @@ export default function CalculatorBrut({ currency }: { currency: string }) {
             </DialogTitle>
           </div>
           <DialogDescription className="mt-1 text-xs leading-5 text-slate-300">
-            Estimează costul unui lot de la achiziție până la livrare și compară scenariile înainte
-            de comandă.
+            Adaugă produsele, alege transportul comun și urmărește costul și rezultatul în timp
+            real. Planurile sunt estimări interne; nu modifică prețuri, stocuri sau comenzi.
           </DialogDescription>
           <p className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-[11px] text-amber-100/90 lg:hidden">
             <span>
@@ -502,30 +517,17 @@ export default function CalculatorBrut({ currency }: { currency: string }) {
               <div className="rounded-xl border border-white/10 px-3 py-2.5">
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-[1fr_1fr_minmax(5.5rem,.6fr)] sm:items-start">
                   <QuantityField
-                    label="Bucăți în lot"
-                    value={model.units}
-                    min={1}
-                    max={orderPlanLimits.units}
-                    sliderMax={Math.max(500, model.units)}
-                    onChange={(units) =>
-                      setModel((previous) => ({
-                        ...previous,
-                        units,
-                        orders:
-                          previous.orders === previous.units
-                            ? units
-                            : Math.min(units, previous.orders),
-                      }))
-                    }
-                  />
-                  <QuantityField
-                    label="Comenzi estimate"
+                    label="Comenzi / expedieri"
                     value={model.orders}
                     min={1}
-                    max={model.units}
-                    sliderMax={model.units}
+                    max={totalUnits}
+                    sliderMax={Math.min(500, totalUnits)}
                     onChange={(value) => set("orders", value)}
                   />
+                  <div className="min-w-0 py-1 text-xs text-slate-300">
+                    <span className="block text-slate-400">Produse în plan</span>
+                    <strong className="mt-2 block text-lg text-white">{totalUnits} buc.</strong>
+                  </div>
                   <Field label="Moneda planului">
                     <select
                       className={fieldStyle}
@@ -539,20 +541,142 @@ export default function CalculatorBrut({ currency }: { currency: string }) {
                   </Field>
                 </div>
                 <p className="mt-1.5 text-[11px] leading-4 text-slate-400">
-                  Introdu toate sumele în moneda planului. Costul întregului lot se repartizează pe
-                  comenzile estimate.
+                  O comandă poate conține mai multe produse. Transportul se aplică o singură dată pe
+                  expediere, indiferent de numărul produselor. Toate sumele folosesc moneda
+                  planului.
                 </p>
               </div>
 
-              <CostGroup title="Achiziție și import" open>
+              <CostGroup title="Produsele comenzii / lotului" open>
+                {model.products.map((line, index) => (
+                  <section
+                    key={line.id}
+                    aria-label={`Produsul ${index + 1}`}
+                    className="space-y-2 rounded-xl border border-white/10 bg-[#0b1525] p-2.5"
+                  >
+                    <div className="flex items-end gap-2">
+                      <div className="min-w-0 flex-1">
+                        <Field label={`Denumire produs ${index + 1}`}>
+                          <input
+                            className={fieldStyle}
+                            maxLength={64}
+                            value={line.name}
+                            onChange={(event) =>
+                              updateProduct(line.id, { name: event.target.value })
+                            }
+                          />
+                        </Field>
+                      </div>
+                      <button
+                        type="button"
+                        className={`${secondaryButton} min-h-11`}
+                        aria-label={`Elimină produsul ${index + 1}`}
+                        disabled={model.products.length === 1}
+                        onClick={() =>
+                          setModel((previous) => {
+                            const products = previous.products.filter(
+                              (item) => item.id !== line.id,
+                            );
+                            return {
+                              ...previous,
+                              products,
+                              orders: Math.min(
+                                previous.orders,
+                                products.reduce((sum, item) => sum + item.units, 0),
+                              ),
+                            };
+                          })
+                        }
+                      >
+                        <Trash2 className="size-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-2 items-end gap-2 sm:grid-cols-3">
+                      <QuantityField
+                        label={`Cantitate produs ${index + 1}`}
+                        value={line.units}
+                        min={1}
+                        max={Math.max(1, orderPlanLimits.units - totalUnits + line.units)}
+                        onChange={(units) =>
+                          setModel((previous) => ({
+                            ...previous,
+                            products: previous.products.map((item) =>
+                              item.id === line.id ? { ...item, units } : item,
+                            ),
+                            orders: Math.min(
+                              previous.orders,
+                              orderPlanUnits(previous) - line.units + units,
+                            ),
+                          }))
+                        }
+                      />
+                      <MoneyField
+                        label={`Achiziție / buc. · produs ${index + 1}`}
+                        value={line.unitCost}
+                        currency={model.currency}
+                        optional
+                        onChange={(value) => updateProduct(line.id, { unitCost: value })}
+                      />
+                      {model.salesBasis === "products" && (
+                        <MoneyField
+                          label={`Vânzare / buc. · produs ${index + 1}`}
+                          value={line.salePrice}
+                          currency={model.currency}
+                          optional
+                          onChange={(value) => updateProduct(line.id, { salePrice: value })}
+                        />
+                      )}
+                    </div>
+                    <p className="flex flex-wrap justify-between gap-1 text-[11px] text-slate-400">
+                      <span>
+                        Achiziție totală{" "}
+                        <strong className="text-slate-200">
+                          {showAmount(
+                            line.unitCost == null ? null : line.unitCost * line.units,
+                            format,
+                          )}
+                        </strong>
+                      </span>
+                      {model.salesBasis === "products" && (
+                        <span>
+                          Vânzare totală{" "}
+                          <strong className="text-slate-200">
+                            {showAmount(
+                              line.salePrice == null ? null : line.salePrice * line.units,
+                              format,
+                            )}
+                          </strong>
+                        </span>
+                      )}
+                    </p>
+                  </section>
+                ))}
+                <button
+                  type="button"
+                  className={secondaryButton}
+                  disabled={
+                    model.products.length >= orderPlanLimits.products ||
+                    totalUnits >= orderPlanLimits.units
+                  }
+                  onClick={() =>
+                    set("products", [
+                      ...model.products,
+                      {
+                        id: crypto.randomUUID(),
+                        name: `Produs ${model.products.length + 1}`,
+                        units: 1,
+                        unitCost: null,
+                        salePrice: null,
+                      },
+                    ])
+                  }
+                >
+                  <Plus className="size-4" aria-hidden="true" /> Adaugă produs
+                </button>
+              </CostGroup>
+
+              <CostGroup title="Transport de aprovizionare și import">
                 <div className="grid grid-cols-2 gap-2.5">
-                  <MoneyField
-                    label="Preț produs / bucată"
-                    value={model.unitCost}
-                    currency={model.currency}
-                    optional
-                    onChange={(value) => set("unitCost", value)}
-                  />
                   <MoneyField
                     label="Transport din China / lot"
                     value={model.inbound}
@@ -585,7 +709,7 @@ export default function CalculatorBrut({ currency }: { currency: string }) {
                 </p>
               </CostGroup>
 
-              <CostGroup title="Depozitare și prelucrare" open>
+              <CostGroup title="Depozitare și prelucrare">
                 <div className="grid grid-cols-2 gap-2.5">
                   <MoneyField
                     label="Recepție în depozit / lot"
@@ -615,15 +739,29 @@ export default function CalculatorBrut({ currency }: { currency: string }) {
                 </div>
               </CostGroup>
 
-              <CostGroup title="Preț de vânzare și Marketing Ads" open>
+              <CostGroup title="Vânzări și Marketing Ads">
                 <div className="grid grid-cols-2 gap-2.5">
-                  <MoneyField
-                    label="Preț vânzare produse / comandă"
-                    value={model.salePerOrder}
-                    currency={model.currency}
-                    optional
-                    onChange={(value) => set("salePerOrder", value)}
-                  />
+                  <Field label="Calculul vânzărilor">
+                    <select
+                      className={fieldStyle}
+                      value={model.salesBasis}
+                      onChange={(event) =>
+                        set("salesBasis", event.target.value === "products" ? "products" : "order")
+                      }
+                    >
+                      <option value="products">Preț × cantitate pentru fiecare produs</option>
+                      <option value="order">Valoare produse / comandă</option>
+                    </select>
+                  </Field>
+                  {model.salesBasis === "order" && (
+                    <MoneyField
+                      label="Valoare produse / comandă"
+                      value={model.salePerOrder}
+                      currency={model.currency}
+                      optional
+                      onChange={(value) => set("salePerOrder", value)}
+                    />
+                  )}
                   <MoneyField
                     label="Cost Marketing Ads"
                     value={model.ads}
@@ -646,6 +784,11 @@ export default function CalculatorBrut({ currency }: { currency: string }) {
               </CostGroup>
 
               <CostGroup title="Livrare către client" open>
+                <p className="text-xs leading-5 text-slate-300">
+                  Alege un scenariu. Costul curierului se adaugă pentru {model.orders}{" "}
+                  {model.orders === 1 ? "expediere" : "expedieri"}, fără multiplicare pe produse.
+                  Variantele de mai jos sunt alternative.
+                </p>
                 {calculations.scenarios.map((option, index) => (
                   <div
                     key={option.id}
@@ -742,7 +885,7 @@ export default function CalculatorBrut({ currency }: { currency: string }) {
                 </button>
               </CostGroup>
 
-              <CostGroup title="Costuri suplimentare" open>
+              <CostGroup title="Costuri suplimentare">
                 {model.extras.map((line, index) => (
                   <div
                     key={line.id}

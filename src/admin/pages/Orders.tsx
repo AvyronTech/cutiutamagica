@@ -2,7 +2,13 @@ import DispatchNoticePanel from "./DispatchNoticePanel";
 import DeliveryFailurePanel, { ManualFailureAction } from "./DeliveryFailurePanel";
 import { SAMEDAY_EAWB_PROVIDER, SAMEDAY_EAWB_URL } from "@/lib/sameday-eawb";
 import { SamedayOrderFulfillment } from "./SamedayOrderFulfillment";
-import { OrderContact, OrderDelivery, OrderPayment, ConfirmCodButton } from "./OrderDetailSummary";
+import {
+  OrderContact,
+  OrderDelivery,
+  OrderPayment,
+  OrderAmounts,
+  ConfirmCodButton,
+} from "./OrderDetailSummary";
 import * as Dialog from "@radix-ui/react-dialog";
 import { lazy, Suspense, useState, useEffect } from "react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -321,13 +327,7 @@ function OrderDetailPanel({
             <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
               Comandă
             </p>
-            <p className="mb-2 text-slate-200">{order.products}</p>
-            <div className="flex items-center justify-between border-t border-[#334155]/50 pt-2">
-              <span className="text-xs text-slate-400">Total</span>
-              <strong className="text-lg text-white">
-                {order.total.toLocaleString("ro-RO")} {order.currency}
-              </strong>
-            </div>
+            <OrderAmounts order={order} marketplaceManaged={marketplaceManaged} />
             <dl className="mt-3">
               <OrderDelivery order={order} marketplaceManaged={marketplaceManaged} />
               <OrderPayment

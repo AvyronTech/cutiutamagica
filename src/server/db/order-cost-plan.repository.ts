@@ -41,7 +41,7 @@ export async function saveOrderCostPlan(
 ) {
   const name = input.name.replace(/\s+/gu, " ").trim();
   const normalized = name.normalize("NFKC").toLocaleLowerCase("ro-RO");
-  const payload = JSON.stringify(input.values);
+  const payload = JSON.stringify(orderCostPlanSchema.parse(input.values));
   const time = new Date().toISOString();
   const statement =
     input.version === 0

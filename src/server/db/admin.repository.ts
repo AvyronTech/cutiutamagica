@@ -57,6 +57,10 @@ const orderSelect = (details = false) => `
   SELECT
     vo.*,
     o.version,
+    o.shipping_bani AS customer_shipping_bani,
+    o.total_bani - o.shipping_bani AS items_payable_bani,
+    o.discount_bani AS order_discount_bani,
+    ${details ? `(SELECT json_group_array(json_object('id',i.id,'name',i.product_name,'quantity',i.quantity,'total',i.line_total_bani/100.0)) FROM order_items i WHERE i.order_id=o.id) AS item_amounts_json,` : ""}
     EXISTS(SELECT 1 FROM order_tags WHERE order_id=o.id AND tag='studio_manual') AS manual_workshop,
     EXISTS(SELECT 1 FROM order_items oi WHERE oi.order_id=o.id AND ${workshopOrderLine}) AS personalized,
     EXISTS(SELECT 1 FROM order_tags WHERE order_id=o.id AND tag='delivery_refused') AS delivery_refused,
@@ -155,6 +159,12 @@ function mapOrder(row: DbRow): AdminOrder {
     customer: stringValue(row.customer_name) || "Client",
     products: stringValue(row.products_summary) || "Fără produse",
     total: baniToRon(row.total_bani),
+    shippingTotal: baniToRon(row.customer_shipping_bani),
+    itemsTotal: baniToRon(row.items_payable_bani),
+    discountTotal: baniToRon(row.order_discount_bani),
+    itemAmounts: row.item_amounts_json
+      ? (JSON.parse(String(row.item_amounts_json)) as AdminOrder["itemAmounts"])
+      : undefined,
     currency: stringValue(row.currency) || "RON",
     status: toAdminOrderStatus({
       orderStatus: stringValue(row.order_status),
