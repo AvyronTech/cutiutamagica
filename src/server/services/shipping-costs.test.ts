@@ -189,3 +189,101 @@ describe("shipping cost evidence", () => {
     ).rejects.toThrow(/incidentul/);
   });
 });
+
+describe("operational transport reconciliation", () => {
+  it("retains cancelled-order costs, prefers ledger evidence, and never adds subscription and portal guesses twice", async () => {
+    const { db, sql } = database();
+    const day = "2026-12-17T12:00:00Z";
+    sql.exec(`INSERT INTO orders(id,order_number,public_token,idempotency_key,channel_id,order_status,subtotal_bani,shipping_bani,total_bani,customer_name,customer_phone_e164,placed_at)
+      VALUES('refused','QA-REFUSED','refused','refused','channel_website','cancelled',10000,1199,11199,'Fixture','0700000000','${day}'),
+      ('locker','QA-LOCKER','locker','locker','channel_website','processing',10000,1199,11199,'Fixture','0700000000','${day}');
+      INSERT INTO shipments(id,order_id,provider,awb,status,created_at) VALUES
+      ('refused-shipment','refused','smartship','QA-REFUSED-AWB','returned','${day}'),
+      ('locker-shipment','locker','sameday_eawb','QA-LOCKER-AWB','label_created','${day}');
+      INSERT INTO audit_log(id,action,entity_type,entity_id,metadata_json,after_json) VALUES
+      ('issue','shipping.awb.issue','shipment','refused-shipment','{"courier":"Cargus","providerCostBani":2000,"quotedProviderCostBani":2500}','{}'),
+      ('portal','shipping.sameday_awb.record','shipment','locker-shipment','{}','{"portalDisplayedShippingBani":5000}');
+      INSERT INTO financial_entries(id,order_id,entry_type,direction,amount_bani,currency,occurred_at,metadata_json) VALUES
+      ('cost','refused','shipping','debit',1500,'RON','${day}','{"source":"shipping_cost","shipmentId":"refused-shipment","leg":"outbound"}'),
+      ('credit','refused','shipping','credit',100,'RON','${day}','{"source":"shipping_cost","shipmentId":"refused-shipment","leg":"outbound"}'),
+      ('subscription',NULL,'shipping','debit',7995,'RON','${day}','{"source":"shipping_cost","shipmentId":"","leg":"other"}');`);
+    const result = await readCourierActivity(db, 30, new Date(day));
+    expect(result.costs).toMatchObject({
+      confirmedBani: 9395,
+      indicativeBani: 9395,
+      commonBani: 7995,
+      cancelledOrderBani: 1400,
+      missing: 1,
+    });
+    expect(result.rows.find((row) => row.service === "smartship")).toMatchObject({
+      billedBani: 1400,
+      documentedBani: 1400,
+      estimatedBani: 0,
+      exceptions: 1,
+    });
+    expect(result.shipments.find((row) => row.awb === "QA-REFUSED-AWB")).toMatchObject({
+      order_cancelled: 1,
+      confirmed: 1400,
+      issued: 2000,
+    });
+    expect(result.shipments.find((row) => row.awb === "QA-LOCKER-AWB")).toMatchObject({
+      confirmed: null,
+      portal: 5000,
+    });
+  });
+
+  it("keeps common-only expenses visible with no shipments and respects document dates and currency", async () => {
+    const { db, sql } = database();
+    sql.exec(`INSERT INTO financial_entries(id,entry_type,direction,amount_bani,currency,occurred_at,metadata_json) VALUES
+      ('current','shipping','debit',1000,'RON','2026-12-17T12:00:00Z','{"shipmentId":""}'),
+      ('old','shipping','debit',5000,'RON','2026-01-01T12:00:00Z','{"shipmentId":""}'),
+      ('foreign','shipping','debit',5000,'EUR','2026-12-17T12:00:00Z','{"shipmentId":""}');`);
+    const result = await readCourierActivity(db, 7, new Date("2026-12-17T12:00:00Z"));
+    expect(result.rows).toEqual([]);
+    expect(result.costs).toMatchObject({
+      commonBani: 1000,
+      confirmedBani: 1000,
+      indicativeBani: 1000,
+      missing: 0,
+    });
+  });
+});
+
+describe("shipment pipeline coverage", () => {
+  it("flags missing marketplace AWBs while excluding cancelled and unpaid checkout attempts", async () => {
+    const { db, sql } = database();
+    const insert =
+      sql.prepare(`INSERT INTO orders(id,order_number,public_token,idempotency_key,channel_id,order_status,fulfillment_status,subtotal_bani,total_bani,customer_name,customer_phone_e164,payment_method_requested)
+      VALUES(?1,?1,?1,?1,?2,?3,?4,10000,10000,'Fixture','0700000000',?5)`);
+    insert.run("missing-emag", "channel_emag", "completed", "shipped", "cash_on_delivery");
+    insert.run("awaiting-web", "channel_website", "processing", "packed", "cash_on_delivery");
+    insert.run("cancelled-web", "channel_website", "cancelled", "unfulfilled", "cash_on_delivery");
+    insert.run("unpaid-web", "channel_website", "pending", "unfulfilled", "card");
+    sql.exec(
+      "INSERT INTO shipments(id,order_id,provider,awb,status,created_at) VALUES('unknown-return','cancelled-web','smartship','QA-UNKNOWN','returned','2026-12-17T12:00:00Z')",
+    );
+    const result = await readCourierActivity(db, 7, new Date("2026-12-17T12:00:00Z"));
+    expect(result.costs.cancelledOrderMissing).toBe(1);
+    expect(result.pipeline).toEqual({ awaitingAwb: 1, shippedWithoutAwb: 1 });
+  });
+});
+
+describe("marketplace locker classification", () => {
+  it("uses the saved pickup point even when eMAG calls a FANbox delivery courier", async () => {
+    const { db, sql } = database();
+    const day = "2026-12-17T12:00:00Z";
+    sql.exec(`INSERT INTO orders(id,order_number,public_token,idempotency_key,channel_id,order_status,fulfillment_status,subtotal_bani,total_bani,customer_name,customer_phone_e164,placed_at)
+      VALUES('fanbox','QA-FANBOX','fanbox','fanbox','channel_emag','completed','shipped',10000,10000,'Fixture','0700000000','${day}');
+      INSERT INTO order_addresses(id,order_id,address_type,full_name,phone_e164,line1,city,county,country_code,pickup_point_id,pickup_point_provider)
+      VALUES('fanbox-address','fanbox','shipping','Fixture','0700000000','Punct QA','Iași','Iași','RO','qa-locker','fancourier');
+      INSERT INTO emag_order_sources(order_id,external_id,modified,financial_hash,mutation_token,status,payment_status,delivery_mode,awb_number,carrier,checked_at)
+      VALUES('fanbox',99,'test','test','test',4,1,'courier','QA-FANBOX-AWB','FAN Courier','${day}');`);
+    const result = await readCourierActivity(db, 7, new Date(day));
+    expect(result.shipments[0]).toMatchObject({
+      service: "emag",
+      carrier: "FAN Courier",
+      delivery_type: "locker",
+    });
+    expect(result.pipeline.shippedWithoutAwb).toBe(0);
+  });
+});

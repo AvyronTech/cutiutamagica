@@ -25,6 +25,8 @@ const metrics = {
   exceptions: 0,
   cancelled: 0,
   rated: 0,
+  documented: 0,
+  documentedBani: 0,
   billedBani: 0,
   estimated: 0,
   estimatedBani: 0,
@@ -165,12 +167,24 @@ export default function CourierActivity({ billing = false }: { billing?: boolean
                             : "—"}
                       </p>
                       <p className="text-[11px] text-slate-400">
-                        {group.rated ? "la emitere" : group.estimated ? "estimat" : "cost lipsă"}
+                        {group.documented === group.rated && group.rated > 0
+                          ? "registru"
+                          : group.rated
+                            ? "registru / emitere"
+                            : group.estimated
+                              ? "estimat"
+                              : "cost lipsă"}
                       </p>
                     </div>
                   </li>
                 ))}
             </ul>
+          )}
+          {query.data && (
+            <p className="text-[11px] leading-4 text-slate-300">
+              Costuri comune / nealocate: {ron(query.data.costs.commonBani)} · separat de sumele pe
+              AWB. {query.data.costs.missing} AWB-uri fără cost; valorile lipsă nu sunt zero.
+            </p>
           )}
           <p className="text-[11px] leading-4 text-slate-400">
             După data AWB înregistrat sau, pentru AWB-urile marketplace, data comenzii. Pentru

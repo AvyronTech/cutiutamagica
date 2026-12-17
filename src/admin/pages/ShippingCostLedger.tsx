@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { getAdminShippingCosts, saveAdminShippingCost } from "@/lib/shipping-costs.functions";
 import { shippingLegLabels, type ShippingCostInput } from "@/lib/shipping-costs";
+import TransportCostList from "./TransportCostList";
 const field =
   "w-full min-h-10 rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-sm text-white";
 const money = (value: number, currency = "RON") =>
@@ -18,7 +19,8 @@ export default function ShippingCostLedger() {
     queryFn: () => load(),
     staleTime: 30_000,
   });
-  const [shipmentId, setShipmentId] = useState("");
+  const [shipmentId, setShipmentId] = useState("shared");
+  const selectedTransport = useRef<HTMLLabelElement>(null);
   const [edit, setEdit] = useState<ShippingCostInput | null>(null);
   const [busy, setBusy] = useState(false);
   const [draftId, setDraftId] = useState(() => crypto.randomUUID());
@@ -54,7 +56,15 @@ export default function ShippingCostLedger() {
           </button>
         </p>
       )}
-      <label className="block text-xs text-slate-300">
+      <TransportCostList
+        onSelect={(id) => {
+          setShipmentId(id);
+          setEdit(null);
+          setDraftId(crypto.randomUUID());
+          selectedTransport.current?.scrollIntoView({ block: "start" });
+        }}
+      />
+      <label ref={selectedTransport} className="block scroll-mt-4 text-xs text-slate-300">
         Expediere
         <select
           className={field}
@@ -212,6 +222,8 @@ export default function ShippingCostLedger() {
                     client.invalidateQueries({ queryKey: ["admin", "shipping-costs"] }),
                     client.invalidateQueries({ queryKey: ["admin", "courier-activity"] }),
                     client.invalidateQueries({ queryKey: ["admin", "business-hub"] }),
+                    client.invalidateQueries({ queryKey: ["admin", "analytics"] }),
+                    client.invalidateQueries({ queryKey: ["admin", "dashboard"] }),
                   ]);
                   toast.success("Cost înregistrat în evidența financiară.");
                 } catch (error) {

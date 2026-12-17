@@ -2,11 +2,12 @@ import { analyticsPeriod, type AnalyticsDays } from "@/lib/analytics-report";
 import { readTrafficOverview, storefrontActivity } from "./traffic-overview";
 import { readSetting } from "./growth-settings";
 import { trafficSettingsSchema } from "@/lib/growth-contracts";
+import { registeredOrderSql } from "./commerce-scope";
 
 type Row = Record<string, string | number | null>;
 const n = (row: Row, key: string) => Number(row[key] ?? 0);
 // A pending card payment is a checkout attempt, not a confirmed sale.
-const eligible = `o.order_status!='draft' AND NOT (o.order_status='pending' AND COALESCE(o.payment_method_requested,'')='card' AND o.paid_bani=0)`;
+const eligible = registeredOrderSql;
 const valid = `o.order_status!='cancelled'`;
 const customerKey = `COALESCE('id:'||o.customer_id,'email:'||lower(NULLIF(o.customer_email,'')),'phone:'||o.customer_phone_e164)`;
 export async function readCommerceOverview(db: D1Database, days: AnalyticsDays, now = new Date()) {

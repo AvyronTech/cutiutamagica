@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { getAdminBusinessHub, getAdminDashboard } from "@/lib/admin.functions";
 import DashboardOrderTrend from "./DashboardOrderTrend";
+import DeliveryMiniDashboard from "./DeliveryMiniDashboard";
 import { dashboardIntervals, useDashboardOrderTrend } from "@/admin/use-dashboard-order-trend";
 import { formatCount, formatMoney, type AnalyticsDays } from "@/lib/analytics-report";
 
@@ -167,6 +168,7 @@ export default function Dashboard() {
     queryKey: ["admin", "dashboard"],
     queryFn: () => fetchDashboard(),
     staleTime: 30_000,
+    refetchOnWindowFocus: true,
   });
   const hubQuery = useQuery({
     queryKey: ["admin", "business-hub"],
@@ -206,7 +208,9 @@ export default function Dashboard() {
       tone: "text-rose-300 bg-rose-400/10 border-rose-400/20",
     },
   ];
-  const channels = data?.channels ?? [];
+  const channels = (data?.channels ?? []).filter(
+    (channel) => channel.ordersCount > 0 || channel.status === "active",
+  );
   const totalChannelOrders = channels.reduce((sum, channel) => sum + channel.validOrdersCount, 0);
   const metric = (area: "shipping" | "billing" | "notifications" | "ai", label: string) =>
     hubQuery.data?.metrics[area].find((item) => item.label === label)?.value;
@@ -421,13 +425,21 @@ export default function Dashboard() {
           <div className="mb-4 flex items-center justify-between">
             <div>
               <h2 className="text-base font-semibold text-white">Comenzi recente</h2>
-              <p className="mt-1 text-xs text-slate-500">Ultimele intrări din toate canalele.</p>
+              <p className="mt-1 text-xs text-slate-400">
+                {stats
+                  ? `${stats.ordersTotal} înregistrate · ${stats.ordersTotal - stats.ordersCancelled} neanulate · ${stats.ordersCancelled} anulate`
+                  : "Ultimele intrări din toate canalele."}
+              </p>
+              <p className="mt-1 text-[11px] text-slate-400">
+                Lista de mai jos arată cele mai recente șase comenzi. Graficul și veniturile
+                folosesc intervalul selectat.
+              </p>
             </div>
             <AdminLink
               to="/admin/orders"
               className="text-xs font-medium text-purple-300 hover:text-purple-200"
             >
-              Vezi toate
+              Vezi toate{stats ? ` (${stats.ordersTotal})` : ""}
             </AdminLink>
           </div>
           <div className="space-y-1.5">
@@ -479,8 +491,12 @@ export default function Dashboard() {
               Administrează
             </AdminLink>
           </div>
+          <p className="mb-3 text-[11px] text-slate-400">
+            Comenzi neanulate · întregul istoric. Citirea confirmată nu înseamnă că toate fluxurile
+            furnizorului sunt active.
+          </p>
           <div className="space-y-3">
-            {channels.slice(0, 7).map((channel) => {
+            {channels.map((channel) => {
               const share = totalChannelOrders
                 ? Math.round((channel.validOrdersCount / totalChannelOrders) * 100)
                 : 0;
@@ -495,9 +511,32 @@ export default function Dashboard() {
                     </span>
                     <span className="text-slate-500">
                       {channel.validOrdersCount} ·{" "}
-                      {channel.status === "active" ? "activ" : "de configurat"}
+                      {channel.syncError
+                        ? "de verificat"
+                        : channel.syncMode === "direct"
+                          ? "direct"
+                          : channel.lastSyncAt
+                            ? "citire confirmată"
+                            : "configurat"}
                     </span>
                   </div>
+                  <p className="mb-1.5 text-[10px] leading-4 text-slate-400">
+                    {channel.syncMode === "local_collector"
+                      ? "Colector pe Mac · "
+                      : channel.syncMode === "scheduled"
+                        ? "Automat · "
+                        : channel.syncMode === "paused"
+                          ? "Automatizare oprită · "
+                          : ""}
+                    {channel.lastSyncAt
+                      ? new Date(channel.lastSyncAt).toLocaleString("ro-RO")
+                      : channel.syncMode === "direct"
+                        ? "Comenzi salvate direct în magazin"
+                        : "Fără citire de comenzi confirmată"}
+                    {channel.syncError && (
+                      <span className="text-amber-200"> · {channel.syncError}</span>
+                    )}
+                  </p>
                   <div className="h-1.5 overflow-hidden rounded-full bg-[#0d1727]">
                     <div
                       className={`h-full rounded-full ${channelColors[channel.code] ?? "bg-slate-500"}`}
@@ -508,49 +547,24 @@ export default function Dashboard() {
               );
             })}
           </div>
+          {(data?.channels ?? []).some((channel) => !channels.includes(channel)) && (
+            <details className="mt-3 rounded-lg border border-white/10 p-2.5 text-xs text-slate-400">
+              <summary className="cursor-pointer text-slate-300">
+                Alte canale · de configurat
+              </summary>
+              <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+                {(data?.channels ?? [])
+                  .filter((channel) => !channels.includes(channel))
+                  .map((channel) => (
+                    <li key={channel.id}>{channel.name} · fără comenzi importate</li>
+                  ))}
+              </ul>
+            </details>
+          )}
         </section>
       </div>
 
-      <section
-        aria-label="Urmărirea livrărilor"
-        className="rounded-2xl border border-cyan-300/15 bg-[#101e2d] p-3 sm:p-4"
-      >
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-2 text-cyan-200">
-              <Truck className="h-4 w-4" />
-              <h2 className="text-base font-semibold text-white">Livrări și AWB-uri</h2>
-            </div>
-            <p className="mt-1 text-xs text-slate-400">
-              Statusuri salvate din SmartShip pentru expedierile magazinului.
-            </p>
-          </div>
-          <AdminLink
-            to="/admin/shipping"
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-cyan-300/30 px-3 text-xs font-semibold text-cyan-200"
-          >
-            Tracking și cont SmartShip <ArrowRight className="h-3.5 w-3.5" />
-          </AdminLink>
-        </div>
-        <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {[
-            ["AWB emise", data?.shipping.total],
-            ["În tranzit", data?.shipping.inTransit],
-            ["Livrate", data?.shipping.delivered],
-            ["De verificat", data?.shipping.exceptions],
-          ].map(([label, value]) => (
-            <div key={label} className="rounded-xl border border-white/10 bg-[#0b1526] px-2.5 py-2">
-              <p className="text-xl font-semibold tabular-nums text-white">{value ?? "—"}</p>
-              <p className="mt-1 text-[11px] text-slate-400">{label}</p>
-            </div>
-          ))}
-        </div>
-        {Boolean(data?.shipping.stale) && (
-          <p className="mt-2 text-xs text-amber-200">
-            {data?.shipping.stale} AWB-uri active fără verificare de peste 48 de ore.
-          </p>
-        )}
-      </section>
+      <DeliveryMiniDashboard />
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import {
   createAdminOrder,
+  getAdminDashboardData,
   findAdminOrder,
   createAdminProduct,
   getAdminSettingsData,
@@ -525,5 +526,30 @@ describe("admin customer directory", () => {
         )
         .get()?.count,
     ).toBe(2);
+  });
+});
+
+describe("overview order and channel integrity", () => {
+  it("includes marketplace channels without alphabetical truncation and excludes incomplete card checkouts from totals", async () => {
+    const before = await getAdminDashboardData(database());
+    const insert =
+      sqlite.prepare(`INSERT INTO orders(id,order_number,public_token,idempotency_key,channel_id,order_status,payment_method_requested,subtotal_bani,total_bani,customer_name,customer_phone_e164)
+      VALUES(?1,?1,?1,?1,?2,?3,?4,10000,10000,'Fixture','0700000000')`);
+    insert.run("qa-ty", "channel_trendyol", "confirmed", "cash_on_delivery");
+    insert.run("qa-emag", "channel_emag", "confirmed", "cash_on_delivery");
+    insert.run("qa-cancelled", "channel_website", "cancelled", "cash_on_delivery");
+    insert.run("qa-unpaid", "channel_website", "pending", "card");
+    const after = await getAdminDashboardData(database());
+    expect(after.stats.ordersTotal).toBe(before.stats.ordersTotal + 3);
+    expect(after.stats.ordersCancelled).toBe(before.stats.ordersCancelled + 1);
+    expect(after.recentOrders.some((row) => row.id === "qa-unpaid")).toBe(false);
+    expect(after.channels.find((row) => row.code === "trendyol")?.validOrdersCount).toBeGreaterThan(
+      0,
+    );
+    expect(after.channels.find((row) => row.code === "emag")?.validOrdersCount).toBeGreaterThan(0);
+    expect(after.channels.some((row) => row.code === "esteto")).toBe(false);
+    expect(after.channels.reduce((sum, row) => sum + row.ordersCount, 0)).toBe(
+      after.stats.ordersTotal,
+    );
   });
 });

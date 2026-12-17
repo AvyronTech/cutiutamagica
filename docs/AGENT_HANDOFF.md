@@ -1,5 +1,11 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## 18 decembrie 2026 · Reconcilierea canalelor și a transportului
+
+[Audit, implementare și limite](qa/2026-12-18-operations-shipping-reconciliation.md). Au fost confirmate 15 comenzi, 13 neanulate în istoric și 11 în 30 zile. Dashboardul omitea Trendyol prin trunchiere alfabetică, iar sumarul vechi includea numai SmartShip. Ramura `codex/operations-shipping-reconciliation`, din `835d986`, unifică vizibilitatea canalelor și cohorta AWB, adaugă mini-sumare în Prezentare generală/Financiar și expune costul/sursa fiecărui transport. Anulările sunt excluse din vânzări, costurile lor se păstrează; sumele necunoscute nu devin zero. Registrul și schema 142 existente sunt reutilizate, fără migrare sau cost nou.
+
+Un AWB eMAG existent a fost verificat în portal și asociat auditat la comanda corectă, fără AWB nou sau schimbare financiară. SAMEDAY nu are încă acces API oficial C2C confirmat; interfața arată limita. Publicarea este autorizată explicit în conversație; revizia și versiunea activă se confirmă în receipt-ul PR după verificări. QA local folosește numai date sintetice și capturi desktop/mobil în `/tmp/cm-ops-qa-screens`.
+
 ## 18 decembrie 2026 · Activarea colectorului eMAG pe Mac
 
 Publicarea și programarea au fost aprobate explicit. PR #193 este integrat și publicat (commit `29f1814`, Worker `d7648b0d-cd5b-46f0-aec7-5e9dd62d3a96`), fără migrare. Colectorul folosește cheia dedicată din Keychain și LaunchAgent la 900 secunde, instalat persistent în Application Support. Prima execuție macOS a încheiat cu exit code 0, iar lotul real semnat a confirmat importul fără dubluri. Nu emite facturi, AWB-uri sau e-mailuri. Necesită Mac pornit, sesiune conectată, Internet și IP autorizat.
