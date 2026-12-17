@@ -412,8 +412,7 @@ export default function CalculatorBrut({ currency }: { currency: string }) {
             </DialogTitle>
           </div>
           <DialogDescription className="mt-1 text-xs leading-5 text-slate-300">
-            Adaugă produsele, alege transportul comun și urmărește costul și rezultatul în timp
-            real. Planurile sunt estimări interne; nu modifică prețuri, stocuri sau comenzi.
+            Mai multe produse. Un transport comun. Costuri și rezultat în timp real.
           </DialogDescription>
           <p className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-[11px] text-amber-100/90 lg:hidden">
             <span>
