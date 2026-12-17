@@ -61,7 +61,8 @@ export default function CourierActivity({ billing = false }: { billing?: boolean
         <div>
           <h2 className="text-base font-semibold text-white">Expedieri și costuri de curierat</h2>
           <p className="mt-0.5 text-xs text-slate-300">
-            Starea AWB-urilor, costul comunicat la emitere și cotațiile păstrate.
+            Costurile înregistrate în registru, sumele comunicate la emiterea AWB și cotațiile
+            păstrate.
           </p>
         </div>
         <select
@@ -99,7 +100,7 @@ export default function CourierActivity({ billing = false }: { billing?: boolean
                 `${formatCount(total.exceptions)} excepții sau retururi · ${formatCount(total.cancelled)} anulate`,
               ],
               [
-                "Cost la emitere",
+                "Cost înregistrat / la emitere",
                 total.rated ? ron(total.billedBani) : "—",
                 total.rated
                   ? `${formatCount(total.rated)}/${formatCount(total.awbs)} AWB · medie ${ron(total.billedBani / total.rated)}`
