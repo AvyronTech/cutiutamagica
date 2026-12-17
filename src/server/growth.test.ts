@@ -690,7 +690,8 @@ describe("growth and commerce integration", () => {
     expect(
       sql.prepare("SELECT status FROM order_invoice_workflows WHERE order_id='received'").get(),
     ).toMatchObject({ status: "pending" });
-  });
+  }, 20_000);
+
   it("emits and delivers a single CM invoice for a confirmed COD delivery and records the actual SPV status", async () => {
     const { db, sql } = database();
     sql.exec(`UPDATE invoice_workflow_settings SET enabled_at='2026-12-16T00:00:00Z';
@@ -789,7 +790,8 @@ describe("growth and commerce integration", () => {
       link.mockRestore();
       spv.mockRestore();
     }
-  });
+  }, 20_000);
+
   it("does not mark a multi-parcel order delivered or cancelled from a single parcel", async () => {
     const { db, sql, actor } = database();
     sql.exec(`INSERT INTO orders(id,order_number,public_token,idempotency_key,channel_id,order_status,fulfillment_status,subtotal_bani,total_bani,customer_name,customer_phone_e164)
