@@ -1,5 +1,13 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## 18 decembrie 2026 · Repararea verificărilor cu fișierele Lovable păstrate
+
+Proprietarul a ales păstrarea fișierelor Lovable nefolosite de magazin și repararea verificărilor. `package-lock.json` este sincronizat prin npm cu `package.json`; `bun.lock` este actualizat prin Bun. Instrumentul nefolosit `drizzle-kit` este eliminat pentru a nu introduce dependența vulnerabilă esbuild; `drizzle.config.ts` rămâne un obiect de configurare inactiv, fără importul instrumentului eliminat. Nicio migrare nu este executată. D1, R2, KV, API-urile comerciale și sesiunile Cloudflare nu sunt modificate.
+
+Doar regula de formatare Prettier este exceptată pentru fișierele generate `src/integrations/supabase/*` și `.lovable/vite.config.ts`; celelalte reguli de lint rămân active. Fișierele generate sunt păstrate fără rescriere manuală, inclusiv tipurile bazei. Nu se activează Lovable Cloud sau Lovable AI. Această rundă nu repară lipsa bindings Cloudflare din previzualizarea Lovable și nu publică magazinul.
+
+Verificări confirmate: `npm ci --ignore-scripts` într-o copie curată izolată în `/tmp/cutiuta-clean-ci` (472 pachete), `npm ci --dry-run --ignore-scripts`, audit npm cu zero vulnerabilități, scanarea dependențelor de producție cu zero vulnerabilități, `security:check` cu zero constatări și lint cu zero erori (avertismentul existent CarrierMark rămâne). Verificarea automată raportează `build OK`. Suita completă și pachetul Cloudflare sunt verificate separat înainte de predare. Nu este confirmată încă o rulare nouă pe GitHub.
+
 ## 18 decembrie 2026 · Lovable Cloud oprit și conexiuni separate
 
 Proprietarul a cerut explicit ca Lovable Cloud și Lovable AI să rămână dezactivate. Lovable Cloud a fost oprit prin controlul platformei, fără ștergerea datelor. Nu au fost efectuate apeluri Lovable AI, migrări, replicări sau modificări Cloudflare. Controlul preventiv „Never allow” pentru activările viitoare și AI Gateway trebuie ales de proprietar în interfața Lovable; oprirea bazei nu schimbă aceste preferințe.

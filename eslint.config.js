@@ -57,4 +57,12 @@ export default tseslint.config(
     },
   },
   eslintPluginPrettier,
+  {
+    // Platform-generated files use their generator's formatting. Keep all other
+    // lint rules active and do not rewrite generated database types by hand.
+    files: [".lovable/vite.config.ts", "src/integrations/supabase/**/*.{ts,tsx}"],
+    rules: {
+      "prettier/prettier": "off",
+    },
+  },
 );
