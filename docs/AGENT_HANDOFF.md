@@ -1,5 +1,9 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## 18 decembrie 2026 · Sincronizare Lovable pe ramura de referință
+
+Lovable lucrează direct pe `codex/cutiuta-cloudflare-final`, iar salvările lui ajung automat pe această ramură prin sincronizarea Git, fără PR. După PR #197 au intrat numai salvări tehnice, fără schimbări de runtime, migrații, cost sau publicare: fișierele generate de platformă pentru Lovable Cloud (`src/integrations/supabase/*`, `drizzle/`, `drizzle.config.ts`, `supabase/config.toml`, o linie în `src/start.ts`, dependențe în `package.json`) și `bun.lock`. Magazinul nu le folosește; sursa datelor rămâne D1. `package-lock.json` rămâne lockfile-ul de referință. Ceilalți agenți rulează `git pull` pe ramura de referință înainte de a porni o ramură scurtă. Publicarea rămâne numai prin fluxul Cloudflare; nu se publică din Lovable.
+
 ## 18 decembrie 2026 · Emitere automată numai după livrare confirmată
 
 `codex/delivered-only-invoicing`, din `a65da64`, aliniază emiterea automată cu primirea confirmată de transportator. Captura cardului și importul marketplace nu mai sunt suficiente. `invoice-eligibility.ts` este reutilizat în selecție, coadă, operația fiscală și e-mailurile obișnuite/cadou. Incidentele, retururile active și anulările blochează automatizarea; dovezile tuturor coletelor sunt obligatorii. Emiterea manuală, seria CM, controalele financiare, idempotency, PDF și SPV se păstrează. Fără migrare, cost, DNS sau schimbare vizuală publică. Auditul D1 read-only: 15 comenzi, zero eligibile pentru emitere nouă și zero joburi fiscale. Publicarea este autorizată explicit. [Reguli, verificări și limite](qa/2026-12-18-delivered-only-invoicing.md); receipt-ul PR stabilește revizia live și rezultatul final.
