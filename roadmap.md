@@ -1,5 +1,8 @@
 # Lucru curent
 
+- [x] Configurarea previzualizării cu D1/KV/R2 locale și catalogul existent, fără servicii live.
+- [x] Verificarea previzualizării desktop/mobil și a separării de producție; 940 teste și simularea Cloudflare trecute.
+
 - [x] Repararea instalării GitHub și auditului, păstrând fișierele Lovable nefolosite.
 - [x] Verificări finale: lint, 938 teste, pachet de producție și simulare Cloudflare trecute; fără publicare.
 - [x] Oprirea Lovable Cloud la cererea proprietarului; fără apeluri Lovable AI.

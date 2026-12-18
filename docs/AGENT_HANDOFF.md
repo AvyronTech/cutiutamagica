@@ -1,5 +1,13 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## 18 decembrie 2026 · Previzualizare locală izolată
+
+Vite serve selectează `src/preview/server.ts` și adaptorul Node `runtime.ts`; toate importurile SSR `cloudflare:workers` folosesc aceleași bindings locale. Configurația `scripts/preview/wrangler.jsonc` nu are cont, domenii, AI, e-mail, cozi ori legături remote. Inițializarea aplică migrările existente numai în `/tmp/cutiuta-magica-editor-state` și încarcă cele cinci fișiere de catalog existente, fără comenzi, conturi reale sau secrete. Datele de aici nu sunt o replică a producției și pot fi reinițializate când sandboxul este recreat. Metricile sunt locale și nu trimit nimic.
+
+`vite build` păstrează intrarea originală `src/server.ts` și configurația Cloudflare originală. Nicio migrare existentă nu este modificată, nicio migrare nouă nu este adăugată și nimic nu este publicat. Administrarea păstrează autentificarea existentă; conturile reale nu sunt copiate. Lovable Cloud și Lovable AI rămân dezactivate. Verificările finale și capturile sunt consemnate la încheierea rundei.
+
+Verificări: build automat OK; 940 teste în 130 fișiere trecute; lint fără erori (avertismentul existent CarrierMark); `npm run cf:deploy:dry` trecut și bindings de producție validate. Pachetul server nu conține markerul sau calea adaptorului local. Chromium la 1280×1800 și 402×725 confirmă pagina principală, navigarea în catalog, adăugarea produsului în coș, ecranul de autentificare și redirecționarea administrării neautentificate. Fără erori JS și fără cereri Lovable Cloud/AI. Capturi: `/tmp/browser/editor-preview/home-1280.png`, `home-402.png`, `catalog-1280.png`, `catalog-402.png`, `cart-1280.png`, `cart-402.png`, `auth-1280.png`, `auth-402.png`. Nu sunt testate autentificări, plăți sau integrări reale; pentru dashboardul privat este necesar un cont local autorizat, nu un bypass. Codul nou este numai configurația Vite, `scripts/preview/wrangler.jsonc`, `src/preview/*` și documentația de predare. Nicio configurare externă este necesară pentru magazinul public local.
+
 ## 18 decembrie 2026 · Repararea verificărilor cu fișierele Lovable păstrate
 
 Proprietarul a ales păstrarea fișierelor Lovable nefolosite de magazin și repararea verificărilor. `package-lock.json` este sincronizat prin npm cu `package.json`; `bun.lock` este actualizat prin Bun. Instrumentul nefolosit `drizzle-kit` este eliminat pentru a nu introduce dependența vulnerabilă esbuild; `drizzle.config.ts` rămâne un obiect de configurare inactiv, fără importul instrumentului eliminat. Nicio migrare nu este executată. D1, R2, KV, API-urile comerciale și sesiunile Cloudflare nu sunt modificate.

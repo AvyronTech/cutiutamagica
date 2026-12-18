@@ -7,6 +7,7 @@ Acest repository este produsul comercial independent Cutiuța Magică. Lovable, 
 - Păstrează frontendul, Worker API, D1, R2, KV, secretele și deploymentul separate de AVYRON OS.
 - AVYRON este doar o integrare opțională, asincronă, prin API/webhook autentificat. Magazinul trebuie să funcționeze complet când AVYRON este indisponibil.
 - Keep commerce sessions on Cloudflare; do not register Lovable Cloud session middleware or add Lovable AI calls, because the owner requires those services to stay disabled.
+- Keep editor-only bindings and entry in `src/preview`, selected only during Vite serve; production builds must retain the original Cloudflare Worker and configuration to prevent local data or adapters reaching production.
 - Folosește Cloudflare D1 pentru date relaționale și metadate, R2 pentru fișiere, iar KV numai pentru date efemere sau cache justificat.
 - Migrațiile D1 sunt append-only. Nu modifica o migrare deja aplicată; adaugă una nouă.
 

@@ -4,6 +4,7 @@ import viteReact from "@vitejs/plugin-react";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import { defineConfig } from "vite";
 import tsConfigPaths from "vite-tsconfig-paths";
+import { fileURLToPath } from "node:url";
 
 // Both homepages mount the same scenes. Omit only selectors owned by other layouts.
 const outsideHome =
@@ -12,7 +13,19 @@ const outsideHome =
 // hero, cinematic loader, navigation, controls and utility classes remain critical.
 const laterChapter =
   /^\.(?:collection-scene|scene-|spotlight-|upcoming-|personalization-compact|personalization-scene|personalization-coming|gift-calendar|landing-rewards|landing-faq|landing-about-entry|review-carousel|review-empty|story-invitation|ecosystem-)/;
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  // Development uses disposable local bindings, never the production account.
+  resolve:
+    command === "serve"
+      ? {
+          alias: {
+            "cloudflare:workers": fileURLToPath(
+              new URL("./src/preview/runtime.ts", import.meta.url),
+            ),
+          },
+        }
+      : {},
+  ...(command === "serve" ? { ssr: { external: ["wrangler"] } } : {}),
   // Wrangler uploads the framework output without re-bundling the server modules.
   environments: { ssr: { build: { minify: true } } },
   css: {
@@ -64,15 +77,33 @@ export default defineConfig({
     port: 8080,
   },
   plugins: [
-    cloudflare({
-      viteEnvironment: { name: "ssr" },
-      ...(process.env.CUTIUTA_DEV_STATE
-        ? { persistState: { path: process.env.CUTIUTA_DEV_STATE }, remoteBindings: false }
-        : {}),
-    }),
+    ...(command === "serve"
+      ? [
+          {
+            name: "cutiuta-editor-bindings",
+            enforce: "pre" as const,
+            transform(code: string, id: string, options?: { ssr?: boolean }) {
+              if (!options?.ssr || !id.includes("/src/") || !code.includes('"cloudflare:workers"'))
+                return;
+              return code.replaceAll('"cloudflare:workers"', '"@/preview/runtime"');
+            },
+          },
+        ]
+      : []),
+    ...(command === "build"
+      ? [
+          cloudflare({
+            viteEnvironment: { name: "ssr" },
+            ...(process.env.CUTIUTA_DEV_STATE
+              ? { persistState: { path: process.env.CUTIUTA_DEV_STATE }, remoteBindings: false }
+              : {}),
+          }),
+        ]
+      : []),
     tsConfigPaths(),
     tailwindcss(),
     tanstackStart({
+      ...(command === "serve" ? { server: { entry: "preview/server.ts" } } : {}),
       importProtection: {
         behavior: "error",
         client: {
@@ -83,4 +114,4 @@ export default defineConfig({
     }),
     viteReact(),
   ],
-});
+}));
