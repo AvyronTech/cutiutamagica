@@ -200,6 +200,19 @@ async function normalizeCatastrophicSsrResponse(response: Response): Promise<Res
 
 export default {
   async fetch(originalRequest: Request, env: Env, ctx: ExecutionContext) {
+    // The editor can invoke this entry without Worker bindings. Fail closed instead
+    // of falling back to another database or leaking a runtime exception.
+    if (!env) {
+      const response = safeErrorResponse(503);
+      response.headers.set("cache-control", "private, no-store");
+      response.headers.set("x-robots-tag", "noindex, nofollow");
+      return normalizeDocumentError(
+        originalRequest,
+        originalRequest.method === "HEAD"
+          ? new Response(null, { status: response.status, headers: response.headers })
+          : response,
+      );
+    }
     return withRequestErrorCapture(async () => {
       const startedAt = Date.now();
       const requestId = crypto.randomUUID();

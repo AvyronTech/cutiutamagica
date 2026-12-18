@@ -1,5 +1,15 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## 18 decembrie 2026 · Lovable Cloud oprit și conexiuni separate
+
+Proprietarul a cerut explicit ca Lovable Cloud și Lovable AI să rămână dezactivate. Lovable Cloud a fost oprit prin controlul platformei, fără ștergerea datelor. Nu au fost efectuate apeluri Lovable AI, migrări, replicări sau modificări Cloudflare. Controlul preventiv „Never allow” pentru activările viitoare și AI Gateway trebuie ales de proprietar în interfața Lovable; oprirea bazei nu schimbă aceste preferințe.
+
+Corecția elimină `attachSupabaseAuth` din `src/start.ts`, păstrând CSRF și tratarea erorilor. Niciun flux comercial găsit nu folosește `requireSupabaseAuth`; conturile magazinului rămân gestionate de Cloudflare. Fișierele generate ale platformei rămân intacte și neimportate de magazin. Verificarea de citire, făcută înainte de oprire, a confirmat existența unor tabele în Lovable Cloud, nu sincronizarea lor cu D1.
+
+Previzualizarea Lovable invocă `src/server.ts` fără argumentul Worker `env`; răspunsul anterior expunea o eroare `TypeError`. Corecția răspunde cu 503, fără cache și fără indexare, folosind pagina de eroare existentă pentru navigări și JSON pentru API. Nu furnizează date sintetice, nu ocolește autentificarea și nu înlocuiește D1. Afișarea magazinului complet în editor rămâne dependentă de un mediu cu bindings Cloudflare disponibile.
+
+Fișiere: `src/start.ts`, `src/start.test.ts`, `src/server.ts`, `src/server/dispatch.test.ts`, `AGENTS.md`, `roadmap.md`, această notă și excluderea cache-ului platformei din `eslint.config.js`. Fără migrare și fără publicare. Verificarea automată raportează `build OK`; 17 teste țintite trecute; revizie independentă fără constatări. Chromium la 1280×1800 și 402×725 confirmă 503 fără informații interne, fără apeluri Lovable Cloud/AI și fără depășire orizontală. Capturi: `/tmp/browser/cloudflare-boundary/preview-1280.png` și `preview-402.png`. Nu au fost testate conturi reale, checkouturi reale sau publicarea Cloudflare. Verificările generale sunt consemnate separat la finalul rundei.
+
 ## 18 decembrie 2026 · Sincronizare Lovable pe ramura de referință
 
 Lovable lucrează direct pe `codex/cutiuta-cloudflare-final`, iar salvările lui ajung automat pe această ramură prin sincronizarea Git, fără PR. După PR #197 au intrat numai salvări tehnice, fără schimbări de runtime, migrații, cost sau publicare: fișierele generate de platformă pentru Lovable Cloud (`src/integrations/supabase/*`, `drizzle/`, `drizzle.config.ts`, `supabase/config.toml`, o linie în `src/start.ts`, dependențe în `package.json`) și `bun.lock`. Magazinul nu le folosește; sursa datelor rămâne D1. `package-lock.json` rămâne lockfile-ul de referință. Ceilalți agenți rulează `git pull` pe ramura de referință înainte de a porni o ramură scurtă. Publicarea rămâne numai prin fluxul Cloudflare; nu se publică din Lovable.

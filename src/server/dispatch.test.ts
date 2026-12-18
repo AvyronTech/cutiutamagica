@@ -26,6 +26,36 @@ beforeEach(() => {
   handlers.guard.mockResolvedValue(null);
 });
 describe("bounded worker dispatch", () => {
+  it("fails closed without Worker bindings instead of using another database", async () => {
+    for (const path of ["/", "/admin/products", "/api/v1/health"]) {
+      const r = await worker.fetch(
+        new Request("http://localhost:8080" + path, { headers: { accept: "text/html" } }),
+        undefined as unknown as Env,
+        ctx,
+      );
+      expect(r.status).toBe(503);
+      expect(r.headers.get("cache-control")).toBe("private, no-store");
+      expect(r.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+      const body = await r.text();
+      expect(body).not.toContain("TypeError");
+      expect(body).not.toContain("/dev-server/");
+      expect(r.headers.get("content-type")).toContain(
+        path.startsWith("/api/") ? "application/json" : "text/html",
+      );
+    }
+    expect(handlers.ssr).not.toHaveBeenCalled();
+    expect(handlers.api).not.toHaveBeenCalled();
+    expect(handlers.guard).not.toHaveBeenCalled();
+  });
+  it("keeps a missing-bindings HEAD response bodyless", async () => {
+    const r = await worker.fetch(
+      new Request("http://localhost:8080/", { method: "HEAD", headers: { accept: "text/html" } }),
+      undefined as unknown as Env,
+      ctx,
+    );
+    expect(r.status).toBe(503);
+    expect(await r.text()).toBe("");
+  });
   it("uses 301 for canonical navigation and preserves write methods with 308", async () => {
     for (const method of ["GET", "HEAD", "POST"]) {
       const r = await worker.fetch(
