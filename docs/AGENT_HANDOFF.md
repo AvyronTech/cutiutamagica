@@ -4,7 +4,7 @@
 
 Editorul indica `/index`, iar acea adresă răspundea cu 404; magazinul răspundea cu 200 la `/`. Intrarea izolată `src/preview/server.ts` redirecționează acum `/index` și `/index/` la `/`, păstrând parametrii. Schimbarea nu se aplică Workerului de producție și nu modifică D1, R2, KV, API-uri comerciale sau autentificarea. Lovable Cloud și AI rămân dezactivate.
 
-Cele patru teste din `src/preview/server.test.ts` trec. Chromium la 1280×1800 și 402×725 confirmă redirecționarea, dispariția animației introductive și navigarea în catalog, fără erori JS. Capturi: `/tmp/browser/preview-restored/home-1280.png`, `home-402.png`, `catalog-1280.png`, `catalog-402.png`. Verificarea automată raportează build OK. Instrumentul pentru tabul utilizatorului nu avea niciun viewer conectat; afișarea în acel tab nu poate fi confirmată, iar accesul extern anonim la hostul de preview răspunde cu 401. Nu s-a publicat nimic.
+Cele patru teste din `src/preview/server.test.ts` trec. Chromium la 1280×1800 și 402×725 confirmă redirecționarea, dispariția animației introductive și navigarea în catalog, fără erori JS. Capturi: `/tmp/browser/preview-restored/home-1280.png`, `home-402.png`, `catalog-1280.png`, `catalog-402.png`. Verificarea automată raportează build OK. Verificările complete au trecut: 942 teste în 130 fișiere, lint fără erori (avertismentul existent Fast Refresh), compilare de producție și simulare Cloudflare încheiată explicit cu `--dry-run: exiting now`. Instrumentul pentru tabul utilizatorului nu avea niciun viewer conectat; afișarea în acel tab nu poate fi confirmată, iar accesul extern anonim la hostul de preview răspunde cu 401. Nu s-a publicat nimic.
 
 ## 18 decembrie 2026 · Previzualizare locală izolată
 
