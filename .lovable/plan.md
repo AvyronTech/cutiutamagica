@@ -25,7 +25,7 @@ Pagina principală, coșul și comanda, plata și livrarea, catalogul și admini
 
 **Etapa 5 – Magic Cards:** 10–15 șabloane originale desenate în cod, editor cu previzualizare live (text, font, mărime, culoare, palete, aliniere, poziționare controlată, potrivire automată), formate pătrat / story / WhatsApp / A6, descărcare PNG și PDF generate în browser, salvare locală a variantei în lucru.
 
-**Etapa 6 – SEO, AEO, GEO:** pentru cele opt adrese – titlu, descriere, H1, întrebări frecvente reale, canonical, hreflang ro/en/x-default, Open Graph, date structurate (WebApplication gratuit, BreadcrumbList, ItemList), imagini de previzualizare proprii. Totul pregătit, dar neindexabil până la lansare.
+**Etapa 6 – SEO, AEO, GEO:** pentru cele opt adrese (denumite în română pentru RO și în engleză pentru EN) – titlu, descriere, H1, întrebări frecvente reale, canonical, hreflang ro/en/x-default, Open Graph, date structurate (WebApplication gratuit, BreadcrumbList, ItemList), imagini de previzualizare proprii. Totul pregătit, dar neindexabil până la lansare.
 
 **Etapa 7 – Statistici:** evenimentele din document, prin sistemul existent și cu respectarea consimțământului; fără nume, semnături sau texte personale.
 
@@ -37,7 +37,16 @@ Pagina principală, coșul și comanda, plata și livrarea, catalogul și admini
 Lucrez etapele 0–2 la rând, apoi îți arăt Biblioteca în previzualizare ca primă verificare a direcției vizuale. Continui cu 3, 4, 5, apoi 6–8.
 
 ## Detalii tehnice
-- Adrese: `/magic-gift-finder`, `/magic-message`, `/magic-cards`, `/biblioteca-mesaje` și `/en/magic-gift-finder`, `/en/magic-message`, `/en/magic-cards`, `/en/message-library` (niciuna nu există acum în `src/routes`).
+- Adrese cu denumiri în limba fiecărei versiuni, pentru căutările locale (niciuna nu există acum în `src/routes`):
+
+  | Instrument | Română | Engleză |
+  | --- | --- | --- |
+  | Magic Gift Finder | `/asistent-cadouri` | `/en/gift-finder` |
+  | Magic Message | `/generator-mesaje` | `/en/message-generator` |
+  | Magic Cards | `/felicitari-personalizate` | `/en/greeting-card-maker` |
+  | Biblioteca de mesaje | `/biblioteca-mesaje` | `/en/message-library` |
+
+  Numele de marcă (Magic Gift Finder, Magic Message, Magic Cards) rămân în titluri și în pagină; doar adresa folosește termenul căutat. Documentul tău cerea `/magic-gift-finder`, `/magic-message`, `/magic-cards` în ambele limbi; le înlocuiesc cu cele de mai sus. Adresele se pot schimba liber până la lansare; după indexare rămân fixe.
 - Cod izolat în `src/features/magic/` (motoare, date, componente) și fișiere de rută noi; în fișierele existente intră doar adăugiri mici la lansare: perechile de limbă din `src/lib/store-languages.ts`, harta site-ului, numele noi de evenimente în `src/lib/growth-events.ts`.
 - Refolosiri confirmate în cod: `framer-motion` și `gsap` (deja instalate), `pdf-lib` pentru PDF, `src/lib/growth-events.ts` (are deja `gift_finder_started` / `gift_finder_completed`), `src/components/site/MelodySample.tsx`, `src/lib/native-product-share.ts`, `src/lib/whatsapp.ts`, `src/lib/seo-head.ts`, `src/lib/commerce-structured-data.ts`, `scripts/notify-indexnow.mjs`.
 - De confirmat în etapa 0: de unde vin atributele produselor pentru recomandare și dacă metadatele suplimentare pot sta într-un fișier de cod, fără migrare D1.
