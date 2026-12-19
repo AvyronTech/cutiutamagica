@@ -11,6 +11,15 @@ import preview from "./server";
 
 describe("isolated editor entry", () => {
   beforeEach(() => mocks.fetch.mockReset());
+  it.each(["/index", "/index/"])(
+    "redirects the editor homepage %s without calling the store",
+    async (path) => {
+      const response = await preview.fetch(new Request(`http://localhost:8080${path}?preview=1`));
+      expect(response.status).toBe(302);
+      expect(response.headers.get("location")).toBe("http://localhost:8080/?preview=1");
+      expect(mocks.fetch).not.toHaveBeenCalled();
+    },
+  );
   it("passes the same local bindings and request to the existing store", async () => {
     const request = new Request("http://localhost:8080/produse");
     const response = new Response("catalog");

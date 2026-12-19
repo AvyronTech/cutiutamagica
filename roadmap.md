@@ -1,5 +1,6 @@
 # Lucru curent
 
+- [x] Corectarea adresei /index restaurate de editor; pagina principală și catalogul verificate pe desktop/mobil.
 - [x] Configurarea previzualizării cu D1/KV/R2 locale și catalogul existent, fără servicii live.
 - [x] Verificarea previzualizării desktop/mobil și a separării de producție; 940 teste și simularea Cloudflare trecute.
 

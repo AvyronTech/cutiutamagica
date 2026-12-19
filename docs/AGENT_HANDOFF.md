@@ -1,5 +1,11 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## 19 decembrie 2026 · Adresa restaurată de previzualizare
+
+Editorul indica `/index`, iar acea adresă răspundea cu 404; magazinul răspundea cu 200 la `/`. Intrarea izolată `src/preview/server.ts` redirecționează acum `/index` și `/index/` la `/`, păstrând parametrii. Schimbarea nu se aplică Workerului de producție și nu modifică D1, R2, KV, API-uri comerciale sau autentificarea. Lovable Cloud și AI rămân dezactivate.
+
+Cele patru teste din `src/preview/server.test.ts` trec. Chromium la 1280×1800 și 402×725 confirmă redirecționarea, dispariția animației introductive și navigarea în catalog, fără erori JS. Capturi: `/tmp/browser/preview-restored/home-1280.png`, `home-402.png`, `catalog-1280.png`, `catalog-402.png`. Verificarea automată raportează build OK. Instrumentul pentru tabul utilizatorului nu avea niciun viewer conectat; afișarea în acel tab nu poate fi confirmată, iar accesul extern anonim la hostul de preview răspunde cu 401. Nu s-a publicat nimic.
+
 ## 18 decembrie 2026 · Previzualizare locală izolată
 
 Vite serve selectează `src/preview/server.ts` și adaptorul Node `runtime.ts`; toate importurile SSR `cloudflare:workers` folosesc aceleași bindings locale. Configurația `scripts/preview/wrangler.jsonc` nu are cont, domenii, AI, e-mail, cozi ori legături remote. Inițializarea aplică migrările existente numai în `/tmp/cutiuta-magica-editor-state` și încarcă cele cinci fișiere de catalog existente, fără comenzi, conturi reale sau secrete. Datele de aici nu sunt o replică a producției și pot fi reinițializate când sandboxul este recreat. Metricile sunt locale și nu trimit nimic.
