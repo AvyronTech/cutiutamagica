@@ -12,6 +12,13 @@ Patru instrumente gratuite, bilingve (RO/EN), construite separat de magazin și 
 ## Ce nu ating
 Pagina principală, coșul și comanda, plata și livrarea, catalogul și administrarea lui, panoul de admin, paginile de ghiduri, adresele deja indexate, datele existente, migrațiile D1. Fără Lovable Cloud, fără Lovable AI, fără servicii cu cost, fără publicare.
 
+## Direcția de design
+- Identitatea Cutiuța Magică existentă: tonuri calde de aur, ambră și lemn, titluri Cormorant Garamond, text Inter, suprafețe „liquid glass”, culorile și spațierile deja definite în site.
+- Fundal cinematic propriu pentru fiecare instrument, cu adâncime în straturi, lumină caldă și particule fine: Gift Finder – atelier la lumina lumânării; Magic Message – cerneală, hârtie și scrisori; Magic Cards – masă de lucru cu hârtie și panglici; Biblioteca – rafturi cu cărți vechi și lumină aurie.
+- Efecte moderne cu rol funcțional: tranziții fluide între pașii chestionarului, apariția recomandării ca o cutiuță care se deschide, carduri cu reflexie la atingere, previzualizare live a felicitării, confirmări vizuale la copiere și salvare.
+- Fluiditate pe mobil și desktop, contrast bun peste fundaluri, respectarea setării de mișcare redusă; efectele grele se încarcă doar pe paginile instrumentelor.
+- Fundalurile le construiesc din imaginile existente ale brandului și din grafică desenată în cod. Imagini noi generate cu AI aș folosi doar cu aprobarea ta, pentru că ai cerut ca Lovable AI să rămână oprit; spune-mi la aprobarea planului dacă le permiți doar pentru aceste patru fundaluri.
+
 ## Etape de lucru
 **Etapa 0 – Audit scurt (fără cod):** catalogul real și atributele produselor, playerul de melodie, regulile comerciale active (Magic Rewards, Duo/Trio, prag transport gratuit), mecanismul RO/EN, SEO, evenimentele de statistică. Rezultatul: lista exactă de piese refolosite.
 
