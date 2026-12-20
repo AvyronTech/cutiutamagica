@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
 import {
+  authenticateSameday,
   getSamedayStatusPage,
   parseSamedayStatusPage,
   parseSamedaySyncTracking,
@@ -129,5 +130,30 @@ describe("SAMEDAY status-sync contract", () => {
     expect(url.searchParams.get("startTimestamp")).toBe("10000");
     await expect(getSamedayStatusPage("test-token", 1, 7202, 1)).rejects.toThrow();
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+// Cloudflare's configured compatibility date rejects redirect:"error" unless an
+// additional compatibility flag is enabled. Manual never forwards credentials.
+describe("SAMEDAY Worker redirect compatibility", () => {
+  it("fails closed on provider redirects without forwarding the credentials", async () => {
+    const fetchMock = vi.fn(
+      async (_input: RequestInfo | URL, _init?: RequestInit) =>
+        new Response(null, {
+          status: 302,
+          headers: { location: "https://untrusted.example.test/" },
+        }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(
+      authenticateSameday({
+        SAMEDAY_API_CREDENTIALS: JSON.stringify({ username: "test", password: "test" }),
+      } as import("./provider-runtime").CommerceEnv),
+    ).rejects.toThrow(/Autentificarea/);
+    await expect(getSamedayStatusPage("test-token", 10000, 17200, 1)).rejects.toThrow(
+      /Evenimentele/,
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    for (const [, init] of fetchMock.mock.calls) expect(init?.redirect).toBe("manual");
   });
 });

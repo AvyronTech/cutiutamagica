@@ -34,3 +34,7 @@ Rollbackul codului se face către versiunea verificată anterior; înainte de re
 ## Validare și publicare
 
 Rezultatele finale ale testelor, PR-ul, schema și versiunea live sunt consemnate în receipt-ul publicării. Verificarea read-only API confirmă livrările; o simplă probă locală nu este prezentată drept confirmare a deploymentului sau a încasării.
+
+### Compatibilitate Worker verificată live
+
+Proba administrativă după PR #198 a identificat `Invalid redirect value`: data de compatibilitate a Workerului nu acceptă `redirect: error` fără un flag suplimentar. [Documentația Cloudflare Request](https://developers.cloudflare.com/workers/runtime-apis/request/) confirmă limitarea. Cele două cereri SAMEDAY folosesc `redirect: manual` și resping orice răspuns ne-2xx, fără urmărirea redirecționării și fără transmiterea credențialelor către altă destinație. Nu se modifică global data de compatibilitate sau alte integrări. Testul nou verifică explicit 302, lipsa unui al doilea apel și modul manual. Nu considera configurarea secretului drept probă a sincronizării: se verifică obligatoriu acțiunea administrativă în Workerul live.
