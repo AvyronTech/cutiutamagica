@@ -46,3 +46,9 @@ La prima confirmare live a livrării, Oblio a respins factura care combina `refe
 Conform [API-ului oficial Oblio](https://www.oblio.eu/api), factura completă a comenzii păstrează `noticeNumber` (BT-16), cu toate liniile de produs/serviciu și transport. Nu se cere conversia `referenceDocument` și nu se emite o a doua factură pentru transport. `useStock=0`, seria CM, protecțiile de TVA, SPV și verificarea totalului rămân cele existente. Legătura cu avizul este numărul BT-16 și registrul comenzii; nu se pretinde schimbarea automată a statusului de conversie din portalul Oblio.
 
 Reluarea este permisă numai pentru respingerea deterministă exactă, fără identificator fiscal extern, fără factură locală și cu aviz emis, pe lângă vechile erori de configurare. Timeout-urile și răspunsurile incerte continuă să ceară reconciliere. Înainte de orice emitere se verifică în Oblio firma, seria CM și următorul număr, care trebuie să coincidă cu registrul local. Testele verifică 189,00 + 11,99 = 200,99 lei, referința BT-16, lipsa conversiei incompatibile, blocarea unei erori incerte și emiterea unică la reluare.
+
+### Data livrării și corecția documentului CM-0012
+
+Verificarea PDF a identificat că emiterea folosea `orders.completed_at` (momentul sincronizării) drept dată de livrare. Pentru expedierile confirmate, factura folosește acum cea mai recentă dată reală `shipments.delivered_at`; data internă rămâne fallback pentru fluxurile istorice fără expediere. Testul acoperă livrarea din 19 decembrie sincronizată pe 20 decembrie.
+
+CM-0012 a fost corectată în aceeași înregistrare Oblio, înainte de transmiterea SPV: emisă 20.12.2026, livrare 19.12.2026, total 200,99 lei, referință CMAV 0002. Nu s-au schimbat numărul, sumele, clientul sau starea de încasare. Revizia PDF corectată se păstrează distinct, iar prima copie se arhivează; nu se trimite un al doilea e-mail de factură pentru aceeași comandă. Receipt-ul final confirmă separat arhivarea și starea SPV.
