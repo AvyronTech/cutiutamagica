@@ -262,12 +262,15 @@ async function issueInvoiceUnlocked(
       `UPDATE provider_operations SET status='processing',attempt_count=attempt_count+1,
        error_code=NULL,error_message=NULL,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')
        WHERE provider='oblio' AND idempotency_key=?1 AND status='failed'
-       AND error_code IN (
+       AND (error_code IN (
          'OBLIO_AUTH_FAILED','OBLIO_SETUP_UNVERIFIED','OBLIO_COMPANY_MISMATCH',
          'OBLIO_SERIES_MISMATCH','OBLIO_VAT_MISMATCH','OBLIO_NON_VAT_RATE_MISSING'
-       )`,
+       ) OR (error_code='OBLIO_INVOICE_FAILED' AND error_message=?2 AND external_id IS NULL
+         AND EXISTS(SELECT 1 FROM order_dispatch_notices n WHERE n.order_id=provider_operations.entity_id AND n.status='issued')
+         AND NOT EXISTS(SELECT 1 FROM invoices i WHERE i.order_id=provider_operations.entity_id AND i.invoice_type='invoice')))
+       `,
     )
-      .bind(idempotencyKey)
+      .bind(idempotencyKey, "Nu puteti adauga produse pentru facturare prin referinta")
       .run();
     if (retry.meta.changes !== 1)
       throw new ProviderError(

@@ -959,6 +959,16 @@ describe("growth and commerce integration", () => {
           )
           .get(),
       ).toMatchObject({ n: 0 });
+      sql.exec(`INSERT INTO order_dispatch_notices(order_id,status,series,number,goods_bani,issued_at) VALUES('manual-invoice','issued','CMAV','0001',1000,'2026-12-17T10:00:00Z');
+        INSERT INTO provider_operations(id,provider,operation_type,entity_type,entity_id,idempotency_key,environment,status,error_code,error_message)
+        VALUES('failed-manual','oblio','invoice.issue','order','manual-invoice','invoice/manual-invoice/v1','production','failed','PROVIDER_TIMEOUT','Nu puteti adauga produse pentru facturare prin referinta');`);
+      await expect(
+        issueInvoiceForOrder(runtime, "manual-invoice", { id: actor, email: "qa@example.test" }),
+      ).rejects.toMatchObject({ code: "OBLIO_RECONCILIATION_REQUIRED" });
+      expect(emit).not.toHaveBeenCalled();
+      sql.exec(
+        "UPDATE provider_operations SET error_code='OBLIO_INVOICE_FAILED' WHERE id='failed-manual'",
+      );
       await issueInvoiceForOrder(runtime, "manual-invoice", {
         id: actor,
         email: "qa@example.test",

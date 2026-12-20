@@ -189,15 +189,15 @@ describe("Oblio invoice adapter", () => {
           name: "Cutiuță muzicală",
           sku: "CM-01",
           quantity: 1,
-          unitPrice: 99,
+          unitPrice: 189,
           vatRate: 0,
           itemType: "product",
         },
         {
-          name: "Personalizare",
-          sku: "SERV-01",
+          name: "Livrare",
+          sku: "TRANSPORT",
           quantity: 1,
-          unitPrice: 20,
+          unitPrice: 11.99,
           vatRate: 0,
           itemType: "service",
         },
@@ -213,12 +213,15 @@ describe("Oblio invoice adapter", () => {
     const tokenBody = fetchMock.mock.calls[0]?.[1]?.body as URLSearchParams;
     expect(tokenBody.get("client_secret")).toBe("secret-oblio-test");
     const invoiceBody = JSON.parse(String(fetchMock.mock.calls[4]?.[1]?.body));
-    expect(invoiceBody.referenceDocument).toEqual({
-      type: "Aviz",
-      seriesName: "CMAV",
-      number: "0003",
-    });
+    expect(invoiceBody).not.toHaveProperty("referenceDocument");
     expect(invoiceBody.noticeNumber).toBe("CMAV 0003");
+    expect(
+      invoiceBody.products.reduce(
+        (total: number, line: { price: number; quantity: number }) =>
+          total + Math.round(line.price * 100) * line.quantity,
+        0,
+      ),
+    ).toBe(20099);
     expect(invoiceBody.idempotencyKey).toBe("cutiuta-magica/order-42/invoice-v1");
     expect(invoiceBody.products.map((line: { productType: string }) => line.productType)).toEqual([
       "Marfa",
