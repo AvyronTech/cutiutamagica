@@ -91,7 +91,8 @@ async function issueInvoiceUnlocked(
 
   const [orderResult, lineResult, seriesResult, entityResult] = await env.DB.batch<DbRow>([
     env.DB.prepare(
-      `SELECT o.*, COALESCE(ba.full_name,o.customer_name) AS billing_full_name,
+      `SELECT o.*, COALESCE((SELECT MAX(s.delivered_at) FROM shipments s WHERE s.order_id=o.id AND s.status='delivered'),o.completed_at) AS delivery_timestamp,
+              COALESCE(ba.full_name,o.customer_name) AS billing_full_name,
               ba.line1 AS billing_street,ba.city AS billing_city,
               EXISTS(SELECT 1 FROM order_tags WHERE order_id=o.id AND tag='studio_manual') AS manual_workshop,
               EXISTS(SELECT 1 FROM delivery_failures WHERE order_id=o.id AND status!='resolved') AS delivery_failure,
@@ -292,8 +293,8 @@ async function issueInvoiceUnlocked(
       taxId: value(entity, "tax_id"),
       series: value(series, "prefix"),
       expectedNextNumber: amount(series, "next_number"),
-      ...(order.fulfillment_status === "delivered" && value(order, "completed_at")
-        ? { deliveredAt: value(order, "completed_at") }
+      ...(order.fulfillment_status === "delivered" && value(order, "delivery_timestamp")
+        ? { deliveredAt: value(order, "delivery_timestamp") }
         : {}),
       currency: value(order, "currency") || "RON",
       customer: {

@@ -924,6 +924,33 @@ describe("growth and commerce integration", () => {
     }
   }, 20_000);
 
+  it("uses the carrier delivery timestamp when synchronization happens on a later day", async () => {
+    const { db, sql, actor } = database();
+    sql.exec(`UPDATE products SET storefront_state='available' WHERE id='product_hp_keeper';
+      UPDATE legal_entities SET status='verified' WHERE id='legal_entity_main'; UPDATE invoice_series SET status='active' WHERE prefix='CM';
+      INSERT OR REPLACE INTO operational_settings(key,value_json,updated_at) VALUES('commerce.checkout','{"invoiceProvider":"oblio","oblioEmail":"billing@example.test"}','2026-12-20');
+      INSERT INTO orders(id,order_number,public_token,idempotency_key,channel_id,order_status,fulfillment_status,completed_at,payment_method_requested,subtotal_bani,total_bani,customer_name,customer_phone_e164) VALUES('late-sync','LATE','late-token','late-key','channel_website','completed','delivered','2026-12-20T05:59:00Z','cash_on_delivery',1000,1000,'Test','+40700000000');
+      INSERT INTO order_items(id,order_id,product_id,variant_id,sku,product_name,quantity,unit_price_bani,tax_rate_bps,line_subtotal_bani,line_total_bani) VALUES('late-line','late-sync','product_hp_keeper','variant_hp_keeper_standard','CM-QA','Cutiuță QA',1,1000,0,1000,1000);
+      INSERT INTO shipments(id,order_id,provider,awb,status,delivered_at) VALUES('late-parcel','late-sync','smartship','QA-LATE-AWB','delivered','2026-12-19T15:23:26.000Z');`);
+    const { issueInvoiceForOrder } = await import("./services/commerce-operations.service");
+    const emit = vi
+      .spyOn(await import("./integrations/oblio"), "emitOblioInvoice")
+      .mockResolvedValue({ series: "CM", number: "0001", pdfUrl: null });
+    const collect = vi
+      .spyOn(await import("./services/oblio-payment-sync"), "syncPaidInvoiceCollection")
+      .mockResolvedValue(undefined);
+    try {
+      await issueInvoiceForOrder({ DB: db, APP_ENV: "production" } as CommerceEnv, "late-sync", {
+        id: actor,
+        email: "qa@example.test",
+      });
+      expect(emit.mock.calls[0][1].deliveredAt).toBe("2026-12-19T15:23:26.000Z");
+    } finally {
+      emit.mockRestore();
+      collect.mockRestore();
+    }
+  });
+
   it("keeps manual issuance available while automatic issuance waits for delivery", async () => {
     const { db, sql, actor } = database();
     sql.exec(`UPDATE invoice_workflow_settings SET enabled_at='2026-12-16T00:00:00Z';
