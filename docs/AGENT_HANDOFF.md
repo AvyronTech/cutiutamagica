@@ -1,5 +1,12 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## 21 decembrie 2026 · Starea celor trei drafturi Lovable (nesincronizate în GitHub)
+
+- Drafturi: Magic Digital Experiences (`thr_gqe231irextm`, vârf `cbe4ae0`, bază `4b635e7`), Pagini editoriale premium (`thr_x0wn5ax6icfn`, vârf `9003c5f`, bază `c41640c`), Jurnalul Cutiuței (`thr_9lrdo6oeliyf`, vârf `a9699f6`, bază `d4be5dc`). Nimic nu este unit în `codex/cutiuta-cloudflare-final`.
+- GitHub (`AvyronTech/cutiutamagica`, depozit public) nu conține codul lor: `thr_gqe231irextm` este la `b621e4e` (cu 5 commituri în urmă), `thr_9lrdo6oeliyf` indică `main` (`1c82e6e`), `thr_x0wn5ax6icfn` lipsește; nu există pull requesturi deschise. Proprietarul cere drafturi private, deci nu le publica în depozitul public fără aprobare.
+- Predare: arhivă completă și patch `git format-patch` (aplicabil cu `git am` pe baza indicată) pentru fiecare draft, în Fișierele proiectului Lovable, colecția „Export drafturi pentru Codex — 21 decembrie”.
+- Verificat din arhive, în modul de dezvoltare cu legături locale: toate cele 29 de adrese RO/EN răspund 200 și afișează titlul la 402×725 și 1280×1800, fără erori JavaScript. Instrumentele Magic sunt închise când `APP_ENV` nu este `local`, iar `/evaluare-pagini-editoriale` există doar în `vite serve`; într-o versiune compilată aceste adrese răspund 404 prin proiectare. Previzualizările găzduite Lovable nu au putut fi verificate (cer autentificare).
+
 ## 20 decembrie 2026 · SAMEDAY oficial și eticheta melodiei Pisicuță și Lună
 
 `codex/order-status-kitten-melody` pornește din `3fed262` și păstrează schimbările Lovable ulterioare PR #197. Răspunsul SAMEDAY din 18 decembrie oferă API live și înlocuiește vechiul endpoint cu `/api/client/status-sync`. Adaptorul folosește acum cursorul comun, loturi limitate și evenimentele expedierilor existente, fără AWB-uri sau comenzi noi. Confirmarea livrării rămâne distinctă de ramburs. Migrarea 143 schimbă eticheta curentă a melodiei Pisicuță și Lună în You Are My Sunshine, fără schimbarea audio, titlului fără melodie ori comenzilor istorice. [Detalii și operare](qa/2026-12-20-sameday-status-kitten.md). Receipt-ul final stabilește exact publicarea și verificările; nu confunda proba API locală cu Workerul live.
