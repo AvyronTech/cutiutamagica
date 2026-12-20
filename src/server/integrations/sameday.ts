@@ -105,7 +105,7 @@ export async function authenticateSameday(env: CommerceEnv): Promise<string> {
     `${api}/api/authenticate`,
     {
       method: "POST",
-      redirect: "error",
+      redirect: "manual",
       headers: {
         "X-AUTH-USERNAME": credentials.username,
         "X-AUTH-PASSWORD": credentials.password,
@@ -153,7 +153,7 @@ export async function getSamedayStatusPage(
   }).toString();
   const response = await fetchWithTimeout(
     url,
-    { headers: { "X-AUTH-TOKEN": token, Accept: "application/json" }, redirect: "error" },
+    { headers: { "X-AUTH-TOKEN": token, Accept: "application/json" }, redirect: "manual" },
     8_000,
   );
   if (!response.ok)
