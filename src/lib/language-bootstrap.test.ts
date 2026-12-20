@@ -8,6 +8,8 @@ describe("early language preference", () => {
     for (const pathname of [
       ...Object.keys(englishPaths),
       "/produs-cutiuta-muzicala-pisicuta-si-luna",
+      "/produs-cutiuta-muzicala-model-viitor/",
+      "/produs-cutiuta-muzicala-",
       "/en",
       "/admin/orders",
       "/cont",
@@ -55,6 +57,10 @@ describe("early language preference", () => {
         expect(destination, JSON.stringify(entry)).toBe(automaticStoreLanguagePath(entry));
       }
     }
+  });
+  it("does not expose incomplete product URL strings in the initial document", () => {
+    expect(languageBootstrap).not.toContain('"/en/music-box/"');
+    expect(languageBootstrap).not.toContain('"/produs-cutiuta-muzicala-"');
   });
   it("still selects the device language when browser storage is blocked", () => {
     let destination: string | null = null;

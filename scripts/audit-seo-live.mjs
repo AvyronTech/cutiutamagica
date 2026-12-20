@@ -466,6 +466,8 @@ async function main() {
   });
   const excludedPaths = [
     "/cont",
+    "/cont?mod=creare",
+    "/produse?q=%7Bsearch_term_string%7D",
     "/comanda",
     "/personalizeaza?model=kitten",
     "/cos",
@@ -491,11 +493,54 @@ async function main() {
     "/produs-cutiuta-muzicala-inexistent-20261107",
     "/cadouri/inexistent-20261107",
     "/articole/inexistent-20261217",
+    // Historical malformed route templates reported by Search Console.
+    "/produs-cutiuta-muzicala-",
+    "/produs-cutiuta-muzicala-%7B$slug%7D",
+    "/cadouri/$ocazie",
+    "/&",
   ];
   await mapLimited(missingPaths, async (path) => {
     const { response } = await request(new URL(path, site));
     if (response.status !== 404) problems.push(`${path}: HTTP ${response.status} în loc de 404.`);
   });
+
+  for (const path of ["/en/music-box", "/en/music-box/?utm_source=seo-check"]) {
+    const source = new URL(path, site);
+    const target = new URL("/en/music-boxes" + source.search, site);
+    const { response } = await request(source, { redirect: "manual" });
+    if (response.status !== 301 || response.headers.get("location") !== target.href)
+      problems.push(`${path}: redirecționare permanentă către catalogul EN absentă.`);
+    if (uniqueUrls.includes(source.href)) problems.push(`${path}: alias inclus în sitemap.`);
+  }
+  const englishGuide = pagesByUrl.get(new URL("/en/gift-guides", site).href);
+  if (englishGuide) {
+    for (const [, attributes, content] of englishGuide.body.matchAll(
+      /<script\b([^>]*)>([\s\S]*?)<\/script>/gi,
+    )) {
+      if (
+        !attribute(attributes, "src") &&
+        content.includes("cutiuta:language-visited") &&
+        (content.includes('"/en/music-box/"') || content.includes('"/produs-cutiuta-muzicala-"'))
+      )
+        problems.push("/en/gift-guides: scriptul de limbă conține URL-uri de produs incomplete.");
+    }
+  }
+  for (const path of ["/", "/en"]) {
+    const url = new URL(path, site).href;
+    const homepage = pagesByUrl.get(url);
+    if (!homepage) continue;
+    const nodes = structuredData(homepage.body, url);
+    const webPage = nodes.find((node) => node?.["@type"] === "WebPage");
+    const featured = nodes.find((node) => node?.["@type"] === "ItemList");
+    if (
+      webPage?.["@id"] !== url + "#webpage" ||
+      webPage.url !== url ||
+      webPage.inLanguage !== (path === "/en" ? "en-GB" : "ro-RO") ||
+      featured?.["@id"] !== url + "#featured-products" ||
+      webPage.mainEntity?.["@id"] !== featured["@id"]
+    )
+      problems.push(`${path}: identitatea și limba paginii principale sunt inconsistente.`);
+  }
 
   console.log(
     JSON.stringify(

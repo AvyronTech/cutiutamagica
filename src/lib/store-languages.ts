@@ -27,6 +27,8 @@ export function languageAlternates(path: string) {
 }
 
 export const retiredEnglishPaths: Readonly<Record<string, string>> = {
+  // A collection-level URL without a product slug leads to the English catalog.
+  "/en/music-box": "/en/music-boxes",
   "/en/about-us": "/despre-noi",
   "/en/gift-ideas": "/cadouri",
   "/en/magic-rewards": "/magic-rewards",
