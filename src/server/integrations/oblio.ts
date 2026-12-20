@@ -318,11 +318,9 @@ export async function emitOblioInvoice(
     seriesName: input.series,
     ...(input.dispatchNotice
       ? {
-          referenceDocument: {
-            type: "Aviz",
-            seriesName: input.dispatchNotice.series,
-            number: input.dispatchNotice.number,
-          },
+          // BT-16 keeps the dispatch reference on the complete order invoice.
+          // referenceDocument conversion rejects explicit products and would
+          // otherwise omit shipping/services absent from the goods-only notice.
           noticeNumber: `${input.dispatchNotice.series} ${input.dispatchNotice.number}`,
         }
       : {}),

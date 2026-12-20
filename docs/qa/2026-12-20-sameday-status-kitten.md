@@ -38,3 +38,11 @@ Rezultatele finale ale testelor, PR-ul, schema și versiunea live sunt consemnat
 ### Compatibilitate Worker verificată live
 
 Proba administrativă după PR #198 a identificat `Invalid redirect value`: data de compatibilitate a Workerului nu acceptă `redirect: error` fără un flag suplimentar. [Documentația Cloudflare Request](https://developers.cloudflare.com/workers/runtime-apis/request/) confirmă limitarea. Cele două cereri SAMEDAY folosesc `redirect: manual` și resping orice răspuns ne-2xx, fără urmărirea redirecționării și fără transmiterea credențialelor către altă destinație. Nu se modifică global data de compatibilitate sau alte integrări. Testul nou verifică explicit 302, lipsa unui al doilea apel și modul manual. Nu considera configurarea secretului drept probă a sincronizării: se verifică obligatoriu acțiunea administrativă în Workerul live.
+
+### Facturarea avizului cu transport separat
+
+La prima confirmare live a livrării, Oblio a respins factura care combina `referenceDocument` și `products`, cu mesajul exact „Nu puteti adauga produse pentru facturare prin referinta”. Avizul conține numai marfa; conversia lui fără linii suplimentare ar pierde transportul facturabil.
+
+Conform [API-ului oficial Oblio](https://www.oblio.eu/api), factura completă a comenzii păstrează `noticeNumber` (BT-16), cu toate liniile de produs/serviciu și transport. Nu se cere conversia `referenceDocument` și nu se emite o a doua factură pentru transport. `useStock=0`, seria CM, protecțiile de TVA, SPV și verificarea totalului rămân cele existente. Legătura cu avizul este numărul BT-16 și registrul comenzii; nu se pretinde schimbarea automată a statusului de conversie din portalul Oblio.
+
+Reluarea este permisă numai pentru respingerea deterministă exactă, fără identificator fiscal extern, fără factură locală și cu aviz emis, pe lângă vechile erori de configurare. Timeout-urile și răspunsurile incerte continuă să ceară reconciliere. Înainte de orice emitere se verifică în Oblio firma, seria CM și următorul număr, care trebuie să coincidă cu registrul local. Testele verifică 189,00 + 11,99 = 200,99 lei, referința BT-16, lipsa conversiei incompatibile, blocarea unei erori incerte și emiterea unică la reluare.
