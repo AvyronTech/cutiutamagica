@@ -1,8 +1,10 @@
+import { safeErrorMetadata } from "@/server/security/logging";
 import { toAdminOrderStatus } from "@/lib/order-status";
 import type { AdminShippingInsights, AdminShippingShipment } from "@/lib/admin-contracts";
 import { smartShipCarrierName, smartShipShipmentAudit } from "./commerce-admin-insights";
 import { getSmartShipTracking, smartShipTrackingUrl } from "@/server/integrations/smartship";
-import { getSamedayTracking, samedayCredentials } from "@/server/integrations/sameday";
+import { samedayCredentials } from "@/server/integrations/sameday";
+import { getSamedayTracking, syncSamedayStatuses } from "./sameday-sync";
 import { SAMEDAY_EAWB_PROVIDER } from "@/lib/sameday-eawb";
 import { digestHex, ProviderError, type CommerceEnv } from "@/server/integrations/provider-runtime";
 
@@ -159,7 +161,7 @@ export async function refreshCarrierTracking(
       .bind(shipment.order_id)
       .first<{ total_bani: number; payment_method_requested: string }>();
     const expected = order?.payment_method_requested === "cash_on_delivery" ? order.total_bani : 0;
-    if (!order || sameday.expectedCodBani !== expected) {
+    if (!order || (sameday.expectedCodBani !== null && sameday.expectedCodBani !== expected)) {
       await env.DB.prepare(
         `INSERT OR IGNORE INTO admin_notifications(id,notification_type,severity,title,message,entity_type,entity_id,deduplication_key,action_url)
         VALUES(?1,'shipping','warning','SAMEDAY · ramburs diferit','Verifică suma comandată și rambursul din eAWB înainte de reconciliere.','order',?2,?1,'/admin/orders?orderId='||?2)`,
@@ -199,7 +201,7 @@ export async function refreshCarrierTracking(
   }
   const now = new Date().toISOString();
   const eventStatements = await Promise.all(
-    tracking.events.map(async (event) => {
+    (direct ? [] : tracking.events).map(async (event) => {
       const providerEventId = await digestHex(
         "SHA-256",
         `${shipment.id}|${event.date}|${event.eventId}|${event.description}|${event.locality}`,
@@ -511,6 +513,9 @@ export async function refreshCarrierTracking(
 }
 
 export async function enqueueTrackingChecks(env: CommerceEnv) {
+  await syncSamedayStatuses(env).catch((error) =>
+    console.error("sameday.status_sync", safeErrorMetadata(error)),
+  );
   const shipments = await env.DB.prepare(
     `SELECT s.id FROM shipments s JOIN orders o ON o.id=s.order_id
     WHERE (s.provider='smartship' OR (?1=1 AND s.provider='sameday_eawb')) AND s.awb IS NOT NULL AND o.channel_id='channel_website'

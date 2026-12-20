@@ -8,7 +8,7 @@ from docx.oxml.ns import qn
 root=Path(__file__).resolve().parents[2]
 data=json.loads((root/'docs/catalog/2026-12-11/catalog-source.json').read_text())
 variants={v['product_id']:v for v in data['variants']}
-melodies={'kitten':'La Vie en Rose','sunshine':'You Are My Sunshine','halloween':'This Is Halloween','hp-keeper':"Hedwig’s Theme",'got-winter':'Game of Thrones Main Title'}
+melodies={'kitten':'You Are My Sunshine','sunshine':'You Are My Sunshine','halloween':'This Is Halloween','hp-keeper':"Hedwig’s Theme",'got-winter':'Game of Thrones Main Title'}
 finish={'kitten':'Lemn deschis, gravuri ornamentale, pisicuță și lună pe interior','sunshine':'Lemn închis, gravuri ornamentale și mesaj You Are My Sunshine','halloween':'Lemn închis, castel, dovleci, fantome și motive Halloween','hp-keeper':'Lemn închis, ornamente vegetale și ilustrație Harry Potter','got-winter':'Lemn negru, lup stilizat și texte Winter Is Coming / Game of Thrones'}
 finish_en={'kitten':'Light wood, ornamental engraving, kitten and moon interior artwork','sunshine':'Dark wood, ornamental engraving and You Are My Sunshine interior message','halloween':'Dark wood, castle, pumpkins, ghosts and Halloween motifs','hp-keeper':'Dark wood, botanical ornament and Harry Potter interior artwork','got-winter':'Black wood, stylised wolf and Winter Is Coming / Game of Thrones lettering'}
 out=root/'output/product-packets/2026-12-11';out.mkdir(parents=True,exist_ok=True)

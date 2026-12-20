@@ -254,7 +254,7 @@ async function loadCatalogItems(
       pv.id AS variant_id,
       pv.name AS variant_name,
       pv.sku,
-      m.title AS melody_name,
+      COALESCE(NULLIF((SELECT display_name FROM product_audio_config WHERE product_id=p.id),''),m.title) AS melody_name,
       pli.price_bani,
       pl.currency
     FROM products p

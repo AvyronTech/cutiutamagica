@@ -35,6 +35,7 @@ if (!existsSync(marker)) {
     "0003_vinted_prices",
     "0004_extra_magic",
     "0004_storefront_content",
+    "0005_current_melody_display",
   ]) {
     execFileSync(
       "node",

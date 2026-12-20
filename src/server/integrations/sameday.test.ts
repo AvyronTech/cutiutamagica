@@ -1,62 +1,133 @@
-import { describe, expect, it } from "vitest";
-import { parseSamedayTracking } from "./sameday";
+import { describe, expect, it, vi, afterEach } from "vitest";
+import {
+  getSamedayStatusPage,
+  parseSamedayStatusPage,
+  parseSamedaySyncTracking,
+  samedayParcelIndex,
+  type SamedayStatusEvent,
+} from "./sameday";
 
-function history(statusLabel: string, changes: Record<string, unknown> = {}) {
-  return {
-    expeditionSummary: {
-      awbNumber: "AWB123",
-      delivered: false,
-      canceled: false,
-      cashOnDelivery: 200.99,
-      ...changes,
-    },
-    expeditionStatus: { statusId: 1, statusLabel, statusDate: "2026-12-17T17:00:00+0200" },
-    expeditionHistory: [],
-  };
-}
-
-describe("SAMEDAY official status history", () => {
-  it("keeps shipping-fee payment and declared COD separate from delivery", () => {
-    expect(
-      parseSamedayTracking(history("Am înregistrat plata pentru serviciul de livrare."), "AWB123"),
-    ).toMatchObject({ status: "label_created", expectedCodBani: 20099, deliveredAt: null });
-  });
-  it("records explicit refusal, expired locker pickup and physical return separately", () => {
-    expect(
-      parseSamedayTracking(history("Coletul a fost refuzat la livrare."), "AWB123"),
-    ).toMatchObject({ status: "exception", failureReason: "refused" });
-    expect(
-      parseSamedayTracking(
-        history("Termenul de păstrare a coletului în punctul de ridicare a expirat."),
-        "AWB123",
-      ),
-    ).toMatchObject({ status: "exception", failureReason: "uncollected" });
-    expect(
-      parseSamedayTracking(history("Ți-am returnat coletul cu succes."), "AWB123"),
-    ).toMatchObject({ status: "returned" });
-  });
-  it("requires matching AWB, explicit delivered flag and real timestamp", () => {
-    expect(() => parseSamedayTracking(history("AWB Emis"), "WRONG-AWB")).toThrow();
+const event = (
+  statusLabel: string,
+  changes: Partial<SamedayStatusEvent> = {},
+): SamedayStatusEvent => ({
+  parcelAwbNumber: "AWB123001",
+  statusId: 1,
+  statusLabel,
+  statusState: "",
+  statusDate: "2026-12-19T13:19:33.000Z",
+  transitLocation: "",
+  inReturn: false,
+  ...changes,
+});
+afterEach(() => vi.unstubAllGlobals());
+describe("SAMEDAY status-sync contract", () => {
+  it("validates paginated account events and discards unnecessary provider fields", () => {
+    const result = parseSamedayStatusPage(
+      {
+        currentPage: 1,
+        perPage: 100,
+        data: [
+          {
+            ...event("Coletul a fost livrat cu succes.", { statusId: 9 }),
+            lockerDetails: { email: "private@example.test" },
+          },
+        ],
+      },
+      1,
+    );
+    expect(result[0]).not.toHaveProperty("lockerDetails");
+    expect(() => parseSamedayStatusPage({ currentPage: 2, perPage: 100, data: [] }, 1)).toThrow();
     expect(() =>
-      parseSamedayTracking(
-        history("Coletul a fost livrat cu succes.", { delivered: true }),
-        "AWB123",
+      parseSamedayStatusPage(
+        { currentPage: 1, perPage: 100, data: [{ ...event("Livrat"), statusDate: "invalid" }] },
+        1,
       ),
     ).toThrow();
+  });
+  it("never equates shipping fee payment or declared COD with receipt", () => {
+    expect(
+      parseSamedaySyncTracking(
+        [event("Am înregistrat plata pentru serviciul de livrare.")],
+        "AWB123",
+      ),
+    ).toMatchObject({ status: "label_created", expectedCodBani: null, deliveredAt: null });
     expect(() =>
-      parseSamedayTracking(
-        history("Rambursul a fost plătit, dar livrarea nu a fost finalizată."),
+      parseSamedaySyncTracking(
+        [event("Rambursul a fost plătit, dar livrarea nu a fost finalizată.")],
         "AWB123",
       ),
     ).toThrow(/nerecunoscut/);
+  });
+  it("uses real delivery event 9 and its timestamp, with exact parcel ownership", () => {
+    const delivered = event("Coletul a fost livrat cu succes.", { statusId: 9 });
+    expect(parseSamedaySyncTracking([delivered], "AWB123")).toMatchObject({
+      status: "delivered",
+      deliveredAt: "2026-12-19T13:19:33.000Z",
+    });
+    expect(() => parseSamedaySyncTracking([delivered], "WRONG123")).toThrow();
+    expect(() => parseSamedaySyncTracking([{ ...delivered, statusId: 1 }], "AWB123")).toThrow();
+    expect(samedayParcelIndex("AWB123", "AWB1234001")).toBeNull();
+    expect(samedayParcelIndex("AWB123", "AWB123000")).toBeNull();
+  });
+  it("requires all parcels and does not confuse return delivery with customer delivery", () => {
+    const first = event("Coletul a fost livrat cu succes.", { statusId: 9 });
+    expect(parseSamedaySyncTracking([first], "AWB123", 2)).toMatchObject({
+      status: "in_transit",
+      deliveredAt: null,
+    });
     expect(
-      parseSamedayTracking(
-        history("Coletul a fost livrat cu succes.", {
-          delivered: true,
-          deliveredAt: "2026-12-17T18:00:00+0200",
-        }),
+      parseSamedaySyncTracking(
+        [first, { ...first, parcelAwbNumber: "AWB123002", statusDate: "2026-12-19T14:00:00.000Z" }],
+        "AWB123",
+        2,
+      ),
+    ).toMatchObject({ status: "delivered", deliveredAt: "2026-12-19T14:00:00.000Z" });
+    expect(parseSamedaySyncTracking([{ ...first, inReturn: true }], "AWB123")).toMatchObject({
+      status: "returned",
+      deliveredAt: null,
+    });
+  });
+  it("distinguishes Easyway first-mile deposit 145 from courier custody", () => {
+    const deposit = event("Coletul a fost ridicat de către curier din punctul de predare.", {
+      statusId: 145,
+      statusDate: "2026-12-18T12:57:41.000Z",
+    });
+    expect(parseSamedaySyncTracking([deposit], "AWB123")).toMatchObject({
+      status: "label_created",
+      pickupAt: null,
+    });
+    const collected = event("Coletul se află în depozitul central și urmează să fie procesat.", {
+      statusId: 84,
+      statusDate: "2026-12-18T15:12:30.000Z",
+    });
+    expect(parseSamedaySyncTracking([deposit, collected], "AWB123")).toMatchObject({
+      status: "in_transit",
+      pickupAt: "2026-12-18T15:12:30.000Z",
+    });
+  });
+  it("keeps refusal and uncollected locker parcels distinct", () => {
+    expect(
+      parseSamedaySyncTracking([event("Coletul a fost refuzat la livrare.")], "AWB123"),
+    ).toMatchObject({ status: "exception", failureReason: "refused" });
+    expect(
+      parseSamedaySyncTracking(
+        [event("Termenul de păstrare a coletului în punctul de ridicare a expirat.")],
         "AWB123",
       ),
-    ).toMatchObject({ status: "delivered", deliveredAt: "2026-12-17T16:00:00.000Z" });
+    ).toMatchObject({ status: "exception", failureReason: "uncollected" });
+  });
+  it("requests only official bounded status-sync windows, with no arbitrary next links", async () => {
+    const fetchMock = vi.fn(
+      async (_input: RequestInfo | URL) =>
+        new Response(JSON.stringify({ currentPage: 1, perPage: 100, data: [] })),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    await getSamedayStatusPage("test-token", 10000, 17200, 1);
+    const url = new URL(String(fetchMock.mock.calls[0]?.[0]));
+    expect(url.pathname).toBe("/api/client/status-sync");
+    expect(url.searchParams.get("startTimestamp")).toBe("10000");
+    await expect(getSamedayStatusPage("test-token", 1, 7202, 1)).rejects.toThrow();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
