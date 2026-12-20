@@ -202,7 +202,7 @@ export const products: Product[] = [
     seoTitle: "Cutiuță muzicală cu pisicuță și manivelă | Cutiuța Magică",
     seoDescription:
       "Cutiuță muzicală din lemn cu pisicuță și lună, manivelă și mecanism vizibil. Un cadou delicat pentru iubitorii de pisici.",
-    melody: "La Vie en Rose",
+    melody: "You Are My Sunshine",
     category: "Cadouri Speciale",
     image: "/produse/kitten/card.webp",
     gallery: [

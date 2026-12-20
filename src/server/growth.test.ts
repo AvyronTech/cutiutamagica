@@ -474,26 +474,49 @@ describe("growth and commerce integration", () => {
       COMMERCE_EVENTS: { sendBatch },
       SAMEDAY_API_CREDENTIALS: JSON.stringify({ username: "qa", password: "qa" }),
     } as unknown as CommerceEnv;
-    const status = (statusLabel: string, delivered = false, cod = 130.99) => ({
-      expeditionSummary: {
-        awbNumber: "TEST-AWB",
-        delivered,
-        canceled: false,
-        cashOnDelivery: cod,
-        deliveredAt: delivered ? "2026-12-17T17:00:00+0200" : null,
-      },
-      expeditionStatus: {
-        statusId: delivered ? 2 : 1,
-        statusLabel,
-        statusDate: "2026-12-17T17:00:00+0200",
-      },
-      expeditionHistory: [],
+    const status = (statusLabel: string, delivered = false) => ({
+      currentPage: 1,
+      perPage: 100,
+      data: [
+        {
+          parcelAwbNumber: "TEST-AWB001",
+          statusId: delivered ? 9 : 1,
+          statusLabel,
+          statusState: "",
+          statusDate: delivered
+            ? "2026-12-17T17:00:00+0200"
+            : statusLabel.includes("ridicat")
+              ? "2026-12-17T16:59:00+0200"
+              : "2026-12-17T16:58:00+0200",
+          transitLocation: "",
+          inReturn: false,
+        },
+      ],
     });
+    sql
+      .prepare("UPDATE shipments SET created_at='2026-12-17T14:00:00Z' WHERE id='direct-shipment'")
+      .run();
+    const resetWindow = () =>
+      sql.prepare("DELETE FROM operational_settings WHERE key='sameday.status_sync'").run();
     let payload = status("Am înregistrat plata pentru serviciul de livrare");
     const fetchMock = vi.fn(
-      async (url: string) =>
+      async (request: string | URL) =>
         new Response(
-          JSON.stringify(url.endsWith("/authenticate") ? { token: "qa-token" } : payload),
+          JSON.stringify(
+            String(request).endsWith("/authenticate")
+              ? { token: "qa-token" }
+              : {
+                  ...payload,
+                  data: payload.data.filter((e) => {
+                    const t = Date.parse(e.statusDate) / 1000;
+                    const u = new URL(String(request));
+                    return (
+                      t >= Number(u.searchParams.get("startTimestamp")) &&
+                      t <= Number(u.searchParams.get("endTimestamp"))
+                    );
+                  }),
+                },
+          ),
         ),
     );
     vi.stubGlobal("fetch", fetchMock);
@@ -507,6 +530,7 @@ describe("growth and commerce integration", () => {
       sql.prepare("SELECT payment_status,paid_bani FROM orders WHERE id='direct-order'").get(),
     ).toMatchObject({ payment_status: "unpaid", paid_bani: 0 });
     payload = status("Coletul a fost ridicat de către curier din punctul de predare");
+    resetWindow();
     await refreshCarrierTracking(env, "direct-shipment", actor);
     expect(
       sql.prepare("SELECT fulfillment_status FROM orders WHERE id='direct-order'").get(),
@@ -519,14 +543,8 @@ describe("growth and commerce integration", () => {
         )
         .get(),
     ).toMatchObject({ n: 1 });
-    payload = status("Coletul a fost livrat cu succes", true, 131);
-    await expect(refreshCarrierTracking(env, "direct-shipment", actor)).rejects.toThrow(
-      /Rambursul SAMEDAY/,
-    );
-    expect(
-      sql.prepare("SELECT fulfillment_status FROM orders WHERE id='direct-order'").get(),
-    ).toMatchObject({ fulfillment_status: "shipped" });
     payload = status("Coletul a fost livrat cu succes", true);
+    resetWindow();
     await refreshCarrierTracking(env, "direct-shipment", actor);
     await refreshCarrierTracking(env, "direct-shipment", actor);
     expect(

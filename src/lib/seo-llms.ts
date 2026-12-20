@@ -86,7 +86,7 @@ export function renderLlmsTxt(products: LlmsProduct[]): string {
     ),
     "",
     "## Cum alegi o cutiuță muzicală",
-    "Cutiuțele cântă când rotești manivela, fără baterii. În catalog poți asculta melodiile produselor care au mostre audio, printre care La Vie en Rose, You Are My Sunshine și melodii din filme sau seriale.",
+    "Cutiuțele cântă când rotești manivela, fără baterii. În catalog poți asculta melodiile produselor care au mostre audio, printre care You Are My Sunshine și melodii din filme sau seriale.",
     "Pentru un cadou cu fotografie și melodie la alegere, folosește pagina Personalizează Cutiuța. Configuratorul arată cum se încadrează fotografia pe interiorul capacului. Prețul, opțiunile și disponibilitatea se confirmă pentru configurația aleasă.",
     "În checkout poți compara opțiunile de livrare aplicabile destinației. Condițiile de transport gratuit, informațiile despre retur și regulile Magic Rewards sunt în paginile dedicate.",
     "",

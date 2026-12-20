@@ -1,5 +1,10 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## 20 decembrie 2026 · SAMEDAY oficial și eticheta melodiei Pisicuță și Lună
+
+`codex/order-status-kitten-melody` pornește din `3fed262` și păstrează schimbările Lovable ulterioare PR #197. Răspunsul SAMEDAY din 18 decembrie oferă API live și înlocuiește vechiul endpoint cu `/api/client/status-sync`. Adaptorul folosește acum cursorul comun, loturi limitate și evenimentele expedierilor existente, fără AWB-uri sau comenzi noi. Confirmarea livrării rămâne distinctă de ramburs. Migrarea 143 schimbă eticheta curentă a melodiei Pisicuță și Lună în You Are My Sunshine, fără schimbarea audio, titlului fără melodie ori comenzilor istorice. [Detalii și operare](qa/2026-12-20-sameday-status-kitten.md). Receipt-ul final stabilește exact publicarea și verificările; nu confunda proba API locală cu Workerul live.
+
+
 ## 19 decembrie 2026 · Adresa restaurată de previzualizare
 
 Editorul indica `/index`, iar acea adresă răspundea cu 404; magazinul răspundea cu 200 la `/`. Intrarea izolată `src/preview/server.ts` redirecționează acum `/index` și `/index/` la `/`, păstrând parametrii. Schimbarea nu se aplică Workerului de producție și nu modifică D1, R2, KV, API-uri comerciale sau autentificarea. Lovable Cloud și AI rămân dezactivate.

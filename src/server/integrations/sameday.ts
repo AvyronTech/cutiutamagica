@@ -8,7 +8,9 @@ import {
 } from "./provider-runtime";
 
 const api = "https://api.sameday.ro";
-const awbPattern = /^[A-Z0-9][A-Z0-9-]{4,39}$/;
+export const samedayAwbPattern = /^[A-Z0-9][A-Z0-9-]{4,39}$/;
+export const SAMEDAY_PAGE_SIZE = 100;
+export const SAMEDAY_WINDOW_SECONDS = 7200;
 
 export function samedayCredentials(
   env: CommerceEnv,
@@ -23,11 +25,10 @@ export function samedayCredentials(
     )
       return value;
   } catch {
-    /* Invalid or missing secret: the connector stays inactive. */
+    /* Missing or invalid secret leaves this connector inactive. */
   }
   return null;
 }
-
 const object = (value: unknown) =>
   value && typeof value === "object" && !Array.isArray(value)
     ? (value as Record<string, unknown>)
@@ -43,111 +44,56 @@ const timestamp = (value: unknown) => {
   const date = Date.parse(string(value));
   return Number.isFinite(date) ? new Date(date).toISOString() : null;
 };
+const invalid = () =>
+  new ProviderError(
+    "Răspuns SAMEDAY incomplet sau necorespunzător AWB-ului.",
+    "SAMEDAY_INVALID_RESPONSE",
+  );
 
-export interface SamedayTracking extends SmartShipTracking {
-  expectedCodBani: number;
-  deliveredAt: string | null;
-  pickupAt: string | null;
+// Only the documented status-sync fields needed for reconciliation are retained.
+// This endpoint supplies neither declared COD nor confirmation of COD collection.
+export interface SamedayStatusEvent {
+  parcelAwbNumber: string;
+  statusId: number;
+  statusLabel: string;
+  statusState: string;
+  statusDate: string;
+  transitLocation: string;
+  inReturn: boolean;
 }
-
-// SAMEDAY documents shipment summary booleans and status history, but the
-// cashOnDelivery field represents the requested amount, not money received.
-export function parseSamedayTracking(payload: unknown, awb: string): SamedayTracking {
+export function parseSamedayStatusPage(payload: unknown, page: number): SamedayStatusEvent[] {
   const root = object(payload);
-  const summary = object(root?.expeditionSummary);
-  const current = object(root?.expeditionStatus);
-  const invalid = () =>
-    new ProviderError(
-      "Răspuns SAMEDAY incomplet sau necorespunzător AWB-ului.",
-      "SAMEDAY_INVALID_RESPONSE",
-    );
   if (
-    !summary ||
-    !current ||
-    summary.awbNumber !== awb ||
-    typeof summary.delivered !== "boolean" ||
-    typeof summary.canceled !== "boolean" ||
-    typeof summary.cashOnDelivery !== "number" ||
-    !Number.isFinite(summary.cashOnDelivery) ||
-    summary.cashOnDelivery < 0 ||
-    !Array.isArray(root?.expeditionHistory) ||
-    root.expeditionHistory.length > 200
+    root?.currentPage !== page ||
+    root.perPage !== SAMEDAY_PAGE_SIZE ||
+    !Array.isArray(root.data) ||
+    root.data.length > SAMEDAY_PAGE_SIZE
   )
     throw invalid();
-  const descriptions = (event: Record<string, unknown>) =>
-    [event.status, event.statusLabel, event.statusState].map(normalized);
-  const matches = (event: Record<string, unknown>, regex: RegExp) =>
-    descriptions(event).some((value) => regex.test(value));
-  const refused =
-    /^(coletul a fost refuzat la livrare|refuzat la livrare|refuz primire|destinatarul a refuzat coletul)$/;
-  const uncollected =
-    /^(termenul de pastrare a coletului in punctul de ridicare a expirat|colet neridicat din easybox|expirat termen de ridicare)$/;
-  const returned =
-    /^(ti-am returnat coletul cu succes|coletul a fost returnat in tara din care a fost ridicat|retur livrat|colet returnat)$/;
-  const pickup =
-    /^(coletul a fost ridicat de catre curier din punctul de predare|coletul a fost ridicat ambalat de catre curier|coletul a fost ridicat|colet preluat|preluat de curier|coletul a ajuns in depozitul central|coletul este in drum spre depozitul central|coletul este in drum spre depozitul local|coletul a fost incarcat in punctul de livrare|coletul este in depozitul local|coletul a ajuns in agentia locala si urmeaza sa fie pregatit de livrare|in tranzit|in livrare)$/;
-  const label =
-    /^(awb emis|document de transport emis|comanda curier primita|expedierea a fost inregistrata|coletul tau va intra curand in posesia noastra|am inregistrat plata pentru serviciul de livrare)$/;
-  const history = [...root.expeditionHistory, current]
-    .map(object)
-    .filter((event): event is Record<string, unknown> => !!event);
-  const deliveredAt = timestamp(summary.deliveredAt);
-  const pickupAt =
-    history
-      .filter((event) => matches(event, pickup))
-      .map((event) => timestamp(event.statusDate))
-      .filter((date): date is string => !!date)
-      .sort()[0] ?? null;
-  const failureReason = matches(current, refused)
-    ? "refused"
-    : matches(current, uncollected)
-      ? "uncollected"
-      : null;
-  let status: SamedayTracking["status"];
-  if (matches(current, returned)) status = "returned";
-  else if (failureReason) status = "exception";
-  else if (summary.canceled) status = "cancelled";
-  else if (summary.delivered && deliveredAt) status = "delivered";
-  else if (summary.delivered) throw invalid();
-  else if (matches(current, pickup)) status = "in_transit";
-  else if (matches(current, label)) status = "label_created";
-  else
-    throw new ProviderError(
-      "Status SAMEDAY nerecunoscut; necesită verificare în eAWB.",
-      "SAMEDAY_UNKNOWN_STATUS",
-    );
-  const events = history.flatMap((event) => {
-    const date = timestamp(event.statusDate);
-    const description = string(event.statusLabel) || string(event.status);
-    if (!date || !description || !Number.isInteger(event.statusId)) return [];
-    return [
-      {
-        date,
-        eventId: String(event.statusId),
-        description: description.slice(0, 300),
-        locality: string(event.transitLocation || event.county).slice(0, 150),
-      },
-    ];
+  return root.data.map((value) => {
+    const row = object(value);
+    const statusDate = timestamp(row?.statusDate);
+    if (
+      !row ||
+      !samedayAwbPattern.test(string(row.parcelAwbNumber)) ||
+      !Number.isSafeInteger(row.statusId) ||
+      !string(row.statusLabel) ||
+      !statusDate ||
+      typeof row.inReturn !== "boolean"
+    )
+      throw invalid();
+    return {
+      parcelAwbNumber: string(row.parcelAwbNumber),
+      statusId: row.statusId as number,
+      statusLabel: string(row.statusLabel).slice(0, 300),
+      statusState: string(row.statusState).slice(0, 300),
+      statusDate,
+      transitLocation: string(row.transitLocation).slice(0, 150),
+      inReturn: row.inReturn,
+    };
   });
-  if (!timestamp(current.statusDate)) throw invalid();
-  return {
-    awb,
-    status,
-    expectedCodBani: Math.round(summary.cashOnDelivery * 100),
-    deliveredAt,
-    pickupAt,
-    refused: failureReason === "refused",
-    failureReason,
-    statusDescription: string(current.statusLabel),
-    carrier: "SAMEDAY Easybox",
-    trackingUrl: SAMEDAY_TRACKING_URL,
-    events,
-  };
 }
-
-export async function getSamedayTracking(env: CommerceEnv, awb: string): Promise<SamedayTracking> {
-  if (!awbPattern.test(awb))
-    throw new ProviderError("AWB SAMEDAY invalid.", "SAMEDAY_INVALID_AWB", 400);
+export async function authenticateSameday(env: CommerceEnv): Promise<string> {
   const credentials = samedayCredentials(env);
   if (!credentials)
     throw new ProviderError(
@@ -155,7 +101,7 @@ export async function getSamedayTracking(env: CommerceEnv, awb: string): Promise
       "SAMEDAY_NOT_CONFIGURED",
       409,
     );
-  const auth = await fetchWithTimeout(
+  const response = await fetchWithTimeout(
     `${api}/api/authenticate`,
     {
       method: "POST",
@@ -169,27 +115,175 @@ export async function getSamedayTracking(env: CommerceEnv, awb: string): Promise
     },
     8_000,
   );
-  if (!auth.ok)
+  if (!response.ok)
     throw new ProviderError(
       "Autentificarea API SAMEDAY a eșuat.",
       "SAMEDAY_AUTH_FAILED",
       502,
-      auth.status >= 500,
+      response.status >= 500,
     );
-  const token = string(object(await readProviderJson(auth, 16_384))?.token);
+  const token = string(object(await readProviderJson(response, 16_384))?.token);
   if (!token || token.length > 8192)
     throw new ProviderError("Token SAMEDAY invalid.", "SAMEDAY_AUTH_FAILED");
+  return token;
+}
+export async function getSamedayStatusPage(
+  token: string,
+  start: number,
+  end: number,
+  page: number,
+) {
+  if (
+    !Number.isSafeInteger(start) ||
+    !Number.isSafeInteger(end) ||
+    start < 0 ||
+    end <= start ||
+    end - start > SAMEDAY_WINDOW_SECONDS ||
+    !Number.isSafeInteger(page) ||
+    page < 1 ||
+    page > 10000
+  )
+    throw invalid();
+  const url = new URL(`${api}/api/client/status-sync`);
+  url.search = new URLSearchParams({
+    startTimestamp: String(start),
+    endTimestamp: String(end),
+    page: String(page),
+    countPerPage: String(SAMEDAY_PAGE_SIZE),
+  }).toString();
   const response = await fetchWithTimeout(
-    `${api}/api/client/awb/${encodeURIComponent(awb)}/status`,
+    url,
     { headers: { "X-AUTH-TOKEN": token, Accept: "application/json" }, redirect: "error" },
     8_000,
   );
   if (!response.ok)
     throw new ProviderError(
-      "AWB-ul nu a putut fi verificat prin API SAMEDAY.",
+      "Evenimentele nu au putut fi verificate prin API SAMEDAY.",
       "SAMEDAY_TRACKING_FAILED",
       502,
       response.status >= 500 || response.status === 429,
     );
-  return parseSamedayTracking(await readProviderJson(response, 256_000), awb);
+  const events = parseSamedayStatusPage(await readProviderJson(response, 512_000), page);
+  // Refuse an inconsistent response instead of advancing the durable cursor.
+  if (
+    events.some(
+      (event) =>
+        Date.parse(event.statusDate) / 1000 < start || Date.parse(event.statusDate) / 1000 > end,
+    )
+  )
+    throw invalid();
+  return events;
+}
+
+export interface SamedayTracking extends SmartShipTracking {
+  expectedCodBani: number | null;
+  deliveredAt: string | null;
+  pickupAt: string | null;
+}
+const pickup =
+  /^(coletul a fost ridicat de catre curier din punctul de predare|coletul a fost ridicat ambalat de catre curier|coletul a fost ridicat|colet preluat|preluat de curier|coletul a ajuns in depozitul central|coletul este in drum spre depozitul central|coletul este in drum spre depozitul local|coletul a fost incarcat in punctul de livrare|coletul este in depozitul local|coletul a ajuns in agentia locala si urmeaza sa fie pregatit de livrare|coletul se afla in depozitul central si urmeaza sa fie procesat|coletul se afla in depozitul local si urmeaza a fi procesat in curand|curierul urmeaza sa efectueze livrarea in curand|in tranzit|in livrare)$/;
+const label =
+  /^(awb emis|document de transport emis|comanda curier primita|expedierea a fost inregistrata|coletul tau va intra curand in posesia noastra|am inregistrat plata pentru serviciul de livrare|ai depus coletul in punctul de predare)$/;
+const delivery = /^(coletul a fost livrat cu succes|colet livrat)$/;
+const returned =
+  /^(ti-am returnat coletul cu succes|coletul a fost returnat in tara din care a fost ridicat|retur livrat|colet returnat)$/;
+const refused =
+  /^(coletul a fost refuzat la livrare|refuzat la livrare|refuz primire|destinatarul a refuzat coletul)$/;
+const uncollected =
+  /^(termenul de pastrare a coletului in punctul de ridicare a expirat|colet neridicat din easybox|expirat termen de ridicare)$/;
+const matches = (event: SamedayStatusEvent, regex: RegExp) =>
+  regex.test(normalized(event.statusLabel));
+
+export function samedayParcelIndex(awb: string, parcel: string): number | null {
+  if (!samedayAwbPattern.test(awb) || !parcel.startsWith(awb)) return null;
+  const suffix = parcel.slice(awb.length);
+  return /^\d{3}$/.test(suffix) && Number(suffix) > 0 ? Number(suffix) : null;
+}
+export function parseSamedaySyncTracking(
+  events: SamedayStatusEvent[],
+  awb: string,
+  parcelCount = 1,
+): SamedayTracking {
+  if (
+    !samedayAwbPattern.test(awb) ||
+    !Number.isSafeInteger(parcelCount) ||
+    parcelCount < 1 ||
+    parcelCount > 999
+  )
+    throw invalid();
+  const history = events
+    .filter((event) => {
+      const index = samedayParcelIndex(awb, event.parcelAwbNumber);
+      return index !== null && index <= parcelCount;
+    })
+    .sort((a, b) => a.statusDate.localeCompare(b.statusDate) || a.statusId - b.statusId);
+  if (!history.length)
+    throw new ProviderError(
+      "Nu există încă evenimente API pentru acest AWB în intervalele sincronizate.",
+      "SAMEDAY_NO_EVENTS",
+      409,
+    );
+  const latest = Array.from({ length: parcelCount }, (_, i) =>
+    history.filter((e) => samedayParcelIndex(awb, e.parcelAwbNumber) === i + 1).at(-1),
+  );
+  const current = history.at(-1)!;
+  const delivered = (event: SamedayStatusEvent | undefined) =>
+    !!event && !event.inReturn && event.statusId === 9 && matches(event, delivery);
+  const deliveredAt = latest.every(delivered)
+    ? latest
+        .map((e) => e!.statusDate)
+        .sort()
+        .at(-1)!
+    : null;
+  // Easyway status 145 is sender deposit in the first-mile locker (verified
+  // against the account's eAWB history). Its generic API label incorrectly says
+  // courier collection; wait for an actual subsequent network scan instead.
+  const carrierPickup = (event: SamedayStatusEvent) =>
+    !event.inReturn && event.statusId !== 145 && matches(event, pickup);
+  const pickupAt = history.find(carrierPickup)?.statusDate ?? null;
+  const failureReason = history
+    .slice()
+    .reverse()
+    .find((e) => matches(e, refused) || matches(e, uncollected));
+  const activeFailure = failureReason && !deliveredAt;
+  let status: SamedayTracking["status"];
+  if (
+    latest.every(
+      (e) =>
+        !!e && (matches(e, returned) || (e.inReturn && e.statusId === 9 && matches(e, delivery))),
+    )
+  )
+    status = "returned";
+  else if (activeFailure) status = "exception";
+  else if (deliveredAt) status = "delivered";
+  else if (carrierPickup(current) || delivered(current)) status = "in_transit";
+  else if (current.statusId === 145 || matches(current, label)) status = "label_created";
+  else
+    throw new ProviderError(
+      "Status SAMEDAY nerecunoscut; necesită verificare în eAWB.",
+      "SAMEDAY_UNKNOWN_STATUS",
+      409,
+    );
+  return {
+    awb,
+    status,
+    expectedCodBani: null,
+    deliveredAt,
+    pickupAt,
+    refused: !!activeFailure && matches(failureReason, refused),
+    failureReason: activeFailure
+      ? matches(failureReason, refused)
+        ? "refused"
+        : "uncollected"
+      : null,
+    statusDescription: current.statusLabel,
+    carrier: "SAMEDAY Easybox",
+    trackingUrl: SAMEDAY_TRACKING_URL,
+    events: history.map((event) => ({
+      date: event.statusDate,
+      eventId: `${event.parcelAwbNumber}:${event.statusId}`,
+      description: event.statusLabel,
+      locality: event.transitLocation,
+    })),
+  };
 }

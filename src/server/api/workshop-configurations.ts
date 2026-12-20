@@ -223,7 +223,7 @@ export async function handleWorkshopFiles(request: Request, env: Env) {
       throw reviewFailure("Personalizarea s-a schimbat. Verifică detaliile din coș.", 409);
     const extraIds = [...new Set(d.extras)];
     const row = await env.DB.prepare(
-      `SELECT p.id,p.name,p.slug,sp.profile_json,sp.measured,v.id mechanism,m.title melody FROM products p
+      `SELECT p.id,p.name,p.slug,sp.profile_json,sp.measured,v.id mechanism,COALESCE(NULLIF((SELECT display_name FROM product_audio_config WHERE product_id=v.product_id),''),m.title) melody FROM products p
  JOIN studio_profile_versions sp ON sp.product_id=p.id AND sp.version=?2 AND sp.version=(SELECT max(version) FROM studio_profile_versions WHERE product_id=p.id)
  JOIN studio_compatibility cp ON cp.body_product_id=p.id AND cp.verified=1 JOIN product_variants v ON v.id=cp.mechanism_variant_id AND v.status='active' AND v.inventory_policy='deny'
  JOIN products mp ON mp.id=v.product_id AND mp.slug=?3 AND mp.status='active' AND mp.slug NOT LIKE 'hp-%' AND mp.slug!='got-winter'
