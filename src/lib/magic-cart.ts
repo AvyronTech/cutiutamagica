@@ -1,3 +1,5 @@
+import { z } from "zod";
+import { MAGIC_CARD_ID, unitCardSchema, type UnitCard } from "./magic-card-order";
 /** Permanent same-model pricing, shared by storefront, quotes and order placement. All values are RON bani. */
 export const ATELIER_FRAGRANCE_BANI = 1_500;
 export function magicBundlePrice(
@@ -45,9 +47,31 @@ export const EXTRA_MAGIC_IDS = [
   "extra-priority",
   "extra-body",
   "extra-mechanism",
+  MAGIC_CARD_ID,
 ] as const;
 export type ExtraMagicId = (typeof EXTRA_MAGIC_IDS)[number];
-export type ExtraMagicSelection = { id: ExtraMagicId; units: number[] };
+export type ExtraMagicSelection = { id: ExtraMagicId; units: number[]; designs?: UnitCard[] };
+export const extraMagicSelectionSchema = z
+  .object({
+    id: z.enum(EXTRA_MAGIC_IDS),
+    units: z.array(z.number().int().min(0).max(4)).min(1).max(5),
+    designs: z.array(unitCardSchema).max(5).optional(),
+  })
+  .strict()
+  .superRefine((entry, context) => {
+    const designs = entry.designs ?? [];
+    if (
+      entry.id === MAGIC_CARD_ID
+        ? designs.length !== entry.units.length ||
+          new Set(designs.map((d) => d.unit)).size !== designs.length ||
+          designs.some((d) => !entry.units.includes(d.unit))
+        : designs.length > 0
+    )
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Configurația felicitării nu corespunde cutiuței.",
+      });
+  });
 export type ExtraMagicOption = {
   id: ExtraMagicId;
   name: string;
@@ -59,11 +83,23 @@ export type ExtraMagicOption = {
 };
 export function extraMagicSelections(value: unknown, quantity: number): ExtraMagicSelection[] {
   if (!Array.isArray(value)) return [];
-  return EXTRA_MAGIC_IDS.flatMap((id) => {
+  return EXTRA_MAGIC_IDS.flatMap<ExtraMagicSelection>((id) => {
     const units = fragranceUnits(
       value.filter((v) => v?.id === id).flatMap((v) => v.units ?? []),
       quantity,
     );
+    if (id === MAGIC_CARD_ID) {
+      const designs = units.flatMap((unit) => {
+        const raw = value
+          .filter((v) => v?.id === id)
+          .flatMap((v) => (Array.isArray(v.designs) ? v.designs : []))
+          .reverse()
+          .find((d) => d?.unit === unit);
+        const parsed = unitCardSchema.safeParse(raw);
+        return parsed.success ? [parsed.data] : [];
+      });
+      return designs.length ? [{ id, units: designs.map((d) => d.unit), designs }] : [];
+    }
     return units.length ? [{ id, units }] : [];
   });
 }
@@ -108,6 +144,9 @@ export function normalizeMagicItems(
     const appended = extraMagicSelections(item.extras, item.quantity).map((e) => ({
       ...e,
       units: e.units.map((u) => u + line.quantity),
+      ...(e.designs
+        ? { designs: e.designs.map((d) => ({ ...d, unit: d.unit + line.quantity })) }
+        : {}),
     }));
     const combined = extraMagicSelections(
       [...(line.extras ?? []), ...appended],

@@ -19,6 +19,7 @@ const navGroups = [
       { to: "/cadouri", label: "Idei de cadouri" },
       { to: "/ghid-cadouri-personalizate", label: "Ghid de alegere" },
       { to: "/personalizeaza", label: "Personalizează Cutiuța" },
+      { to: "/cadouri-corporate", label: "Cadouri Corporate" },
     ],
   },
   {
@@ -201,13 +202,16 @@ export function Footer({ pathname }: { pathname: string }) {
                 </a>
               )}
               {group.title === "Informații" && (
-                <button
-                  type="button"
-                  className="magic-footer-cookie-settings"
-                  onClick={openConsentSettings}
-                >
-                  {storeText("Setări cookie-uri")}
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className="magic-footer-cookie-settings"
+                    onClick={openConsentSettings}
+                  >
+                    {storeText("Setări cookie-uri")}
+                  </button>
+                  <Link to="/asistent-cadouri">Magic Digital Experiences</Link>
+                </>
               )}
             </div>
           ))}

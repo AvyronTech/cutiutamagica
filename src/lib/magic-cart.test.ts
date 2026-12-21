@@ -7,6 +7,9 @@ import {
   normalizeMagicItems,
   allocateMerchandiseDiscount,
 } from "./magic-cart";
+import { DEFAULT_CARD } from "@/features/magic/card-render";
+import { MAGIC_CARD_ID } from "./magic-card-order";
+import { recoverySelectionKey } from "./magic-cart";
 import { cartSessionPatchSchema } from "./cart-session-contracts";
 describe("Magic Cart authoritative commercial math", () => {
   it.each([1, 2, 3, 4, 5])(
@@ -112,4 +115,51 @@ it("preserves extra unit offsets when merging and trims removed units", () => {
       },
     ]),
   ).toBe(8500);
+});
+
+it("keeps individual greeting card designs when merging lines and dropping removed units", () => {
+  const first = { ...DEFAULT_CARD, format: "a6" as const, title: "For you" };
+  const second = { ...first, title: "Thank you" };
+  const merged = normalizeMagicItems([
+    {
+      productId: "kitten",
+      quantity: 1,
+      extras: [{ id: MAGIC_CARD_ID, units: [0], designs: [{ unit: 0, card: first }] }],
+    },
+    {
+      productId: "kitten",
+      quantity: 1,
+      extras: [{ id: MAGIC_CARD_ID, units: [0], designs: [{ unit: 0, card: second }] }],
+    },
+  ]);
+  expect(merged[0].extras).toEqual([
+    {
+      id: MAGIC_CARD_ID,
+      units: [0, 1],
+      designs: [
+        { unit: 0, card: first },
+        { unit: 1, card: second },
+      ],
+    },
+  ]);
+  expect(extraMagicSelections(merged[0].extras, 1)).toEqual([
+    { id: MAGIC_CARD_ID, units: [0], designs: [{ unit: 0, card: first }] },
+  ]);
+  expect(recoverySelectionKey(merged)).not.toBe(
+    recoverySelectionKey([
+      {
+        ...merged[0],
+        extras: [
+          {
+            id: MAGIC_CARD_ID,
+            units: [0, 1],
+            designs: [
+              { unit: 0, card: second },
+              { unit: 1, card: first },
+            ],
+          },
+        ],
+      },
+    ]),
+  );
 });

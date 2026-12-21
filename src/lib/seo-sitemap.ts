@@ -1,3 +1,4 @@
+import { magicPaths } from "@/features/magic/paths";
 import { englishPaths, languageAlternates, languagePair } from "./store-languages";
 import type { CatalogProduct } from "@/server/db/catalog.repository";
 import {
@@ -92,6 +93,16 @@ export function sitemapEntries(products: SitemapProduct[], extraArticles: Journa
       images: [editorialImage(article)],
     })),
     { path: "/ghid-cadouri-personalizate", lastmod: later(EDITORIAL_PUBLISHED, [catalogDate]) },
+    ...Object.values(magicPaths).map(({ ro }) => ({
+      path: ro,
+      lastmod: EDITORIAL_RELEASE_UPDATED,
+      images: ["/partajare/" + ro.slice(1) + ".jpg"],
+    })),
+    {
+      path: "/cadouri-corporate",
+      lastmod: EDITORIAL_RELEASE_UPDATED,
+      images: ["/partajare/cadouri-corporate.jpg"],
+    },
     {
       path: "/cadouri-din-strainatate",
       lastmod: EDITORIAL_RELEASE_UPDATED,
@@ -123,7 +134,12 @@ export function sitemapEntries(products: SitemapProduct[], extraArticles: Journa
       .filter((path) => path !== "/en/cart")
       .map((path) => ({
         path,
-        ...(["/en/send-a-gift-to-romania", "/en/collection-archive"].includes(path)
+        ...([
+          "/en/send-a-gift-to-romania",
+          "/en/collection-archive",
+          "/en/corporate-gifts",
+          ...Object.values(magicPaths).map((p) => p.en),
+        ].includes(path)
           ? { images: ["/partajare/" + path.slice(1).replaceAll("/", "-") + ".jpg"] }
           : path === "/en/personalised-music-box"
             ? { images: ["/partajare/personalizeaza-atelier.jpg"] }
@@ -132,6 +148,8 @@ export function sitemapEntries(products: SitemapProduct[], extraArticles: Journa
           path === "/en/collection-archive"
             ? later(EDITORIAL_RELEASE_UPDATED, [catalogDate])
             : path === "/en/send-a-gift-to-romania" ||
+                path === "/en/corporate-gifts" ||
+                Object.values(magicPaths).some((p) => p.en === path) ||
                 path === "/en/how-a-music-box-works" ||
                 path === "/en/personalised-music-box"
               ? EDITORIAL_RELEASE_UPDATED

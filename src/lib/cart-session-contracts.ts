@@ -1,5 +1,5 @@
 import { giftDraftSchema } from "./gift-mode";
-import { EXTRA_MAGIC_IDS } from "./magic-cart";
+import { extraMagicSelectionSchema, EXTRA_MAGIC_IDS } from "./magic-cart";
 import { z } from "zod";
 export const cartDraftCustomerSchema = z
   .object({
@@ -45,17 +45,7 @@ export const sessionCartItemSchema = z
   .object({
     productId: z.string().min(1).max(120),
     quantity: z.number().int().min(1).max(5),
-    extras: z
-      .array(
-        z
-          .object({
-            id: z.enum(EXTRA_MAGIC_IDS),
-            units: z.array(z.number().int().min(0).max(4)).min(1).max(5),
-          })
-          .strict(),
-      )
-      .max(4)
-      .optional(),
+    extras: z.array(extraMagicSelectionSchema).max(EXTRA_MAGIC_IDS.length).optional(),
     fragranceUnits: z.array(z.number().int().min(0).max(4)).max(5).optional(),
   })
   .strict();

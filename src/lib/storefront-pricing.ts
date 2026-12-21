@@ -7,6 +7,10 @@ export const storefrontPricingKey = ["storefront-pricing"] as const;
 /** Only pages that render catalog data or prices need catalog data during SSR. */
 export function needsStorefrontPricing(pathname: string): boolean {
   return (
+    pathname === "/asistent-cadouri" ||
+    pathname === "/en/gift-finder" ||
+    pathname === "/felicitari-personalizate" ||
+    pathname === "/en/greeting-card-maker" ||
     pathname === "/" ||
     pathname === "/produse" ||
     pathname === "/comanda" ||

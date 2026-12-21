@@ -1,8 +1,28 @@
+import { magicPaths, magicPair } from "@/features/magic/paths";
 import { languagePair } from "./store-languages";
 import { isJournalPath, journalLanguagePaths } from "@/features/journal/paths";
 import { isProductPath, isKnownProductId, productIdFromPathname } from "./product-url";
 
 export const experiencePages = [
+  ...Object.entries(magicPaths).map(([id, path]) => ({
+    id: `magic-${id}`,
+    ...path,
+    label:
+      id === "gifts"
+        ? "Asistent de cadouri"
+        : id === "library"
+          ? "Mesaje și urări"
+          : "Felicitări personalizate",
+    english:
+      id === "gifts" ? "Gift finder" : id === "library" ? "Messages and wishes" : "Greeting cards",
+  })),
+  {
+    id: "corporate",
+    ro: "/cadouri-corporate",
+    en: "/en/corporate-gifts",
+    label: "Cadouri Corporate",
+    english: "Corporate gifts",
+  },
   {
     id: "gift",
     ro: "/cadouri-din-strainatate",
@@ -49,7 +69,7 @@ export const menuDestinations: Record<MenuKey, { to: string; label: string; en: 
   guides: { to: "/ghid-cadouri-personalizate", label: "Ghiduri", en: "Guides" },
   journal: { to: "/jurnal", label: "Jurnalul Cutiuței", en: "The Cutiuța Journal" },
   gift: { to: "/cadouri-din-strainatate", label: "Cadou de departe", en: "Send a gift to Romania" },
-  archive: { to: "/arhiva-colectiilor", label: "Arhiva colecțiilor", en: "Collection archive" },
+  archive: { to: "/arhiva-colectiilor", label: "Arhiva Cutiuței", en: "Collection archive" },
 };
 
 export function storefrontMenuKeys(pathname: string): MenuKey[] {
@@ -58,27 +78,33 @@ export function storefrontMenuKeys(pathname: string): MenuKey[] {
     return [
       "catalog",
       "about",
+      "archive",
       "personalize",
       "delivery",
       "returns",
       "guides",
       "journal",
       "gift",
-      "archive",
     ];
+  if (magicPair(path)) return ["catalog", "about", "archive", "personalize", "guides"];
   if (path === "/cos" || path === "/comanda") return ["catalog", "delivery", "returns"];
+  if (path === "/cadouri-corporate") return ["catalog", "personalize", "delivery", "guides"];
   if (path === "/cadouri-din-strainatate")
     return ["catalog", "personalize", "delivery", "guides", "journal"];
-  if (path === "/arhiva-colectiilor") return ["catalog", "about", "journal", "guides", "gift"];
-  if (isJournalPath(path)) return ["catalog", "journal", "guides", "gift", "archive"];
+  if (path === "/arhiva-colectiilor")
+    return ["catalog", "about", "archive", "journal", "guides", "gift"];
+  if (isJournalPath(path)) return ["catalog", "journal", "guides", "gift", "about", "archive"];
   if (path === "/produse" || isProductPath(path))
-    return ["catalog", "personalize", "delivery", "guides", "gift", "archive"];
+    return ["catalog", "personalize", "delivery", "guides", "gift", "about", "archive"];
   if (path === "/personalizeaza") return ["catalog", "delivery", "gift", "journal", "returns"];
   if (path === "/livrare" || path === "/retur") return ["catalog", "delivery", "returns", "gift"];
-  return ["catalog", "personalize", "guides", "journal", "gift", "archive"];
+  return ["catalog", "personalize", "guides", "journal", "gift", "about", "archive"];
 }
 
 const trackable = new Set([
+  ...Object.values(magicPaths).flatMap(({ ro, en }) => [ro, en]),
+  "/cadouri-corporate",
+  "/en/corporate-gifts",
   "/",
   "/en",
   "/cont",

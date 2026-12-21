@@ -5011,3 +5011,99 @@ describe("Magic Gift Mode and anonymous Magic Vote", () => {
     });
   });
 });
+
+describe("Magic Digital Experiences printed cards", () => {
+  it("persists an individual A6 design, quotes 45 lei, invoices it once, and exposes the same design privately in the admin order", async () => {
+    const { DEFAULT_CARD } = await import("@/features/magic/card-render");
+    const { MAGIC_CARD_ID, MAGIC_CARD_SKU } = await import("@/lib/magic-card-order");
+    const { checkoutFragranceTotal } = await import("./db/order.repository");
+    env.INTEGRATION_ENCRYPTION_KEY = btoa("m".repeat(32));
+    sqlite.exec(
+      "UPDATE promotions SET status='ended' WHERE id='promotion_website_volume_2'; UPDATE product_variants SET inventory_policy='deny'; UPDATE inventory_levels SET on_hand_quantity=50,reserved_quantity=0,safety_stock_quantity=0;",
+    );
+    const card = {
+      ...DEFAULT_CARD,
+      format: "a6" as const,
+      title: "Pentru tine",
+      message: "Un gând cald",
+      recipient: "Ana",
+      signature: "Mihai",
+      palette: 2,
+    };
+    const selection = { id: MAGIC_CARD_ID, units: [1], designs: [{ unit: 1, card }] };
+    const items = [{ productId: "hp-keeper", quantity: 2, extras: [selection] }];
+    const save = await handleCartSession(
+      request(
+        "/api/v1/cart/session",
+        { clientId: crypto.randomUUID(), sequence: 1, cart: items },
+        "PUT",
+      ),
+      env,
+    );
+    expect(save?.status).toBe(200);
+    const body = (await save!.json()) as { data: { cart: unknown } };
+    expect(body.data.cart).toMatchObject(items);
+    expect(await checkoutFragranceTotal(env.DB, items)).toBe(4500);
+    const data = websiteOrderInputSchema.parse({ ...input(), items });
+    const created = await createWebsiteOrder(env.DB, data);
+    expect((await createWebsiteOrder(env.DB, data)).orderId).toBe(created.orderId);
+    const line = sqlite
+      .prepare(
+        "SELECT quantity,unit_price_bani,line_total_bani,personalization_json FROM order_items WHERE order_id=? AND sku=?",
+      )
+      .get(created.orderId, MAGIC_CARD_SKU);
+    expect(line).toMatchObject({ quantity: 1, unit_price_bani: 4500, line_total_bani: 4500 });
+    expect(JSON.parse(String(line?.personalization_json)).extraMagic.designs).toEqual(
+      selection.designs,
+    );
+    const admin = await findAdminOrder(env.DB, created.orderId);
+    expect(admin?.magicCards).toMatchObject([{ unit: 1, card }]);
+    expect(
+      sqlite
+        .prepare("SELECT count(*) n FROM order_items WHERE order_id=? AND sku=?")
+        .get(created.orderId, MAGIC_CARD_SKU)?.n,
+    ).toBe(1);
+    expect(
+      sqlite
+        .prepare("SELECT unit_amount_bani FROM billing_prices WHERE id='gift-greeting-card-ron'")
+        .get()?.unit_amount_bani,
+    ).toBe(2500);
+  });
+  it("rejects missing, invalid and mismatched designs and paused printing", async () => {
+    const { DEFAULT_CARD } = await import("@/features/magic/card-render");
+    const { MAGIC_CARD_ID } = await import("@/lib/magic-card-order");
+    const card = { ...DEFAULT_CARD, format: "a6" as const, message: "Test" };
+    const valid = {
+      ...input(),
+      items: [
+        {
+          productId: "hp-keeper",
+          quantity: 1,
+          extras: [{ id: MAGIC_CARD_ID, units: [0], designs: [{ unit: 0, card }] }],
+        },
+      ],
+    };
+    for (const extras of [
+      [{ id: MAGIC_CARD_ID, units: [0] }],
+      [{ id: MAGIC_CARD_ID, units: [0], designs: [{ unit: 1, card }] }],
+      [
+        {
+          id: MAGIC_CARD_ID,
+          units: [0],
+          designs: [{ unit: 0, card: { ...card, format: "square" } }],
+        },
+      ],
+      [{ id: MAGIC_CARD_ID, units: [0], designs: [{ unit: 0, card }], price: 1 }],
+    ]) {
+      expect(
+        websiteOrderInputSchema.safeParse({ ...valid, items: [{ ...valid.items[0], extras }] })
+          .success,
+      ).toBe(false);
+    }
+    sqlite.exec("UPDATE service_offerings SET status='paused' WHERE id='magic-personalised-card'");
+    await expect(createWebsiteOrder(env.DB, websiteOrderInputSchema.parse(valid))).rejects.toThrow(
+      /Extra Magie/,
+    );
+    expect(sqlite.prepare("SELECT count(*) n FROM orders").get()?.n).toBe(0);
+  });
+});
