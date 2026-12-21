@@ -1,5 +1,7 @@
 # Magic Digital Experiences — previzualizare pentru aprobare
 
+**Publicat 21 decembrie 2026:** [PR #204](https://github.com/AvyronTech/cutiutamagica/pull/204), runtime `1f1c6c8`, Worker `b5fd2231-b7be-4068-bd9b-e2abb30e3653` la 100%, D1 150, audit SEO live 85 URL-uri/zero probleme. Vezi [dovezile de publicare](../AGENT_HANDOFF.md). Textul de previzualizare de mai jos consemnează starea istorică înainte de release.
+
 Ramura locală `codex/magic-digital-experiences-20261221` continuă lotul Corporate (`f1f1eb0`) din ramura de referință Cloudflare. Sursa Lovable a fost exportul real al draftului `thr_gqe231irextm`. Cele patru instrumente sunt reunite în trei pagini bilingve.
 
 | Funcție | Română | English |

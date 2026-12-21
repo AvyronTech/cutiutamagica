@@ -1,10 +1,18 @@
-## Handoff 2026-12-21 — Magic Digital Experiences (în evaluare)
+## 21 decembrie 2026 · Corporate și Magic Digital Experiences, publicate
 
-Lotul local `codex/magic-digital-experiences-20261221` continuă Corporate, reunește biblioteca și generatorul de mesaje și integrează asistentul, felicitările A6 la 45 lei, coșul și fișa de comandă. Migrarea aditivă 0150. [Detalii și verificări](handoff/2026-12-21-magic-digital-experiences.md). Publicarea este în așteptarea aprobării proprietarului.
+PR [#204](https://github.com/AvyronTech/cutiutamagica/pull/204), runtime `1f1c6c81d583d702644c0c645689357456c9232b`, Worker `b5fd2231-b7be-4068-bd9b-e2abb30e3653` la 100%, deployment la 13:08:39 UTC. Schema D1 150, migrările 0149 și 0150 aplicate, zero migrări restante și zero încălcări FK. Backup privat înainte de migrare, repetiție pe copie cu 16 comenzi, 19 linii și 11 rânduri de stoc păstrate. Serviciul A6 este activ la 4500 bani.
 
-## Handoff 2026-12-21 — Cadouri Corporate (în evaluare)
+CI pe PR și pe merge a trecut. 141 fișiere, 1041 teste; typecheck, lint, build/dry-run, zero constatări la security check și zero vulnerabilități npm. Audit SEO live pe 85 URL-uri, 121 imagini, 8 produse și 6 produse în feed, zero probleme obligatorii și zero pagini orfane. Toate cele opt URL-uri noi sunt canonice și HTTP 200. Cache-ul efemer al sitemapului a fost regenerat selectiv; IndexNow a acceptat cele opt URL-uri (200). Aceste probe confirmă eligibilitatea și notificarea, nu indexarea efectivă de către Google.
 
-Lotul local `codex/corporate-gifts-20261221` adaugă pagina Corporate RO/EN, configuratorul pentru echipe, oferta comercială la 149 lei, proiectele administrative și conversia în comenzile existente. Migrarea aditivă 0149. [Detalii și verificări](handoff/2026-12-21-corporate-gifts.md). Publicarea este în așteptarea aprobării proprietarului.
+Chromium live confirmă navigarea din header/footer, Arhiva după Despre, felicitarea 45 lei și persistența în coș. WebKit mobil EN la 390 px confirmă cele patru pagini, fără overflow, erori ori solicitări script eșuate după încărcare completă. Generatorul EN verificat cu o căutare fără rezultat. Nu s-a plasat o comandă și nu s-a inițiat o plată reală în QA. Catalogul, sesiunile comerciale, autentificarea, pipeline-ul și fluxurile existente rămân pe Cloudflare.
+
+## Handoff 2026-12-21 — Magic Digital Experiences (publicat)
+
+Lotul local `codex/magic-digital-experiences-20261221` continuă Corporate, reunește biblioteca și generatorul de mesaje și integrează asistentul, felicitările A6 la 45 lei, coșul și fișa de comandă. Migrarea aditivă 0150. [Detalii și verificări](handoff/2026-12-21-magic-digital-experiences.md). Publicarea este confirmată prin PR #204 și dovezile de mai sus.
+
+## Handoff 2026-12-21 — Cadouri Corporate (publicat)
+
+Lotul local `codex/corporate-gifts-20261221` adaugă pagina Corporate RO/EN, configuratorul pentru echipe, oferta comercială la 149 lei, proiectele administrative și conversia în comenzile existente. Migrarea aditivă 0149. [Detalii și verificări](handoff/2026-12-21-corporate-gifts.md). Publicarea este confirmată prin PR #204 și dovezile de mai sus.
 
 ## Handoff 2026-12-21 — calendar API direct și redacția Jurnalului
 
@@ -14,7 +22,7 @@ Vezi [integrarea nativă și fluxul editorial](integrations/NATIVE_SOCIAL_EDITOR
 
 ## 21 decembrie 2026 · Rafinarea cumulativă și previzualizările de distribuire
 
-Lotul `codex/lovable-refinement-20261220` include Jurnalul bilingv și articolele, Cadou de departe, Arhiva colecțiilor, Can’t Help Falling in Love, asamblarea universală, navigarea contextuală, monitorizarea paginilor în admin și contul clientului. Migrări aditive 0144–0147. Vezi [raportul de pregătire și verificări](qa/2026-12-21-cumulative-release-readiness.md). Corporate și cele patru instrumente Magic Digital Experiences au rămas în evaluarea separată Lovable.
+Lotul `codex/lovable-refinement-20261220` include Jurnalul bilingv și articolele, Cadou de departe, Arhiva colecțiilor, Can’t Help Falling in Love, asamblarea universală, navigarea contextuală, monitorizarea paginilor în admin și contul clientului. Migrări aditive 0144–0147. Vezi [raportul de pregătire și verificări](qa/2026-12-21-cumulative-release-readiness.md). Corporate și Magic Digital Experiences au fost publicate ulterior prin PR #204.
 
 Previzualizările Open Graph ale produselor folosesc decupaje JPEG 1200×630 derivate din imaginile primare certificate, păstrând sursa actuală când administratorul înlocuiește fotografia. Configuratorul are imagine proprie, fără text încorporat, cu ambele modele 3D; Jurnalul are câte o imagine distinctă pentru fiecare articol și metadate autoreferențiale RO/EN. Auditul SEO verifică fișierul JPEG efectiv, dimensiunile, unicitatea și concordanța metadatelor. Pentru schimbări viitoare la fotografia primară, actualizează și decupajul social corespunzător.
 
