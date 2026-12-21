@@ -11,10 +11,9 @@ import {
   assemblyCompleteAt,
   assemblyLidAngle,
   assemblyPieceAt,
-  assemblyProfiles,
+  universalAssemblyProfile,
   assemblyProgress,
   assemblySequence,
-  type AssemblyModel,
 } from "@/components/music-box/assembly-profiles";
 
 const steps = [
@@ -77,8 +76,7 @@ export default function AssemblyStory() {
   const playback = useStoryPlayback();
   const { moving, wake, stop, visibleStage, scene3dEnabled, sceneSettingsLoading } = playback;
   const [assembled, setAssembled] = useState(false);
-  const [selected, setSelected] = useState<AssemblyModel>("kitten");
-  const profile = assemblyProfiles[selected];
+  const profile = universalAssemblyProfile;
   const lidOverride = useRef<"closed" | "open" | null>(null);
   const [lidClosed, setLidClosed] = useState(false);
   const [pieceLabel, setPieceLabel] = useState<string>(assemblySequence.base.label);
@@ -147,17 +145,17 @@ export default function AssemblyStory() {
           /swiftshader|llvmpipe|software rasterizer/i.test(
             String(gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL)),
           );
-        renderer.setPixelRatio(
-          Math.min(
-            devicePixelRatio,
-            softwareRenderer ? 0.65 : tier === "balanced" ? 1 : 2,
-            (tier === "full" ? 7680 : 2048) / Math.max(innerWidth, innerHeight),
-          ),
+        const preferredDpr = Math.min(
+          devicePixelRatio,
+          softwareRenderer ? 0.65 : tier === "balanced" ? 1 : 2,
+          (tier === "full" ? 7680 : 2048) / Math.max(innerWidth, innerHeight),
         );
+        const stillDpr = softwareRenderer ? Math.min(devicePixelRatio, 1) : preferredDpr;
+        renderer.setPixelRatio(preferredDpr);
         renderer.setClearColor(0x17120f, 0);
         renderer.outputColorSpace = T.SRGBColorSpace;
         renderer.toneMapping = T.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 0.92;
+        renderer.toneMappingExposure = softwareRenderer ? 0.98 : 0.85;
         holder.appendChild(renderer.domElement);
         cleanup = () => {
           renderer.dispose();
@@ -166,39 +164,46 @@ export default function AssemblyStory() {
         };
         const scene = new T.Scene();
         const camera = new T.PerspectiveCamera(33, 1, 0.1, 100);
-        scene.add(new T.HemisphereLight(0xf3ebdf, 0x594637, 1.12));
-        const key = new T.DirectionalLight(0xffeddb, 1.87);
+        scene.add(new T.HemisphereLight(0xf3ebdf, 0x594637, softwareRenderer ? 1.8 : 0.88));
+        const key = new T.DirectionalLight(0xffeddb, 1.65);
         key.position.set(-6, 7, 3);
         scene.add(key);
-        const rim = new T.DirectionalLight(0xf5e2c8, 1.05);
+        const rim = new T.DirectionalLight(0xf5e2c8, 0.9);
         rim.position.set(5, 7, -5);
         scene.add(rim);
-        const warmFill = new T.PointLight(0xe4bc96, 3.8, 18, 2);
+        const warmFill = new T.PointLight(0xe4bc96, 2.1, 18, 2);
         warmFill.position.set(5, 4, 3);
         scene.add(warmFill);
+        if (softwareRenderer) {
+          // Software WebGL skips the reflection environment. Compensate with an inexpensive
+          // frontal studio fill so the walnut grain and gold engraving remain visible.
+          const softFill = new T.DirectionalLight(0xffe6cc, 1.35);
+          softFill.position.set(1, 4, 8);
+          scene.add(softFill);
+        }
         const frame = buildAssemblyModel(
           profile,
           Math.min(8, renderer.capabilities.getMaxAnisotropy()),
         );
         const { root: model, tabletop, parts, lid, crank, grip, textures } = frame;
         scene.add(model, tabletop);
-        const loader = new T.TextureLoader();
-        for (const { material, url } of frame.panels) {
-          loader.load(url, (map) => {
-            if (disposed) {
-              map.dispose();
-              return;
+        if (tier === "full" && !softwareRenderer) {
+          renderer.shadowMap.enabled = true;
+          renderer.shadowMap.type = T.PCFSoftShadowMap;
+          key.castShadow = true;
+          key.shadow.mapSize.set(1024, 1024);
+          key.shadow.camera.left = key.shadow.camera.bottom = -9;
+          key.shadow.camera.right = key.shadow.camera.top = 9;
+          key.shadow.camera.far = 35;
+          key.shadow.normalBias = 0.025;
+          model.traverse((object) => {
+            if (object instanceof T.Mesh) {
+              object.receiveShadow = true;
+              // Flat printed surfaces follow the panel and do not cast their own shadow.
+              object.castShadow = !(object.geometry instanceof T.PlaneGeometry);
             }
-            map.colorSpace = T.SRGBColorSpace;
-            map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-            textures.add(map);
-            material.color.set(0xffffff);
-            material.map = map;
-            material.needsUpdate = true;
-            request();
           });
         }
-
         let raf = 0,
           last = -1,
           lastLabel = "",
@@ -207,6 +212,7 @@ export default function AssemblyStory() {
           angle = 0,
           wasAssembled = false,
           lidAngle = 0,
+          lastLidClosed = false,
           pointerX = 0,
           pointerY = 0,
           currentPointerX = 0,
@@ -233,7 +239,7 @@ export default function AssemblyStory() {
           const gap = Math.abs(target - progress);
           const previous = progress;
           if (progress < 0 || gap < 0.0007) progress = target;
-          else progress += (target - progress) * (1 - Math.exp(-Math.max(1 / 60, elapsed) * 20));
+          else progress += (target - progress) * (1 - Math.exp(-Math.max(1 / 60, elapsed) * 15));
           const p = progress;
           if (
             gap > 0.001 &&
@@ -280,7 +286,6 @@ export default function AssemblyStory() {
             setAssembled(complete);
             if (!complete) {
               lidOverride.current = null;
-              setLidClosed(false);
               stop();
             }
           }
@@ -295,11 +300,28 @@ export default function AssemblyStory() {
             ? lidAngle + (targetLid - lidAngle) * (1 - Math.exp(-Math.max(1 / 60, elapsed) * 7))
             : targetLid;
           lid.rotation.x = lidAngle;
+          const closed =
+            complete &&
+            (lidOverride.current === "closed" ||
+              (lidOverride.current === null && Math.abs(lidAngle) < 0.06));
+          if (lastLidClosed !== closed) {
+            lastLidClosed = closed;
+            setLidClosed(closed);
+          }
           if (complete && moving.current) angle += elapsed * Math.PI * 0.7;
           crank.rotation.x = angle;
-          currentPointerX += (pointerX - currentPointerX) * 0.07;
-          currentPointerY += (pointerY - currentPointerY) * 0.07;
+          const pointerEase = 1 - Math.exp(-elapsed * 5);
+          currentPointerX += (pointerX - currentPointerX) * pointerEase;
+          currentPointerY += (pointerY - currentPointerY) * pointerEase;
           model.rotation.y = -0.07 * assemblyProgress(p, 0.78, 0.99);
+          const cameraMoving =
+            Math.abs(currentPointerX - pointerX) > 0.006 ||
+            Math.abs(currentPointerY - pointerY) > 0.006;
+          // Recover crisp details on a settled scene after the adaptive scroll render.
+          const idle = progress === target && !moving.current && !lidMoving && !cameraMoving;
+          if (idle && renderer.getPixelRatio() !== stillDpr) renderer.setPixelRatio(stillDpr);
+          else if (!idle && renderer.getPixelRatio() > preferredDpr)
+            renderer.setPixelRatio(preferredDpr);
           const w = holder!.clientWidth,
             h = holder!.clientHeight;
           if (!w || !h) return;
@@ -311,12 +333,14 @@ export default function AssemblyStory() {
             camera.aspect = w / h;
             camera.updateProjectionMatrix();
           }
-          const compact = w < 680;
           const timberSweep = assemblyProgress(p, 0.065, 0.44);
           const mechanismDetail =
             assemblyProgress(p, 0.44, 0.59) * (1 - assemblyProgress(p, 0.67, 0.84));
           const portrait = assemblyProgress(p, assemblyCompleteAt, 0.99);
-          const distance = (compact ? 27.8 : 29.5) - 2.1 * mechanismDetail - 1.15 * portrait;
+          const distance = Math.max(
+            26.8 - 1.5 * mechanismDetail - 3.2 * portrait,
+            10.1 / (0.58 * camera.aspect),
+          );
           const azimuth =
             0.54 -
             0.4 * timberSweep +
@@ -324,8 +348,8 @@ export default function AssemblyStory() {
             0.22 * portrait +
             currentPointerX * 0.06;
           const elevation =
-            0.57 + 0.15 * mechanismDetail - 0.13 * portrait - currentPointerY * 0.025;
-          const centerY = 2.9 + 0.55 * mechanismDetail + 0.55 * portrait;
+            0.62 + 0.25 * mechanismDetail + 0.1 * portrait - currentPointerY * 0.025;
+          const centerY = 2.55 + 0.55 * mechanismDetail + 0.9 * portrait;
           const flatDistance = distance * Math.cos(elevation);
           camera.position.set(
             Math.sin(azimuth) * flatDistance,
@@ -340,9 +364,6 @@ export default function AssemblyStory() {
             hotspot.current.style.top = `${(-crankPosition.y * 0.5 + 0.5) * h}px`;
             hotspot.current.style.visibility = complete ? "visible" : "hidden";
           }
-          const cameraMoving =
-            Math.abs(currentPointerX - pointerX) > 0.006 ||
-            Math.abs(currentPointerY - pointerY) > 0.006;
           if (
             ((moving.current && complete) || progress !== target || lidMoving || cameraMoving) &&
             !raf
@@ -397,6 +418,7 @@ export default function AssemblyStory() {
           texture.needsUpdate = true;
           textures.add(texture);
           scene.environment = texture;
+          scene.environmentIntensity = 0.75;
           request();
         }
         if (!softwareRenderer)
@@ -490,7 +512,7 @@ export default function AssemblyStory() {
   }, [staticScene, reduced]);
   const interactive = fallback ? stage >= 3 : assembled;
   const formatter = new Intl.NumberFormat(isEnglishStore() ? "en-GB" : "ro-RO");
-  const dimensions = profile.catalogDimensions.map((value) => formatter.format(value)).join(" × ");
+  const dimensions = profile.dimensions.map((value) => formatter.format(value)).join(" × ");
   const active = playback.phase !== "idle";
   const action = active ? "Oprește melodia" : "Învârte manivela";
   return (
@@ -500,7 +522,7 @@ export default function AssemblyStory() {
         id="constructie"
         className={`assembly-story ${reduced ? "assembly-story--static" : ""} ${interactive ? "assembly-story--interactive" : ""}`}
         data-stage={stage}
-        data-model={selected}
+        data-model="universal"
         aria-label={storeText("Cum se construiește o cutiuță muzicală")}
       >
         <div className="assembly-sticky" ref={sticky}>
@@ -520,10 +542,10 @@ export default function AssemblyStory() {
             {(!ready || fallback) && (
               <img
                 className="assembly-photo"
-                src={profile.poster}
-                alt={storeText(profile.name)}
-                width={720}
-                height={720}
+                src={`/atelier/construction/universal-stage-${stage + 1}.webp`}
+                alt={storeText("Model universal Cutiuța Magică")}
+                width={1200}
+                height={1080}
                 decoding="async"
               />
             )}
@@ -550,30 +572,6 @@ export default function AssemblyStory() {
             </p>
             <h2>{storeText(steps[stage].title)}</h2>
             <p>{storeText(steps[stage].detail)}</p>
-            <div className="assembly-model-pick">
-              <label>
-                <span>{storeText("Modelul de pe banc")}</span>
-                <select
-                  value={selected}
-                  onChange={(event) => {
-                    const value = event.target.value as AssemblyModel;
-                    if (value === selected || !Object.hasOwn(assemblyProfiles, value)) return;
-                    stop();
-                    setReady(false);
-                    setAssembled(false);
-                    setLidClosed(false);
-                    lidOverride.current = null;
-                    setSelected(value);
-                  }}
-                >
-                  {Object.entries(assemblyProfiles).map(([id, model]) => (
-                    <option key={id} value={id}>
-                      {storeText(model.name)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
             <div
               className="assembly-facts"
               aria-label={storeFormat`Detalii: ${steps[stage].label}`}
@@ -676,7 +674,7 @@ export default function AssemblyStory() {
         />
       </section>
       <p className="assembly-dimensions">
-        <span>{storeText("Dimensiuni aproximative")}</span>
+        <span>{storeText("Proporții orientative ale modelului universal")}</span>
         <strong>≈ {dimensions} cm</strong>
       </p>
     </>

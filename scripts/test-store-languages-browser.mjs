@@ -38,7 +38,12 @@ try {
     if (lang === "en") {
       const englishHome = schema.find((node) => node["@type"] === "WebPage");
       assert.equal(englishHome.url, url);
-      assert.equal(englishHome.inLanguage, "en");
+      assert.equal(englishHome.inLanguage, "en-GB");
+      assert.match(await page.title(), /delivered in Romania/);
+      await page
+        .locator("summary")
+        .filter({ hasText: "Can I send a music box to someone in Romania?" })
+        .waitFor();
       assert.equal(englishHome.mainEntity["@id"], featured["@id"]);
       assert.equal(
         await page

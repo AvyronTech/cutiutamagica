@@ -1,3 +1,4 @@
+import { journalLanguagePaths } from "@/features/journal/paths";
 import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 import { languageBootstrap } from "./language-bootstrap";
@@ -7,7 +8,10 @@ describe("early language preference", () => {
   it("matches the established language policy, preserving canonical bots and manual choices", () => {
     for (const pathname of [
       ...Object.keys(englishPaths),
+      ...Object.keys(journalLanguagePaths),
       "/produs-cutiuta-muzicala-pisicuta-si-luna",
+      "/produs-cutiuta-muzicala-model-viitor/",
+      "/produs-cutiuta-muzicala-",
       "/en",
       "/admin/orders",
       "/cont",
@@ -55,6 +59,10 @@ describe("early language preference", () => {
         expect(destination, JSON.stringify(entry)).toBe(automaticStoreLanguagePath(entry));
       }
     }
+  });
+  it("does not expose incomplete product URL strings in the initial document", () => {
+    expect(languageBootstrap).not.toContain('"/en/music-box/"');
+    expect(languageBootstrap).not.toContain('"/produs-cutiuta-muzicala-"');
   });
   it("still selects the device language when browser storage is blocked", () => {
     let destination: string | null = null;

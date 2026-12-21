@@ -1,3 +1,4 @@
+import { journalLanguagePaths } from "@/features/journal/paths";
 import { giftGuides } from "@/data/gift-guides";
 import { editorialArticles, editorialArticlePath } from "@/data/editorial-articles";
 import { englishPaths, retiredEnglishPaths } from "./store-languages";
@@ -8,6 +9,8 @@ const canonicalPaths = new Map<string, string>();
 for (const path of [
   ...Object.keys(englishPaths),
   ...Object.values(englishPaths),
+  ...Object.keys(journalLanguagePaths),
+  ...Object.values(journalLanguagePaths),
   "/despre-noi",
   "/magic-rewards",
   "/cadouri",

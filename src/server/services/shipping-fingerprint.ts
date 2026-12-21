@@ -6,6 +6,8 @@ export async function shippingFingerprint(
   input: Pick<
     WebsiteOrderInput,
     | "gift"
+    | "purchaseSource"
+    | "billingCountry"
     | "customer"
     | "items"
     | "paymentMethod"
@@ -27,6 +29,13 @@ export async function shippingFingerprint(
         ? { extras: normalizeMagicItems(input.items).map((i) => [i.productId, i.extras ?? []]) }
         : {}),
       totalBani,
+      ...(input.purchaseSource === "gift_direct"
+        ? {
+            purchaseSource: input.purchaseSource,
+            billingCountry: input.billingCountry,
+            cards: input.gift?.cards?.length ?? 0,
+          }
+        : {}),
       customer: [c.name, c.email, c.phone, c.address, c.city, c.county, c.postalCode]
         .map((v) => v.trim().toLowerCase())
         .concat(String(c.sector)),

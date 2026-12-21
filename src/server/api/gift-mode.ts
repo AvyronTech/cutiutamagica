@@ -33,6 +33,7 @@ export async function handleGiftMode(request: Request, env: CommerceEnv): Promis
         data: gift
           ? {
               dedication: gift.dedication,
+              cards: gift.cards ?? [],
               url: gift.url,
               expiresAt: gift.expiresAt,
               invoiceDelivery: gift.invoiceDelivery,

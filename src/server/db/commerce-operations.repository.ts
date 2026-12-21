@@ -98,6 +98,7 @@ export async function getCommercePublicConfig(
       bankTransfer: { enabled: false },
     },
     shipping: {
+      homeQuoteRequired: numberValue(shipping.use_live_quotes) === 1,
       liveQuotesEnabled:
         availability.smartship && shippingVerified && numberValue(shipping.use_live_quotes) === 1,
       easyboxEnabled:

@@ -28,7 +28,7 @@ type Props = {
 
 /** Doar pozele procesate de noi au variantele AVIF alături. */
 const hasOptimizedVariants = (src: string) =>
-  /^\/produse\/(hp-keeper|got-winter|sunshine|kitten|halloween)\//.test(src) &&
+  /^\/produse\/(hp-keeper|got-winter|sunshine|kitten|halloween|falling-in-love)\//.test(src) &&
   src.endsWith(".webp");
 
 export function ProductImage({
@@ -84,14 +84,17 @@ export function ProductImage({
     return img;
 
   const base = resolvedSrc.slice(0, -".webp".length);
+  const responsive = base.startsWith("/produse/falling-in-love/");
+  const avif = responsive ? `${base}.avif 640w, ${base}@2x.avif 1120w` : `${base}.avif`;
+  const webp = responsive ? `${resolvedSrc} 640w, ${base}@2x.webp 1120w` : resolvedSrc;
   return (
     <picture className="contents">
       <source
         type="image/avif"
-        srcSet={resolvedSrc === src ? (avifSrcSet ?? `${base}.avif`) : `${base}.avif`}
+        srcSet={resolvedSrc === src ? (avifSrcSet ?? avif) : avif}
         sizes={sizes}
       />
-      <source type="image/webp" srcSet={resolvedSrc} sizes={sizes} />
+      <source type="image/webp" srcSet={webp} sizes={sizes} />
       {storeText(img)}
     </picture>
   );

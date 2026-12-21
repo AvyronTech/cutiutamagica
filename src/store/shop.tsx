@@ -28,6 +28,7 @@ import {
 import { isAvailable, type Product } from "@/data/products";
 import { catalogProducts } from "@/lib/catalog-products";
 import { getStorePricing } from "@/lib/store-pricing.functions";
+import { isJournalPath } from "@/features/journal/paths";
 import { calculateProductDiscountTotals } from "@/lib/product-price";
 import { trackGrowthEvent } from "@/lib/growth-events";
 import type { CommerceAnalyticsItem } from "@/lib/order-contracts";
@@ -117,7 +118,7 @@ export function ShopProvider({
     queryKey: ["storefront-pricing"],
     queryFn: () => getStorePricing(),
     initialData: initialPricing ?? undefined,
-    enabled: !path.startsWith("/admin") && path !== "/auth",
+    enabled: !path.startsWith("/admin") && path !== "/auth" && !isJournalPath(path),
     staleTime: 30_000,
     refetchInterval: 60_000,
     refetchIntervalInBackground: false,

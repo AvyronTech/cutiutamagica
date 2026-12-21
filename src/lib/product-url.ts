@@ -8,6 +8,7 @@ export const LEGACY_PRODUCT_PATH_PREFIX = "/produs/" as const;
  */
 const publicSlugs: Readonly<Record<string, string>> = {
   fairy: "zana-padurii-fermecate",
+  "falling-in-love": "falling-in-love",
   "got-winter": "winter-is-coming",
   halloween: "halloween",
   "hp-always": "i-solemnly-swear",

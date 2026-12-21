@@ -1,3 +1,4 @@
+import { giftCountries } from "./gift-cards";
 import { giftDraftSchema, giftShippingCustomer } from "./gift-mode";
 import { EXTRA_MAGIC_IDS } from "./magic-cart";
 import { paymentProviders } from "./checkout-settings";
@@ -9,7 +10,11 @@ import { deliverySector, isBucharest, sectorFromPostalCode } from "@/lib/buchare
 export const websiteOrderInputSchema = z
   .object({
     idempotencyKey: z.string().uuid(),
-    purchaseSource: z.literal("workshop_direct").optional(),
+    purchaseSource: z.enum(["workshop_direct", "gift_direct"]).optional(),
+    billingCountry: z
+      .string()
+      .refine((value) => giftCountries.includes(value))
+      .optional(),
     website: z.string().max(0).optional().default(""),
     customer: z.object({
       name: z.string().trim().min(2).max(120),
@@ -80,6 +85,50 @@ export const websiteOrderInputSchema = z
         code: z.ZodIssueCode.custom,
         path: ["items"],
         message: "Comanda din atelier trebuie să conțină o singură configurație.",
+      });
+    }
+    if (value.purchaseSource === "gift_direct") {
+      if (
+        !value.gift?.enabled ||
+        !value.gift.directDelivery ||
+        value.paymentMethod !== "card" ||
+        value.paymentProvider !== "stripe" ||
+        !value.billingCountry ||
+        !/^(?:0\d{9}|40\d{9}|\+[1-9]\d{7,14})$/.test(
+          value.customer.phone.replace(/[\s().-]/g, ""),
+        ) ||
+        value.items.some(
+          (item) =>
+            !["kitten", "sunshine"].includes(item.productId) &&
+            !item.productId.startsWith("studio-"),
+        ) ||
+        value.items.some(
+          (item) =>
+            item.extras?.length || (item.productId.startsWith("studio-") && item.quantity !== 1),
+        ) ||
+        !["home_delivery", "easybox"].includes(value.shippingOption)
+      ) {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["purchaseSource"],
+          message: "Verifică selecția cadoului și plata online.",
+        });
+      }
+      if (
+        (value.gift?.cards?.length ?? 0) > value.items.reduce((sum, item) => sum + item.quantity, 0)
+      ) {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["gift", "cards"],
+          message: "Alege cel mult o felicitare pentru fiecare cutiuță.",
+        });
+      }
+    } else if (value.gift?.cards?.length || value.billingCountry) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["gift"],
+        message:
+          "Felicitările și adresa internațională sunt disponibile în configuratorul de cadouri.",
       });
     }
     if (value.gift?.enabled && value.gift.directDelivery) {
@@ -181,6 +230,9 @@ export type WebsiteOrderInput = z.infer<typeof websiteOrderInputSchema>;
 export type DeliveryQuoteRequest = Pick<
   WebsiteOrderInput,
   | "gift"
+  | "purchaseSource"
+  | "billingCountry"
+  | "paymentProvider"
   | "customer"
   | "items"
   | "paymentMethod"

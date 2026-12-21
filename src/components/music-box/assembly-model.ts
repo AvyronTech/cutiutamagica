@@ -2,6 +2,7 @@ import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { catalogMovement, crankRod, shaft } from "./catalog-movement";
+import { createAssemblyArtwork } from "./assembly-artwork";
 import { assemblySequence, type AssemblyProfile } from "./assembly-profiles";
 
 export function buildAssemblyModel(profile: AssemblyProfile, anisotropy: number) {
@@ -25,7 +26,9 @@ export function buildAssemblyModel(profile: AssemblyProfile, anisotropy: number)
   }[] = [];
   const textures = new Set<T.Texture>();
   const materials = new Set<T.MeshStandardMaterial>();
-  const panels: { material: T.MeshStandardMaterial; url: string }[] = [];
+  const art = createAssemblyArtwork(anisotropy);
+  Object.values(art).forEach((texture) => textures.add(texture));
+  const panelMaterials = new Set<T.Material>();
   function finish(properties: T.MeshStandardMaterialParameters) {
     const material = new T.MeshStandardMaterial(properties);
     materials.add(material);
@@ -74,7 +77,7 @@ export function buildAssemblyModel(profile: AssemblyProfile, anisotropy: number)
     bumpMap: grainMap,
     bumpScale: 0.025,
     color: profile.finish,
-    roughness: 0.72,
+    roughness: 0.66,
   });
   const edge = finish({ map: grainMap, color: profile.ply, roughness: 0.76 });
   const steel = finish({ color: 0xcdc6b7, metalness: 0.83, roughness: 0.3 });
@@ -110,7 +113,7 @@ export function buildAssemblyModel(profile: AssemblyProfile, anisotropy: number)
     group: T.Group,
     size: [number, number, number],
     position: [number, number, number],
-    material: T.Material,
+    material: T.Material | T.Material[],
     radius = 0.035,
   ) {
     return solid(
@@ -138,15 +141,21 @@ export function buildAssemblyModel(profile: AssemblyProfile, anisotropy: number)
   }
   function artwork(
     group: T.Group,
-    url: string,
+    map: T.Texture,
     size: [number, number],
     position: [number, number, number],
     rotation: [number, number, number],
   ) {
-    const material = finish({ color: profile.finish, roughness: 0.68 });
+    const material = finish({
+      map,
+      alphaTest: 0.035,
+      roughness: 0.7,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+    });
     const panel = solid(group, new T.PlaneGeometry(...size), material, ...position);
     panel.rotation.set(...rotation);
-    panels.push({ material, url });
+    panelMaterials.add(material);
   }
   // Alternate full-depth wooden fingers with the shoulders of the adjacent panel.
   const fingerRows = 6;
@@ -154,15 +163,45 @@ export function buildAssemblyModel(profile: AssemblyProfile, anisotropy: number)
   const joinClearance = 0.012;
   const endFinger = (row: number) => row % 2 === 0;
   const base = piece("base", new T.Vector3(0, 0.9, 0.24), new T.Euler(0.13, 0.05, -0.07));
-  block(base, [width, bottom, depth], [0, bottom / 2, 0], wood, 0.02);
-  const back = piece("back", new T.Vector3(0, 1.18, -1.25), new T.Euler(-0.45, 0, 0), 0.32);
-  const front = piece("front", new T.Vector3(0, 1.18, 1.38), new T.Euler(0.45, 0, 0), 0.3);
+  block(base, [width - 2 * wall, bottom, depth - 2 * wall], [0, bottom / 2, 0], wood, 0.02);
+  for (const x of [-1, 1]) {
+    for (const z of [-1, 1]) {
+      block(
+        base,
+        [wall, bottom, wall],
+        [(x * (width - wall)) / 2, bottom / 2, (z * (depth - wall)) / 2],
+        edge,
+        0.008,
+      );
+    }
+  }
+  // Alternating base fingers are shared by the floor and the four walls.
+  function floorJoint(group: T.Group, direction: number, acrossWidth: boolean) {
+    const count = acrossWidth ? 7 : 5;
+    const span = (acrossWidth ? width : depth) - 2 * wall;
+    const step = span / count;
+    const offset = (direction * ((acrossWidth ? depth : width) - wall)) / 2;
+    for (let i = 0; i < count; i++) {
+      const center = -span / 2 + (i + 0.5) * step;
+      const floorFinger = i % 2 === 0;
+      block(
+        floorFinger ? base : group,
+        acrossWidth ? [step - joinClearance, bottom, wall] : [wall, bottom, step - joinClearance],
+        acrossWidth ? [center, bottom / 2, offset] : [offset, bottom / 2, center],
+        floorFinger ? edge : wood,
+        0.008,
+      );
+    }
+  }
+  const back = piece("back", new T.Vector3(0, 2.25, -4.5), new T.Euler(-0.45, 0, 0), 0.32);
+  const front = piece("front", new T.Vector3(0, 2.1, 4.5), new T.Euler(0.45, 0, 0), 0.3);
   const sides: T.Group[] = [];
   for (const [direction, group] of [
     [1, front],
     [-1, back],
   ] as const) {
     const z = direction * (depth / 2 - wall / 2);
+    floorJoint(group, direction, true);
     const top = direction === 1 && profile.tab ? rim - 0.13 : rim;
     const span = width - 2 * wall;
     block(group, [span, top - bottom, wall], [0, (top + bottom) / 2, z], wood, 0.016);
@@ -185,27 +224,28 @@ export function buildAssemblyModel(profile: AssemblyProfile, anisotropy: number)
           group,
           [wall, fingerHeight - joinClearance, wall],
           [side * (width / 2 - wall / 2), y, z],
-          edge,
+          [edge, edge, edge, edge, wood, wood],
           0.008,
         );
       }
     }
+    artwork(
+      group,
+      art.front,
+      [width - 0.67, rim - bottom - 0.34],
+      [0, (rim + bottom) / 2, direction * (depth / 2 + 0.006)],
+      [0, direction < 0 ? Math.PI : 0, 0],
+    );
   }
-  artwork(
-    front,
-    profile.front,
-    [width - 0.67, rim - bottom - 0.24],
-    [0, (rim + bottom) / 2, depth / 2 + 0.017],
-    [0, 0, 0],
-  );
   for (const side of [-1, 1]) {
     const group = piece(
       side < 0 ? "left" : "right",
-      new T.Vector3(side * 1.65, 1.02, 0),
+      new T.Vector3(side * 5.2, 1.75, 0),
       new T.Euler(0, side * 0.12, side * -0.48),
       0.33,
     );
     sides.push(group);
+    floorJoint(group, side, false);
     const shape = new T.Shape();
     const nose = -depth / 2;
     const tail = depth / 2;
@@ -259,19 +299,21 @@ export function buildAssemblyModel(profile: AssemblyProfile, anisotropy: number)
       );
       bearing.position.set(x, crankY, crankZ);
       group.add(bearing);
-      if (profile.right)
-        artwork(
-          group,
-          profile.right,
-          [depth - 1.64, rim - bottom - 0.43],
-          [x, (rim + bottom) / 2 - 0.07, 0.65],
-          [0, Math.PI / 2, 0],
-        );
     }
+    // Keep the crank bore and hinge clear of decoration on both sides.
+    const artworkBottom = crankY + 0.23;
+    const artworkTop = rim - 0.22;
+    artwork(
+      group,
+      art.side,
+      [depth - 0.78, artworkTop - artworkBottom],
+      [side * (width / 2 + 0.006), (artworkTop + artworkBottom) / 2, 0],
+      [0, (side * Math.PI) / 2, 0],
+    );
   }
   const mechanism = piece(
     "mechanism",
-    new T.Vector3(0.52, 4.0, 0.58),
+    new T.Vector3(0.52, 5.2, 0.58),
     new T.Euler(0.31, -0.24, 0.14),
   );
   const movement = catalogMovement();
@@ -281,7 +323,7 @@ export function buildAssemblyModel(profile: AssemblyProfile, anisotropy: number)
 
   const lidMount = piece(
     "lid",
-    new T.Vector3(-0.25, 2.65, -1.4),
+    new T.Vector3(-0.3, 4.0, -4.0),
     new T.Euler(-0.48, 0.17, 0.13),
     0.23,
   );
@@ -307,25 +349,20 @@ export function buildAssemblyModel(profile: AssemblyProfile, anisotropy: number)
     block(lid, [0.83, profile.lid * 0.68, 0.23], [0, -0.013, lidFront - 0.035], wood, 0.04);
   artwork(
     lid,
-    profile.inner,
+    art.inner,
     [lidWidth - 0.15, lidDepth - 0.16],
     [0, -profile.lid / 2 - 0.006, lidCenter],
     [Math.PI / 2, 0, 0],
   );
-  if (profile.top)
-    artwork(
-      lid,
-      profile.top,
-      [lidWidth - 0.17, lidDepth - 0.19],
-      [0, profile.lid / 2 + 0.007, lidCenter],
-      [-Math.PI / 2, 0, 0],
-    );
-
-  const crankMount = piece(
-    "crank",
-    new T.Vector3(2.48, 0.78, 0.27),
-    new T.Euler(0.64, -0.3, -0.46),
+  artwork(
+    lid,
+    art.top,
+    [lidWidth - 0.17, lidDepth - 0.19],
+    [0, profile.lid / 2 + 0.007, lidCenter],
+    [-Math.PI / 2, 0, 0],
   );
+
+  const crankMount = piece("crank", new T.Vector3(4.4, 1.25, 0.27), new T.Euler(0.64, -0.3, -0.46));
   const crank = new T.Group();
   crank.position.set(width / 2, crankY, crankZ);
   crankMount.add(crank);
@@ -362,7 +399,7 @@ export function buildAssemblyModel(profile: AssemblyProfile, anisotropy: number)
   function batch(group: T.Group) {
     const buckets = new Map<T.Material, T.BufferGeometry[]>();
     for (const child of [...group.children]) {
-      if (!(child instanceof T.Mesh) || panels.some((p) => p.material === child.material)) continue;
+      if (!(child instanceof T.Mesh) || panelMaterials.has(child.material as T.Material)) continue;
       if (!(child.material instanceof T.MeshStandardMaterial)) continue;
       child.updateMatrix();
       const geometry = child.geometry.index
@@ -381,6 +418,6 @@ export function buildAssemblyModel(profile: AssemblyProfile, anisotropy: number)
       geometries.forEach((g) => g.dispose());
     }
   }
-  [front, back, ...sides, lid].forEach(batch);
-  return { root, tabletop, parts, lid, crank, grip, panels, materials, textures };
+  [base, front, back, ...sides, lid].forEach(batch);
+  return { root, tabletop, parts, lid, crank, grip, materials, textures };
 }

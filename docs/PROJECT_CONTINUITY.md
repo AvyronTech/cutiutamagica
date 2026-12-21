@@ -146,3 +146,7 @@ Documentația din repo merge cu codul prin Git/PR și este vizibilă pentru agen
 ## Magic Gift Mode / Vote
 
 Lot dedicat `codex/magic-gift-vote`, bază `08df887`. Migrare aditivă 119 locală; coșul și checkoutul existente, facturare cumpărător, destinatar distinct și dedicație privată cu QR, 05 Decide Magia după 04, trei sloturi universale în pregătire și administrare în Produse. [Handoff tehnic și administrativ](commerce/magic-gift-vote.md). Nu presupuneți că schema este aplicată în producție.
+
+## Lot de rafinare editorială și comercială · 21 decembrie 2026
+
+Ramura locală `codex/lovable-refinement-20261220` integrează Jurnalul Cutiuței, Cadou de departe, Arhiva colecțiilor, Can’t Help Falling in Love și scena universală. Registrul public de rute, sitemapurile, `llms.txt`, SEO Health Monitor și secțiunea administrativă Pagini și experiențe citesc aceleași date verificate. Migrațiile 144–147 sunt incrementale. [Raportul și pașii de publicare](qa/2026-12-21-cumulative-release-readiness.md).

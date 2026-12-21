@@ -6,6 +6,7 @@ import {
   assemblyPieceAt,
   assemblyProgress,
   assemblySequence,
+  universalAssemblyProfile,
 } from "./assembly-profiles";
 
 describe("music box assembly", () => {
@@ -32,10 +33,11 @@ describe("music box assembly", () => {
     expect(assemblyChapterAt(assemblyCompleteAt)).toBe(4);
   });
 
-  it("opens on the seated pivot and closes and reopens after the crank is fitted", () => {
-    expect(Math.abs(assemblyLidAngle(assemblySequence.lid.end, 102))).toBe(0);
-    expect(assemblyLidAngle(assemblyCompleteAt, 102)).toBeLessThan(-Math.PI / 2);
-    expect(Math.abs(assemblyLidAngle(0.94, 102))).toBe(0);
-    expect(assemblyLidAngle(1, 102)).toBeLessThan(-Math.PI / 2);
+  it("opens on the seated universal pivot and closes and reopens after the crank is fitted", () => {
+    const { opening } = universalAssemblyProfile;
+    expect(Math.abs(assemblyLidAngle(assemblySequence.lid.end, opening))).toBe(0);
+    expect(assemblyLidAngle(assemblyCompleteAt, opening)).toBeLessThan(-Math.PI / 2);
+    expect(Math.abs(assemblyLidAngle(0.94, opening))).toBe(0);
+    expect(assemblyLidAngle(1, opening)).toBeCloseTo((-opening * Math.PI) / 180);
   });
 });

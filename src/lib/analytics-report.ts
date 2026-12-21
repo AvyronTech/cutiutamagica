@@ -31,6 +31,7 @@ export function analyticsPeriod(days: AnalyticsDays, now = new Date()) {
 }
 export const eventLabels: Record<GrowthEventName, string> = {
   page_view: "Afișări de pagină",
+  navigation_click: "Accesări din navigare",
   product_view: "Vizualizări de produs",
   gift_finder_started: "Căutări de cadou începute",
   gift_finder_completed: "Recomandări de cadou primite",

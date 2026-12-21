@@ -9,6 +9,14 @@ describe("SEO canonical variants", () => {
     );
     expect(publicCanonicalRedirect("/produse")).toBeNull();
   });
+  it("maps the incomplete English collection path to its existing catalog", () => {
+    expect(publicCanonicalRedirect("/en/music-box/")).toBe("/en/music-boxes");
+    expect(publicCanonicalRedirect("/en/music-box")).toBe("/en/music-boxes");
+    expect(publicCanonicalRedirect("/EN/MUSIC-BOX/")).toBe("/en/music-boxes");
+    expect(publicCanonicalRedirect("/en/music-box/pisicuta-si-luna")).toBeNull();
+    expect(publicCanonicalRedirect("/en/music-box/nonexistent-model")).toBeNull();
+    expect(publicCanonicalRedirect("/produs-cutiuta-muzicala-{$slug}")).toBeNull();
+  });
   it("leaves unknown, private and legacy policy routes to existing handlers", () => {
     for (const path of ["/DONOTEXIST", "/admin/", "/dar/token/", "/retragere", "/produs/kitten"])
       expect(publicCanonicalRedirect(path)).toBeNull();

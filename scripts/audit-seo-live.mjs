@@ -1,4 +1,7 @@
 const origin = process.env.SEO_AUDIT_ORIGIN || "https://cutiutamagica.eu";
+const previewOrigin = process.env.SEO_AUDIT_PREVIEW;
+if (previewOrigin && !["127.0.0.1", "localhost"].includes(new URL(previewOrigin).hostname))
+  throw new Error("Preview audit requires loopback");
 const site = new URL(origin);
 const problems = [];
 const optionalReviewNotices = [];
@@ -36,14 +39,24 @@ function structuredData(html, url) {
   return nodes;
 }
 
-async function request(url, options = {}) {
-  const response = await fetch(url, {
+async function request(url, options = {}, binary = false) {
+  const canonicalRequest = new URL(url, site);
+  const target =
+    previewOrigin && canonicalRequest.origin === site.origin
+      ? new URL(canonicalRequest.pathname + canonicalRequest.search, previewOrigin)
+      : canonicalRequest;
+  const response = await fetch(target, {
     redirect: "follow",
     signal: AbortSignal.timeout(20_000),
     headers: { "User-Agent": "CutiutaMagica-SEO-Audit/1.0" },
     ...options,
   });
-  const body = options.method === "HEAD" ? "" : await response.text();
+  const body =
+    options.method === "HEAD"
+      ? ""
+      : binary && response.status < 500
+        ? Buffer.from(await response.arrayBuffer())
+        : await response.text();
   if (response.status >= 500) {
     const cloudflareCode = body.match(/error code:\s*(\d{4,5})/i)?.[1];
     const ray = response.headers.get("cf-ray");
@@ -77,6 +90,29 @@ function link(html, rel) {
   return [...html.matchAll(/<link\b[^>]*>/gi)]
     .map(([tag]) => tag)
     .find((tag) => attribute(tag, "rel").toLowerCase() === rel);
+}
+
+// Read the actual dimensions returned to sharing platforms from the JPEG SOF marker.
+function jpegDimensions(bytes) {
+  if (!Buffer.isBuffer(bytes) || bytes.length < 4 || bytes.readUInt16BE(0) !== 0xffd8) return null;
+  let offset = 2;
+  while (offset + 3 < bytes.length && bytes[offset] === 0xff) {
+    while (offset < bytes.length && bytes[offset] === 0xff) offset++;
+    const marker = bytes[offset++];
+    if (marker === 0xd9 || marker === 0xda || offset + 2 > bytes.length) break;
+    const length = bytes.readUInt16BE(offset);
+    if (length < 2 || offset + length > bytes.length) break;
+    if (
+      [0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf].includes(
+        marker,
+      ) &&
+      length >= 7
+    ) {
+      return { width: bytes.readUInt16BE(offset + 5), height: bytes.readUInt16BE(offset + 3) };
+    }
+    offset += length;
+  }
+  return null;
 }
 
 async function main() {
@@ -128,8 +164,9 @@ async function main() {
   const legacyReturn = await request(new URL("/retragere", site), { redirect: "manual" });
   if (
     legacyReturn.response.status !== 301 ||
-    new URL(legacyReturn.response.headers.get("location") || "/", site).href !==
-      new URL("/retur#formular-retur", site).href
+    new URL(legacyReturn.response.headers.get("location") || "/", site).pathname +
+      new URL(legacyReturn.response.headers.get("location") || "/", site).hash !==
+      "/retur#formular-retur"
   )
     problems.push("/retragere: destinație incorectă.");
   const robots = resources.get("/robots.txt");
@@ -169,15 +206,15 @@ async function main() {
   const pages = await mapLimited(uniqueUrls, async (url) => {
     const { response, body } = await request(url);
     const footer =
-      body.match(
-        /<nav\b[^>]*\baria-label="(?:Navigare subsol|Footer navigation)"[^>]*>([\s\S]*?)<\/nav>/i,
-      )?.[1] || "";
-    for (const path of new URL(url).pathname.startsWith("/en")
-      ? ["/en/music-boxes", "/en/personalised-music-box", "/en/delivery", "/en/returns"]
-      : ["/produse", "/personalizeaza", "/livrare", "/retur"]) {
+      body.match(/<footer\b[^>]*class="[^"]*magic-footer[^"]*"[^>]*>([\s\S]*?)<\/footer>/i)?.[1] ||
+      "";
+    const englishFooter = new URL(url).pathname.startsWith("/en");
+    const required = englishFooter
+      ? ["/en/music-boxes", "/en/delivery", "/en/returns"]
+      : ["/produse", "/livrare", "/retur"];
+    for (const path of required)
       if (!footer.includes('href="' + path + '"'))
         problems.push(url + ": lipsește din subsol " + path);
-    }
     const canonical = attribute(link(body, "canonical") || "", "href");
     const title = body.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1]?.trim() || "";
     const description = attribute(meta(body, "name", "description") || "", "content");
@@ -186,14 +223,10 @@ async function main() {
     const pathname = new URL(url).pathname;
     const english = /^\/en(?:\/|$)/.test(pathname);
     const productPath = pathname.replace(/^\/en\/music-box\//, "/produs-cutiuta-muzicala-");
-    const previousPreview = previews.get(image);
-    if (image && previousPreview && previousPreview !== productPath)
-      problems.push(`Imagine de distribuire comună: ${url} și ${previews.get(image)}`);
-    previews.set(image, productPath);
     const product = productUrls.includes(new URL(productPath, site).href);
     const nodes = structuredData(body, url);
     const productData = nodes.find((node) => node?.["@type"] === "Product");
-    if (response.status !== 200 || response.url !== url)
+    if (response.status !== 200 || new URL(response.url).pathname !== new URL(url).pathname)
       problems.push(`${url}: HTTP ${response.status}, final ${response.url}`);
     if (canonical !== url) problems.push(`${url}: canonical diferit sau absent.`);
     if (!title || !description || !/<h1\b/i.test(body))
@@ -212,7 +245,7 @@ async function main() {
     if (
       !robotsMeta.includes("index") ||
       robotsMeta.includes("noindex") ||
-      response.headers.get("x-robots-tag")?.includes("noindex")
+      (!previewOrigin && response.headers.get("x-robots-tag")?.includes("noindex"))
     ) {
       problems.push(`${url}: noindex sau robots meta absent.`);
     }
@@ -223,24 +256,37 @@ async function main() {
       ["property", "og:url"],
       ["property", "og:type"],
       ["property", "og:image:alt"],
+      ["property", "og:image"],
+      ["property", "og:image:secure_url"],
+      ["property", "og:image:type"],
+      ["property", "og:image:width"],
+      ["property", "og:image:height"],
       ["name", "twitter:card"],
       ["name", "twitter:title"],
       ["name", "twitter:description"],
       ["name", "twitter:image"],
       ["name", "twitter:image:alt"],
     ]) {
-      if (!attribute(meta(body, field, name) || "", "content"))
-        problems.push(`${url}: ${name} absent.`);
+      const tags = [...body.matchAll(/<meta\b[^>]*>/gi)]
+        .map(([tag]) => tag)
+        .filter((tag) => attribute(tag, field).toLowerCase() === name);
+      if (tags.length !== 1 || !attribute(tags[0] || "", "content"))
+        problems.push(`${url}: ${name} absent sau duplicat.`);
     }
     if (attribute(meta(body, "property", "og:url") || "", "content") !== canonical)
       problems.push(`${url}: og:url diferit de canonical.`);
-    if (attribute(meta(body, "name", "twitter:image") || "", "content") !== image)
-      problems.push(`${url}: imagine Twitter diferită de OG.`);
+    if (
+      attribute(meta(body, "name", "twitter:image") || "", "content") !== image ||
+      attribute(meta(body, "property", "og:image:secure_url") || "", "content") !== image
+    )
+      problems.push(`${url}: adresele imaginilor de distribuire diferă.`);
+    if (attribute(meta(body, "property", "og:description") || "", "content") !== description)
+      problems.push(`${url}: descrierea Open Graph diferă de meta description.`);
     for (const [img] of body.matchAll(/<img\b[^>]*>/gi)) {
       if (!/\s+alt\s*=/i.test(img)) problems.push(`${url}: imagine fără atribut alt.`);
     }
-    if (pathname.startsWith("/articole/")) {
-      const article = nodes.find((node) => node?.["@type"] === "Article");
+    if (pathname.startsWith("/articole/") || /^\/(?:jurnal|en\/journal)\/.+/.test(pathname)) {
+      const article = nodes.find((node) => ["Article", "BlogPosting"].includes(node?.["@type"]));
       const imageWidth = Number(
         attribute(meta(body, "property", "og:image:width") || "", "content"),
       );
@@ -329,6 +375,10 @@ async function main() {
     );
     if (alternateTags.length !== Object.keys(alternates).length)
       problems.push(`${url}: hreflang duplicat.`);
+    const previewOwner = alternates.ro || url;
+    if (image && previews.has(image) && previews.get(image) !== previewOwner)
+      problems.push(`Imagine de distribuire comună: ${url} și ${previews.get(image)}`);
+    if (image) previews.set(image, previewOwner);
     const h1 = body
       .match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1]
       ?.replace(/<[^>]*>/g, " ")
@@ -345,6 +395,13 @@ async function main() {
       body,
       productData,
       socialImage: image,
+      socialImageWidth: Number(
+        attribute(meta(body, "property", "og:image:width") || "", "content"),
+      ),
+      socialImageHeight: Number(
+        attribute(meta(body, "property", "og:image:height") || "", "content"),
+      ),
+      socialImageType: attribute(meta(body, "property", "og:image:type") || "", "content"),
       alternates,
       schema: [...new Set(nodes.map((node) => node?.["@type"]).filter(Boolean))],
     };
@@ -403,9 +460,31 @@ async function main() {
     ]),
   ];
   await mapLimited(images, async (url) => {
-    const { response } = await request(url, { method: "HEAD" });
+    const socialPages = pages.filter((page) => page.socialImage === url);
+    const { response, body } = await request(
+      url,
+      socialPages.length ? {} : { method: "HEAD" },
+      socialPages.length > 0,
+    );
     if (response.status !== 200 || !response.headers.get("content-type")?.startsWith("image/")) {
       problems.push(`${url}: imagine indisponibilă sau tip invalid (${response.status}).`);
+    }
+    if (socialPages.length) {
+      const dimensions = jpegDimensions(body);
+      for (const page of socialPages) {
+        if (
+          !dimensions ||
+          dimensions.width < 1200 ||
+          dimensions.height < 630 ||
+          dimensions.width !== page.socialImageWidth ||
+          dimensions.height !== page.socialImageHeight ||
+          page.socialImageType !== "image/jpeg" ||
+          !response.headers.get("content-type")?.startsWith("image/jpeg")
+        )
+          problems.push(
+            `${page.url}: fișierul de distribuire nu corespunde formatului și dimensiunilor declarate.`,
+          );
+      }
     }
   });
 
@@ -466,6 +545,8 @@ async function main() {
   });
   const excludedPaths = [
     "/cont",
+    "/cont?mod=creare",
+    "/produse?q=%7Bsearch_term_string%7D",
     "/comanda",
     "/personalizeaza?model=kitten",
     "/cos",
@@ -487,20 +568,71 @@ async function main() {
       );
   });
   const missingPaths = [
+    "/jurnal/inexistent-20261221",
+    "/en/journal/inexistent-20261221",
     "/audit-pagina-inexistenta-20261107",
     "/produs-cutiuta-muzicala-inexistent-20261107",
     "/cadouri/inexistent-20261107",
     "/articole/inexistent-20261217",
+    // Historical malformed route templates reported by Search Console.
+    "/produs-cutiuta-muzicala-",
+    "/produs-cutiuta-muzicala-%7B$slug%7D",
+    "/cadouri/$ocazie",
+    "/&",
   ];
   await mapLimited(missingPaths, async (path) => {
     const { response } = await request(new URL(path, site));
     if (response.status !== 404) problems.push(`${path}: HTTP ${response.status} în loc de 404.`);
   });
 
+  for (const path of ["/en/music-box", "/en/music-box/?utm_source=seo-check"]) {
+    const source = new URL(path, site);
+    const target = new URL("/en/music-boxes" + source.search, site);
+    const { response } = await request(source, { redirect: "manual" });
+    if (
+      response.status !== 301 ||
+      new URL(response.headers.get("location") || "/", site).pathname +
+        new URL(response.headers.get("location") || "/", site).search !==
+        target.pathname + target.search
+    )
+      problems.push(`${path}: redirecționare permanentă către catalogul EN absentă.`);
+    if (uniqueUrls.includes(source.href)) problems.push(`${path}: alias inclus în sitemap.`);
+  }
+  const englishGuide = pagesByUrl.get(new URL("/en/gift-guides", site).href);
+  if (englishGuide) {
+    for (const [, attributes, content] of englishGuide.body.matchAll(
+      /<script\b([^>]*)>([\s\S]*?)<\/script>/gi,
+    )) {
+      if (
+        !attribute(attributes, "src") &&
+        content.includes("cutiuta:language-visited") &&
+        (content.includes('"/en/music-box/"') || content.includes('"/produs-cutiuta-muzicala-"'))
+      )
+        problems.push("/en/gift-guides: scriptul de limbă conține URL-uri de produs incomplete.");
+    }
+  }
+  for (const path of ["/", "/en"]) {
+    const url = new URL(path, site).href;
+    const homepage = pagesByUrl.get(url);
+    if (!homepage) continue;
+    const nodes = structuredData(homepage.body, url);
+    const webPage = nodes.find((node) => node?.["@type"] === "WebPage");
+    const featured = nodes.find((node) => node?.["@type"] === "ItemList");
+    if (
+      webPage?.["@id"] !== url + "#webpage" ||
+      webPage.url !== url ||
+      webPage.inLanguage !== (path === "/en" ? "en-GB" : "ro-RO") ||
+      featured?.["@id"] !== url + "#featured-products" ||
+      webPage.mainEntity?.["@id"] !== featured["@id"]
+    )
+      problems.push(`${path}: identitatea și limba paginii principale sunt inconsistente.`);
+  }
+
   console.log(
     JSON.stringify(
       {
         origin: site.origin,
+        ...(previewOrigin ? { previewOrigin, indexHeader: "local noindex expected" } : {}),
         sitemapUrls: uniqueUrls.length,
         products: productUrls.length,
         merchantProducts: feedLinks.length,

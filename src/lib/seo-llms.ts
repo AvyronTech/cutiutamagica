@@ -1,4 +1,6 @@
 import { englishPaths, languagePair } from "./store-languages";
+import { journalArticles } from "@/features/journal/content";
+import { journalArticlePath } from "@/features/journal/logic";
 import { editorialArticles, editorialArticlePath } from "@/data/editorial-articles";
 import { giftGuides } from "@/data/gift-guides";
 import { productPath } from "@/lib/product-url";
@@ -38,6 +40,21 @@ export function renderLlmsTxt(products: LlmsProduct[]): string {
       "/personalizeaza",
       "Configurator 3D pentru cutiuțe muzicale personalizate cu fotografie. Alege corpul bej sau negru, ascultă melodia și verifică imaginea de pe capac înainte de comandă.",
     ),
+    link(
+      "Trimite un cadou în România din străinătate",
+      "/cadouri-din-strainatate",
+      "Alegerea cutiuțelor, felicitare, destinatar în România și plata online.",
+    ),
+    link(
+      "Arhiva colecțiilor",
+      "/arhiva-colectiilor",
+      "Ediții istorice, modele actuale și modele în pregătire.",
+    ),
+    link(
+      "Jurnalul Cutiuței",
+      "/jurnal",
+      "Povești, semnificația melodiilor, ghiduri tehnice și de livrare.",
+    ),
     link("Magic Rewards", "/magic-rewards", "Regulile programului de fidelitate."),
     link(
       "Livrare",
@@ -59,6 +76,8 @@ export function renderLlmsTxt(products: LlmsProduct[]): string {
             "/livrare": "Delivery in Romania",
             "/retur": "Returns and warranty",
             "/ghid-cadouri-personalizate": "Gift guides, music box mechanisms and care",
+            "/cadouri-din-strainatate": "Send a music box gift to Romania",
+            "/arhiva-colectiilor": "Music box collection archive",
           }[ro] ?? "Wooden music box shop",
           en,
         ),
@@ -83,6 +102,16 @@ export function renderLlmsTxt(products: LlmsProduct[]): string {
     "## Jurnalul Cutiuței Magice",
     ...editorialArticles.map((article) =>
       link(article.title, editorialArticlePath(article.slug), article.description),
+    ),
+    link("The Cutiuța Journal", "/en/journal"),
+    ...journalArticles.flatMap((article) =>
+      (["ro", "en"] as const).map((lang) =>
+        link(
+          article.copy[lang].title,
+          journalArticlePath(article, lang),
+          article.copy[lang].description,
+        ),
+      ),
     ),
     "",
     "## Cum alegi o cutiuță muzicală",

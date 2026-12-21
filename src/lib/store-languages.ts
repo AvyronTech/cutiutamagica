@@ -1,3 +1,5 @@
+import { journalLanguagePaths } from "@/features/journal/paths";
+
 export const englishPaths: Record<string, string> = {
   "/": "/en",
   "/cos": "/en/cart",
@@ -7,8 +9,11 @@ export const englishPaths: Record<string, string> = {
   "/livrare": "/en/delivery",
   "/retur": "/en/returns",
   "/ghid-cadouri-personalizate": "/en/gift-guides",
+
+  "/cadouri-din-strainatate": "/en/send-a-gift-to-romania",
+  "/arhiva-colectiilor": "/en/collection-archive",
 };
-const pairs = Object.entries(englishPaths);
+const pairs = Object.entries({ ...englishPaths, ...journalLanguagePaths });
 const productRoutes = { ro: "/produs-cutiuta-muzicala-", en: "/en/music-box/" };
 export function languagePair(path: string) {
   const clean = path.replace(/\/+$/, "") || "/";
@@ -27,6 +32,8 @@ export function languageAlternates(path: string) {
 }
 
 export const retiredEnglishPaths: Readonly<Record<string, string>> = {
+  // A collection-level URL without a product slug leads to the English catalog.
+  "/en/music-box": "/en/music-boxes",
   "/en/about-us": "/despre-noi",
   "/en/gift-ideas": "/cadouri",
   "/en/magic-rewards": "/magic-rewards",
@@ -35,7 +42,7 @@ export const retiredEnglishPaths: Readonly<Record<string, string>> = {
 /** Language hints must not move search/preview crawlers off the requested canonical URL.
  * This is a presentation choice only; it grants no access or security exemption. */
 export function isLanguageCrawler(userAgent: string): boolean {
-  return /bot\b|crawler|spider|slurp|Google-InspectionTool|facebookexternalhit|Mediapartners-Google/i.test(
+  return /bot\b|crawler|spider|slurp|Google-InspectionTool|facebookexternalhit|WhatsApp|SkypeUriPreview|Slack-ImgProxy|Mediapartners-Google/i.test(
     userAgent,
   );
 }

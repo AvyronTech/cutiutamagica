@@ -59,6 +59,11 @@ export function renderGoogleMerchantFeed(products: CatalogProduct[]): string {
         Number.isFinite(product.originalPrice) &&
         product.originalPrice > product.price!;
       const currency = product.currency || "RON";
+      // This launch's catalog copy was prepared with generative assistance and reviewed against
+      // the supplied product references. Keep the standard fields for other feed consumers.
+      const generatedCopy = product.slug === "falling-in-love";
+      const structured = (field: "title" | "description", value: string) =>
+        `<g:structured_${field}><g:digital_source_type>trained_algorithmic_media</g:digital_source_type><g:content>${xml(value)}</g:content></g:structured_${field}>`;
 
       return [
         "<item>",
@@ -67,6 +72,8 @@ export function renderGoogleMerchantFeed(products: CatalogProduct[]): string {
         tag("id", product.sku || product.slug),
         tag("title", text(product.name).slice(0, 150)),
         tag("description", description),
+        generatedCopy ? structured("title", text(product.name).slice(0, 150)) : "",
+        generatedCopy ? structured("description", description) : "",
         tag("link", productUrl),
         tag("canonical_link", productUrl),
         tag("image_link", primaryImage),

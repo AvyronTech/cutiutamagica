@@ -1,0 +1,7 @@
+-- Preserve the verified image pixels and synchronize provenance metadata hashes for the new model.
+UPDATE product_media SET checksum_sha256='a2d12bb388bf7463bef89784b9a3c391b58a6dcab2a4c94f5055d59c1e68efb9',file_size_bytes=83732 WHERE id='media_falling_in_love_1' AND checksum_sha256='0ea4cdd12493b9e67c683b21421cdb50417d817c47ec9170aefede3d4b507e10';
+UPDATE product_media SET checksum_sha256='7b670b00c597b532a93be28272bded5d4faa290fd565c090fa3e96575096f992',file_size_bytes=100300 WHERE id='media_falling_in_love_3' AND checksum_sha256='f9a015250810c647ee7f264dfa532ca9659cf23869fb28d17f4f8fcb3449ba85';
+UPDATE product_media SET checksum_sha256='61dcb3d3f287164e73992e59b94136e5b90312dcaba1a4e767da9ea5763c12c2',file_size_bytes=122630 WHERE id='media_falling_in_love_5' AND checksum_sha256='9f491ea1c592446f7ccc11fa793a47e09cdab27cd919ced8a7d136ea8c295918';
+UPDATE product_media SET checksum_sha256='87ffe66bd669398571770e768df776e7ff5704b12de2c0283fd2d0dae6a4aaa6',file_size_bytes=80206 WHERE id='media_falling_in_love_6' AND checksum_sha256='716d219d93addcf386c2ddc4f2a5d867b5fa501c6695cc87a189b5eccde81277';
+UPDATE product_media SET checksum_sha256='9f29db1e6650839688c5c69a09c2bfaa80ca829727d71ad3dd80ef676df20e94',file_size_bytes=105510 WHERE id='media_falling_in_love_card' AND checksum_sha256='0ae4887772a5f5281e4b1b5a908e2fa2098fcec4321051e536430a9ef27c20f7';
+UPDATE schema_metadata SET value='147',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE key='schema_version';

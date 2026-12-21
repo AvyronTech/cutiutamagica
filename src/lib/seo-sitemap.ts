@@ -12,11 +12,15 @@ import {
   editorialArticles,
   editorialImage,
 } from "@/data/editorial-articles";
+import { journalArticles } from "@/features/journal/content";
+import { journalArticlePath, JOURNAL_INDEX_PATH } from "@/features/journal/logic";
+import { isJournalPath } from "@/features/journal/paths";
 import { productPath } from "@/lib/product-url";
 const base = "https://cutiutamagica.eu";
-const PRODUCT_EXPERIENCE_UPDATED = "2026-12-14";
+const PRODUCT_EXPERIENCE_UPDATED = "2026-12-21";
 const CATALOG_UPDATED = "2026-12-15";
-const HOME_UPDATED = "2026-12-16";
+const HOME_UPDATED = "2026-12-21";
+const EDITORIAL_RELEASE_UPDATED = "2026-12-21";
 export type SitemapProduct = Pick<CatalogProduct, "slug" | "updatedAt" | "imageUrl" | "gallery">;
 const xml = (value: string) =>
   value
@@ -53,12 +57,16 @@ export function sitemapEntries(products: SitemapProduct[]) {
     },
     {
       path: "/despre-cutiuta",
-      lastmod: "2026-12-15",
-      images: ["/scenes/catalog-atelier.webp"],
+      lastmod: EDITORIAL_RELEASE_UPDATED,
+      images: ["/atelier/construction/universal-stage-5.webp"],
     },
     { path: "/despre-noi", lastmod: "2026-10-04", images: ["/scenes/catalog-atelier.webp"] },
     { path: "/magic-rewards", lastmod: "2026-12-14", images: ["/icon-512.png"] },
-    { path: "/personalizeaza", lastmod: "2026-12-15", images: ["/produse/kitten/card.webp"] },
+    {
+      path: "/personalizeaza",
+      lastmod: EDITORIAL_RELEASE_UPDATED,
+      images: ["/partajare/personalizeaza-atelier.jpg", "/produse/kitten/card.webp"],
+    },
     { path: "/retur", lastmod: "2026-12-05" },
     { path: "/livrare", lastmod: "2026-12-15" },
     { path: "/cadouri", lastmod: GIFT_HUB_UPDATED, images: [GIFT_HUB_IMAGE] },
@@ -78,29 +86,62 @@ export function sitemapEntries(products: SitemapProduct[]) {
       images: [editorialImage(article)],
     })),
     { path: "/ghid-cadouri-personalizate", lastmod: later(EDITORIAL_PUBLISHED, [catalogDate]) },
+    {
+      path: "/cadouri-din-strainatate",
+      lastmod: EDITORIAL_RELEASE_UPDATED,
+      images: ["/partajare/cadouri-din-strainatate.jpg"],
+    },
+    {
+      path: "/arhiva-colectiilor",
+      lastmod: later(EDITORIAL_RELEASE_UPDATED, [catalogDate]),
+      images: ["/partajare/arhiva-colectiilor.jpg"],
+    },
+    ...(["ro", "en"] as const).flatMap((lang) => [
+      {
+        path: JOURNAL_INDEX_PATH[lang],
+        lastmod: EDITORIAL_RELEASE_UPDATED,
+        images: ["/jurnal/partajare/jurnal-atelier.jpg"],
+      },
+      ...journalArticles.map((article) => ({
+        path: journalArticlePath(article, lang),
+        lastmod: later(EDITORIAL_RELEASE_UPDATED, [date(article.published)]),
+        images: [article.hero.src, article.shareImage],
+      })),
+    ]),
     ...Object.values(englishPaths)
       .filter((path) => path !== "/en/cart")
       .map((path) => ({
         path,
+        ...(["/en/send-a-gift-to-romania", "/en/collection-archive"].includes(path)
+          ? { images: ["/partajare/" + path.slice(1).replaceAll("/", "-") + ".jpg"] }
+          : path === "/en/personalised-music-box"
+            ? { images: ["/partajare/personalizeaza-atelier.jpg"] }
+            : {}),
         lastmod:
-          path === "/en"
-            ? catalogDate && catalogDate > HOME_UPDATED
-              ? catalogDate
-              : HOME_UPDATED
-            : path === "/en/music-boxes"
-              ? catalogDate && catalogDate > CATALOG_UPDATED
-                ? catalogDate
-                : CATALOG_UPDATED
-              : [
-                    "/en/music-boxes",
-                    "/en/how-a-music-box-works",
-                    "/en/personalised-music-box",
-                    "/en/delivery",
-                  ].includes(path)
-                ? "2026-12-15"
-                : path === "/en/gift-guides"
-                  ? later("2026-12-14", [catalogDate])
-                  : "2026-12-13",
+          path === "/en/collection-archive"
+            ? later(EDITORIAL_RELEASE_UPDATED, [catalogDate])
+            : path === "/en/send-a-gift-to-romania" ||
+                path === "/en/how-a-music-box-works" ||
+                path === "/en/personalised-music-box"
+              ? EDITORIAL_RELEASE_UPDATED
+              : path === "/en"
+                ? catalogDate && catalogDate > HOME_UPDATED
+                  ? catalogDate
+                  : HOME_UPDATED
+                : path === "/en/music-boxes"
+                  ? catalogDate && catalogDate > CATALOG_UPDATED
+                    ? catalogDate
+                    : CATALOG_UPDATED
+                  : [
+                        "/en/music-boxes",
+                        "/en/how-a-music-box-works",
+                        "/en/personalised-music-box",
+                        "/en/delivery",
+                      ].includes(path)
+                    ? "2026-12-15"
+                    : path === "/en/gift-guides"
+                      ? later("2026-12-14", [catalogDate])
+                      : "2026-12-13",
       })),
     ...products.map((p) => {
       const productDate = date(p.updatedAt);
@@ -179,4 +220,21 @@ export function renderProductSitemap(products: SitemapProduct[]): string {
         entry.path.startsWith("/en/music-box/"),
     ),
   );
+}
+
+export function isGuideSitemapPath(path: string) {
+  return (
+    path === "/cadouri" ||
+    path.startsWith("/cadouri/") ||
+    path.startsWith("/articole/") ||
+    isJournalPath(path)
+  );
+}
+
+export function renderGuideSitemap() {
+  return renderEntries(sitemapEntries([]).filter((entry) => isGuideSitemapPath(entry.path)));
+}
+
+export function renderCoreSitemap() {
+  return renderEntries(sitemapEntries([]).filter((entry) => !isGuideSitemapPath(entry.path)));
 }

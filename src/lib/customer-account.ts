@@ -2,6 +2,7 @@ export const customerAccountSections = [
   { id: "comenzi", label: "Comenzi" },
   { id: "beneficii", label: "Magic Stars" },
   { id: "calendar", label: "Calendar" },
+  { id: "cadouri", label: "Cadouri și povești" },
   { id: "portofel", label: "Portofel" },
   { id: "profil", label: "Profil și acces" },
 ] as const;

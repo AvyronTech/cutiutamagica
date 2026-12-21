@@ -64,7 +64,7 @@ export function MelodySample({
       ref={box}
       className={photo ? "catalog-photo-player" : cardAction ? "spotlight-card__listen" : undefined}
     >
-      {audio || cardAction ? (
+      {audio ? (
         <button
           type="button"
           className={cardAction ? "spotlight-card__link spotlight-card__play" : "melody-sample"}
@@ -97,6 +97,14 @@ export function MelodySample({
             </span>
           )}
         </button>
+      ) : cardAction ? (
+        <span className="spotlight-card__link spotlight-card__play spotlight-card__melody-label">
+          <Music2 aria-hidden />
+          <span>
+            {storeText("Melodia")}
+            <small title={storeText(title)}>{storeText(title)}</small>
+          </span>
+        </span>
       ) : photo ? null : (
         <Music2 aria-hidden />
       )}

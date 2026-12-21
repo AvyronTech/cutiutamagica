@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { giftCardTemplates } from "./gift-cards";
 const text = (max: number) =>
   z
     .string()
@@ -14,6 +15,21 @@ export const giftDraftSchema = z
     enabled: z.boolean(),
     directDelivery: z.boolean(),
     dedication: text(800),
+    language: z.enum(["ro", "en"]).optional(),
+    cards: z
+      .array(
+        z
+          .object({
+            templateId: z.custom<(typeof giftCardTemplates)[number]["id"]>((value) =>
+              giftCardTemplates.some((template) => template.id === value),
+            ),
+            message: text(300),
+            language: z.enum(["ro", "en"]).optional(),
+          })
+          .strict(),
+      )
+      .max(40)
+      .optional(),
     recipient: z
       .object({
         name: text(120),

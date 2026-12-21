@@ -62,12 +62,32 @@ export const Route = createFileRoute("/personalizeaza")({
         "Creează un cadou cu fotografia ta și o melodie la alegere. Alege o cutiuță muzicală bej sau neagră și verifică imaginea de pe capac în 3D.",
       path: "/personalizeaza",
       robots: match.search.model || match.search.resume ? "noindex, nofollow" : undefined,
-      image: "/partajare/personalizeaza.jpg",
-      imageAlt: "Cutiuță muzicală personalizată în atelierul Cutiuța Magică",
+      image: "/partajare/personalizeaza-atelier.jpg",
+      sharedImage: true,
+      imageAlt: "Modelele bej și negru în configuratorul 3D Cutiuța Magică, cu imagini pe capac",
     });
     return {
       ...seo,
-      links: [...seo.links, { rel: "stylesheet", href: workshopStyles }],
+      links: [
+        ...seo.links,
+        {
+          rel: "preload",
+          as: "image",
+          href: "/scenes/workshop-story-v1-960.avif",
+          type: "image/avif",
+          media: "(max-width: 760px)",
+          fetchPriority: "high",
+        },
+        {
+          rel: "preload",
+          as: "image",
+          href: "/scenes/workshop-story-v1-1672.avif",
+          type: "image/avif",
+          media: "(min-width: 761px)",
+          fetchPriority: "high",
+        },
+        { rel: "stylesheet", href: workshopStyles },
+      ],
     };
   },
 });
@@ -218,11 +238,13 @@ function Editor({
   draft,
   draftState,
   draftLoading,
+  onGiftConfirmed,
 }: {
   initialMelody?: string;
   draft: WorkshopDraft | null;
   draftState: WorkshopDraft | null | undefined;
   draftLoading: boolean;
+  onGiftConfirmed?: (config: GiftWorkshopSelection) => void;
   body: WorkshopBody;
   data: WorkshopCatalog;
   shipping: PublicShippingPolicy | null;
@@ -259,7 +281,9 @@ function Editor({
     [inCart, setInCart] = useState(false),
     [needsAccount, setNeedsAccount] = useState(false);
   const extras = data.extras.filter(
-    (e) => !e.bodies || !JSON.parse(e.bodies).length || JSON.parse(e.bodies).includes(body.slug),
+    (e) =>
+      (!onGiftConfirmed || e.id !== "studio-fragrance") &&
+      (!e.bodies || !JSON.parse(e.bodies).length || JSON.parse(e.bodies).includes(body.slug)),
   );
   const options = data.mechanisms.filter((m) => m.body === body.slug && m.verified);
   const [chosenMelody, setMelody] = useState<string>();
@@ -365,7 +389,7 @@ function Editor({
   const autoSave = useRef<() => void>(() => undefined);
 
   async function submit(
-    intent: "cart" | "draft" | "save" | WorkshopCheckout["initialPanel"] = "cart",
+    intent: "cart" | "draft" | "save" | "gift" | WorkshopCheckout["initialPanel"] = "cart",
   ) {
     if (
       confirming.current ||
@@ -533,7 +557,9 @@ function Editor({
       if (!isCurrentCustomer(queryClient, accountId)) return;
       attemptedDraft.current = currentDraft;
       void queryClient.invalidateQueries({ queryKey: ["reviewer"] });
-      if (saveToCart) {
+      if (intent === "gift" && onGiftConfirmed) {
+        onGiftConfirmed({ id: result.id, slug: result.slug, totalBani: result.total, title: name });
+      } else if (saveToCart) {
         queryClient.setQueryData<WorkshopDraft>(draftKey, (previous) =>
           previous ? { ...previous, cartPending: false } : undefined,
         );
@@ -572,6 +598,7 @@ function Editor({
   useEffect(() => {
     // Keep casual visits and guest previews out of the server-side draft registry.
     if (
+      onGiftConfirmed ||
       !account.data ||
       draftLoading ||
       busy ||
@@ -585,6 +612,7 @@ function Editor({
     return () => window.clearTimeout(timer);
   }, [
     account.data,
+    onGiftConfirmed,
     draftLoading,
     busy,
     currentDraft,
@@ -873,23 +901,25 @@ function Editor({
             onChange={setInside}
           />
         </section>
-        <div className="work-save-personalization">
-          <button
-            className="magic-button"
-            type="button"
-            disabled={
-              busy ||
-              draftLoading ||
-              (!insideDesign && innerPending) ||
-              (hasExterior && !outsideDesign && outerPending)
-            }
-            onClick={() => void submit("save")}
-          >
-            {storeText("Salvează Personalizarea Cutiuței")}
-          </button>
-          {!statusAtSummary && saveStatus}
-          {inCart && <Link to="/cos">{storeText("Vezi coșul complet")}</Link>}
-        </div>
+        {!onGiftConfirmed && (
+          <div className="work-save-personalization">
+            <button
+              className="magic-button"
+              type="button"
+              disabled={
+                busy ||
+                draftLoading ||
+                (!insideDesign && innerPending) ||
+                (hasExterior && !outsideDesign && outerPending)
+              }
+              onClick={() => void submit("save")}
+            >
+              {storeText("Salvează Personalizarea Cutiuței")}
+            </button>
+            {!statusAtSummary && saveStatus}
+            {inCart && <Link to="/cos">{storeText("Vezi coșul complet")}</Link>}
+          </div>
+        )}
         <section className="work-finishing">
           <details>
             <summary>{storeText("Detalii de atelier")}</summary>
@@ -1033,7 +1063,16 @@ function Editor({
             )}
             <p>{storeText("Tariful final apare după alegerea livrării.")}</p>
           </div>
-          {availableToBuy ? (
+          {availableToBuy && onGiftConfirmed ? (
+            <button
+              type="button"
+              className="magic-button"
+              disabled={!canConfirm}
+              onClick={() => void submit("gift")}
+            >
+              {storeText("Confirmă cutiuța pentru cadou")}
+            </button>
+          ) : availableToBuy ? (
             <>
               <div className="work-checkout-actions" aria-label={storeText("Comandă din atelier")}>
                 <button
@@ -1097,6 +1136,67 @@ function Editor({
             }}
           />
         </Suspense>
+      )}
+    </div>
+  );
+}
+
+export type GiftWorkshopSelection = { id: string; slug: string; totalBani: number; title: string };
+/** The gift wizard uses exactly the same editor, upload and confirmed configuration API. */
+export function GiftWorkshopConfigurator({
+  onConfirmed,
+}: {
+  onConfirmed: (config: GiftWorkshopSelection) => void;
+}) {
+  const { products } = useShop();
+  const [selected, select] = useState("kitten");
+  const query = useQuery({
+    queryKey: ["workshop-catalog"],
+    queryFn: async () => {
+      const response = await fetch("/api/v1/workshop");
+      if (!response.ok) throw Error();
+      return ((await response.json()) as { data: WorkshopCatalog }).data;
+    },
+  });
+  const shipping = useQuery({
+    queryKey: ["public-shipping-policy"],
+    queryFn: () => getPublicShippingPolicy(),
+    staleTime: 30000,
+  });
+  const body =
+    query.data?.bodies.find((item) => item.slug === selected) ??
+    query.data?.bodies.find((item) => ["kitten", "sunshine"].includes(item.slug));
+  return (
+    <div className="workshop gift-workshop">
+      <link rel="stylesheet" href={workshopStyles} />
+      {query.data && body ? (
+        <Editor
+          body={body}
+          data={query.data}
+          shipping={shipping.data ?? null}
+          select={select}
+          photo={
+            products.find((product) => product.id === body.slug)?.image ??
+            "/brand/music-box-universal.webp"
+          }
+          draft={null}
+          draftState={null}
+          draftLoading={false}
+          onGiftConfirmed={onConfirmed}
+        />
+      ) : (
+        <p role="status">
+          {storeText(
+            query.isPending
+              ? "Se deschide atelierul…"
+              : "Catalogul atelierului este momentan indisponibil.",
+          )}
+          {!query.isPending && (
+            <button type="button" onClick={() => void query.refetch()}>
+              {storeText("Reîncearcă")}
+            </button>
+          )}
+        </p>
       )}
     </div>
   );

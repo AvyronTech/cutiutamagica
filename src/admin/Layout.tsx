@@ -124,6 +124,7 @@ const navGroups: Array<{ label: string; items: NavItem[] }> = [
     items: [
       { path: "/admin/statistics", label: "Statistici și trafic", icon: BarChart3 },
       { path: "/admin/seo", label: "SEO și indexare", icon: SearchCheck },
+      { path: "/admin/experiences", label: "Pagini și experiențe", icon: BookOpen },
       { path: "/admin/about", label: "Despre Cutiuță", icon: BookOpen },
       { path: "/admin/notifications", label: "Notificări", icon: BellRing },
       { path: "/admin/integrations", label: "Integrări", icon: Plug },

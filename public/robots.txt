@@ -123,6 +123,7 @@ Disallow: /
 
 # End crawler preferences
 
+# The public sitemap includes the journal, collection archive and gift delivery pages in both languages.
 # Private gift/order links use HTTP noindex and private/no-store headers.
 # They are deliberately absent from every sitemap; robots.txt is not access control.
 

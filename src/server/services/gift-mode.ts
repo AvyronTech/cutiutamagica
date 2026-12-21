@@ -1,7 +1,7 @@
 import type { GiftDraft } from "@/lib/gift-mode";
 import { encryptSecretValue, decryptSecretValue } from "./growth-settings";
 import { digestHex, type CommerceEnv } from "../integrations/provider-runtime";
-export type GiftEnvelope = { token: string | null; dedication: string };
+export type GiftEnvelope = { token: string | null; dedication: string; cards?: GiftDraft["cards"] };
 export async function giftStatement(
   db: D1Database,
   env: CommerceEnv,
@@ -15,7 +15,11 @@ export async function giftStatement(
     : null;
   const data = await encryptSecretValue(
     env,
-    JSON.stringify({ token, dedication: gift.dedication } satisfies GiftEnvelope),
+    JSON.stringify({
+      token,
+      dedication: gift.dedication,
+      ...(gift.cards?.length ? { cards: gift.cards } : {}),
+    } satisfies GiftEnvelope),
     "order-gift:" + orderId,
   );
   return db

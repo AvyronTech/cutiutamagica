@@ -159,7 +159,7 @@ async function createOrder(request: Request, env: Env, ctx: ExecutionContext): P
       },
       { customerAccountId: customerAccount?.id, giftEnv: env as CommerceEnv },
     );
-    if (parsed.data.purchaseSource !== "workshop_direct") {
+    if (!parsed.data.purchaseSource) {
       await convertCartSession(request, env as CommerceEnv, result.orderId).catch(() =>
         console.warn("cart.convert_failed"),
       );

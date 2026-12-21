@@ -7426,32 +7426,6 @@ body::-webkit-scrollbar,
   color: #c9b99d;
   margin: 25px 0;
 }
-.assembly-model-pick {
-  display: flex;
-  align-items: end;
-  flex-wrap: wrap;
-  gap: 5px 12px;
-  max-width: 365px;
-  margin-block: 0 15px;
-}
-.assembly-model-pick label {
-  display: grid;
-  gap: 5px;
-  min-width: 0;
-  width: min(100%, 204px);
-  color: #d2b88b;
-  font-size: 11px;
-}
-.assembly-model-pick select {
-  min-height: 44px;
-  max-width: 100%;
-  border: 1px solid #d5b17b62;
-  border-radius: 9px;
-  padding-inline: 8px;
-  background: #2e2219;
-  color: #f7e8d0;
-  color-scheme: dark;
-}
 .assembly-dimensions {
   display: flex;
   flex-wrap: wrap;
@@ -7484,15 +7458,6 @@ body::-webkit-scrollbar,
   background: #d1ad7120;
 }
 @media (max-width: 767px) {
-  .assembly-model-pick {
-    margin-bottom: 10px;
-  }
-  .assembly-model-pick label {
-    width: min(100%, 182px);
-  }
-  .assembly-model-pick select {
-    font-size: 16px;
-  }
   .assembly-lid-button {
     margin-top: 6px;
   }
@@ -21000,17 +20965,11 @@ body:has(.chat-widget[data-open="true"]) .floating-contacts {
 
 .assembly-photo {
   position: absolute;
-  top: 53%;
-  left: 50%;
-  width: auto;
-  height: min(74%, 490px);
-  max-width: 82%;
-  aspect-ratio: 1;
-  transform: translate(-50%, -50%);
-  object-fit: cover;
-  border: 1px solid #f0c48245;
-  border-radius: 12px;
-  box-shadow: 0 16px 42px #150c07a8;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
 }
 
 .site-header .site-header__inner {
@@ -22339,5 +22298,30 @@ html[data-store-contrast="true"]
   }
   .customer-profile-fields {
     gap: 10px;
+  }
+}
+
+
+/* The romantic edition uses its own lightweight scene and preserves the whole photo, including technical diagrams. */
+.product-world[data-product-slug="falling-in-love"] {
+  --world-deep: #1a100f;
+  --world-mid: #3a241d;
+  --world-glow: #eab5aa3b;
+  --world-paper: #fae9df;
+}
+.product-world[data-product-slug="falling-in-love"] .product-world-scenery {
+  background: linear-gradient(180deg, #1a100f35, #1a100f8c 60%, #1a100f), url("/produse/falling-in-love/scene-1600.webp") center top / cover no-repeat;
+}
+.product-world[data-product-slug="falling-in-love"] .product-main-visual {
+  aspect-ratio: 10 / 9;
+}
+.product-world[data-product-slug="falling-in-love"] .product-main-visual__trigger img {
+  object-fit: contain;
+}
+.spotlight-card__melody-label { cursor: default; }
+@media (max-width: 767px) {
+  .product-world[data-product-slug="falling-in-love"] .product-world-scenery {
+    background-image: linear-gradient(180deg, #1a100f35, #1a100f8c 60%, #1a100f), url("/produse/falling-in-love/scene-768.webp");
+    background-position: center top;
   }
 }

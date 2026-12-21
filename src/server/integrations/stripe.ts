@@ -19,6 +19,7 @@ export interface StripeCheckoutInput {
   amountBani: number;
   currency: string;
   description: string;
+  returnPath?: "/cadouri-din-strainatate" | "/en/send-a-gift-to-romania";
 }
 
 type StripeSession = { id?: string; url?: string; payment_intent?: string };
@@ -153,8 +154,9 @@ export async function createStripeCheckoutSession(
   if (env.APP_ENV === "production") await verifyStripeMerchantAccount(env, key);
   const params = new URLSearchParams();
   params.set("mode", "payment");
-  params.set("success_url", `${env.PUBLIC_SITE_URL}/comanda?payment=return`);
-  params.set("cancel_url", `${env.PUBLIC_SITE_URL}/comanda?payment=cancelled`);
+  const returnPath = input.returnPath ?? "/comanda";
+  params.set("success_url", `${env.PUBLIC_SITE_URL}${returnPath}?payment=return`);
+  params.set("cancel_url", `${env.PUBLIC_SITE_URL}${returnPath}?payment=cancelled`);
   const savedCustomer = input.customerId
     ? await env.DB.prepare(
         `SELECT external_customer_id AS id FROM billing_customers
@@ -168,8 +170,12 @@ export async function createStripeCheckoutSession(
   params.set("client_reference_id", input.orderId);
   params.set("metadata[order_id]", input.orderId);
   params.set("metadata[order_number]", input.orderNumber);
-  // Stripe shows the eligible methods enabled for this account and currency.
-  params.set("locale", "ro");
+  // The direct abroad gift is prepaid by card; normal checkout retains eligible account methods.
+  if (input.returnPath) {
+    params.set("payment_method_types[0]", "card");
+    params.set("adaptive_pricing[enabled]", "false");
+  }
+  params.set("locale", input.returnPath === "/en/send-a-gift-to-romania" ? "en" : "ro");
   params.set("line_items[0][quantity]", "1");
   params.set("line_items[0][price_data][currency]", input.currency.toLowerCase());
   params.set("line_items[0][price_data][unit_amount]", String(input.amountBani));

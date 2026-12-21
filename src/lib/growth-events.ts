@@ -4,6 +4,7 @@ import type { CommerceAnalyticsItem } from "./order-contracts";
 
 export const GROWTH_EVENT_NAMES = [
   "page_view",
+  "navigation_click",
   "product_view",
   "gift_finder_started",
   "gift_finder_completed",

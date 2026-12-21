@@ -1,3 +1,4 @@
+import { storeText } from "@/i18n/storefront";
 import { storefrontRequest } from "@/lib/storefront-request";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { LayerGroup, Map as LeafletMap } from "leaflet";
@@ -190,16 +191,16 @@ export function EasyboxPicker({
             </span>
             <span className="min-w-0 flex-1">
               <strong className="block text-sm">
-                {selected ? selected.name : "Alege Easybox pe hartă"}
+                {selected ? selected.name : storeText("Alege Easybox pe hartă")}
               </strong>
               <span className="mt-0.5 block truncate text-xs text-muted-foreground">
                 {selected
                   ? lockerAddress(selected)
-                  : "Caută după localitate, stradă sau numele punctului"}
+                  : storeText("Caută după localitate, stradă sau numele punctului")}
               </span>
             </span>
             <span className="rounded-full border border-amber-700/20 px-3 py-1 text-xs font-medium text-amber-900 dark:text-amber-100">
-              {selected ? "Schimbă" : "Deschide"}
+              {selected ? storeText("Schimbă") : storeText("Deschide")}
             </span>
           </button>
         </DialogTrigger>
@@ -209,10 +210,12 @@ export function EasyboxPicker({
               <Sparkles className="h-3.5 w-3.5" /> SAMEDAY easybox
             </div>
             <DialogTitle className="font-display text-2xl sm:text-3xl">
-              Unde vrei să ajungă povestea?
+              {storeText("Unde vrei să ajungă povestea?")}
             </DialogTitle>
             <DialogDescription>
-              Alege punctul direct pe hartă sau din lista sincronizată cu rețeaua Easybox.
+              {storeText(
+                "Alege punctul direct pe hartă sau din lista sincronizată cu rețeaua Easybox.",
+              )}
             </DialogDescription>
           </DialogHeader>
 
@@ -221,12 +224,12 @@ export function EasyboxPicker({
               <div className="p-4 sm:p-5">
                 <label className="relative block">
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                  <span className="sr-only">Caută Easybox</span>
+                  <span className="sr-only">{storeText("Caută Easybox")}</span>
                   <input
                     autoFocus
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
-                    placeholder="Ex. Cluj-Napoca, Mărăști"
+                    placeholder={storeText("Ex. Cluj-Napoca, Mărăști")}
                     className="h-12 w-full rounded-xl border border-amber-900/15 bg-white/80 pl-10 pr-10 text-base outline-none transition focus:border-amber-600 focus:ring-2 focus:ring-amber-500/20 dark:bg-black/20"
                   />
                   {busy && (
@@ -235,8 +238,8 @@ export function EasyboxPicker({
                 </label>
                 <p className="mt-2 text-xs text-muted-foreground">
                   {lockers.length
-                    ? `${lockers.length} puncte apropiate găsite`
-                    : "Date oficiale de localizare, încărcate la cerere."}
+                    ? `${lockers.length} ${storeText("puncte apropiate găsite")}`
+                    : storeText("Date oficiale de localizare, încărcate la cerere.")}
                 </p>
               </div>
               <div className="max-h-[23dvh] flex-1 space-y-2 overflow-y-auto px-3 pb-4 sm:px-5 md:max-h-none">
@@ -245,7 +248,7 @@ export function EasyboxPicker({
                     role="alert"
                     className="rounded-xl bg-amber-100/80 p-3 text-sm text-amber-950 dark:bg-amber-950/40 dark:text-amber-100"
                   >
-                    {error}
+                    {storeText(error)}
                   </p>
                 )}
                 {lockers.map((locker) => (
@@ -264,7 +267,7 @@ export function EasyboxPicker({
                       </span>
                       {locker.supportsCashOnDelivery === false && (
                         <span className="mt-1 block text-xs font-medium text-amber-900 dark:text-amber-200">
-                          Plata ramburs nu este disponibilă la acest punct
+                          {storeText("Plata ramburs nu este disponibilă la acest punct")}
                         </span>
                       )}
                     </span>
@@ -279,14 +282,14 @@ export function EasyboxPicker({
               <div
                 ref={setMapNode}
                 className="absolute inset-0 z-0"
-                aria-label="Harta punctelor Easybox"
+                aria-label={storeText("Harta punctelor Easybox")}
               />
               {!lockers.length && !draft && (
                 <div className="pointer-events-none absolute inset-0 z-[1] grid place-items-center bg-[radial-gradient(circle_at_center,rgba(255,250,240,.55),rgba(233,224,203,.85))] p-8 text-center">
                   <div>
                     <MapPin className="mx-auto h-8 w-8 text-amber-800/70" />
                     <p className="mt-2 text-sm font-medium text-amber-950">
-                      Scrie localitatea pentru a vedea punctele pe hartă.
+                      {storeText("Scrie localitatea pentru a vedea punctele pe hartă.")}
                     </p>
                   </div>
                 </div>
@@ -297,8 +300,8 @@ export function EasyboxPicker({
           <div className="flex shrink-0 flex-col gap-2 border-t border-amber-900/10 bg-white/90 px-5 py-3 dark:bg-[#17120d] sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-7 sm:py-4">
             <p className="min-w-0 truncate text-xs text-muted-foreground">
               {draft
-                ? `${lockerAddress(draft)}${draft.supportsCashOnDelivery === false ? " · fără ramburs" : ""}`
-                : "Selectează un punct pentru a continua."}
+                ? `${lockerAddress(draft)}${draft.supportsCashOnDelivery === false ? " · " + storeText("fără ramburs") : ""}`
+                : storeText("Selectează un punct pentru a continua.")}
             </p>
             <button
               type="button"
@@ -310,7 +313,7 @@ export function EasyboxPicker({
               }}
               className="min-h-11 w-full shrink-0 rounded-full bg-[#5a3217] px-5 text-sm font-medium text-white shadow-lg shadow-amber-950/15 transition hover:bg-[#3f210f] disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto"
             >
-              Alege punctul de ridicare
+              {storeText("Alege punctul de ridicare")}
             </button>
           </div>
         </DialogContent>

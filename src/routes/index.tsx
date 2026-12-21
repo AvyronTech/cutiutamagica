@@ -294,14 +294,27 @@ function Index() {
                 "Este potrivită pentru copii?",
                 "Modelele prezentate sunt obiecte decorative și de colecție, nu jucării. Verifică recomandarea de vârstă și detaliile fiecărui produs.",
               ],
-              [
-                "Cât durează transportul?",
-                "Cutiuțele standard ajung, de regulă, în 2–3 zile lucrătoare. Pentru modelele speciale și personalizate, termenul estimat este de 4–7 zile lucrătoare, după confirmarea detaliilor.",
-              ],
-              [
-                "Cum pot plăti?",
-                "În pagina de comandă vezi metodele de plată disponibile și costurile înainte să confirmi. Pentru ramburs, achiți coletul la livrare.",
-              ],
+              ...(english
+                ? [
+                    [
+                      "Can I send a music box to someone in Romania?",
+                      "Yes. Choose the recipient’s address or an available locker in Romania. Delivery options, costs and delivery estimates are shown at checkout.",
+                    ],
+                    [
+                      "How can I pay for a gift from abroad?",
+                      "Choose an available online payment method at checkout to pay for your gift before it is sent. The final cost is shown in Romanian lei (RON).",
+                    ],
+                  ]
+                : [
+                    [
+                      "Cât durează transportul?",
+                      "Cutiuțele standard ajung, de regulă, în 2–3 zile lucrătoare. Pentru modelele speciale și personalizate, termenul estimat este de 4–7 zile lucrătoare, după confirmarea detaliilor.",
+                    ],
+                    [
+                      "Cum pot plăti?",
+                      "În pagina de comandă vezi metodele de plată disponibile și costurile înainte să confirmi. Pentru ramburs, achiți coletul la livrare.",
+                    ],
+                  ]),
             ].map(([q, a]) => (
               <details key={q}>
                 <summary>

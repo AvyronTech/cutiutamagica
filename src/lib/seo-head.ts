@@ -3,12 +3,32 @@ import { englishPaths, languageAlternates, languagePair } from "./store-language
 export const SITE_ORIGIN = "https://cutiutamagica.eu";
 export const DEFAULT_SOCIAL_IMAGE = `${SITE_ORIGIN}/scenes/catalog-atelier.webp`;
 
+// Each certified share crop corresponds to its catalog primary image. If an
+// administrator replaces that image, use the new source until a crop is prepared.
+const productShareImages: Readonly<Record<string, string>> = {
+  "/produse/hp-keeper/card.webp": "harry-potter-hedwig",
+  "/produse/got-winter/card.webp": "winter-is-coming",
+  "/produse/kitten/card.webp": "pisicuta-si-luna",
+  "/produse/halloween/card.webp": "halloween",
+  "/produse/sunshine/card.webp": "you-are-sunshine",
+  "/produse/falling-in-love/card.webp": "cant-help-falling-in-love",
+  "/produse/archive/lotr-rings.webp": "one-ring",
+  "/produse/archive/pirates.webp": "piratii-din-caraibe",
+};
+
+export function productShareImage(source: string): string {
+  const url = new URL(source, SITE_ORIGIN);
+  const crop = url.origin === SITE_ORIGIN && productShareImages[url.pathname];
+  return crop ? `/partajare/produs-cutiuta-muzicala-${crop}.jpg` : source;
+}
+
 type SeoHeadOptions = {
   title: string;
   description: string;
   path: string;
   image?: string;
   imageAlt?: string;
+  sharedImage?: boolean;
   type?: "website" | "article" | "product";
   robots?: "index, follow, max-image-preview:large" | "noindex, follow" | "noindex, nofollow";
 };
@@ -23,6 +43,7 @@ export function seoHead({
   path,
   image = DEFAULT_SOCIAL_IMAGE,
   imageAlt = "Cutiuțe muzicale din lemn, daruri cu melodie și poveste",
+  sharedImage = false,
   type = "website",
   robots = "index, follow, max-image-preview:large",
 }: SeoHeadOptions) {
@@ -32,7 +53,8 @@ export function seoHead({
   imageAlt = storeText(imageAlt).trim();
   const url = absoluteUrl(path);
   const pair = languagePair(path);
-  const englishCard = type !== "product" && pair && path === pair.en && englishPaths[pair.ro];
+  const englishCard =
+    !sharedImage && type !== "product" && pair && path === pair.en && englishPaths[pair.ro];
   const socialImage = absoluteUrl(
     englishCard ? "/partajare/" + englishCard.slice(1).replaceAll("/", "-") + ".jpg" : image,
   );

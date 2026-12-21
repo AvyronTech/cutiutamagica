@@ -686,9 +686,7 @@ export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {})
                 pendingPayment.items,
               );
               // Consume only purchased quantities; preserve other items added after checkout began.
-              for (const purchased of pendingPayment.source === "workshop_direct"
-                ? []
-                : pendingPayment.items) {
+              for (const purchased of pendingPayment.source ? [] : pendingPayment.items) {
                 const current = itemsDetailed.find((i) => i.id === purchased.id);
                 if (current) setQty(current.id, Math.max(0, current.qty - purchased.qty));
               }

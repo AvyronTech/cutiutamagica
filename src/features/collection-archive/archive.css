@@ -1,0 +1,572 @@
+.collection-archive {
+  --archive-ink: #f9f0e2;
+  --archive-muted: #e2d2bd;
+  --archive-gold: #e9c485;
+  --archive-line: rgb(215 178 113 / 28%);
+  color: var(--archive-ink);
+  background: radial-gradient(ellipse at 50% 30%, #472d20, #241913 44%, #17110e 84%);
+  overflow: clip;
+  font-family: var(--font-sans, Inter, sans-serif);
+  line-height: 1.65;
+}
+.collection-archive :is(h1, h2, h3) {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  color: var(--archive-ink);
+  margin: 0;
+}
+.collection-archive p {
+  margin: 0;
+}
+.collection-archive img {
+  display: block;
+  width: 100%;
+}
+.collection-archive a:focus-visible {
+  outline: 2px solid #ffd79a;
+  outline-offset: 4px;
+}
+.collection-archive__hero,
+.collection-archive__room-heading {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: center;
+  overflow: hidden;
+}
+.collection-archive__hero {
+  min-height: clamp(390px, 41vw, 640px);
+  padding: clamp(76px, 9vw, 135px) max(6vw, 24px) clamp(55px, 8vw, 100px);
+}
+.collection-archive__hero > img,
+.collection-archive__room-heading > img,
+.collection-archive__chapter > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+}
+.collection-archive__hero::after,
+.collection-archive__room-heading::after,
+.collection-archive__chapter::after {
+  position: absolute;
+  content: "";
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.collection-archive__hero::after {
+  background:
+    linear-gradient(90deg, rgb(20 12 8 / 81%), rgb(20 12 8 / 56%) 48%, rgb(20 12 8 / 7%) 87%),
+    linear-gradient(0deg, #241913 0%, transparent 28%);
+}
+.collection-archive__hero-copy {
+  max-width: 680px;
+  text-align: left;
+}
+.collection-archive__eyebrow {
+  color: var(--archive-gold);
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.73rem;
+  font-weight: 650;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+.collection-archive__hero h1 {
+  margin: 14px 0 18px;
+  font-size: clamp(3.2rem, 6.4vw, 6.15rem);
+}
+.collection-archive__hero-copy > p:not(.collection-archive__eyebrow) {
+  color: #f0dfc8;
+  font-size: clamp(1rem, 1.45vw, 1.24rem);
+  max-width: 39rem;
+  text-wrap: pretty;
+}
+.collection-archive__hero-link,
+.collection-archive__room-link {
+  display: inline-flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  padding: 11px 22px;
+  border: 1px solid rgb(225 181 117 / 55%);
+  border-radius: 100px;
+  color: #ffdda9;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  background: rgb(35 23 14 / 65%);
+  margin-top: 25px;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.collection-archive__hero-link:hover,
+.collection-archive__room-link:hover {
+  background: #e8c68a;
+  color: #21180d;
+}
+.collection-archive__chapters {
+  max-width: 1220px;
+  margin: -20px auto 60px;
+  padding: 0 24px;
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  scroll-margin-top: 90px;
+}
+.collection-archive__chapter {
+  min-height: 163px;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: end;
+  border: 1px solid var(--archive-line);
+  border-radius: 16px;
+  overflow: hidden;
+  text-decoration: none;
+  color: var(--archive-ink);
+  background: #23170f;
+}
+.collection-archive__chapter::after {
+  background: linear-gradient(0deg, #1d130ef5 0%, #211408a3 54%, #21140822 100%);
+}
+.collection-archive__chapter > img {
+  transition: transform 0.45s ease;
+}
+.collection-archive__chapter:hover > img {
+  transform: scale(1.035);
+}
+.collection-archive__chapter-copy {
+  display: grid;
+  gap: 3px;
+  padding: 17px 19px;
+  position: relative;
+}
+.collection-archive__chapter-number {
+  font-size: 0.68rem;
+  letter-spacing: 0.13em;
+  color: var(--archive-gold);
+  text-transform: uppercase;
+  font-weight: 650;
+}
+.collection-archive__chapter-copy strong {
+  font:
+    600 clamp(1.4rem, 2.3vw, 2.1rem)/1.1 "Cormorant Garamond",
+    Georgia,
+    serif;
+}
+.collection-archive__chapter-caption {
+  color: var(--archive-muted);
+  font-size: 0.82rem;
+  padding-right: 14px;
+}
+.collection-archive__chapter-copy > svg {
+  position: absolute;
+  bottom: 20px;
+  right: 12px;
+  color: var(--archive-gold);
+}
+.collection-archive__room {
+  max-width: 1220px;
+  margin: 0 auto 72px;
+  padding: 0 24px;
+  scroll-margin-top: 88px;
+  text-align: center;
+}
+.collection-archive__room-heading {
+  min-height: clamp(245px, 26vw, 350px);
+  border: 1px solid var(--archive-line);
+  border-radius: 20px;
+  padding: clamp(40px, 7vw, 76px) 20px;
+}
+.collection-archive__room-heading::after {
+  background:
+    linear-gradient(90deg, #1b120b8e, #1b120be0 50%, #1b120b8e),
+    linear-gradient(0deg, #23180fcc, transparent 70%);
+}
+.collection-archive__room-copy {
+  max-width: 710px;
+  margin-inline: auto;
+}
+.collection-archive__room-copy .collection-archive__eyebrow {
+  justify-content: center;
+}
+.collection-archive__room-heading h2 {
+  font-size: clamp(2.4rem, 4vw, 4.1rem);
+  margin: 10px 0 14px;
+  text-wrap: balance;
+}
+.collection-archive__room-heading p:not(.collection-archive__eyebrow) {
+  color: #f1e4d3;
+  font-size: clamp(0.95rem, 1.3vw, 1.08rem);
+  text-wrap: pretty;
+}
+.collection-archive__album {
+  display: grid;
+  gap: clamp(32px, 5vw, 58px);
+  margin-top: 46px;
+  text-align: left;
+  position: relative;
+}
+.collection-archive__album-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1.11fr) minmax(0, 1fr);
+  gap: clamp(22px, 5vw, 64px);
+  align-items: center;
+  padding: 0 clamp(0px, 2vw, 26px) 32px;
+  border-bottom: 1px solid var(--archive-line);
+}
+.collection-archive__album-entry:nth-child(even) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.11fr);
+}
+.collection-archive__album-entry:nth-child(even) .collection-archive__print {
+  order: 2;
+}
+.collection-archive__print {
+  margin: 0;
+  background: #dec8a6;
+  border: 1px solid #f1d8ac;
+  padding: 12px 12px 0;
+  box-shadow:
+    0 14px 34px #0604036b,
+    inset 0 0 18px #956b3455;
+  border-radius: 3px;
+  transform: rotate(-0.65deg);
+}
+.collection-archive__album-entry:nth-child(even) .collection-archive__print {
+  transform: rotate(0.65deg);
+}
+.collection-archive__print img {
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border: 1px solid #7150378c;
+}
+.collection-archive__print figcaption {
+  color: #513827;
+  font:
+    italic 600 0.79rem/1.35 "Cormorant Garamond",
+    Georgia,
+    serif;
+  text-align: center;
+  padding: 10px 4px 11px;
+}
+.collection-archive__album-copy {
+  display: grid;
+  gap: 12px;
+}
+.collection-archive__folio {
+  color: var(--archive-gold);
+  font-size: 0.76rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+.collection-archive__album-copy h3 {
+  font-size: clamp(2rem, 3.2vw, 3.1rem);
+}
+.collection-archive__motif {
+  font:
+    italic 600 clamp(1.2rem, 1.85vw, 1.52rem)/1.25 "Cormorant Garamond",
+    Georgia,
+    serif;
+  color: var(--archive-gold);
+}
+.collection-archive__album-copy
+  > p:not(.collection-archive__folio, .collection-archive__motif, .collection-archive__archived) {
+  color: var(--archive-muted);
+  font-size: 0.96rem;
+  text-wrap: pretty;
+}
+.collection-archive__archived {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #d7bc96;
+  font-size: 0.81rem;
+  font-weight: 500;
+}
+.collection-archive__catalog {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 18px;
+  margin: 28px auto 0;
+  text-align: left;
+}
+.collection-archive__catalog--upcoming {
+  max-width: 790px;
+}
+.collection-archive__catalog--upcoming .collection-archive__catalog-box {
+  flex-basis: calc((100% - 18px) / 2);
+}
+.collection-archive__catalog > p {
+  width: 100%;
+  text-align: center;
+  color: var(--archive-muted);
+}
+.collection-archive__catalog-box {
+  flex: 0 1 calc((100% - 36px) / 3);
+  min-width: 0;
+  border: 1px solid var(--archive-line);
+  background: linear-gradient(150deg, #35251b, #211710);
+  border-radius: 15px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.collection-archive__catalog-image {
+  display: block;
+  aspect-ratio: 4/3;
+  overflow: hidden;
+  background: #2b2118;
+}
+.collection-archive__catalog-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.4s ease;
+}
+.collection-archive__catalog-image:hover img {
+  transform: scale(1.035);
+}
+.collection-archive__catalog-copy {
+  padding: clamp(16px, 2.2vw, 24px);
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  flex: 1;
+}
+.collection-archive__status {
+  font-size: 0.76rem;
+  color: #eac68c;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.collection-archive__status span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+.collection-archive__status--available {
+  color: #a4d5b3;
+}
+.collection-archive__catalog-copy h3 {
+  font-size: clamp(1.68rem, 2.6vw, 2.3rem);
+}
+.collection-archive__catalog-copy
+  > p:not(.collection-archive__status, .collection-archive__melody) {
+  color: var(--archive-muted);
+  font-size: 0.9rem;
+  text-wrap: pretty;
+}
+.collection-archive__melody {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #e1c7a2;
+  font-size: 0.82rem;
+}
+.collection-archive__text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--archive-gold);
+  text-decoration: none;
+  font-size: 0.87rem;
+  font-weight: 600;
+  margin-top: auto;
+  padding-top: 7px;
+}
+.collection-archive__text-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.collection-archive__closing {
+  padding: 12px 20px 60px;
+  color: var(--archive-gold);
+  text-align: center;
+}
+.collection-archive__closing > svg {
+  margin-inline: auto;
+}
+.collection-archive__closing > p {
+  margin: 12px auto 0;
+  color: var(--archive-ink);
+  font:
+    italic 600 clamp(1.8rem, 4vw, 2.8rem)/1.1 "Cormorant Garamond",
+    Georgia,
+    serif;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .collection-archive [data-archive-entered="true"] {
+    animation: archive-entry 0.55s ease-out both;
+  }
+  @keyframes archive-entry {
+    from {
+      transform: translateY(13px);
+      opacity: 0.86;
+    }
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+}
+@media (max-width: 800px) {
+  .collection-archive__catalog-box {
+    flex-basis: calc((100% - 18px) / 2);
+  }
+  .collection-archive__hero {
+    text-align: center;
+    min-height: 470px;
+    padding: 85px 24px 70px;
+  }
+  .collection-archive__hero > img {
+    object-position: 55% center;
+  }
+  .collection-archive__hero::after {
+    background:
+      linear-gradient(90deg, #1b110e70, #1b110eab 22%, #1b110eab 78%, #1b110e70),
+      linear-gradient(0deg, #241913 0%, transparent 40%);
+  }
+  .collection-archive__hero-copy {
+    text-align: center;
+    margin-inline: auto;
+  }
+  .collection-archive__hero .collection-archive__eyebrow {
+    justify-content: center;
+  }
+  .collection-archive__chapter {
+    min-height: 146px;
+  }
+  .collection-archive__chapter-copy {
+    padding: 12px;
+  }
+  .collection-archive__chapter-caption {
+    display: none;
+  }
+  .collection-archive__chapter-copy > svg {
+    position: static;
+    margin-top: 3px;
+  }
+  .collection-archive__album-entry,
+  .collection-archive__album-entry:nth-child(even) {
+    grid-template-columns: 1fr;
+    gap: 23px;
+    max-width: 640px;
+    margin-inline: auto;
+    padding-bottom: 32px;
+  }
+  .collection-archive__album-entry:nth-child(even) .collection-archive__print {
+    order: 0;
+  }
+  .collection-archive__album-copy {
+    text-align: center;
+    gap: 10px;
+  }
+  .collection-archive__archived {
+    justify-content: center;
+  }
+}
+@media (max-width: 520px) {
+  .collection-archive__hero {
+    min-height: 438px;
+    padding: 65px 18px 62px;
+  }
+  .collection-archive__hero h1 {
+    font-size: clamp(2.85rem, 10.1vw, 3.9rem);
+  }
+  .collection-archive__hero-copy > p:not(.collection-archive__eyebrow) {
+    font-size: 0.98rem;
+    line-height: 1.6;
+  }
+  .collection-archive__chapters {
+    padding: 0 12px;
+    gap: 7px;
+    margin: -11px auto 35px;
+  }
+  .collection-archive__chapter {
+    min-height: 114px;
+    border-radius: 10px;
+  }
+  .collection-archive__chapter-copy {
+    padding: 9px 5px;
+    text-align: center;
+    justify-items: center;
+  }
+  .collection-archive__chapter-copy strong {
+    font-size: clamp(1.16rem, 4.6vw, 1.6rem);
+    text-wrap: balance;
+  }
+  .collection-archive__chapter-number {
+    font-size: 0.55rem;
+    letter-spacing: 0.06em;
+  }
+  .collection-archive__room {
+    padding: 0 13px;
+    margin-bottom: 46px;
+  }
+  .collection-archive__room-heading {
+    min-height: 247px;
+    padding: 30px 15px;
+    border-radius: 14px;
+  }
+  .collection-archive__room-heading h2 {
+    font-size: 2.45rem;
+  }
+  .collection-archive__room-heading > img {
+    object-position: 50% center;
+  }
+  .collection-archive__room-heading::after {
+    background:
+      linear-gradient(90deg, #2115099c, #211509cc 45%, #2115099c),
+      linear-gradient(0deg, #211509ad, transparent 58%);
+  }
+  .collection-archive__album {
+    margin-top: 26px;
+    gap: 30px;
+  }
+  .collection-archive__print {
+    padding: 8px 8px 0;
+    transform: none;
+  }
+  .collection-archive__album-entry:nth-child(even) .collection-archive__print {
+    transform: none;
+  }
+  .collection-archive__album-copy {
+    padding-inline: 5px;
+  }
+  .collection-archive__catalog,
+  .collection-archive__catalog--upcoming {
+    gap: 13px;
+    margin-top: 19px;
+  }
+  .collection-archive__catalog-box,
+  .collection-archive__catalog--upcoming .collection-archive__catalog-box {
+    flex-basis: 100%;
+  }
+  .collection-archive__catalog-copy {
+    padding: 16px 18px 20px;
+  }
+  .collection-archive__closing {
+    padding-bottom: 40px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .collection-archive *,
+  .collection-archive *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

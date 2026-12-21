@@ -1,5 +1,5 @@
 import { savedManualWorkshopPhotoKey } from "./workshop-framing";
-import { withCartFragrance } from "./cart-fragrance";
+import { withCartFragrance, workshopCartSelectionsSql } from "./cart-fragrance";
 import type { UnitSnapshot, WorkshopUnit } from "@/lib/workshop-dossier";
 import { printSheets, type PrintTile } from "@/lib/workshop-print";
 import { narrativeTiles } from "@/lib/workshop-copy";
@@ -58,7 +58,7 @@ export async function runWorkshopPrint(env: Env, id: string) {
   if (!task) return;
   try {
     const unit = await env.DB.prepare(
-      `SELECT s.id,s.serial_code,s.public_token,s.studio_unit unit,s.created_at issued,o.order_number,oi.personalization_json cartSelections,coalesce(oi.workshop_standard_json,oi.personalization_json) snapshot,
+      `SELECT s.id,s.serial_code,s.public_token,s.studio_unit unit,s.created_at issued,o.order_number,${workshopCartSelectionsSql} cartSelections,coalesce(oi.workshop_standard_json,oi.personalization_json) snapshot,
  coalesce((SELECT image_id FROM studio_production_images WHERE serial_id=s.id AND side='inside' ORDER BY version DESC LIMIT 1),
           CASE WHEN json_extract(oi.personalization_json,'$.manual.photoStatus')='ready' THEN json_extract(oi.personalization_json,'$.manual.photoId') END) processedInside,
  (SELECT image_id FROM studio_production_images WHERE serial_id=s.id AND side='outside' ORDER BY version DESC LIMIT 1) processedOutside,

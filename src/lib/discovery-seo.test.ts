@@ -17,20 +17,21 @@ import {
   findEditorialArticle,
 } from "@/data/editorial-articles";
 import { renderLlmsTxt } from "./seo-llms";
-import { renderProductSitemap, renderSitemap, renderTextSitemap } from "./seo-sitemap";
+import {
+  isGuideSitemapPath,
+  renderProductSitemap,
+  renderSitemap,
+  renderTextSitemap,
+} from "./seo-sitemap";
 import type { SitemapProduct } from "./seo-sitemap";
 
 describe("product discovery and search metadata", () => {
   it("keeps the static guide sitemap aligned with canonical guide routes", () => {
     const xml = readFileSync(resolve("public/sitemap-guides.xml"), "utf8");
     const urls = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
-    const expected = [
-      "https://cutiutamagica.eu/cadouri",
-      ...giftGuides.map((guide) => `https://cutiutamagica.eu/cadouri/${guide.slug}`),
-      ...editorialArticles.map(
-        (article) => `https://cutiutamagica.eu${editorialArticlePath(article.slug)}`,
-      ),
-    ];
+    const expected = [...renderSitemap([]).matchAll(/<loc>([^<]+)<\/loc>/g)]
+      .map((match) => match[1])
+      .filter((url) => isGuideSitemapPath(new URL(url).pathname));
     expect(urls).toEqual(expected);
     expect(new Set(urls).size).toBe(expected.length);
     expect((xml.match(/<lastmod>/g) ?? []).length).toBe(expected.length);
@@ -48,12 +49,7 @@ describe("product discovery and search metadata", () => {
       (match) => match[1],
     );
     expect(coreUrls).toEqual(
-      allStaticUrls.filter(
-        (url) =>
-          url !== "https://cutiutamagica.eu/cadouri" &&
-          !url.includes("/cadouri/") &&
-          !url.includes("/articole/"),
-      ),
+      allStaticUrls.filter((url) => !isGuideSitemapPath(new URL(url).pathname)),
     );
     expect(new Set([...coreUrls, ...urls]).size).toBe(coreUrls.length + urls.length);
     const dynamicEntries = new Map(
@@ -142,6 +138,7 @@ describe("product discovery and search metadata", () => {
       "fairy",
       "pirates",
       "starwars-dad",
+      "falling-in-love",
     ]);
     expect(giftGuides.length).toBeGreaterThanOrEqual(16);
     expect(new Set(giftGuides.map((guide) => guide.slug)).size).toBe(giftGuides.length);
