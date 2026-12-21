@@ -222,7 +222,7 @@ async function createOrder(request: Request, env: Env, ctx: ExecutionContext): P
   } catch (error) {
     if (error instanceof CheckoutError) {
       return json(
-        { error: { code: "ORDER_REJECTED", message: error.message } },
+        { error: { code: error.code, message: error.message } },
         { status: error.status },
       );
     }

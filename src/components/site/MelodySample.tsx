@@ -2,7 +2,7 @@ import { storeText } from "@/i18n/storefront";
 import { trackGrowthEvent } from "@/lib/growth-events";
 import { useEffect, useRef, useState } from "react";
 import { Music2, Play, Pause, Square } from "lucide-react";
-import { useProductExperience } from "@/lib/use-product-experience";
+import { useProductExperience, type ProductExperience } from "@/lib/use-product-experience";
 import { playStoreAudio, stopStoreAudio } from "@/lib/store-audio";
 
 export function MelodySample({
@@ -11,11 +11,15 @@ export function MelodySample({
   onPlayingChange,
   placement = "inline",
   showTitle = true,
+  verifiedAudio,
+  modelName,
 }: {
   slug: string;
   melody: string;
   placement?: "inline" | "card-action" | "photo";
   showTitle?: boolean;
+  verifiedAudio?: ProductExperience["audio"];
+  modelName?: string;
   onPlayingChange?: (playing: boolean) => void;
 }) {
   const title = melody;
@@ -42,7 +46,8 @@ export function MelodySample({
     observer.observe(box.current);
     return () => observer.disconnect();
   }, []);
-  const audio = useProductExperience(slug, near).data?.audio;
+  const fetchedAudio = useProductExperience(slug, near && verifiedAudio === undefined).data?.audio;
+  const audio = verifiedAudio === undefined ? fetchedAudio : verifiedAudio;
   useEffect(() => {
     const el = player.current;
     const hide = () => {
@@ -71,8 +76,8 @@ export function MelodySample({
           className={cardAction ? "spotlight-card__link spotlight-card__play" : "melody-sample"}
           aria-label={
             cardAction
-              ? `${label} · ${storeText(title)}`
-              : `${storeText(playing ? (photo ? "Oprește melodia:" : "Pune pe pauză:") : "Ascultă:")} ${storeText(title)}`
+              ? `${label} · ${storeText(title)}${modelName ? ` · ${modelName}` : ""}`
+              : `${storeText(playing ? (photo ? "Oprește melodia:" : "Pune pe pauză:") : "Ascultă:")} ${storeText(title)}${modelName ? ` · ${modelName}` : ""}`
           }
           aria-pressed={playing}
           disabled={!audio}
@@ -94,7 +99,7 @@ export function MelodySample({
           {cardAction && (
             <span>
               {label}
-              <small title={storeText(title)}>{storeText(title)}</small>
+              {showTitle && <small title={storeText(title)}>{storeText(title)}</small>}
             </span>
           )}
         </button>

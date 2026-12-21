@@ -38,11 +38,7 @@ export function ProductStockStatus({ standardDelivery }: { standardDelivery: boo
         {storeText("În stoc")}
       </button>
       <p className="product-stock-status__hint" id={hintId} hidden={!visible}>
-        {storeText(
-          standardDelivery
-            ? "Livrare medie aprox. 2–5 zile"
-            : "Livrare Rapidă Disponibilă - sub 2 zile",
-        )}
+        {storeText("Disponibilă pentru comandă. Termenul de transport se confirmă separat.")}
       </p>
     </div>
   );

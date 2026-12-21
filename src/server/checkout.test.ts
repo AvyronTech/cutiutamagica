@@ -680,7 +680,9 @@ describe("secure checkout", () => {
       "registered@example.test",
     ]);
     for (const [email] of send.mock.calls) {
-      expect(email.text).toContain("Livrare estimată de magazin");
+      expect(email.text).toContain(
+        "Termenul estimat va fi disponibil după confirmarea curierului.",
+      );
       expect(email.text).toContain("https://shop.test/");
       expect(email.html).toContain("mailto:contact@cutiutamagica.eu");
     }
@@ -2711,6 +2713,105 @@ describe("atelierul comercial", () => {
     expect(await (await call(draftPath, "GET"))?.json()).toMatchObject({
       data: { cartPending: false, revision: 3 },
     });
+  });
+
+  it("distinguishes real stock from stale personalisation and recovers only the owner's immutable choices", async () => {
+    const { handleWorkshopFiles } = await import("./api/workshop-configurations");
+    const uid = "recovery-owner",
+      token = "b".repeat(64),
+      otherToken = "c".repeat(64);
+    sqlite.exec(`INSERT INTO customers(id,email,email_normalized,full_name,customer_type,account_subject) VALUES('recovery-customer','test@example.test','test@example.test','Client QA','registered','recovery-owner');
+      INSERT INTO review_accounts(id,email,display_name,password_hash,password_salt,customer_id) VALUES('recovery-owner','test@example.test','Client QA','test','test','recovery-customer');
+      INSERT INTO review_accounts(id,email,display_name,password_hash,password_salt) VALUES('recovery-other','other@example.test','Alt QA','test','test');
+      UPDATE product_variants SET inventory_policy='deny' WHERE id='variant_kitten_standard';
+      UPDATE inventory_levels SET on_hand_quantity=4,reserved_quantity=0,safety_stock_quantity=0 WHERE variant_id='variant_kitten_standard';
+      UPDATE service_offerings SET status='active' WHERE id='studio-wrap'; UPDATE billing_prices SET status='active' WHERE service_offering_id='studio-wrap';`);
+    for (const [user, key] of [
+      [uid, token],
+      ["recovery-other", otherToken],
+    ])
+      sqlite
+        .prepare("INSERT INTO review_sessions VALUES(?,?,?)")
+        .run(await digest(key), user, Math.floor(Date.now() / 1000) + 3600);
+    const inside = crypto.randomUUID();
+    sqlite
+      .prepare(
+        "INSERT INTO studio_images(id,account_id,storage_key,width,height,bytes,state) VALUES(?,?,?,?,?,500,'ready')",
+      )
+      .run(inside, uid, inside, 550, 410);
+    env.MEDIA.head = vi.fn(async () => ({ size: 500 }) as R2Object);
+    const framing = { sourceWidth: 410, sourceHeight: 550, x: 0.75, y: -0.5, zoom: 1, angle: 90 };
+    const configInput = {
+      body: "kitten",
+      version: 2,
+      melody: "kitten",
+      inside,
+      outside: null,
+      original: null,
+      insideCrop: framing,
+      insideBrief: "",
+      outsideBrief: "",
+      extras: ["studio-wrap"],
+      confirmed: true,
+    };
+    const call = async (path: string, method: string, body?: object, key = token) =>
+      handleWorkshopFiles(
+        new Request("https://shop.test" + path, {
+          method,
+          headers: {
+            origin: "https://shop.test",
+            cookie: "cm_reviewer=" + key,
+            "content-type": "application/json",
+          },
+          ...(body ? { body: JSON.stringify(body) } : {}),
+        }),
+        env as Env,
+      );
+    const created = await call("/api/v1/workshop/configurations", "POST", configInput);
+    expect(created?.status).toBe(201);
+    const { data: config } = (await created!.json()) as { data: { id: string; total: number } };
+    const original = sqlite
+      .prepare("SELECT snapshot_json FROM studio_configurations WHERE id=?")
+      .get(config.id)?.snapshot_json;
+    const checkout = async () => {
+      const attempt = request("/api/v1/orders", {
+        ...input(),
+        items: [{ productId: `studio-${config.id}`, quantity: 1 }],
+      });
+      attempt.headers.set("cookie", "cm_reviewer=" + token);
+      return handleApiRequest(attempt, env, { waitUntil: vi.fn() } as unknown as ExecutionContext);
+    };
+    sqlite.exec(
+      "UPDATE inventory_levels SET on_hand_quantity=0 WHERE variant_id='variant_kitten_standard'",
+    );
+    const stock = await checkout();
+    expect(stock?.status).toBe(409);
+    expect(await stock!.json()).toMatchObject({ error: { code: "ORDER_REJECTED" } });
+    sqlite.exec(
+      "UPDATE inventory_levels SET on_hand_quantity=4 WHERE variant_id='variant_kitten_standard'; UPDATE service_offerings SET status='retired' WHERE id='studio-wrap'",
+    );
+    const stale = await checkout();
+    expect(stale?.status).toBe(409);
+    expect(await stale!.json()).toMatchObject({ error: { code: "STUDIO_CONFIGURATION_STALE" } });
+    const path = `/api/v1/workshop/configurations/${config.id}/recovery`;
+    expect((await call(path, "GET", undefined, otherToken))?.status).toBe(404);
+    const recovery = await call(path, "GET");
+    expect(recovery?.status).toBe(200);
+    expect(await recovery!.json()).toMatchObject({
+      data: { draft: { inside, insideCrop: framing, melody: "kitten", extras: ["studio-wrap"] } },
+    });
+    const updated = await call("/api/v1/workshop/configurations", "POST", {
+      ...configInput,
+      extras: [],
+      recoveryConfigurationId: config.id,
+    });
+    expect(updated?.status).toBe(201);
+    expect(await updated!.json()).toMatchObject({ data: { replacedId: config.id } });
+    expect(
+      sqlite.prepare("SELECT snapshot_json FROM studio_configurations WHERE id=?").get(config.id)
+        ?.snapshot_json,
+    ).toBe(original);
+    expect(sqlite.prepare("SELECT count(*) n FROM orders").get()?.n).toBe(0);
   });
 
   it("takes a direct workshop order to Stripe while preserving the buyer’s separate cart", async () => {

@@ -15,6 +15,32 @@ type SpinConfig = {
   status: string;
 };
 
+export async function publicProductAudio(env: Env, preview = false, slug: string | null = null) {
+  const rows = await env.DB.prepare(
+    `
+    SELECT p.slug, pac.display_name, pm.id AS media_id, pm.mime_type, pm.duration_seconds
+    FROM product_audio_config pac
+    JOIN products p ON p.id=pac.product_id AND p.status='active' AND p.published_at IS NOT NULL AND p.product_type='music_box'
+    JOIN product_media pm ON pm.id=pac.media_id AND pm.product_id=p.id
+    WHERE (?1 IS NULL OR p.slug=?1) AND pac.public_enabled=1 AND pac.status='active' AND pm.media_type='audio'
+      AND pm.status='active' AND pm.public_access=1 AND ${mediaApprovalSql("pm", preview)}
+  `,
+  )
+    .bind(slug)
+    .all<{
+      slug: string;
+      display_name: string | null;
+      media_id: string;
+      mime_type: string | null;
+      duration_seconds: number | null;
+    }>();
+  return rows.results.map(({ slug, ...audio }) => ({
+    slug,
+    ...audio,
+    url: `/media/${audio.media_id}`,
+  }));
+}
+
 export async function getPublicProductExperience(env: Env, slug: string): Promise<Response> {
   const product = await env.DB.prepare(
     `
@@ -40,17 +66,9 @@ export async function getPublicProductExperience(env: Env, slug: string): Promis
     )
       .bind(product.id)
       .all(),
-    env.DB.prepare(
-      `
-      SELECT pac.display_name, pm.id AS media_id, pm.mime_type, pm.duration_seconds
-      FROM product_audio_config pac
-      JOIN product_media pm ON pm.id = pac.media_id
-      WHERE pac.product_id = ?1 AND pac.public_enabled = 1 AND pac.status = 'active'
-        AND pm.status = 'active' AND pm.public_access = 1 AND ${mediaApprovalSql("pm", localMediaPreview(env))}
-    `,
-    )
-      .bind(product.id)
-      .first(),
+    publicProductAudio(env, localMediaPreview(env), product.slug).then(
+      (rows) => rows.find((row) => row.slug === product.slug) ?? null,
+    ),
     env.DB.prepare(
       `
       SELECT sc.enabled, sc.spin_type, cover.id AS cover_media_id, primary_asset.id AS primary_media_id, sc.frame_count, sc.status
@@ -112,7 +130,15 @@ export async function getPublicProductExperience(env: Env, slug: string): Promis
     data: {
       product,
       gallery: media.results.map((item) => ({ ...item, url: `/media/${item.id}` })),
-      audio: audio ? { ...audio, url: `/media/${audio.media_id}` } : null,
+      audio: audio
+        ? {
+            display_name: audio.display_name,
+            media_id: audio.media_id,
+            mime_type: audio.mime_type,
+            duration_seconds: audio.duration_seconds,
+            url: audio.url,
+          }
+        : null,
       spin360: completeSpin,
       animation: animation
         ? {

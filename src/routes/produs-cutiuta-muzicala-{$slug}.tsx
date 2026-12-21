@@ -44,9 +44,9 @@ import { ProductDeliveryEstimate } from "@/components/site/ProductDeliveryEstima
 import { ProductMobileBuyBar } from "@/components/site/ProductMobileBuyBar";
 import { trackGrowthEvent } from "@/lib/growth-events";
 import { productShareImage, seoHead } from "@/lib/seo-head";
-import { productIdFromPublicSlug, productPath } from "@/lib/product-url";
+import { sameMelodyModels } from "@/lib/melody-collection";
+import { productIdFromPublicSlug, productPath, productLink } from "@/lib/product-url";
 import { getPublicShippingPolicy } from "@/lib/shipping-policy.functions";
-import { bucharestDay } from "@/lib/magic-express";
 
 export const Route = createFileRoute("/produs-cutiuta-muzicala-{$slug}")({
   component: ProductPage,
@@ -70,7 +70,6 @@ export const Route = createFileRoute("/produs-cutiuta-muzicala-{$slug}")({
       reviews,
       shippingPolicy,
       videoSchema,
-      deliveryReferenceDay: bucharestDay(),
       extraProperties: productExtraProperties(
         product.id,
         isAvailable(product),
@@ -195,12 +194,7 @@ function ProductOperation({ mechanismType }: { mechanismType?: string }) {
 }
 
 function ProductPage() {
-  const {
-    product: loadedProduct,
-    reviews,
-    shippingPolicy,
-    deliveryReferenceDay,
-  } = Route.useLoaderData();
+  const { product: loadedProduct, reviews, shippingPolicy } = Route.useLoaderData();
   const {
     addToCart,
     products,
@@ -765,12 +759,19 @@ function ProductPage() {
           {available && (
             <ProductDeliveryEstimate
               priority={extras.includes("extra-priority")}
-              standardDays={kitten ? 4 : 2}
               policy={shippingPolicy}
-              referenceDay={deliveryReferenceDay}
             />
           )}
 
+          {sameMelodyModels(product, products).map((model) => (
+            <Link
+              key={model.id}
+              {...productLink(model.id)}
+              className="block text-sm underline underline-offset-4 mt-2"
+            >
+              {storeText("Aceeași melodie, alt model")} · {storeText(model.shortName || model.name)}
+            </Link>
+          ))}
           <ProductShare id={product.id} name={product.name} tagline={product.tagline} />
         </div>
       </div>

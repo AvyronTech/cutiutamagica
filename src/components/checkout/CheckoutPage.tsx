@@ -188,6 +188,7 @@ export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {})
   const [confirmation, setConfirmation] = useState<WebsiteOrderPublicResult | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
+  const [stalePersonalization, setStalePersonalization] = useState(false);
   const [website, setWebsite] = useState("");
   const [form, setForm] = useState(emptyForm);
   const previousOwner = useRef<string | undefined>(undefined);
@@ -780,6 +781,7 @@ export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {})
       toast.error(storeText(message));
     };
     setSubmitError("");
+    setStalePersonalization(false);
     if (!config) return fail("Așteaptă încărcarea opțiunilor de plată și livrare.");
     if (!consent) return fail("Confirmă termenii comenzii și politica de retur.");
     if (totalQty === 0 && !submissionLocked) return fail("Coșul este gol.");
@@ -834,9 +836,11 @@ export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {})
       });
       const payload = (await response.json()) as {
         data?: WebsiteOrderPublicResult;
-        error?: { message?: string };
+        error?: { message?: string; code?: string };
       };
       if (!response.ok || !payload.data) {
+        if (response.status === 409 && payload.error?.code === "STUDIO_CONFIGURATION_STALE")
+          setStalePersonalization(true);
         if (response.status >= 400 && response.status < 500) {
           setSubmissionLocked(false);
           idempotencyKey.current = null;
@@ -1525,6 +1529,26 @@ export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {})
         >
           {storeText(submitError)}
         </p>
+      )}
+      {stalePersonalization && (
+        <div className="rounded-xl border border-amber-400/40 p-3 text-sm">
+          {orderLines
+            .filter((line) => line.productId.startsWith("studio-"))
+            .map((line) => (
+              <Link
+                key={line.productId}
+                to="/personalizeaza"
+                search={{ recovery: line.productId.slice(7) }}
+                onClick={workshop?.onClose}
+                className="block underline underline-offset-4 py-2"
+              >
+                {storeText("Verifică din nou personalizarea")}
+                {!workshop && itemsDetailed.length > 1
+                  ? ` · ${storeText(itemsDetailed.find((item) => item.id === line.productId)?.product.name ?? "")}`
+                  : ""}
+              </Link>
+            ))}
+        </div>
       )}
     </form>
   );

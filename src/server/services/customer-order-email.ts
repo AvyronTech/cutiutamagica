@@ -1,7 +1,7 @@
 import { smartShipTrackingUrl } from "../integrations/smartship";
 import { SAMEDAY_TRACKING_URL } from "@/lib/sameday-eawb";
 import { productPath } from "@/lib/product-url";
-import { bucharestDay, formatMagicExpressDay, magicExpressDeliveryDay } from "@/lib/magic-express";
+import { formatMagicExpressDay } from "@/lib/magic-express";
 import { PHONE_DISPLAY, PHONE_TEL } from "@/lib/whatsapp";
 import { escapeEmailHtml } from "./email-center";
 
@@ -128,25 +128,6 @@ export function customerOrderContent(
     );
   const estimate = deliveryEstimate(order.delivery_estimate);
   if (kind === "order_confirmation") {
-    const products = items.filter((item) => item.item_type !== "service");
-    const reference = new Date(order.accepted_at);
-    const standardEstimate =
-      !order.shipping_pending &&
-      order.shipping_option_requested === "home_delivery" &&
-      products.length > 0 &&
-      products.every((item) => item.slug && !item.studio_configuration_id) &&
-      Number.isFinite(reference.getTime())
-        ? deliveryEstimate(
-            magicExpressDeliveryDay(
-              bucharestDay(reference),
-              items.some((item) => item.service_offering_id === "extra-priority")
-                ? 1
-                : products.some((item) => item.slug === "kitten")
-                  ? 4
-                  : 2,
-            ),
-          )
-        : null;
     sections.push({
       heading: "În comanda ta",
       lines: items.map((item) =>
@@ -188,11 +169,12 @@ export function customerOrderContent(
         payment[order.payment_method_requested] ?? "Plată conform comenzii",
         delivery,
         ...(order.courier_name ? [`Curier · ${order.courier_name}`] : []),
+        ...(items.some((item) => item.service_offering_id === "extra-priority")
+          ? ["Pregătire în atelier · cu prioritate. Termenul de predare se confirmă separat."]
+          : []),
         estimate
           ? `Livrare estimată · ${estimate}`
-          : standardEstimate
-            ? `Livrare estimată de magazin · ${standardEstimate}. Curierul confirmă termenul.`
-            : "Termenul estimat va fi disponibil după confirmarea curierului.",
+          : "Termenul estimat va fi disponibil după confirmarea curierului.",
       ],
     });
   }
