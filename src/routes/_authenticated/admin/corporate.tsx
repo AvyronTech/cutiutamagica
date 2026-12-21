@@ -7,9 +7,11 @@ export const Route = createFileRoute("/_authenticated/admin/corporate")({
         ? search.requestId
         : undefined,
   }),
-  component: () => {
-    const { requestId } = Route.useSearch();
-    return <CorporateGifts requestId={requestId} />;
-  },
+  component: CorporateAdminPage,
   head: () => ({ meta: [{ title: "Admin · Cadouri Corporate" }] }),
 });
+
+function CorporateAdminPage() {
+  const { requestId } = Route.useSearch();
+  return <CorporateGifts requestId={requestId} />;
+}
