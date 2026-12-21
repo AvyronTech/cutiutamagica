@@ -305,7 +305,8 @@ async function main() {
           `${url}: metadatele editoriale sau imaginea mare pentru Discover sunt incomplete.`,
         );
     }
-    const priceVisible = /class="product-detail-price"/.test(body);
+    const inStockPrice = /class="product-detail-price"/.test(body);
+    const priceVisible = inStockPrice || body.includes("product-detail-price--unavailable");
     const previewData = nodes.find(
       (node) => node?.["@type"] === "WebPage" && node["@id"] === url && node.identifier,
     );
@@ -319,7 +320,8 @@ async function main() {
       product &&
       priceVisible &&
       (!productData?.offers ||
-        productData.offers.availability !== "https://schema.org/InStock" ||
+        productData.offers.availability !==
+          (inStockPrice ? "https://schema.org/InStock" : "https://schema.org/OutOfStock") ||
         !(Number(productData.offers.price) > 0) ||
         productData.offers.priceCurrency !== "RON")
     )
@@ -497,7 +499,8 @@ async function main() {
     problems.push("Feedul Merchant conține URL-uri duplicate.");
   for (const page of pages.filter(
     (p) =>
-      p.productData?.offers?.availability === "https://schema.org/InStock" &&
+      p.productData?.offers &&
+      Number(p.productData.offers.price) > 0 &&
       !new URL(p.url).pathname.startsWith("/en/"),
   )) {
     if (!feedLinks.includes(page.url))
@@ -514,8 +517,9 @@ async function main() {
       !effective ||
       Number(effective[1]) !== Number(offer.price) ||
       effective[2] !== offer.priceCurrency ||
-      item.match(/<g:availability>([^<]+)<\/g:availability>/)?.[1] !== "in_stock" ||
-      offer.availability !== "https://schema.org/InStock"
+      item.match(/<g:availability>([^<]+)<\/g:availability>/)?.[1] !==
+        (offer.availability === "https://schema.org/InStock" ? "in_stock" : "out_of_stock") ||
+      !["https://schema.org/InStock", "https://schema.org/OutOfStock"].includes(offer.availability)
     )
       problems.push(`${url}: prețul Merchant diferă de oferta paginii.`);
   }

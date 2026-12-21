@@ -19,7 +19,13 @@ describe("SEO response checks", () => {
       inspectSeoResponse(
         path,
         "page",
-        { product: { availability, sku: "CM-FUTURE" } },
+        {
+          product: {
+            availability,
+            sku: "CM-FUTURE",
+            price: availability === "available" ? 139 : undefined,
+          },
+        },
         200,
         headers,
         html(`<script type="application/ld+json">${JSON.stringify(node)}</script>`),

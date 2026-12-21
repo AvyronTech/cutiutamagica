@@ -16,6 +16,7 @@ const navGroups = [
     title: "Alege cutiuța",
     items: [
       { to: "/produse", label: "Cutiuțe" },
+      { to: "/melodii", label: "Melodii" },
       { to: "/cadouri", label: "Idei de cadouri" },
       { to: "/ghid-cadouri-personalizate", label: "Ghid de alegere" },
       { to: "/personalizeaza", label: "Personalizează Cutiuța" },

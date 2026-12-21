@@ -11,11 +11,18 @@ export type SeoExpectation = {
   product?: {
     availability: "available" | "out_of_stock" | "coming_soon";
     price?: number;
+    currency?: string;
     sku: string;
     gtin?: string;
   };
   urls?: string[];
-  merchant?: { url: string; sku: string; price: number }[];
+  merchant?: {
+    url: string;
+    sku: string;
+    price: number;
+    currency?: string;
+    availability?: "in_stock" | "out_of_stock";
+  }[];
   redirect?: string;
   privateApi?: boolean;
   publicExcluded?: boolean;
@@ -237,8 +244,8 @@ export function inspectSeoResponse(
           !p ||
           duplicate ||
           id !== p.sku ||
-          price !== `${p.price.toFixed(2)} RON` ||
-          read(row, "availability") !== "in_stock"
+          price !== `${p.price.toFixed(2)} ${p.currency ?? "RON"}` ||
+          read(row, "availability") !== (p.availability ?? "in_stock")
         );
       });
       if (mismatch || rows.length !== expected.merchant.length)
@@ -409,12 +416,12 @@ export function inspectSeoResponse(
     const p = expected.product;
     const product = nodes.find((n) => nodeType(n, "Product"));
     const preview =
-      p.availability === "coming_soon"
+      p.price === undefined
         ? nodes.find((n) => nodeType(n, "WebPage") && n["@id"] === SEO_ORIGIN + path)
         : undefined;
     const identity = product ?? preview;
     const offer = product?.offers as Record<string, unknown> | undefined;
-    const available = p.availability === "available" && p.price !== undefined;
+    const available = p.availability === "available";
     if (
       !identity ||
       (preview ? identity.identifier : identity.sku) !== p.sku ||
@@ -425,7 +432,7 @@ export function inspectSeoResponse(
         (typeof identity.gtin !== "string" ||
           !isValidGtin(identity.gtin) ||
           identity.gtin !== p.gtin)) ||
-      (p.availability === "coming_soon" && product !== undefined)
+      (p.price === undefined && product !== undefined)
     )
       add(
         "product-schema",
@@ -436,17 +443,16 @@ export function inspectSeoResponse(
         "Verifică datele și identificatorii autoritativi.",
       );
     if (
-      available
+      p.price !== undefined
         ? !offer ||
           Number(offer.price) !== p.price ||
-          offer.priceCurrency !== "RON" ||
-          offer.availability !== "https://schema.org/InStock" ||
-          !body.includes('class="product-detail-price"')
-        : p.availability === "out_of_stock"
-          ? !offer ||
-            offer.availability !== "https://schema.org/OutOfStock" ||
-            offer.price !== undefined
-          : offer !== undefined
+          offer.priceCurrency !== (p.currency ?? "RON") ||
+          offer.availability !==
+            (available ? "https://schema.org/InStock" : "https://schema.org/OutOfStock") ||
+          !body.includes(
+            available ? 'class="product-detail-price"' : "product-detail-price--unavailable",
+          )
+        : offer !== undefined
     )
       add(
         "offer",

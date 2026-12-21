@@ -1,3 +1,7 @@
+## 21 decembrie 2026 · Catalog și SEO/GEO/AEO tehnic (patch local)
+
+Ramura `codex/catalog-seo-integrity-20261221` pornește din `83aef78`. Corectează oferta publică epuizată, sincronizarea Merchant, reviziile D1, pagina Melodii RO/EN, regulile canonice și FAQ-ul de livrare. Migrare 0152 pregătită doar în staging. [Handoff și dovezi](handoff/2026-12-21-catalog-seo-integrity.md). Publicarea este în așteptarea aprobării.
+
 ## 21 decembrie 2026 · Capitolele 04 și 05, publicate
 
 PR [#206](https://github.com/AvyronTech/cutiutamagica/pull/206), runtime `af8424bb057a499bdda6a6aabf5fefca65bd41e0`, Worker `4c6347ff-adc2-4f3a-948d-109dc711a22f` la 100%, deployment la 17:09:10 UTC. D1 151, zero migrații restante și zero încălcări FK; comenzile, liniile și stocul păstrate. Capitolul 04 are Stăpânul Inelelor, Noapte înstelată și Balerina, iar 05 are Vot Magic cu Zodia Leu, Pirații Caraibilor și La mulți ani. Secțiunea admin dedicată și logica de vot/reset sunt verificate. Imagini responsive, optimizări de efecte, 1043/1043 teste și CI PR trecute. Audit live pe 85 URL-uri, zero probleme obligatorii. [Raportul tehnic, PageSpeed și capturile de producție](qa/2026-12-21-landing-vote-performance-release.md), [handoff Vot Magic](handoff/2026-12-21-magic-vote.md).

@@ -1,5 +1,6 @@
 import { storeHref, storeText } from "@/i18n/storefront";
 import { englishPaths, languageAlternates, languagePair } from "./store-languages";
+import { isPublicIndexablePath } from "./seo-visibility";
 export const SITE_ORIGIN = "https://cutiutamagica.eu";
 export const DEFAULT_SOCIAL_IMAGE = `${SITE_ORIGIN}/scenes/catalog-atelier.webp`;
 
@@ -45,9 +46,12 @@ export function seoHead({
   imageAlt = "Cutiuțe muzicale din lemn, daruri cu melodie și poveste",
   sharedImage = false,
   type = "website",
-  robots = "index, follow, max-image-preview:large",
+  robots,
 }: SeoHeadOptions) {
-  path = storeHref(path);
+  path = storeHref(new URL(path, SITE_ORIGIN).pathname);
+  robots ??= isPublicIndexablePath(path)
+    ? "index, follow, max-image-preview:large"
+    : "noindex, follow";
   title = storeText(title).trim();
   description = storeText(description).trim();
   imageAlt = storeText(imageAlt).trim();

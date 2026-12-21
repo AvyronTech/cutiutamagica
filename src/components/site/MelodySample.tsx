@@ -1,4 +1,3 @@
-import { workshopMelodyTitle } from "@/lib/melody-title";
 import { storeText } from "@/i18n/storefront";
 import { trackGrowthEvent } from "@/lib/growth-events";
 import { useEffect, useRef, useState } from "react";
@@ -11,13 +10,15 @@ export function MelodySample({
   melody,
   onPlayingChange,
   placement = "inline",
+  showTitle = true,
 }: {
   slug: string;
   melody: string;
   placement?: "inline" | "card-action" | "photo";
+  showTitle?: boolean;
   onPlayingChange?: (playing: boolean) => void;
 }) {
-  const title = workshopMelodyTitle(slug, melody);
+  const title = melody;
   const box = useRef<HTMLSpanElement>(null);
   const player = useRef<HTMLAudioElement>(null);
   const [near, setNear] = useState(false);
@@ -128,7 +129,7 @@ export function MelodySample({
           }}
         />
       )}
-      {!cardAction && !photo && storeText(title)}
+      {!cardAction && !photo && showTitle && storeText(title)}
       {failed && (
         <small role="status" className={photo ? "catalog-photo-player__error" : undefined}>
           {storeText("Audiția nu a pornit. Încearcă din nou.")}

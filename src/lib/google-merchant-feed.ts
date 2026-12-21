@@ -1,6 +1,5 @@
 import type { CatalogProduct } from "@/server/db/catalog.repository";
-import { productPath } from "@/lib/product-url";
-import { publishedGtin, visibleProductPrice } from "@/lib/commerce-seo";
+import { publishedGtin, publicProductOffer } from "@/lib/commerce-seo";
 
 const STORE_URL = "https://cutiutamagica.eu";
 const STORE_NAME = "Cutiuța Magică";
@@ -30,14 +29,15 @@ const tag = (name: string, value: string | null | undefined) =>
 
 export function merchantProducts(products: CatalogProduct[]) {
   return products.filter(
-    (product) => visibleProductPrice(product) !== undefined && absoluteUrl(product.imageUrl),
+    (product) => publicProductOffer(product) !== undefined && absoluteUrl(product.imageUrl),
   );
 }
 
 export function renderGoogleMerchantFeed(products: CatalogProduct[]): string {
   const items = merchantProducts(products)
     .map((product) => {
-      const productUrl = `${STORE_URL}${productPath(product.slug)}`;
+      const offer = publicProductOffer(product)!;
+      const productUrl = offer.url;
       const primaryImage = absoluteUrl(product.imageUrl)!;
       const additionalImages = [
         ...new Set(
@@ -57,8 +57,8 @@ export function renderGoogleMerchantFeed(products: CatalogProduct[]): string {
       const hasSalePrice =
         product.originalPrice != null &&
         Number.isFinite(product.originalPrice) &&
-        product.originalPrice > product.price!;
-      const currency = product.currency || "RON";
+        product.originalPrice > offer.price;
+      const currency = offer.currency;
       // This launch's catalog copy was prepared with generative assistance and reviewed against
       // the supplied product references. Keep the standard fields for other feed consumers.
       const generatedCopy = product.slug === "falling-in-love";
@@ -69,7 +69,7 @@ export function renderGoogleMerchantFeed(products: CatalogProduct[]): string {
         "<item>",
         `<title>${xml(text(product.name).slice(0, 150))}</title>`,
         `<link>${xml(productUrl)}</link>`,
-        tag("id", product.sku || product.slug),
+        tag("id", offer.id),
         tag("title", text(product.name).slice(0, 150)),
         tag("description", description),
         generatedCopy ? structured("title", text(product.name).slice(0, 150)) : "",
@@ -79,12 +79,12 @@ export function renderGoogleMerchantFeed(products: CatalogProduct[]): string {
         tag("image_link", primaryImage),
         ...additionalImages.map((image) => tag("additional_image_link", image)),
         tag("condition", "new"),
-        tag("availability", "in_stock"),
+        tag("availability", offer.inStock ? "in_stock" : "out_of_stock"),
         tag(
           "price",
-          `${(hasSalePrice ? product.originalPrice! : product.price!).toFixed(2)} ${currency}`,
+          `${(hasSalePrice ? product.originalPrice! : offer.price).toFixed(2)} ${currency}`,
         ),
-        hasSalePrice ? tag("sale_price", `${product.price!.toFixed(2)} ${currency}`) : "",
+        hasSalePrice ? tag("sale_price", `${offer.price.toFixed(2)} ${currency}`) : "",
         tag("brand", product.brand || STORE_NAME),
         tag("gtin", gtin),
         tag("mpn", product.mpn),
@@ -97,5 +97,5 @@ export function renderGoogleMerchantFeed(products: CatalogProduct[]): string {
     })
     .join("\n");
 
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<rss xmlns:g="http://base.google.com/ns/1.0" version="2.0">\n<channel>\n<title>${STORE_NAME}</title>\n<link>${STORE_URL}</link>\n<description>Produse disponibile în magazinul online Cutiuța Magică</description>\n${items}\n</channel>\n</rss>`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<rss xmlns:g="http://base.google.com/ns/1.0" version="2.0">\n<channel>\n<title>${STORE_NAME}</title>\n<link>${STORE_URL}</link>\n<description>Oferte publice în magazinul online Cutiuța Magică</description>\n${items}\n</channel>\n</rss>`;
 }

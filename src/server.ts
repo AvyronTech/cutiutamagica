@@ -77,7 +77,7 @@ function withOperationalHeaders(
   if (
     env.APP_ENV === "production" &&
     response.status === 200 &&
-    pagePath === "/produse" &&
+    (pagePath === "/produse" || pagePath === "/asistent-cadouri") &&
     isParameterizedSearchPage(url)
   )
     headers.set("x-robots-tag", "noindex, follow");

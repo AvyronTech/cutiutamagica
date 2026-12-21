@@ -26,6 +26,7 @@ import { Route as GhidCadouriPersonalizateRouteImport } from './routes/ghid-cado
 import { Route as GoogleProductsDotxmlRouteImport } from './routes/google-products[.]xml'
 import { Route as LivrareRouteImport } from './routes/livrare'
 import { Route as MagicRewardsRouteImport } from './routes/magic-rewards'
+import { Route as MelodiiRouteImport } from './routes/melodii'
 import { Route as MesajeSiUrariRouteImport } from './routes/mesaje-si-urari'
 import { Route as PersonalizeazaRouteImport } from './routes/personalizeaza'
 import { Route as PoliticaDeConfidentialitateRouteImport } from './routes/politica-de-confidentialitate'
@@ -176,6 +177,11 @@ const LivrareRoute = LivrareRouteImport.update({
 const MagicRewardsRoute = MagicRewardsRouteImport.update({
   id: '/magic-rewards',
   path: '/magic-rewards',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MelodiiRoute = MelodiiRouteImport.update({
+  id: '/melodii',
+  path: '/melodii',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MesajeSiUrariRoute = MesajeSiUrariRouteImport.update({
@@ -566,6 +572,7 @@ export interface FileRoutesByFullPath {
   '/google-products.xml': typeof GoogleProductsDotxmlRoute
   '/livrare': typeof LivrareRoute
   '/magic-rewards': typeof MagicRewardsRoute
+  '/melodii': typeof MelodiiRoute
   '/mesaje-si-urari': typeof MesajeSiUrariRoute
   '/personalizeaza': typeof PersonalizeazaRoute
   '/politica-de-confidentialitate': typeof PoliticaDeConfidentialitateRoute
@@ -650,6 +657,7 @@ export interface FileRoutesByTo {
   '/google-products.xml': typeof GoogleProductsDotxmlRoute
   '/livrare': typeof LivrareRoute
   '/magic-rewards': typeof MagicRewardsRoute
+  '/melodii': typeof MelodiiRoute
   '/mesaje-si-urari': typeof MesajeSiUrariRoute
   '/personalizeaza': typeof PersonalizeazaRoute
   '/politica-de-confidentialitate': typeof PoliticaDeConfidentialitateRoute
@@ -734,6 +742,7 @@ export interface FileRoutesById {
   '/google-products.xml': typeof GoogleProductsDotxmlRoute
   '/livrare': typeof LivrareRoute
   '/magic-rewards': typeof MagicRewardsRoute
+  '/melodii': typeof MelodiiRoute
   '/mesaje-si-urari': typeof MesajeSiUrariRoute
   '/personalizeaza': typeof PersonalizeazaRoute
   '/politica-de-confidentialitate': typeof PoliticaDeConfidentialitateRoute
@@ -820,6 +829,7 @@ export interface FileRouteTypes {
     | '/google-products.xml'
     | '/livrare'
     | '/magic-rewards'
+    | '/melodii'
     | '/mesaje-si-urari'
     | '/personalizeaza'
     | '/politica-de-confidentialitate'
@@ -904,6 +914,7 @@ export interface FileRouteTypes {
     | '/google-products.xml'
     | '/livrare'
     | '/magic-rewards'
+    | '/melodii'
     | '/mesaje-si-urari'
     | '/personalizeaza'
     | '/politica-de-confidentialitate'
@@ -987,6 +998,7 @@ export interface FileRouteTypes {
     | '/google-products.xml'
     | '/livrare'
     | '/magic-rewards'
+    | '/melodii'
     | '/mesaje-si-urari'
     | '/personalizeaza'
     | '/politica-de-confidentialitate'
@@ -1073,6 +1085,7 @@ export interface RootRouteChildren {
   GoogleProductsDotxmlRoute: typeof GoogleProductsDotxmlRoute
   LivrareRoute: typeof LivrareRoute
   MagicRewardsRoute: typeof MagicRewardsRoute
+  MelodiiRoute: typeof MelodiiRoute
   MesajeSiUrariRoute: typeof MesajeSiUrariRoute
   PersonalizeazaRoute: typeof PersonalizeazaRoute
   PoliticaDeConfidentialitateRoute: typeof PoliticaDeConfidentialitateRoute
@@ -1214,6 +1227,13 @@ declare module '@tanstack/react-router' {
       path: '/magic-rewards'
       fullPath: '/magic-rewards'
       preLoaderRoute: typeof MagicRewardsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/melodii': {
+      id: '/melodii'
+      path: '/melodii'
+      fullPath: '/melodii'
+      preLoaderRoute: typeof MelodiiRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/mesaje-si-urari': {
@@ -1828,6 +1848,7 @@ const rootRouteChildren: RootRouteChildren = {
   GoogleProductsDotxmlRoute: GoogleProductsDotxmlRoute,
   LivrareRoute: LivrareRoute,
   MagicRewardsRoute: MagicRewardsRoute,
+  MelodiiRoute: MelodiiRoute,
   MesajeSiUrariRoute: MesajeSiUrariRoute,
   PersonalizeazaRoute: PersonalizeazaRoute,
   PoliticaDeConfidentialitateRoute: PoliticaDeConfidentialitateRoute,

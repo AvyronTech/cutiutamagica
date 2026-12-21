@@ -9,7 +9,8 @@ import { useReducedMotion } from "framer-motion";
 import { ArrowRight, Pause, Play } from "lucide-react";
 import { ProductReviews } from "@/components/site/ProductReviews";
 import { getPublicReviews } from "@/lib/reviews.functions";
-import { musicBoxProductSchema, visibleProductPrice } from "@/lib/commerce-structured-data";
+import { musicBoxProductSchema } from "@/lib/commerce-structured-data";
+import { publicProductOffer, productMechanismLabel } from "@/lib/commerce-seo";
 import { ProductDiscovery, ProductMakingNote } from "@/components/site/ProductDiscovery";
 
 import { ProductWorld } from "@/components/site/ProductWorld";
@@ -85,7 +86,7 @@ export const Route = createFileRoute("/produs-cutiuta-muzicala-{$slug}")({
     const image = loaderData.product.image.startsWith("http")
       ? loaderData.product.image
       : `https://cutiutamagica.eu${loaderData.product.image}`;
-    const price = visibleProductPrice(loaderData.product);
+    const offer = publicProductOffer(loaderData.product);
     const absolute = (src: string) =>
       src.startsWith("http") ? src : `https://cutiutamagica.eu${src}`;
     const images = [
@@ -94,7 +95,14 @@ export const Route = createFileRoute("/produs-cutiuta-muzicala-{$slug}")({
     const inStock = isAvailable(loaderData.product);
     const description =
       loaderData.product.seoDescription ||
-      `${loaderData.product.tagline} Cutiuță muzicală din lemn, cu manivelă și mecanism manual${loaderData.product.melody ? `, melodia ${loaderData.product.melody}` : ""}.`;
+      [
+        loaderData.product.tagline,
+        productMechanismLabel(loaderData.product.mechanismType),
+        loaderData.product.melody,
+      ]
+        .filter(Boolean)
+        .map((part) => storeText(part))
+        .join(" · ");
     const seo = seoHead({
       title: loaderData.product.seoTitle || `${loaderData.product.name} | Cutiuța Magică`,
       description,
@@ -107,10 +115,10 @@ export const Route = createFileRoute("/produs-cutiuta-muzicala-{$slug}")({
       ...seo,
       meta: [
         ...seo.meta,
-        ...(price
+        ...(offer
           ? [
-              { property: "product:price:amount", content: String(price) },
-              { property: "product:price:currency", content: "RON" },
+              { property: "product:price:amount", content: String(offer.price) },
+              { property: "product:price:currency", content: offer.currency },
             ]
           : []),
         { property: "product:availability", content: inStock ? "in stock" : "out of stock" },
@@ -172,7 +180,8 @@ export const Route = createFileRoute("/produs-cutiuta-muzicala-{$slug}")({
   },
 });
 
-function ProductOperation() {
+function ProductOperation({ mechanismType }: { mechanismType?: string }) {
+  if (mechanismType !== "manual_crank") return null;
   return (
     <section>
       <h3>{storeText("Funcționare")}</h3>
@@ -265,6 +274,14 @@ function ProductPage() {
     ? product.gallery
     : [{ src: product.image, label: product.name }];
   const available = isAvailable(product);
+  const offer = publicProductOffer(product);
+  const mechanism = productMechanismLabel(product.mechanismType);
+  const activeOptions = productExtraProperties(
+    product.id,
+    available,
+    fragranceAvailable,
+    extraMagicOptions,
+  );
   const kitten = product.id === "kitten";
   const isInCart = itemsDetailed.some((item) => item.product.id === product.id);
   const [zoomOpen, setZoomOpen] = useState(false);
@@ -592,15 +609,24 @@ function ProductPage() {
                 <Hourglass className="h-5 w-5 text-[color:var(--gold)]" aria-hidden />
                 {storeText(
                   product.availability === "out_of_stock"
-                    ? "Revine în colecție"
+                    ? offer
+                      ? "Stoc epuizat temporar"
+                      : "Indisponibilă"
                     : "Disponibilă în curând",
                 )}
               </p>
               <p className="mt-1 text-sm text-muted-foreground">
                 {storeText(
-                  "Pregătim acest model pentru magazin. Între timp poți alege una dintre cutiuțele disponibile acum.",
+                  product.availability === "out_of_stock"
+                    ? "Acest model nu poate fi comandat momentan. Între timp poți alege o cutiuță disponibilă."
+                    : "Pregătim acest model pentru magazin. Între timp poți alege una dintre cutiuțele disponibile acum.",
                 )}
               </p>
+              {offer && (
+                <div className="mt-3 product-detail-price--unavailable">
+                  <ProductPrice product={product} size="detail" tone="light" />
+                </div>
+              )}
               <div className="mt-4">
                 <ProductInterest product={product} />
               </div>
@@ -667,6 +693,35 @@ function ProductPage() {
               <ArrowRight className="product-checkout-link__arrow" aria-hidden />
             </Link>
           )}
+
+          <dl className="mt-4 text-sm text-muted-foreground space-y-1" data-product-facts>
+            {product.melody && (
+              <div>
+                <dt className="inline font-medium">{storeText("Melodie")}: </dt>
+                <dd className="inline">{storeText(product.melody)}</dd>
+              </div>
+            )}
+            {mechanism && (
+              <div>
+                <dt className="inline font-medium">{storeText("Mecanism")}: </dt>
+                <dd className="inline">{storeText(mechanism)}</dd>
+              </div>
+            )}
+            {product.dimensions && (
+              <div>
+                <dt className="inline font-medium">{storeText("Dimensiuni")}: </dt>
+                <dd className="inline">{storeText(product.dimensions)}</dd>
+              </div>
+            )}
+            {activeOptions.length > 0 && (
+              <div>
+                <dt className="inline font-medium">{storeText("Opțiuni suplimentare")}: </dt>
+                <dd className="inline">
+                  {activeOptions.map((option) => storeText(option.name)).join(", ")}
+                </dd>
+              </div>
+            )}
+          </dl>
 
           {available && (
             <div className="product-detail-audio" aria-busy={experienceQuery.isLoading}>
@@ -740,16 +795,7 @@ function ProductPage() {
               </section>
             </div>
             <div className="product-about-card__practical">
-              <ProductOperation />
-              <section>
-                <h3>{storeText("Dimensiuni")}</h3>
-                <p>
-                  {storeText(
-                    product.dimensions ??
-                      "Dimensiunile vor fi publicate după verificarea modelului.",
-                  )}
-                </p>
-              </section>
+              <ProductOperation mechanismType={product.mechanismType} />
               <section>
                 <h3>{storeText("Pentru cine o alegi")}</h3>
                 <p>{storeText(product.editorial.gift)}</p>
@@ -762,7 +808,7 @@ function ProductPage() {
             <p>{storeText(product.description)}</p>
             <p>{storeText(product.story)}</p>
             <div className="product-about-card__practical">
-              <ProductOperation />
+              <ProductOperation mechanismType={product.mechanismType} />
             </div>
           </div>
         )}

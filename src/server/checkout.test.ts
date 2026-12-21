@@ -1465,7 +1465,9 @@ describe("delivery quote integrity", () => {
           ? Response.json({ status: 91929 })
           : Response.json({
               status: 200,
-              costs: [{ courier_id: 1, courier_name: "Cargus", cost: 25.74 }],
+              costs: [
+                { courier_id: 1, courier_name: "Cargus", cost: 25.74, delivery_date: "2027-01-05" },
+              ],
             });
       if (url.includes("/awb/new")) {
         const payload = JSON.parse(String(options?.body)) as { courier_id: number };
@@ -1486,7 +1488,7 @@ describe("delivery quote integrity", () => {
         data: Array<{ id: string; price: number; fixedFallback: boolean }>;
       }
     ).data[0];
-    expect(homeOffer).toMatchObject({ price: 32, fixedFallback: true });
+    expect(homeOffer).toMatchObject({ price: 32, fixedFallback: true, estimate: null });
     expect(
       sqlite
         .prepare("SELECT provider,courier_id FROM shipping_quotes WHERE id=?")
@@ -1513,7 +1515,7 @@ describe("delivery quote integrity", () => {
         data: Array<{ id: string; price: number; fixedFallback: boolean }>;
       }
     ).data[0];
-    expect(lockerOffer).toMatchObject({ price: 24, fixedFallback: false });
+    expect(lockerOffer).toMatchObject({ price: 24, fixedFallback: false, estimate: null });
     expect(
       sqlite
         .prepare("SELECT provider,courier_id FROM shipping_quotes WHERE id=?")
@@ -1524,6 +1526,13 @@ describe("delivery quote integrity", () => {
     ).toBe(24);
 
     providerUnavailable = false;
+    const datedQuote = await handleShippingCheckout(request("/api/v1/shipping/quotes", home), env);
+    expect(datedQuote?.status).toBe(200);
+    expect(((await datedQuote!.json()) as { data: unknown[] }).data[0]).toMatchObject({
+      price: 25.74,
+      estimate: "2027-01-05",
+      fixedFallback: false,
+    });
     expect((await issueSmartShipAwb(env, homeOrder.orderId, "test-admin")).awb).toBe(
       "874156063270",
     );

@@ -20,6 +20,7 @@ const product = (overrides: Partial<CatalogProduct> = {}): CatalogProduct =>
     mechanismType: "manual_crank",
     material: "Lemn",
     melody: "Melodie",
+    offerListed: true,
     price: 149,
     originalPrice: null,
     currency: "RON",
@@ -45,15 +46,30 @@ const product = (overrides: Partial<CatalogProduct> = {}): CatalogProduct =>
   }) as CatalogProduct;
 
 describe("Google Merchant feed", () => {
-  it("exports only products that can actually be purchased", () => {
+  it("exports active website offers, including a temporarily sold-out product", () => {
     const products = [
       product(),
       product({ id: "soon", slug: "soon", availability: "coming_soon" }),
-      product({ id: "out-of-stock", slug: "out-of-stock", availability: "out_of_stock" }),
+      product({
+        id: "out-of-stock",
+        slug: "out-of-stock",
+        sku: "CM-002",
+        availability: "out_of_stock",
+      }),
+      product({
+        id: "withdrawn",
+        slug: "withdrawn",
+        availability: "out_of_stock",
+        offerListed: false,
+      }),
       product({ id: "no-price", slug: "no-price", price: null }),
       product({ id: "no-image", slug: "no-image", imageUrl: null }),
     ];
-    expect(merchantProducts(products)).toHaveLength(1);
+    expect(merchantProducts(products)).toHaveLength(2);
+    const feed = renderGoogleMerchantFeed(products);
+    expect(feed).toContain("<g:id>CM-002</g:id>");
+    expect(feed).toContain("<g:availability>out_of_stock</g:availability>");
+    expect(feed).not.toContain("withdrawn");
   });
 
   it("renders escaped, absolute and policy-safe product data", () => {

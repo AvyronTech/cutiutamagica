@@ -1,5 +1,7 @@
 # Continuitatea proiectului Cutiuța Magică
 
+21 decembrie 2026, patch local [Catalog și SEO/GEO/AEO tehnic](handoff/2026-12-21-catalog-seo-integrity.md), `codex/catalog-seo-integrity-20261221`, bază `83aef78`. Migrare 0152 numai în staging; producția rămâne la ultima versiune documentată.
+
 21 decembrie 2026, capitolele 04–05 publicate prin [PR #206](https://github.com/AvyronTech/cutiutamagica/pull/206), runtime `af8424b`, Worker `4c6347ff-adc2-4f3a-948d-109dc711a22f` la 100%, D1 151. Trei modele în fiecare carusel, Vot Magic cu statistici admin, imagini responsive și optimizări de animație. 1043 teste, audit SEO live 85 URL-uri fără probleme obligatorii; [raport PageSpeed înainte/după și capturi](qa/2026-12-21-landing-vote-performance-release.md).
 
 21 decembrie 2026, Magic Digital Experiences publicat: [`codex/magic-digital-experiences-20261221`](handoff/2026-12-21-magic-digital-experiences.md), bază `f1f1eb0`, migrare 150, trei perechi de rute RO/EN cu asistent de cadouri, bibliotecă și generator unificat, configurator de felicitări și serviciu tipărit la 45 lei în coș și Comenzi. Publicat prin PR #204, runtime `1f1c6c8`, Worker `b5fd2231-b7be-4068-bd9b-e2abb30e3653` la 100%, schema D1 150. Audit live 85 URL-uri cu zero probleme.

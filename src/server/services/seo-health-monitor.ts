@@ -18,7 +18,7 @@ import { catalogRevision, listSeoCatalog } from "../seo-document-revisions";
 import { productPath } from "@/lib/product-url";
 import { languagePair } from "@/lib/store-languages";
 import { merchantProducts } from "@/lib/google-merchant-feed";
-import { publishedGtin, visibleProductPrice } from "@/lib/commerce-seo";
+import { publishedGtin, visibleProductPrice, publicProductOffer } from "@/lib/commerce-seo";
 import { readSetting } from "./growth-settings";
 import { trafficSettingsSchema } from "@/lib/growth-contracts";
 
@@ -71,6 +71,7 @@ export function buildSeoTargets(
             product: {
               availability: product.availability,
               price: visibleProductPrice(product),
+              currency: product.currency,
               sku: product.sku,
               gtin: publishedGtin(product.gtin),
             },
@@ -94,13 +95,18 @@ export function buildSeoTargets(
   });
   add("/robots.txt", "document");
   add("/llms.txt", "document", { revision: String(revision) });
-  // The XML feed contains marketable in-stock items with a public price; never add a hidden or imaginary price.
+  // Expect the same active website offers, including temporarily unavailable ones.
   add("/google-products.xml", "document", {
-    merchant: merchantProducts(products).map((p) => ({
-      url: SEO_ORIGIN + productPath(p.slug),
-      sku: p.sku || p.slug,
-      price: p.price!,
-    })),
+    merchant: merchantProducts(products).map((p) => {
+      const offer = publicProductOffer(p)!;
+      return {
+        url: offer.url,
+        sku: offer.id,
+        price: offer.price,
+        currency: offer.currency,
+        availability: offer.inStock ? "in_stock" : "out_of_stock",
+      };
+    }),
   });
   for (const path of ["/cos", "/comanda", "/cont", "/auth", "/en/cart"]) add(path, "private");
   for (const path of ["/produse?q=seo-test", "/personalizeaza?model=kitten"])

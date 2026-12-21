@@ -53,6 +53,9 @@ export type Product = {
   name: string;
   tagline: string;
   melody?: string;
+  mechanismType?: string;
+  offerListed?: boolean;
+  currency?: string;
   category: string;
   material?: string;
   brand?: string;

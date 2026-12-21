@@ -496,7 +496,7 @@
   "Detaliu al unei cutiuțe muzicale din lemn cu manivelă": "Details of a wooden music box with crank",
   "Detaliu potrivit pentru această suprafață.": "Good detail for this printing area.",
   "Dimensiunea etichetei trebuie să fie între 35×25 și 150×150 mm.": "The label size shall be between 35 × 25 and 150 × 150 mm.",
-  "Dimensiuni": "Dimension",
+  "Dimensiuni": "Dimensions",
   "Dimensiuni aprox.: 6,4 × 3,6 × 5 cm": "Dimensions approx.: 6,4 × 3,6 × 5 cm",
   "Dimensiuni aprox.: 6,5 × 4 × 5 cm / 2.55 × 1.57 × 1.96 in": "Dimensions approx.: 6,5 × 4 × 5 cm / 2.55 × 1.57 × 1.96 in",
   "Dimensiuni aprox.: 6,5 × 5 × 4 cm": "Dimensions approx.: 6,5 × 5 × 4 cm",
@@ -701,7 +701,7 @@
   "Mai multă imagine": "More image",
   "Mai sunt 12 zile până la aniversare.": "It's 12 days till the anniversary.",
   "Manivela": "Crank",
-  "Manual, cu manivelă": "Hand-operated crank-operated",
+  "Manual, cu manivelă": "Hand-cranked mechanism",
   "Mecanism": "Mechanism",
   "Mecanism & latura cutiei": "& box side mechanism",
   "Mecanism & manivelă": "& Maneuver Mechanism",
@@ -1935,5 +1935,13 @@
   "Can’t Help Falling in Love · o amintire aleasă cu grijă": "Can’t Help Falling in Love · a thoughtfully chosen keepsake",
   "Cutiuță muzicală „Can’t Help Falling in Love” — fotografie de produs": "“Can’t Help Falling in Love” music box — product photograph",
   "Un gest de iubire care încape în palmă. Cutiuța muzicală „Can’t Help Falling in Love” are un corp din lemn bej cu ornamente gravate, îmbinări închise la culoare și un capac care ascunde o inimă alături de mesajul familiar. În interior se vede mecanismul metalic pus în mișcare de manivelă. Este un cadou romantic pentru o aniversare de cuplu, Dragobete, Valentine’s Day, o cerere în căsătorie sau o zi în care vrei să spui cât de mult înseamnă cineva pentru tine. Un cadou romantic din lemn, cu mecanism clasic și mesaj gravat, pentru a marca o poveste de iubire, o aniversare sau un moment pe care vrei să îl păstrezi aproape.": "A gesture of love that fits in the palm of your hand. The “Can’t Help Falling in Love” music box features a beige wooden body with engraved ornaments, dark finger joints and a lid that conceals a heart alongside the familiar message. Inside, a metal mechanical movement is operated by a hand crank. A romantic gift for an anniversary, Dragobete, Valentine’s Day, a proposal or a day when you want to tell someone how much they mean to you. A romantic wooden gift with a classic mechanism and engraved message, to celebrate a love story, an anniversary or a moment you want to keep close.",
-  "Cadouri Corporate": "Corporate gifts"
+  "Cadouri Corporate": "Corporate gifts",
+  "Stoc epuizat temporar": "Temporarily out of stock",
+  "Acest model nu poate fi comandat momentan. Între timp poți alege o cutiuță disponibilă.": "This model cannot be ordered at the moment. In the meantime, you can choose an available music box.",
+  "Mecanism cu arc": "Spring-driven mechanism",
+  "Mecanism digital": "Digital mechanism",
+  "Opțiuni suplimentare": "Optional extras",
+  "Melodii": "Melodies",
+  "Indisponibilă": "Unavailable",
+  "Felicitare personalizată": "Personalised greeting card"
 }
