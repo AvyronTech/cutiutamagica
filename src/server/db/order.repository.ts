@@ -1,3 +1,4 @@
+import { readGiftCard } from "../services/gift-card";
 import { SAMEDAY_EAWB_PROVIDER } from "@/lib/sameday-eawb";
 import { giftStatement } from "../services/gift-mode";
 import type { CommerceEnv } from "../integrations/provider-runtime";
@@ -433,6 +434,7 @@ export async function createWebsiteOrder(
     },
     ...(input.gift?.enabled ? { gift: input.gift } : {}),
     ...(input.purchaseSource ? { purchaseSource: input.purchaseSource } : {}),
+    ...(input.billingCountry ? { billingCountry: input.billingCountry } : {}),
     paymentMethod: input.paymentMethod,
     paymentProvider: input.paymentProvider ?? null,
     shippingQuoteId: input.shippingQuoteId ?? null,
@@ -462,6 +464,15 @@ export async function createWebsiteOrder(
   if (catalogItems.length !== normalizedItems.length) {
     throw new CheckoutError("Unul dintre produsele din coș nu mai este disponibil.", 409);
   }
+  if (
+    input.purchaseSource === "gift_direct" &&
+    catalogItems.some((item) =>
+      item.workshop
+        ? !["product_kitten", "product_sunshine"].includes(item.productId)
+        : !["kitten", "sunshine"].includes(item.slug),
+    )
+  )
+    throw new CheckoutError("Modelul nu face parte din selecția de cadouri.", 409);
   const catalogBySlug = new Map(catalogItems.map((item) => [item.slug, item]));
   if (catalogItems.some((item) => item.currency !== STORE_CURRENCY)) {
     throw new CheckoutError("Produsele din coș nu folosesc aceeași monedă.", 409);
@@ -479,7 +490,13 @@ export async function createWebsiteOrder(
     fragranceCount &&
     (!fragrance?.available ||
       normalizedItems.some(
-        (item) => item.productId.startsWith("studio-") && item.fragranceUnits.length,
+        (item) =>
+          item.productId.startsWith("studio-") &&
+          item.fragranceUnits.length &&
+          (input.purchaseSource !== "gift_direct" ||
+            catalogBySlug
+              .get(item.productId)
+              ?.workshop?.extras.some((extra) => extra.id === "studio-fragrance")),
       ))
   )
     throw new CheckoutError(
@@ -493,7 +510,12 @@ export async function createWebsiteOrder(
   } catch (error) {
     throw new CheckoutError((error as Error).message, 409);
   }
-  const extraTotalBani = extraQuote.total;
+  const cardCount = input.gift?.cards?.length ?? 0;
+  const giftCard = cardCount ? await readGiftCard(db) : null;
+  if (cardCount && !giftCard?.available)
+    throw new CheckoutError("Felicitările nu sunt disponibile momentan.", 409);
+  const cardTotalBani = cardCount * (giftCard?.price ?? 0);
+  const extraTotalBani = extraQuote.total + cardTotalBani;
 
   const pricedItems = normalizedItems.map((requested) => {
     const catalog = catalogBySlug.get(requested.productId);
@@ -832,12 +854,18 @@ export async function createWebsiteOrder(
     );
   }
 
+  if (input.purchaseSource === "gift_direct")
+    statements.push(
+      db
+        .prepare("INSERT INTO order_tags(order_id,tag) VALUES(?1,?2)")
+        .bind(orderId, input.gift?.language === "en" ? "gift_direct_en" : "gift_direct"),
+    );
   if (input.gift?.enabled || input.shippingOption === "easybox") {
     statements.push(
       db
         .prepare(
           `INSERT INTO order_addresses(id,order_id,address_type,full_name,phone_e164,line1,city,county,postal_code,country_code,sector,created_at)
-      VALUES(?1,?2,'billing',?3,?4,?5,?6,?7,?8,'RO',?9,?10)`,
+      VALUES(?1,?2,'billing',?3,?4,?5,?6,?7,?8,?9,?10,?11)`,
         )
         .bind(
           crypto.randomUUID(),
@@ -848,6 +876,7 @@ export async function createWebsiteOrder(
           normalizedRequest.customer.city,
           normalizedRequest.customer.county,
           normalizedRequest.customer.postalCode,
+          input.billingCountry ?? "RO",
           normalizedRequest.customer.sector,
           nowIso,
         ),
@@ -952,7 +981,24 @@ export async function createWebsiteOrder(
             fragrance.price,
             fragrance.tax ?? 0,
             fragrance.price * item.fragranceUnits.length,
-            JSON.stringify({ parentLine: lineId, fragranceUnits: item.fragranceUnits }),
+            JSON.stringify({
+              parentLine: lineId,
+              fragranceUnits: item.fragranceUnits,
+              ...(item.workshop
+                ? {
+                    magicCart: {
+                      fragranceUnits: item.fragranceUnits,
+                      fragrance: {
+                        id: fragrance.id,
+                        name: fragrance.name,
+                        code: fragrance.code,
+                        price: fragrance.price,
+                        instruction: fragrance.instruction ?? "",
+                      },
+                    },
+                  }
+                : {}),
+            }),
           ),
       );
     }
@@ -1034,6 +1080,28 @@ export async function createWebsiteOrder(
           ),
       );
     }
+  }
+  if (giftCard && cardCount) {
+    appendAnalyticsLine(analyticsItems, giftCard.code, giftCard.name, cardCount, cardTotalBani);
+    statements.push(
+      db
+        .prepare(
+          `INSERT INTO order_items(id,order_id,item_type,service_offering_id,billing_price_id,sku,product_name,quantity,unit_price_bani,tax_rate_bps,line_subtotal_bani,line_total_bani,personalization_json) VALUES(?1,?2,'service',?3,?4,?5,?6,?7,?8,?9,?10,?10,?11)`,
+        )
+        .bind(
+          crypto.randomUUID(),
+          orderId,
+          giftCard.id,
+          giftCard.id + "-ron",
+          giftCard.code,
+          giftCard.name,
+          cardCount,
+          giftCard.price,
+          giftCard.tax,
+          cardTotalBani,
+          JSON.stringify({ templates: input.gift?.cards?.map((card) => card.templateId) }),
+        ),
+    );
   }
   if (fragranceCount || extraTotalBani || pricedItems.some((item) => item.workshop?.extras.length))
     statements.push(
@@ -1335,7 +1403,11 @@ export async function checkoutSubtotal(
   return subtotal - (codeEvaluation?.discountBani ?? 0);
 }
 
-export async function checkoutFragranceTotal(db: D1Database, items: WebsiteOrderInput["items"]) {
+export async function checkoutFragranceTotal(
+  db: D1Database,
+  items: WebsiteOrderInput["items"],
+  source?: WebsiteOrderInput["purchaseSource"],
+) {
   const units = normalizeMagicItems(items).reduce(
     (sum, item) => sum + item.fragranceUnits.length,
     0,
@@ -1350,7 +1422,8 @@ export async function checkoutFragranceTotal(db: D1Database, items: WebsiteOrder
   const service = await readCartFragrance(db);
   if (
     !service?.available ||
-    items.some((item) => item.productId.startsWith("studio-") && item.fragranceUnits?.length)
+    (source !== "gift_direct" &&
+      items.some((item) => item.productId.startsWith("studio-") && item.fragranceUnits?.length))
   )
     throw new CheckoutError("Parfumarea nu mai este disponibilă. Verifică opțiunile din coș.", 409);
   return service.price * units + extraTotal;

@@ -50,3 +50,7 @@ export function withCartFragrance<
     snapshot: JSON.stringify({ ...snap, extras: [...(snap.extras ?? []), ...extras] }),
   };
 }
+
+/** Keep confirmed atelier snapshots byte-for-byte unchanged. The separately invoiced gift fragrance
+ * is joined from its service line only for individual production instructions. */
+export const workshopCartSelectionsSql = `CASE WHEN oi.studio_configuration_id IS NOT NULL THEN coalesce((SELECT service.personalization_json FROM order_items service WHERE service.order_id=oi.order_id AND service.service_offering_id='studio-fragrance' AND json_extract(service.personalization_json,'$.parentLine')=oi.id AND json_type(service.personalization_json,'$.magicCart')='object' LIMIT 1),oi.personalization_json) ELSE oi.personalization_json END`;

@@ -2784,6 +2784,82 @@ describe("atelierul comercial", () => {
     ).toBe(String(config.total + 1900));
     expect(storedPayment(created.orderId)).toBe("unpaid");
   });
+  it("keeps a mixed personalised gift snapshot immutable while pricing and preparing the added fragrance", async () => {
+    const uid = "gift-workshop-buyer",
+      token = "a".repeat(64);
+    env.INTEGRATION_ENCRYPTION_KEY = btoa("g".repeat(32));
+    sqlite.exec(
+      `INSERT INTO customers(id,email,email_normalized,full_name,customer_type,account_subject) VALUES('gift-workshop-customer','test@example.test','test@example.test','Client local','registered','gift-workshop-buyer');INSERT INTO review_accounts(id,email,display_name,password_hash,password_salt,customer_id) VALUES('gift-workshop-buyer','test@example.test','Client local','test','test','gift-workshop-customer');UPDATE product_variants SET inventory_policy='deny' WHERE id='variant_kitten_standard';UPDATE inventory_levels SET on_hand_quantity=4,reserved_quantity=0,safety_stock_quantity=0 WHERE variant_id='variant_kitten_standard';`,
+    );
+    sqlite
+      .prepare("INSERT INTO review_sessions VALUES(?,?,?)")
+      .run(await digest(token), uid, Math.floor(Date.now() / 1000) + 3600);
+    const configRequest = request("/api/v1/workshop/configurations", {
+      body: "kitten",
+      version: 2,
+      melody: "kitten",
+      insideDesign: "catalog-kitten",
+      inside: null,
+      outside: null,
+      original: null,
+      insideBrief: "",
+      outsideBrief: "",
+      extras: [],
+      confirmed: true,
+    });
+    configRequest.headers.set("cookie", `cm_reviewer=${token}`);
+    const { handleWorkshopFiles } = await import("./api/workshop-configurations");
+    const response = await handleWorkshopFiles(configRequest, env as Env);
+    expect(response?.status).toBe(201);
+    const { data: config } = (await response!.json()) as { data: { id: string; total: number } };
+    const { emptyGift } = await import("@/lib/gift-mode");
+    const data = websiteOrderInputSchema.parse({
+      ...input(),
+      purchaseSource: "gift_direct",
+      billingCountry: "RO",
+      gift: {
+        ...emptyGift(),
+        enabled: true,
+        directDelivery: true,
+        recipient: {
+          name: "Destinatar Test",
+          phone: "0722334455",
+          address: "Strada Test 20",
+          city: "Iași",
+          county: "Iași",
+          postalCode: "700001",
+          sector: 0,
+        },
+        cards: [{ templateId: "stars", message: "Cu drag" }],
+      },
+      items: [
+        { productId: "studio-" + config.id, quantity: 1, fragranceUnits: [0] },
+        { productId: "sunshine", quantity: 1 },
+      ],
+    });
+    const created = await createWebsiteOrder(env.DB, data, undefined, {
+      customerAccountId: uid,
+      giftEnv: env,
+    });
+    const snapshot = sqlite
+      .prepare("SELECT snapshot_json FROM studio_configurations WHERE id=?")
+      .get(config.id)?.snapshot_json;
+    const { workshopCartSelectionsSql } = await import("./services/cart-fragrance");
+    const line = sqlite
+      .prepare(
+        `SELECT oi.personalization_json snapshot,${workshopCartSelectionsSql} cartSelections FROM order_items oi WHERE oi.order_id=? AND oi.studio_configuration_id=?`,
+      )
+      .get(created.orderId, config.id) as { snapshot: string; cartSelections: string };
+    expect(line.snapshot).toBe(snapshot);
+    expect(JSON.parse(withCartFragrance({ ...line, unit: 1 }).snapshot).extras).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: "studio-fragrance", price: 1500 })]),
+    );
+    expect(
+      sqlite
+        .prepare("SELECT SUM(line_total_bani) sum FROM order_items WHERE order_id=?")
+        .get(created.orderId)?.sum,
+    ).toBe(Math.round((created.total - created.shipping) * 100));
+  });
   it("rejects a personalised cart line without a confirmed configuration", async () => {
     await expect(
       checkoutSubtotal(env.DB, [{ productId: "studio-" + crypto.randomUUID(), quantity: 1 }]),
@@ -4369,6 +4445,103 @@ describe("Magic Gift Mode and anonymous Magic Vote", () => {
     env.INTEGRATION_ENCRYPTION_KEY = btoa("g".repeat(32));
     return websiteOrderInputSchema.parse({ ...input(), gift });
   }
+  it("creates a card-only gift from abroad with real service lines, separate billing and recipient, and idempotent Stripe return", async () => {
+    const fixture = await giftInput();
+    const data = websiteOrderInputSchema.parse({
+      ...fixture,
+      purchaseSource: "gift_direct",
+      billingCountry: "FR",
+      customer: {
+        ...fixture.customer,
+        phone: "+33612345678",
+        address: "12 Rue de Test",
+        city: "Paris",
+        county: "Île-de-France",
+        postalCode: "75001",
+      },
+      gift: {
+        ...fixture.gift,
+        language: "en",
+        cards: [
+          { templateId: "dor", message: "Miss you", language: "en" },
+          { templateId: "love", message: "With love" },
+        ],
+      },
+      items: [
+        { productId: "sunshine", quantity: 1, fragranceUnits: [0] },
+        { productId: "kitten", quantity: 1 },
+      ],
+    });
+    const created = await createWebsiteOrder(env.DB, data, undefined, { giftEnv: env });
+    const replay = await createWebsiteOrder(env.DB, data, undefined, { giftEnv: env });
+    expect(replay.orderId).toBe(created.orderId);
+    expect(replay.replayed).toBe(true);
+    const address = sqlite
+      .prepare(
+        "SELECT country_code,city FROM order_addresses WHERE order_id=? AND address_type='billing'",
+      )
+      .get(created.orderId);
+    expect(address).toMatchObject({ country_code: "FR", city: "Paris" });
+    expect(
+      sqlite
+        .prepare(
+          "SELECT country_code,city FROM order_addresses WHERE order_id=? AND address_type='shipping'",
+        )
+        .get(created.orderId),
+    ).toMatchObject({ country_code: "RO", city: "Iași" });
+    expect(
+      sqlite
+        .prepare(
+          "SELECT quantity,unit_price_bani,line_total_bani FROM order_items WHERE order_id=? AND sku='CM-GIFT-CARD'",
+        )
+        .get(created.orderId),
+    ).toMatchObject({ quantity: 2, unit_price_bani: 2500, line_total_bani: 5000 });
+    expect(
+      sqlite
+        .prepare("SELECT SUM(line_total_bani) sum FROM order_items WHERE order_id=?")
+        .get(created.orderId)?.sum,
+    ).toBe(Math.round((created.total - created.shipping) * 100));
+    const { orderGift } = await import("./services/gift-mode");
+    expect((await orderGift(env, created.orderId))?.cards).toEqual(data.gift?.cards);
+    const fetcher = stripeFetch();
+    const payment = await handlePayments(request("/api/v1/payments/checkout", created), env);
+    expect(payment?.status).toBe(200);
+    const params = (fetcher.mock.calls[0][1] as RequestInit).body as URLSearchParams;
+    expect(params.get("success_url")).toContain("/en/send-a-gift-to-romania?payment=return");
+    expect(params.get("locale")).toBe("en");
+    expect(params.get("payment_method_types[0]")).toBe("card");
+    expect(params.get("adaptive_pricing[enabled]")).toBe("false");
+    expect(params.get("line_items[0][price_data][unit_amount]")).toBe(
+      String(Math.round(created.total * 100)),
+    );
+    expect(sqlite.prepare("SELECT COUNT(*) n FROM orders").get()?.n).toBe(1);
+    expect(
+      websiteOrderInputSchema.safeParse({ ...data, paymentMethod: "cash_on_delivery" }).success,
+    ).toBe(false);
+    expect(websiteOrderInputSchema.safeParse({ ...data, paymentProvider: "netopia" }).success).toBe(
+      false,
+    );
+    expect(
+      websiteOrderInputSchema.safeParse({
+        ...data,
+        items: [{ productId: "halloween", quantity: 1 }],
+      }).success,
+    ).toBe(false);
+    expect(
+      websiteOrderInputSchema.safeParse({
+        ...data,
+        gift: { ...data.gift, cards: [{ templateId: "unknown", message: "" }] },
+      }).success,
+    ).toBe(false);
+    await expect(
+      createWebsiteOrder(
+        env.DB,
+        { ...data, idempotencyKey: crypto.randomUUID(), expectedTotalBani: 1 },
+        undefined,
+        { giftEnv: env },
+      ),
+    ).rejects.toThrow("Prețul");
+  });
   async function giftOrder() {
     return createWebsiteOrder(env.DB, await giftInput(), undefined, { giftEnv: env });
   }

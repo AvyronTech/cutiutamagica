@@ -56,6 +56,7 @@ type Order = {
   payment_provider_requested: PaymentProvider | null;
   payment_method_requested: string;
   shipping_pending: number;
+  gift_path: "gift_direct" | "gift_direct_en" | null;
 };
 type Attempt = {
   id: string;
@@ -98,7 +99,7 @@ export function safeCheckoutUrl(url: string, provider: PaymentProvider, environm
 }
 function readPaymentOrder(env: CommerceEnv, orderId: string) {
   return env.DB.prepare(
-    `SELECT *, EXISTS(SELECT 1 FROM order_tags t WHERE t.order_id=orders.id AND t.tag='shipping_quote_required') AS shipping_pending FROM orders WHERE id=?1`,
+    `SELECT *, EXISTS(SELECT 1 FROM order_tags t WHERE t.order_id=orders.id AND t.tag='shipping_quote_required') AS shipping_pending, (SELECT tag FROM order_tags WHERE order_id=orders.id AND tag IN ('gift_direct','gift_direct_en') LIMIT 1) AS gift_path FROM orders WHERE id=?1`,
   )
     .bind(orderId)
     .first<Order>();
@@ -238,6 +239,12 @@ async function checkout(request: Request, env: CommerceEnv) {
     amountBani: order.total_bani,
     currency: order.currency,
     description: `Cutiuța Magică · ${order.order_number}`,
+    returnPath:
+      order.gift_path === "gift_direct_en"
+        ? ("/en/send-a-gift-to-romania" as const)
+        : order.gift_path === "gift_direct"
+          ? ("/cadouri-din-strainatate" as const)
+          : undefined,
   };
   try {
     const session =

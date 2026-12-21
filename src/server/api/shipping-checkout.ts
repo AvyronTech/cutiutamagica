@@ -1,3 +1,4 @@
+import { readGiftCard } from "../services/gift-card";
 import { SAMEDAY_EAWB_PROVIDER } from "@/lib/sameday-eawb";
 import { giftShippingCustomer } from "@/lib/gift-mode";
 import { websiteOrderInputSchema } from "@/lib/order-contracts";
@@ -170,7 +171,17 @@ export async function handleShippingCheckout(
       ...input.data.customer,
       reviewAccountId: account?.id,
     });
-    const fragranceTotal = await checkoutFragranceTotal(env.DB, input.data.items);
+    const cardCount = input.data.gift?.cards?.length ?? 0;
+    const giftCard = cardCount ? await readGiftCard(env.DB) : null;
+    if (cardCount && !giftCard?.available)
+      throw new ProviderError(
+        "Felicitările nu sunt disponibile momentan.",
+        "GIFT_CARD_UNAVAILABLE",
+        409,
+      );
+    const fragranceTotal =
+      (await checkoutFragranceTotal(env.DB, input.data.items, input.data.purchaseSource)) +
+      cardCount * (giftCard?.price ?? 0);
     const customer = giftShippingCustomer(input.data.customer, input.data.gift);
     const selectedLocker =
       input.data.shippingOption === "easybox"

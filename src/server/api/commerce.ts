@@ -1,3 +1,4 @@
+import { readGiftCard } from "../services/gift-card";
 import { safeErrorMetadata } from "@/server/security/logging";
 import { checkoutReadiness } from "../services/checkout-readiness";
 import { boundedJson } from "./bounded-json";
@@ -118,6 +119,12 @@ export async function handleCommerceApi(
         smartship: configured.some((c) => c.provider === "smartship" && c.configured),
       });
       const ready = await checkoutReadiness(env);
+      const giftCard = await readGiftCard(env.DB);
+      config.giftCheckoutEnabled = Boolean(env.INTEGRATION_ENCRYPTION_KEY);
+      config.giftCard = {
+        available: giftCard?.available === true && Boolean(env.INTEGRATION_ENCRYPTION_KEY),
+        priceBani: giftCard?.price ?? 0,
+      };
       config.payments.options = ready.options;
       config.payments.card.enabled = ready.options.some((o) => o.id === "stripe");
       return json({ data: config });

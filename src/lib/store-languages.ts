@@ -8,7 +8,11 @@ export const englishPaths: Record<string, string> = {
   "/retur": "/en/returns",
   "/ghid-cadouri-personalizate": "/en/gift-guides",
 };
-const pairs = Object.entries(englishPaths);
+// Editorial pages remain in the local refinement batch until the combined release.
+const previewEnglishPaths: Record<string, string> = {
+  "/cadouri-din-strainatate": "/en/send-a-gift-to-romania",
+};
+const pairs = Object.entries({ ...englishPaths, ...previewEnglishPaths });
 const productRoutes = { ro: "/produs-cutiuta-muzicala-", en: "/en/music-box/" };
 export function languagePair(path: string) {
   const clean = path.replace(/\/+$/, "") || "/";

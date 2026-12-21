@@ -1,3 +1,6 @@
+import { downloadGiftCard } from "@/features/gift-abroad/print-card";
+import { GiftCardDesign } from "@/features/gift-abroad/GiftCardDesign";
+import type { GiftCardSelection } from "@/lib/gift-cards";
 import { useQuery } from "@tanstack/react-query";
 import { QRCodeSVG } from "qrcode.react";
 export function OrderGiftPanel({ orderId }: { orderId: string }) {
@@ -11,6 +14,7 @@ export function OrderGiftPanel({ orderId }: { orderId: string }) {
         (await r.json()) as {
           data: null | {
             dedication: string;
+            cards?: GiftCardSelection[];
             url: string | null;
             expiresAt: string;
             invoiceDelivery: string;
@@ -63,6 +67,25 @@ export function OrderGiftPanel({ orderId }: { orderId: string }) {
           .filter(Boolean)
           .join(", ")}
       </p>
+      {Boolean(gift.cards?.length) && (
+        <div className="my-3">
+          <h4 className="font-semibold">Felicitări de atelier · {gift.cards?.length}</h4>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {gift.cards?.map((card, index) => (
+              <div key={index}>
+                <GiftCardDesign card={card} />
+                <button
+                  type="button"
+                  className="mt-2 rounded-lg border border-amber-400/40 px-3 py-2 text-sm"
+                  onClick={() => downloadGiftCard(card, index)}
+                >
+                  Descarcă pentru imprimare · A6
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       {gift.url && (
         <>
           <p className="my-2 whitespace-pre-wrap break-words">{gift.dedication}</p>

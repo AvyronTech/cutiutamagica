@@ -55,6 +55,8 @@ export interface ReturnRequestPublicResult {
 }
 
 export interface CommercePublicConfig {
+  giftCheckoutEnabled?: boolean;
+  giftCard?: { available: boolean; priceBani: number };
   seller: {
     legalName: string;
     taxId: string;
@@ -70,6 +72,7 @@ export interface CommercePublicConfig {
   };
   shipping: {
     liveQuotesEnabled: boolean;
+    homeQuoteRequired?: boolean;
     easyboxEnabled: boolean;
     standardPrice: number | null;
     lockerPrice: number | null;

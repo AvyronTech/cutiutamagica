@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as CadouriDinStrainatateRouteImport } from './routes/cadouri-din-strainatate'
 import { Route as ComandaRouteImport } from './routes/comanda'
 import { Route as ContRouteImport } from './routes/cont'
 import { Route as CosRouteImport } from './routes/cos'
@@ -96,6 +97,11 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CadouriDinStrainatateRoute = CadouriDinStrainatateRouteImport.update({
+  id: '/cadouri-din-strainatate',
+  path: '/cadouri-din-strainatate',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ComandaRoute = ComandaRouteImport.update({
@@ -495,6 +501,7 @@ const AuthenticatedAdminProductsIdentificationRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/cadouri-din-strainatate': typeof CadouriDinStrainatateRoute
   '/comanda': typeof ComandaRoute
   '/cont': typeof ContRoute
   '/cos': typeof CosRoute
@@ -570,6 +577,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/cadouri-din-strainatate': typeof CadouriDinStrainatateRoute
   '/comanda': typeof ComandaRoute
   '/cont': typeof ContRoute
   '/cos': typeof CosRoute
@@ -645,6 +653,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/cadouri-din-strainatate': typeof CadouriDinStrainatateRoute
   '/comanda': typeof ComandaRoute
   '/cont': typeof ContRoute
   '/cos': typeof CosRoute
@@ -722,6 +731,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/cadouri-din-strainatate'
     | '/comanda'
     | '/cont'
     | '/cos'
@@ -797,6 +807,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/cadouri-din-strainatate'
     | '/comanda'
     | '/cont'
     | '/cos'
@@ -871,6 +882,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/cadouri-din-strainatate'
     | '/comanda'
     | '/cont'
     | '/cos'
@@ -948,6 +960,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  CadouriDinStrainatateRoute: typeof CadouriDinStrainatateRoute
   ComandaRoute: typeof ComandaRoute
   ContRoute: typeof ContRoute
   CosRoute: typeof CosRoute
@@ -999,6 +1012,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cadouri-din-strainatate': {
+      id: '/cadouri-din-strainatate'
+      path: '/cadouri-din-strainatate'
+      fullPath: '/cadouri-din-strainatate'
+      preLoaderRoute: typeof CadouriDinStrainatateRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/comanda': {
@@ -1628,6 +1648,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  CadouriDinStrainatateRoute: CadouriDinStrainatateRoute,
   ComandaRoute: ComandaRoute,
   ContRoute: ContRoute,
   CosRoute: CosRoute,

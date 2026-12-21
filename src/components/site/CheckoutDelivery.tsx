@@ -1,3 +1,4 @@
+import { storeText, isEnglishStore } from "@/i18n/storefront";
 import { recommendedDelivery } from "@/lib/delivery-recommendation";
 import { storefrontRequest } from "@/lib/storefront-request";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -22,7 +23,7 @@ const ron = new Intl.NumberFormat("ro-RO", { style: "currency", currency: "RON" 
 
 function deliveryDate(estimate: string): string {
   return /^\d{4}-\d{2}-\d{2}$/.test(estimate)
-    ? new Intl.DateTimeFormat("ro-RO", {
+    ? new Intl.DateTimeFormat(isEnglishStore() ? "en-GB" : "ro-RO", {
         day: "numeric",
         month: "long",
         year: "numeric",
@@ -109,8 +110,10 @@ export function CheckoutDelivery({
     <div className="min-w-0 sm:col-span-2">
       <p className="text-sm text-muted-foreground">
         {request.shippingOption === "easybox"
-          ? "Vezi prețul pentru punctul Easybox ales înainte de a plasa comanda."
-          : "Compară tarifele și termenele estimate. Costul livrării alese apare în sumarul comenzii."}
+          ? storeText("Vezi prețul pentru punctul Easybox ales înainte de a plasa comanda.")
+          : storeText(
+              "Compară tarifele și termenele estimate. Costul livrării alese apare în sumarul comenzii.",
+            )}
       </p>
       <button
         type="button"
@@ -124,38 +127,43 @@ export function CheckoutDelivery({
         className="mt-3 min-h-11 rounded-full border border-[color:var(--gold)]/50 px-5 text-sm disabled:opacity-60"
       >
         {busy
-          ? "Căutăm livrarea potrivită…"
+          ? storeText("Căutăm livrarea potrivită…")
           : request.shippingOption === "easybox"
-            ? "Confirmă tariful Easybox"
-            : "Actualizează ofertele de curierat"}
+            ? storeText("Confirmă tariful Easybox")
+            : storeText("Actualizează ofertele de curierat")}
       </button>
       {showIncompleteHint && !canCalculate && (
         <p className="mt-2 text-xs text-muted-foreground">
           {request.shippingOption === "easybox" && request.easyboxLockerId
-            ? "Completează datele de contact și adresa pentru calculul tarifului punctului ales."
+            ? storeText(
+                "Completează datele de contact și adresa pentru calculul tarifului punctului ales.",
+              )
             : request.shippingOption === "easybox"
-              ? "Completează datele de contact și adresa, apoi alege punctul Easybox pentru calculul livrării."
-              : "Completează datele de contact și adresa pentru calculul livrării."}
+              ? storeText(
+                  "Completează datele de contact și adresa, apoi alege punctul Easybox pentru calculul livrării.",
+                )
+              : storeText("Completează datele de contact și adresa pentru calculul livrării.")}
         </p>
       )}
       {error && (
         <p role="alert" className="mt-3 text-sm text-amber-700 dark:text-amber-200">
-          {error}
+          {storeText(error)}
         </p>
       )}
       {offers.some((offer) => offer.fixedFallback) && (
         <p role="status" className="mt-3 text-sm text-amber-700 dark:text-amber-200">
-          Prețul afișat este final pentru această comandă. Îți confirmăm termenul de livrare la
-          expediere.
+          {storeText(
+            "Prețul afișat este final pentru această comandă. Îți confirmăm termenul de livrare la expediere.",
+          )}
         </p>
       )}
       {offers.length > 0 && (
         <p className="checkout-courier-heading">
           {request.shippingOption === "easybox"
-            ? "Confirmă livrarea la Easybox:"
+            ? storeText("Confirmă livrarea la Easybox:")
             : offers.every((offer) => offer.fixedFallback)
-              ? "Confirmă livrarea la adresă:"
-              : "Alege curierul potrivit:"}
+              ? storeText("Confirmă livrarea la adresă:")
+              : storeText("Alege curierul potrivit:")}
         </p>
       )}
       <div className="mt-2 grid gap-2.5">
@@ -186,24 +194,26 @@ export function CheckoutDelivery({
                 <strong className="checkout-courier-card__name">
                   {request.shippingOption === "easybox" ? "SAMEDAY Easybox" : offer.courier}
                   {recommended?.id === offer.id && (
-                    <small className="mt-1 block text-xs font-normal">Recomandat</small>
+                    <small className="mt-1 block text-xs font-normal">
+                      {storeText("Recomandat")}
+                    </small>
                   )}
                 </strong>
                 {offer.estimate && (
                   <span className="checkout-courier-card__estimate">
-                    <span>Transport estimat după predare:</span>
+                    <span>{storeText("Transport estimat după predare:")}</span>
                     <span>{deliveryDate(offer.estimate)}</span>
                   </span>
                 )}
                 {offer.fixedFallback && (
                   <span className="checkout-courier-card__fallback">
-                    Preț final · termenul se confirmă la expediere
+                    {storeText("Preț final · termenul se confirmă la expediere")}
                   </span>
                 )}
               </span>
               <span className="checkout-courier-card__price">
                 {included && rate > 0 && <del>{ron.format(rate)}</del>}
-                {included ? "Transport inclus" : ron.format(rate)}
+                {included ? storeText("Transport inclus") : ron.format(rate)}
               </span>
             </label>
           );
@@ -211,8 +221,9 @@ export function CheckoutDelivery({
       </div>
       {offers.length > 0 && (
         <p className="mt-2 text-xs text-muted-foreground">
-          Ofertele sunt valabile 10 minute. Pregătirea modelelor realizate la comandă poate adăuga
-          timp înainte de predarea către curier.
+          {storeText(
+            "Ofertele sunt valabile 10 minute. Pregătirea modelelor realizate la comandă poate adăuga timp înainte de predarea către curier.",
+          )}
         </p>
       )}
     </div>
