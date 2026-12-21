@@ -8,7 +8,9 @@ export const marketingCampaignInputSchema = z
     budget: z.number().min(0).max(10_000_000),
     startDate: z.string().date().or(z.literal("")),
     endDate: z.string().date().or(z.literal("")),
-    channels: z.array(z.enum(["facebook", "instagram", "tiktok", "email", "website"])).min(1),
+    channels: z
+      .array(z.enum(["facebook", "instagram", "tiktok", "threads", "email", "website"]))
+      .min(1),
     strategy: z.string().trim().min(10).max(3000),
     targetAudience: z.string().trim().min(3).max(1000),
   })
@@ -31,7 +33,7 @@ export const socialDraftInputSchema = z.object({
   accountId: z.string().trim().max(128).or(z.literal("")),
   campaignId: z.string().uuid().or(z.literal("")),
   productId: z.string().trim().max(128).or(z.literal("")),
-  platform: z.enum(["facebook", "instagram", "tiktok"]),
+  platform: z.enum(["facebook", "instagram", "tiktok", "threads"]),
   postType: z.enum(["post", "story", "reel", "video", "carousel"]),
   objective: z.enum(["awareness", "traffic", "conversion", "retention"]),
   tone: z.enum(["cald", "magic", "nostalgic", "jucaus", "premium"]),

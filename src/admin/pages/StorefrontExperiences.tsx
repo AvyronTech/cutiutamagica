@@ -1,14 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { ExternalLink, RefreshCw } from "lucide-react";
 import { getStorefrontExperiences } from "@/lib/storefront-experiences.functions";
 import { experiencePages } from "@/lib/storefront-navigation";
 import { journalLanguagePaths } from "@/features/journal/paths";
-import { journalArticles } from "@/features/journal/content";
 import { journalArticlePath } from "@/features/journal/logic";
 
+const JournalEditor = lazy(() => import("./JournalEditor"));
 const number = new Intl.NumberFormat("ro-RO");
 const money = (bani: number, currency: string) =>
   new Intl.NumberFormat("ro-RO", { style: "currency", currency }).format(bani / 100);
@@ -30,7 +30,14 @@ export default function StorefrontExperiences() {
     ...page,
     paths:
       page.id === "journal"
-        ? [...Object.keys(journalLanguagePaths), ...Object.values(journalLanguagePaths)]
+        ? [
+            ...Object.keys(journalLanguagePaths),
+            ...Object.values(journalLanguagePaths),
+            ...(data?.articles ?? []).flatMap((article) => [
+              journalArticlePath(article, "ro"),
+              journalArticlePath(article, "en"),
+            ]),
+          ]
         : [page.ro, page.en],
   }));
   return (
@@ -67,6 +74,9 @@ export default function StorefrontExperiences() {
           </button>
         </div>
       </header>
+      <Suspense fallback={<p>Se încarcă editorul…</p>}>
+        <JournalEditor />
+      </Suspense>
       {query.isPending && <p role="status">Se încarcă datele…</p>}
       {query.isError && (
         <p role="alert" className="rounded-xl border border-rose-500/40 p-4">
@@ -169,7 +179,7 @@ export default function StorefrontExperiences() {
           <section className="rounded-xl border border-slate-700 bg-slate-900/70 p-4">
             <h2 className="font-semibold">Jurnal · articole publicate</h2>
             <div className="mt-3 grid gap-2 md:grid-cols-2">
-              {journalArticles.map((article) => {
+              {data.articles.map((article) => {
                 const paths = [
                   journalArticlePath(article, "ro"),
                   journalArticlePath(article, "en"),

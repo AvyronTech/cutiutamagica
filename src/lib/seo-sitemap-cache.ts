@@ -1,3 +1,4 @@
+import type { JournalArticle } from "@/features/journal/types";
 import { safeErrorMetadata } from "@/server/security/logging";
 import {
   renderProductSitemap,
@@ -6,8 +7,8 @@ import {
   type SitemapProduct,
 } from "@/lib/seo-sitemap";
 
-const CACHE_KEY = "seo:sitemap:documents:v13";
-const PREVIOUS_CACHE_KEY = "seo:sitemap:documents:v12";
+const CACHE_KEY = "seo:sitemap:documents:v14";
+const PREVIOUS_CACHE_KEY = "seo:sitemap:documents:v13";
 const FRESH_FOR_MS = 15 * 60 * 1000;
 const RETAIN_FOR_SECONDS = 7 * 24 * 60 * 60;
 
@@ -58,6 +59,7 @@ export async function loadSitemap(
   loadProducts: () => Promise<SitemapProduct[]>,
   now = Date.now(),
   revision?: number,
+  loadArticles: () => Promise<JournalArticle[]> = async () => [],
 ): Promise<{ xml: string; productsXml: string; text: string; stale: boolean }> {
   let cached: CachedSitemap | null = null;
   try {
@@ -76,10 +78,10 @@ export async function loadSitemap(
   }
 
   try {
-    const products = await loadProducts();
-    const xml = renderSitemap(products);
+    const [products, extra] = await Promise.all([loadProducts(), loadArticles()]);
+    const xml = renderSitemap(products, extra);
     const productsXml = renderProductSitemap(products);
-    const text = renderTextSitemap(products);
+    const text = renderTextSitemap(products, extra);
     try {
       await cache.put(
         CACHE_KEY,

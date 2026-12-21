@@ -95,8 +95,12 @@ export function JournalArticlePage({
   lang,
   article,
   product,
+  articles,
+  canEdit = false,
 }: {
   lang: JournalLang;
+  articles?: JournalArticle[];
+  canEdit?: boolean;
   article: JournalArticle;
   product?: Product | null;
 }) {
@@ -104,7 +108,7 @@ export function JournalArticlePage({
   const copy = article.copy[lang];
   const theme = journalTheme(article.theme).copy[lang];
   const headings = journalHeadings(copy);
-  const related = relatedJournalArticles(article);
+  const related = relatedJournalArticles(article, articles);
   const portrait = article.hero.height > article.hero.width;
   return (
     <JournalShell lang={lang} tone={article.tone}>
@@ -186,6 +190,22 @@ export function JournalArticlePage({
               </ul>
             </section>
           ) : null}
+          <div className="journal-share">
+            <a
+              href={
+                lang === "ro"
+                  ? `/en/journal/${article.copy.en.slug}`
+                  : `/jurnal/${article.copy.ro.slug}`
+              }
+            >
+              {lang === "ro" ? "Read in English" : "Citește în română"}
+            </a>
+            {canEdit && (
+              <a href="/admin/experiences#journal-editor">
+                {lang === "ro" ? "Administrează Jurnalul" : "Manage Journal"}
+              </a>
+            )}
+          </div>
           <JournalShare lang={lang} title={copy.title} text={copy.shareText} />
         </div>
       </article>

@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { servePublicDiscovery } from "./public-discovery";
+import { publishedJournal } from "./services/journal-editorial";
 import { listPublicCatalog } from "./db/catalog.repository";
 
 vi.mock("./db/catalog.repository", () => ({ listPublicCatalog: vi.fn() }));
+vi.mock("./services/journal-editorial", () => ({ publishedJournal: vi.fn() }));
 const values = new Map<string, string>();
 const bindings = {
   DB: {} as D1Database,
@@ -17,12 +19,14 @@ const bindings = {
 beforeEach(() => {
   values.clear();
   vi.mocked(listPublicCatalog).mockReset().mockResolvedValue([]);
+  vi.mocked(publishedJournal).mockReset().mockResolvedValue([]);
 });
 
 describe("public discovery HTTP responses", () => {
   it.each([
     ["/sitemap.xml", "application/xml", "<urlset"],
     ["/sitemap-products.xml", "application/xml", "<urlset"],
+    ["/sitemap-guides.xml", "application/xml", "<urlset"],
     ["/sitemap.txt", "text/plain", "https://cutiutamagica.eu/"],
     ["/llms.txt", "text/plain", "Cutiuța Magică"],
   ])("returns an independently served %s for GET and HEAD", async (path, type, content) => {

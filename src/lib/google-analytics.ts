@@ -5,7 +5,7 @@ import type { WebsiteOrderPublicResult } from "./order-contracts";
 const measurementId = "G-SPE00VWPQ7";
 const site = "https://cutiutamagica.eu";
 const publicPath =
-  /^\/(?:produse|articole\/[a-z0-9-]+|cadouri(?:\/[a-z0-9-]+)?|produs-cutiuta-muzicala-[a-z0-9-]+|personalizeaza|ghid-cadouri-personalizate|despre-cutiuta|despre-noi|livrare|retur|retragere|magic-rewards|cos|comanda)?$/;
+  /^\/(?:produse|articole\/[a-z0-9-]+|jurnal(?:\/[a-z0-9-]+)?|en\/journal(?:\/[a-z0-9-]+)?|cadouri(?:\/[a-z0-9-]+)?|produs-cutiuta-muzicala-[a-z0-9-]+|personalizeaza|ghid-cadouri-personalizate|despre-cutiuta|despre-noi|livrare|retur|retragere|magic-rewards|cos|comanda)?$/;
 let frame: HTMLIFrameElement | undefined;
 let pending: unknown[][] = [];
 let ready = false;

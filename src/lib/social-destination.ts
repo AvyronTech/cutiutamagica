@@ -5,7 +5,7 @@ export function matchesSocialDraftDestination(
   return Boolean(
     account &&
     account.accountType !== "profile" &&
-    ["facebook", "instagram", "tiktok"].includes(account.provider) &&
+    ["facebook", "instagram", "tiktok", "threads"].includes(account.provider) &&
     account.provider === platform,
   );
 }

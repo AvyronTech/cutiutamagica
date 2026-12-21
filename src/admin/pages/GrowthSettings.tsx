@@ -40,6 +40,11 @@ const labels: Record<CredentialProvider, string> = {
   brave: "Brave Search",
   google: "Google Analytics și Search Console · token OAuth cu acces de citire",
   meta: "Meta (token de acces)",
+  meta_social: "Meta Social · token pagină",
+  meta_social_app: "Meta Social · token aplicație",
+  meta_webhook_secret: "Meta Social · secret HMAC webhook",
+  meta_webhook_verify: "Meta Social · token verificare webhook",
+  threads_social: "Threads · token de acces",
   avyron_crm: "CRM intern · secret HMAC",
 };
 function useSettings() {

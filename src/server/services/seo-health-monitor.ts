@@ -1,3 +1,5 @@
+import { publishedJournal } from "./journal-editorial";
+import type { JournalArticle } from "@/features/journal/types";
 import { sitemapEntries, isGuideSitemapPath } from "@/lib/seo-sitemap";
 import {
   SEO_ORIGIN,
@@ -30,8 +32,12 @@ export type SeoHealthTarget = { path: string; kind: SeoKind; expected: SeoExpect
 import type { SeoCheckMessage } from "../queue/seo-check-message";
 
 /** Only URLs generated from the existing sitemap/catalog or fixed operational probes. */
-export function buildSeoTargets(products: CatalogProduct[], revision = 0): SeoHealthTarget[] {
-  const entries = sitemapEntries(products);
+export function buildSeoTargets(
+  products: CatalogProduct[],
+  revision = 0,
+  extra: JournalArticle[] = [],
+): SeoHealthTarget[] {
+  const entries = sitemapEntries(products, extra);
   const byPath = new Map<string, CatalogProduct>();
   for (const p of products) {
     const path = productPath(p.slug);
@@ -140,7 +146,7 @@ async function syncTargets(db: D1Database, now: number, force = false) {
       .first<{ catalog_revision: number; synced_at: number }>(),
   ]);
   if (!force && control?.catalog_revision === revision && now - control.synced_at < DAY) return;
-  const targets = buildSeoTargets(await listSeoCatalog(db), revision);
+  const targets = buildSeoTargets(await listSeoCatalog(db), revision, await publishedJournal(db));
   const payload = JSON.stringify(
     targets.map((t) => ({ ...t, expected: JSON.stringify(t.expected) })),
   );

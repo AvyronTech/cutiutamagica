@@ -101,7 +101,7 @@ export function isNavigationPath(path: string) {
   const canonical = languagePair(path)?.ro ?? path;
   return (
     trackable.has(path) ||
-    /^\/(?:cadouri|articole)\/[a-z0-9-]{1,100}$/.test(path) ||
+    /^\/(?:cadouri|articole|jurnal|en\/journal)\/[a-z0-9-]{1,100}$/.test(path) ||
     (/^\/produs-cutiuta-muzicala-[a-z0-9-]+$/.test(canonical) &&
       isKnownProductId(productIdFromPathname(canonical) ?? ""))
   );

@@ -13,7 +13,7 @@ import platformNativeProduction from "../../../skills/cutiuta-magica-marketing-c
 import approvalOrchestration from "../../../skills/cutiuta-magica-marketing-comenzi/references/approval-orchestration.md?raw";
 import storageRetention from "../../../skills/cutiuta-magica-marketing-comenzi/references/storage-retention.md?raw";
 
-export const MARKETING_ORDERS_AGENT_BUILD_VERSION = "2026.10.22.1";
+export const MARKETING_ORDERS_AGENT_BUILD_VERSION = "2026.12.21.1";
 
 const documents = [
   { path: "SKILL.md", content: skill },

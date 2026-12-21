@@ -317,6 +317,12 @@ export default {
             return response;
           }
         }
+        if (pathname.startsWith("/jurnal/media/")) {
+          const photo = await (
+            await import("./server/services/journal-editorial")
+          ).serveJournalImage(env, pathname, request.method);
+          if (photo) return withOperationalHeaders(request, photo, requestId, env);
+        }
         if (pathname.startsWith("/api/v1/")) {
           const { handleApiRequest } = await import("./server/api/router");
           const apiResponse = await handleApiRequest(request, env, ctx);
@@ -331,6 +337,7 @@ export default {
           (request.method === "GET" || request.method === "HEAD") &&
           (pathname === "/sitemap.xml" ||
             pathname === "/sitemap-products.xml" ||
+            pathname === "/sitemap-guides.xml" ||
             pathname === "/sitemap.txt" ||
             pathname === "/llms.txt");
         const normalized = discoveryDocument
@@ -378,6 +385,18 @@ export default {
     // Reuse the account's existing hourly trigger. Delayed queue deliveries isolate
     // backup/security D1 and CPU budgets from commercial scheduled work.
     const { enqueueScheduledMaintenance } = await import("./server/queue/scheduled-maintenance");
+    const { enqueueNativeSocial, enqueueNativeCalendarSync } =
+      await import("./server/services/native-social");
+    ctx.waitUntil(
+      enqueueNativeCalendarSync(env).catch((error) =>
+        console.error("social.calendar_queue", safeErrorMetadata(error)),
+      ),
+    );
+    ctx.waitUntil(
+      enqueueNativeSocial(env).catch((error) =>
+        console.error("social.native_queue", safeErrorMetadata(error)),
+      ),
+    );
     const { enqueueWorkshopPrints } = await import("./server/services/workshop-print-tasks");
     ctx.waitUntil(
       enqueueWorkshopPrints(env).catch((error) =>

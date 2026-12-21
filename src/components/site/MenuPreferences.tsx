@@ -60,8 +60,15 @@ export function MenuPreferences({ pathname, ro }: { pathname: string; ro: boolea
                   /* Optional. */
                 }
                 const pair = languagePair(pathname);
+                const alternate = document.querySelector<HTMLLinkElement>(
+                  `link[rel="alternate"][hreflang="${next}"]`,
+                );
+                const target = alternate ? new URL(alternate.href, location.origin) : null;
+                const alternatePath = target?.origin === location.origin ? target.pathname : null;
                 location.assign(
-                  pair ? pair[next] + location.search + location.hash : ro ? "/en" : "/",
+                  (pair?.[next] ?? alternatePath ?? (ro ? "/en" : "/")) +
+                    location.search +
+                    location.hash,
                 );
               }}
             >

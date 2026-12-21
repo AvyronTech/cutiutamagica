@@ -1,5 +1,7 @@
+import { lazy, Suspense, useState } from "react";
+import { useRouter } from "@tanstack/react-router";
 import { ArrowDown, ArrowRight } from "lucide-react";
-import { journalUi } from "../content";
+import { journalUi, journalArticles } from "../content";
 import {
   featuredJournalArticle,
   formatJournalDate,
@@ -9,17 +11,28 @@ import {
   latestJournalArticles,
   visibleJournalThemes,
 } from "../logic";
-import type { JournalLang } from "../types";
+import type { JournalLang, JournalArticle } from "../types";
 import { JournalCard } from "./JournalCard";
 import { JournalArticleLink } from "./JournalLinks";
 import { JournalPicture } from "./JournalPicture";
 import { JournalShell } from "./JournalShell";
 
-export function JournalIndexPage({ lang }: { lang: JournalLang }) {
+const Editor = lazy(() => import("@/admin/pages/JournalEditor"));
+export function JournalIndexPage({
+  lang,
+  articles = journalArticles,
+  canEdit = false,
+}: {
+  lang: JournalLang;
+  articles?: JournalArticle[];
+  canEdit?: boolean;
+}) {
   const ui = journalUi[lang];
-  const featured = featuredJournalArticle();
+  const [editor, setEditor] = useState(false);
+  const router = useRouter();
+  const featured = featuredJournalArticle(articles);
   const featuredCopy = featured.copy[lang];
-  const latest = latestJournalArticles()
+  const latest = latestJournalArticles(articles)
     .filter((article) => article.id !== featured.id)
     .slice(0, 3);
   return (
@@ -49,6 +62,20 @@ export function JournalIndexPage({ lang }: { lang: JournalLang }) {
       </section>
 
       <div className="journal-index-content">
+        {canEdit && (
+          <div className="journal-section">
+            <button className="journal-button" onClick={() => setEditor((v) => !v)}>
+              {lang === "ro"
+                ? "Adaugă articol / Administrează Jurnalul"
+                : "Add article / Manage Journal"}
+            </button>
+            {editor && (
+              <Suspense fallback={<p>…</p>}>
+                <Editor onSaved={() => void router.invalidate()} />
+              </Suspense>
+            )}
+          </div>
+        )}
         <section
           id="poveste-recomandata"
           className="journal-section journal-featured"
@@ -112,7 +139,7 @@ export function JournalIndexPage({ lang }: { lang: JournalLang }) {
             <p>{ui.themesText}</p>
           </header>
           <div className="journal-themes__grid">
-            {visibleJournalThemes().map((theme) => {
+            {visibleJournalThemes(articles).map((theme) => {
               const copy = theme.copy[lang];
               return (
                 <section
@@ -132,7 +159,7 @@ export function JournalIndexPage({ lang }: { lang: JournalLang }) {
                     <h3 id={`tema-${theme.id}-titlu`}>{copy.name}</h3>
                     <p>{copy.description}</p>
                     <ul>
-                      {journalThemeArticles(theme.id).map((article) => (
+                      {journalThemeArticles(theme.id, articles).map((article) => (
                         <li key={article.id}>
                           <JournalArticleLink lang={lang} article={article}>
                             <span>{article.copy[lang].title}</span>
