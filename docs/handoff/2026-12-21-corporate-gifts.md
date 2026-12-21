@@ -1,5 +1,7 @@
 # Cadouri Corporate — previzualizare pentru aprobare
 
+**Publicat 21 decembrie 2026:** [PR #204](https://github.com/AvyronTech/cutiutamagica/pull/204), runtime `1f1c6c8`, Worker `b5fd2231-b7be-4068-bd9b-e2abb30e3653` la 100%, D1 150, audit SEO live 85 URL-uri/zero probleme. Vezi [dovezile de publicare](../AGENT_HANDOFF.md). Textul de previzualizare de mai jos consemnează starea istorică înainte de release.
+
 Ramură locală `codex/corporate-gifts-20261221`, bază `b44859b8742090d3c9650bf4bcd66493be60bd39`. Draftul Lovable `thr_x0wn5ax6icfn` a fost consultat din exportul original, iar implementarea a fost adaptată la runtime-ul Cloudflare actual. Publicarea este amânată până la aprobarea proprietarului.
 
 ## Experiența și oferta
