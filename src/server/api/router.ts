@@ -244,6 +244,11 @@ export async function handleApiRequest(
     return (await import("./native-social-admin")).handleNativeSocialAdmin(request, env);
   if (url.pathname === "/api/v1/webhooks/meta-social")
     return (await import("./native-social-webhook")).handleNativeSocialWebhook(request, env);
+  if (
+    url.pathname === "/api/v1/corporate" ||
+    /^\/api\/v1\/admin\/corporate(?:\/[a-f0-9-]{36}\/logo)?$/.test(url.pathname)
+  )
+    return (await import("./corporate")).handleCorporate(request, env);
   if (url.pathname === "/api/v1/admin/journal")
     return (await import("./journal-editorial")).handleJournalEditorial(request, env, ctx);
   const securityResponse = await handleSecurityCenter(request, env);

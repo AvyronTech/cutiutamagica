@@ -42,6 +42,11 @@ export function renderLlmsTxt(products: LlmsProduct[], extra: JournalArticle[] =
       "Configurator 3D pentru cutiuțe muzicale personalizate cu fotografie. Alege corpul bej sau negru, ascultă melodia și verifică imaginea de pe capac înainte de comandă.",
     ),
     link(
+      "Cadouri Corporate B2B",
+      "/cadouri-corporate",
+      "Cutiuțe muzicale cu logo și nume, 149 lei pe bucată, transport gratuit de la 10 și reducere 10% de la 20. Configurator și cerere de ofertă.",
+    ),
+    link(
       "Trimite un cadou în România din străinătate",
       "/cadouri-din-strainatate",
       "Alegerea cutiuțelor, felicitare, destinatar în România și plata online.",
@@ -77,6 +82,7 @@ export function renderLlmsTxt(products: LlmsProduct[], extra: JournalArticle[] =
             "/livrare": "Delivery in Romania",
             "/retur": "Returns and warranty",
             "/ghid-cadouri-personalizate": "Gift guides, music box mechanisms and care",
+            "/cadouri-corporate": "Personalised corporate music box gifts",
             "/cadouri-din-strainatate": "Send a music box gift to Romania",
             "/arhiva-colectiilor": "Music box collection archive",
           }[ro] ?? "Wooden music box shop",

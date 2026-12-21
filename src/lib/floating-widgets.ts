@@ -70,6 +70,8 @@ export function floatingWidgetMode(pathname: string): "full" | "compact" | "cart
   if (
     path.startsWith("/dar/") ||
     path.startsWith("/urmareste-comanda/") ||
+    path === "/cadouri-corporate" ||
+    path === "/en/corporate-gifts" ||
     path === "/cadouri-din-strainatate" ||
     path === "/en/send-a-gift-to-romania" ||
     path === "/arhiva-colectiilor" ||

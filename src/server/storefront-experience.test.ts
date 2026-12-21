@@ -614,7 +614,7 @@ describe("storefront and dashboard share one catalog", () => {
     const { renderSitemap } = await import("@/lib/seo-sitemap");
     const sitemap = renderSitemap(products);
     expect(sitemap.match(/<url>/g)).toHaveLength(
-      12 +
+      13 +
         14 +
         Object.keys(englishPaths).filter((path) => path !== "/cos").length +
         giftGuides.length +
@@ -624,6 +624,8 @@ describe("storefront and dashboard share one catalog", () => {
     expect(sitemap).toContain("<loc>https://cutiutamagica.eu/despre-noi</loc>");
     expect(sitemap).toContain("<loc>https://cutiutamagica.eu/magic-rewards</loc>");
     expect(sitemap).toContain("<loc>https://cutiutamagica.eu/personalizeaza</loc>");
+    expect(sitemap).toContain("<loc>https://cutiutamagica.eu/cadouri-corporate</loc>");
+    expect(sitemap).toContain("<loc>https://cutiutamagica.eu/en/corporate-gifts</loc>");
     expect(sitemap).not.toContain("<loc>https://cutiutamagica.eu/termeni-de-utilizare</loc>");
     expect(sitemap).not.toContain(
       "<loc>https://cutiutamagica.eu/politica-de-confidentialitate</loc>",

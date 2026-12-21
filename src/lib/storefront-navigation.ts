@@ -4,6 +4,13 @@ import { isProductPath, isKnownProductId, productIdFromPathname } from "./produc
 
 export const experiencePages = [
   {
+    id: "corporate",
+    ro: "/cadouri-corporate",
+    en: "/en/corporate-gifts",
+    label: "Cadouri Corporate",
+    english: "Corporate gifts",
+  },
+  {
     id: "gift",
     ro: "/cadouri-din-strainatate",
     en: "/en/send-a-gift-to-romania",
@@ -67,6 +74,7 @@ export function storefrontMenuKeys(pathname: string): MenuKey[] {
       "archive",
     ];
   if (path === "/cos" || path === "/comanda") return ["catalog", "delivery", "returns"];
+  if (path === "/cadouri-corporate") return ["catalog", "personalize", "delivery", "guides"];
   if (path === "/cadouri-din-strainatate")
     return ["catalog", "personalize", "delivery", "guides", "journal"];
   if (path === "/arhiva-colectiilor") return ["catalog", "about", "journal", "guides", "gift"];
@@ -79,6 +87,8 @@ export function storefrontMenuKeys(pathname: string): MenuKey[] {
 }
 
 const trackable = new Set([
+  "/cadouri-corporate",
+  "/en/corporate-gifts",
   "/",
   "/en",
   "/cont",

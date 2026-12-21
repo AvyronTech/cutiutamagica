@@ -10,6 +10,7 @@ export const englishPaths: Record<string, string> = {
   "/retur": "/en/returns",
   "/ghid-cadouri-personalizate": "/en/gift-guides",
 
+  "/cadouri-corporate": "/en/corporate-gifts",
   "/cadouri-din-strainatate": "/en/send-a-gift-to-romania",
   "/arhiva-colectiilor": "/en/collection-archive",
 };

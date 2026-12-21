@@ -88,6 +88,7 @@ const navGroups: Array<{ label: string; items: NavItem[] }> = [
       { path: "/admin/chat", label: "Chat clienți", icon: MessageCircle },
       { path: "/admin/returns", label: "Retururi", icon: RotateCcw },
       { path: "/admin/personalizations", label: "Cutiuțe Personalizate", icon: WandSparkles },
+      { path: "/admin/corporate", label: "Cadouri Corporate", icon: Boxes },
     ],
   },
   {

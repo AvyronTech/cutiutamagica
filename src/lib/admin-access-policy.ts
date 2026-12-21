@@ -11,6 +11,7 @@ const entries: Record<string, string | readonly string[]> = {
   "/admin/dropshipping": "catalog.read",
   "/admin/chat": "chat.read",
   "/admin/personalizations": "orders.read",
+  "/admin/corporate": "orders.read",
   "/admin/landing-music": "integrations.read",
   "/admin/ai": "marketing.agent.read",
   "/admin/marketing": "marketing.read",

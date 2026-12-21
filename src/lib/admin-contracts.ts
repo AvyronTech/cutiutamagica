@@ -15,6 +15,7 @@ export interface AdminOrder {
   publicToken: string;
   platform: string;
   channelCode: string;
+  corporate?: boolean;
   customer: string;
   products: string;
   total: number;

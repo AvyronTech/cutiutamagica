@@ -19,6 +19,7 @@ const navGroups = [
       { to: "/cadouri", label: "Idei de cadouri" },
       { to: "/ghid-cadouri-personalizate", label: "Ghid de alegere" },
       { to: "/personalizeaza", label: "Personalizează Cutiuța" },
+      { to: "/cadouri-corporate", label: "Cadouri Corporate" },
     ],
   },
   {

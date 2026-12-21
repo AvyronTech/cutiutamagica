@@ -63,6 +63,7 @@ const orderSelect = (details = false) => `
     o.discount_bani AS order_discount_bani,
     ${details ? `(SELECT json_group_array(json_object('id',i.id,'name',i.product_name,'quantity',i.quantity,'total',i.line_total_bani/100.0)) FROM order_items i WHERE i.order_id=o.id) AS item_amounts_json,` : ""}
     EXISTS(SELECT 1 FROM order_tags WHERE order_id=o.id AND tag='studio_manual') AS manual_workshop,
+    EXISTS(SELECT 1 FROM order_tags WHERE order_id=o.id AND tag='corporate_b2b') AS corporate,
     EXISTS(SELECT 1 FROM order_items oi WHERE oi.order_id=o.id AND ${workshopOrderLine}) AS personalized,
     EXISTS(SELECT 1 FROM order_tags WHERE order_id=o.id AND tag='delivery_refused') AS delivery_refused,
     EXISTS(SELECT 1 FROM order_tags WHERE order_id=o.id AND tag='sameday_phone_review') AS sameday_phone_review,
@@ -157,6 +158,7 @@ function mapOrder(row: DbRow): AdminOrder {
     publicToken: stringValue(row.public_token),
     platform: PLATFORM_LABELS[channelCode] ?? stringValue(row.channel_name),
     channelCode,
+    ...(numberValue(row.corporate) === 1 ? { corporate: true } : {}),
     customer: stringValue(row.customer_name) || "Client",
     products: stringValue(row.products_summary) || "Fără produse",
     total: baniToRon(row.total_bani),

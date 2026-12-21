@@ -315,6 +315,15 @@ function OrderDetailPanel({
             </Dialog.Close>
           </div>
 
+          {order.corporate && (
+            <Link
+              to="/admin/corporate"
+              search={{ requestId: order.id }}
+              className="mb-3 inline-flex rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-sm text-amber-200"
+            >
+              Cadouri Corporate B2B · vezi configurația și oferta ↗
+            </Link>
+          )}
           <OrderContact order={order} marketplaceManaged={marketplaceManaged} />
 
           <section className="mb-4 rounded-xl border border-[#334155]/50 bg-[#0F172A] p-3 text-sm">

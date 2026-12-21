@@ -93,6 +93,11 @@ export function sitemapEntries(products: SitemapProduct[], extraArticles: Journa
     })),
     { path: "/ghid-cadouri-personalizate", lastmod: later(EDITORIAL_PUBLISHED, [catalogDate]) },
     {
+      path: "/cadouri-corporate",
+      lastmod: EDITORIAL_RELEASE_UPDATED,
+      images: ["/partajare/cadouri-corporate.jpg"],
+    },
+    {
       path: "/cadouri-din-strainatate",
       lastmod: EDITORIAL_RELEASE_UPDATED,
       images: ["/partajare/cadouri-din-strainatate.jpg"],
@@ -123,7 +128,11 @@ export function sitemapEntries(products: SitemapProduct[], extraArticles: Journa
       .filter((path) => path !== "/en/cart")
       .map((path) => ({
         path,
-        ...(["/en/send-a-gift-to-romania", "/en/collection-archive"].includes(path)
+        ...([
+          "/en/send-a-gift-to-romania",
+          "/en/collection-archive",
+          "/en/corporate-gifts",
+        ].includes(path)
           ? { images: ["/partajare/" + path.slice(1).replaceAll("/", "-") + ".jpg"] }
           : path === "/en/personalised-music-box"
             ? { images: ["/partajare/personalizeaza-atelier.jpg"] }
@@ -132,6 +141,7 @@ export function sitemapEntries(products: SitemapProduct[], extraArticles: Journa
           path === "/en/collection-archive"
             ? later(EDITORIAL_RELEASE_UPDATED, [catalogDate])
             : path === "/en/send-a-gift-to-romania" ||
+                path === "/en/corporate-gifts" ||
                 path === "/en/how-a-music-box-works" ||
                 path === "/en/personalised-music-box"
               ? EDITORIAL_RELEASE_UPDATED

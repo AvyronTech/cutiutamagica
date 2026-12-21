@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as ArhivaColectiilorRouteImport } from './routes/arhiva-colectiilor'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as CadouriCorporateRouteImport } from './routes/cadouri-corporate'
 import { Route as CadouriDinStrainatateRouteImport } from './routes/cadouri-din-strainatate'
 import { Route as ComandaRouteImport } from './routes/comanda'
 import { Route as ContRouteImport } from './routes/cont'
@@ -49,6 +50,7 @@ import { Route as AuthenticatedAdminBackupsRouteImport } from './routes/_authent
 import { Route as AuthenticatedAdminBillingRouteImport } from './routes/_authenticated/admin/billing'
 import { Route as AuthenticatedAdminCartRecoveryRouteImport } from './routes/_authenticated/admin/cart-recovery'
 import { Route as AuthenticatedAdminChatRouteImport } from './routes/_authenticated/admin/chat'
+import { Route as AuthenticatedAdminCorporateRouteImport } from './routes/_authenticated/admin/corporate'
 import { Route as AuthenticatedAdminCustomersRouteImport } from './routes/_authenticated/admin/customers'
 import { Route as AuthenticatedAdminDropshippingRouteImport } from './routes/_authenticated/admin/dropshipping'
 import { Route as AuthenticatedAdminEmailRouteImport } from './routes/_authenticated/admin/email'
@@ -104,6 +106,11 @@ const ArhivaColectiilorRoute = ArhivaColectiilorRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CadouriCorporateRoute = CadouriCorporateRouteImport.update({
+  id: '/cadouri-corporate',
+  path: '/cadouri-corporate',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CadouriDinStrainatateRoute = CadouriDinStrainatateRouteImport.update({
@@ -293,6 +300,12 @@ const AuthenticatedAdminChatRoute = AuthenticatedAdminChatRouteImport.update({
   path: '/chat',
   getParentRoute: () => AuthenticatedAdminRouteRoute,
 } as any)
+const AuthenticatedAdminCorporateRoute =
+  AuthenticatedAdminCorporateRouteImport.update({
+    id: '/corporate',
+    path: '/corporate',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
 const AuthenticatedAdminCustomersRoute =
   AuthenticatedAdminCustomersRouteImport.update({
     id: '/customers',
@@ -515,6 +528,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/arhiva-colectiilor': typeof ArhivaColectiilorRoute
   '/auth': typeof AuthRoute
+  '/cadouri-corporate': typeof CadouriCorporateRoute
   '/cadouri-din-strainatate': typeof CadouriDinStrainatateRoute
   '/comanda': typeof ComandaRoute
   '/cont': typeof ContRoute
@@ -550,6 +564,7 @@ export interface FileRoutesByFullPath {
   '/admin/billing': typeof AuthenticatedAdminBillingRoute
   '/admin/cart-recovery': typeof AuthenticatedAdminCartRecoveryRoute
   '/admin/chat': typeof AuthenticatedAdminChatRoute
+  '/admin/corporate': typeof AuthenticatedAdminCorporateRoute
   '/admin/customers': typeof AuthenticatedAdminCustomersRoute
   '/admin/dropshipping': typeof AuthenticatedAdminDropshippingRoute
   '/admin/email': typeof AuthenticatedAdminEmailRoute
@@ -593,6 +608,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/arhiva-colectiilor': typeof ArhivaColectiilorRoute
   '/auth': typeof AuthRoute
+  '/cadouri-corporate': typeof CadouriCorporateRoute
   '/cadouri-din-strainatate': typeof CadouriDinStrainatateRoute
   '/comanda': typeof ComandaRoute
   '/cont': typeof ContRoute
@@ -627,6 +643,7 @@ export interface FileRoutesByTo {
   '/admin/billing': typeof AuthenticatedAdminBillingRoute
   '/admin/cart-recovery': typeof AuthenticatedAdminCartRecoveryRoute
   '/admin/chat': typeof AuthenticatedAdminChatRoute
+  '/admin/corporate': typeof AuthenticatedAdminCorporateRoute
   '/admin/customers': typeof AuthenticatedAdminCustomersRoute
   '/admin/dropshipping': typeof AuthenticatedAdminDropshippingRoute
   '/admin/email': typeof AuthenticatedAdminEmailRoute
@@ -671,6 +688,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/arhiva-colectiilor': typeof ArhivaColectiilorRoute
   '/auth': typeof AuthRoute
+  '/cadouri-corporate': typeof CadouriCorporateRoute
   '/cadouri-din-strainatate': typeof CadouriDinStrainatateRoute
   '/comanda': typeof ComandaRoute
   '/cont': typeof ContRoute
@@ -706,6 +724,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/billing': typeof AuthenticatedAdminBillingRoute
   '/_authenticated/admin/cart-recovery': typeof AuthenticatedAdminCartRecoveryRoute
   '/_authenticated/admin/chat': typeof AuthenticatedAdminChatRoute
+  '/_authenticated/admin/corporate': typeof AuthenticatedAdminCorporateRoute
   '/_authenticated/admin/customers': typeof AuthenticatedAdminCustomersRoute
   '/_authenticated/admin/dropshipping': typeof AuthenticatedAdminDropshippingRoute
   '/_authenticated/admin/email': typeof AuthenticatedAdminEmailRoute
@@ -751,6 +770,7 @@ export interface FileRouteTypes {
     | '/'
     | '/arhiva-colectiilor'
     | '/auth'
+    | '/cadouri-corporate'
     | '/cadouri-din-strainatate'
     | '/comanda'
     | '/cont'
@@ -786,6 +806,7 @@ export interface FileRouteTypes {
     | '/admin/billing'
     | '/admin/cart-recovery'
     | '/admin/chat'
+    | '/admin/corporate'
     | '/admin/customers'
     | '/admin/dropshipping'
     | '/admin/email'
@@ -829,6 +850,7 @@ export interface FileRouteTypes {
     | '/'
     | '/arhiva-colectiilor'
     | '/auth'
+    | '/cadouri-corporate'
     | '/cadouri-din-strainatate'
     | '/comanda'
     | '/cont'
@@ -863,6 +885,7 @@ export interface FileRouteTypes {
     | '/admin/billing'
     | '/admin/cart-recovery'
     | '/admin/chat'
+    | '/admin/corporate'
     | '/admin/customers'
     | '/admin/dropshipping'
     | '/admin/email'
@@ -906,6 +929,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/arhiva-colectiilor'
     | '/auth'
+    | '/cadouri-corporate'
     | '/cadouri-din-strainatate'
     | '/comanda'
     | '/cont'
@@ -941,6 +965,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/billing'
     | '/_authenticated/admin/cart-recovery'
     | '/_authenticated/admin/chat'
+    | '/_authenticated/admin/corporate'
     | '/_authenticated/admin/customers'
     | '/_authenticated/admin/dropshipping'
     | '/_authenticated/admin/email'
@@ -986,6 +1011,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   ArhivaColectiilorRoute: typeof ArhivaColectiilorRoute
   AuthRoute: typeof AuthRoute
+  CadouriCorporateRoute: typeof CadouriCorporateRoute
   CadouriDinStrainatateRoute: typeof CadouriDinStrainatateRoute
   ComandaRoute: typeof ComandaRoute
   ContRoute: typeof ContRoute
@@ -1045,6 +1071,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cadouri-corporate': {
+      id: '/cadouri-corporate'
+      path: '/cadouri-corporate'
+      fullPath: '/cadouri-corporate'
+      preLoaderRoute: typeof CadouriCorporateRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/cadouri-din-strainatate': {
@@ -1297,6 +1330,13 @@ declare module '@tanstack/react-router' {
       path: '/chat'
       fullPath: '/admin/chat'
       preLoaderRoute: typeof AuthenticatedAdminChatRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
+    '/_authenticated/admin/corporate': {
+      id: '/_authenticated/admin/corporate'
+      path: '/corporate'
+      fullPath: '/admin/corporate'
+      preLoaderRoute: typeof AuthenticatedAdminCorporateRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
     '/_authenticated/admin/customers': {
@@ -1588,6 +1628,7 @@ interface AuthenticatedAdminRouteRouteChildren {
   AuthenticatedAdminBillingRoute: typeof AuthenticatedAdminBillingRoute
   AuthenticatedAdminCartRecoveryRoute: typeof AuthenticatedAdminCartRecoveryRoute
   AuthenticatedAdminChatRoute: typeof AuthenticatedAdminChatRoute
+  AuthenticatedAdminCorporateRoute: typeof AuthenticatedAdminCorporateRoute
   AuthenticatedAdminCustomersRoute: typeof AuthenticatedAdminCustomersRoute
   AuthenticatedAdminDropshippingRoute: typeof AuthenticatedAdminDropshippingRoute
   AuthenticatedAdminEmailRoute: typeof AuthenticatedAdminEmailRoute
@@ -1632,6 +1673,7 @@ const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren
     AuthenticatedAdminBillingRoute: AuthenticatedAdminBillingRoute,
     AuthenticatedAdminCartRecoveryRoute: AuthenticatedAdminCartRecoveryRoute,
     AuthenticatedAdminChatRoute: AuthenticatedAdminChatRoute,
+    AuthenticatedAdminCorporateRoute: AuthenticatedAdminCorporateRoute,
     AuthenticatedAdminCustomersRoute: AuthenticatedAdminCustomersRoute,
     AuthenticatedAdminDropshippingRoute: AuthenticatedAdminDropshippingRoute,
     AuthenticatedAdminEmailRoute: AuthenticatedAdminEmailRoute,
@@ -1691,6 +1733,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   ArhivaColectiilorRoute: ArhivaColectiilorRoute,
   AuthRoute: AuthRoute,
+  CadouriCorporateRoute: CadouriCorporateRoute,
   CadouriDinStrainatateRoute: CadouriDinStrainatateRoute,
   ComandaRoute: ComandaRoute,
   ContRoute: ContRoute,

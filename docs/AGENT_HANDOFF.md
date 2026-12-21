@@ -1,3 +1,7 @@
+## Handoff 2026-12-21 — Cadouri Corporate (în evaluare)
+
+Lotul local `codex/corporate-gifts-20261221` adaugă pagina Corporate RO/EN, configuratorul pentru echipe, oferta comercială la 149 lei, proiectele administrative și conversia în comenzile existente. Migrarea aditivă 0149. [Detalii și verificări](handoff/2026-12-21-corporate-gifts.md). Publicarea este în așteptarea aprobării proprietarului.
+
 ## Handoff 2026-12-21 — calendar API direct și redacția Jurnalului
 
 Vezi [integrarea nativă și fluxul editorial](integrations/NATIVE_SOCIAL_EDITORIAL.md). Migrarea aditivă 0148. Calendar comun, publicații API după aprobarea exactă, stări verificabile și Jurnal RO/EN din admin. Contul developer Meta a fost verificat; crearea aplicației așteaptă reautentificarea în Opera. Catalogul oficial Meta are șase produse eligibile și feed orar.

@@ -1,4 +1,4 @@
-import { isEnglishStore, storeText, storeFormat } from "@/i18n/storefront";
+import { isEnglishStore, storeText, storeFormat, storeHref } from "@/i18n/storefront";
 import {
   Instagram,
   Facebook,
@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useLocation } from "@tanstack/react-router";
-import { PHONE_TEL, PHONE_DISPLAY, waLink, messageForPath, B2B_MESSAGE } from "@/lib/whatsapp";
+import { PHONE_TEL, PHONE_DISPLAY, waLink, messageForPath } from "@/lib/whatsapp";
 import { CompactReturn } from "./CompactReturn";
 
 type SocialCard = {
@@ -66,7 +66,6 @@ const socials: SocialCard[] = [
 export function ConnectSection({ children }: { children?: ReactNode }) {
   const { pathname } = useLocation();
   const waHref = waLink(messageForPath(pathname, isEnglishStore()));
-  const b2bHref = waLink(B2B_MESSAGE);
 
   const contacts = [
     {
@@ -218,9 +217,7 @@ export function ConnectSection({ children }: { children?: ReactNode }) {
 
       {/* Keep the partnership and order support actions together above the footer. */}
       <a
-        href={b2bHref}
-        target="_blank"
-        rel="noopener noreferrer"
+        href={storeHref("/cadouri-corporate")}
         className="group flex items-center gap-4 mt-12 max-w-3xl mx-auto rounded-full border border-[color:var(--gold)]/25 bg-[oklch(0.22_0.04_45)]/70 backdrop-blur-sm text-[color:var(--cream)] pl-4 pr-4 py-3 shadow-[0_10px_30px_-20px_oklch(0.55_0.18_55/0.5)] hover:border-[color:var(--gold)]/50 transition-colors"
       >
         <span className="flex items-center justify-center w-8 h-8 rounded-full shrink-0 border border-[color:var(--gold)]/30 bg-[oklch(0.18_0.03_40)]">
@@ -229,15 +226,16 @@ export function ConnectSection({ children }: { children?: ReactNode }) {
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.22em] text-[color:var(--gold)]/85">
             <Sparkles className="w-2.5 h-2.5" />
-            <span>{storeText("Parteneriate B2B")}</span>
+            <span>{isEnglishStore() ? "Corporate gifts B2B" : "Cadouri Corporate B2B"}</span>
           </div>
           <p className="text-[13px] md:text-[14px] text-[color:var(--cream)]/85 leading-snug truncate">
-            {storeText("Cadouri corporate & comenzi în volum — scrie-ne pe WhatsApp.")}
+            {isEnglishStore()
+              ? "Personalised music boxes for teams, partners and events"
+              : "Cutiuțe personalizate pentru echipe, parteneri și evenimente"}
           </p>
         </div>
         <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-[#137a3b] text-white px-3 py-1.5 text-[12px] font-medium shrink-0 group-hover:translate-x-0.5 transition-transform">
-          <MessageCircle className="w-3.5 h-3.5" />
-          {storeText("WhatsApp")}
+          {isEnglishStore() ? "Explore" : "Explorează"}
           <ArrowRight className="w-3.5 h-3.5" />
         </span>
         <ArrowRight className="sm:hidden w-4 h-4 text-[color:var(--gold)] shrink-0" />
