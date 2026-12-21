@@ -6,6 +6,7 @@ const localProductPhotos: Record<string, string> = {
   "hp-keeper": "/produse/hp-keeper/card.webp",
   "got-winter": "/produse/got-winter/card.webp",
   sunshine: "/produse/sunshine/card.webp",
+  "falling-in-love": "/produse/falling-in-love/card.webp",
   kitten: "/produse/kitten/card.webp",
   halloween: "/produse/halloween/card.webp",
   "hp-always": "/produse/archive/hp-always.webp",

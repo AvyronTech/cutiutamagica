@@ -1,6 +1,6 @@
 import { storeText, storeFormat } from "@/i18n/storefront";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Film, Pause, Play, Rotate3D } from "lucide-react";
+import { Film, Music2, Pause, Play, Rotate3D } from "lucide-react";
 import { playTick } from "@/lib/sound";
 import { playStoreAudio, stopStoreAudio } from "@/lib/store-audio";
 import {
@@ -146,7 +146,7 @@ export function ProductAudioUnavailable({ melody }: { melody?: string }) {
   return (
     <div className="product-melody-player product-melody-player--unavailable">
       <span className="melody-play" aria-hidden>
-        <Play size={22} />
+        <Music2 size={22} />
       </span>
       <div className="melody-content">
         <p className="scene-eyebrow">{storeText("Test drive-ul cutiuței")}</p>

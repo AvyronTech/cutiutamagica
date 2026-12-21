@@ -2,6 +2,24 @@ import type { Product } from "@/data/products";
 export type EncyclopediaEntry = { image: string; melody: string; story: string };
 /** Original editorial interpretations of catalog imagery; not film plots, lyrics or licensing claims. */
 const entries: Record<string, { ro: EncyclopediaEntry; en: EncyclopediaEntry }> = {
+  "falling-in-love": {
+    ro: {
+      image:
+        "O inimă conturează delicat mesajul de pe lemnul deschis al capacului. Gravura ornamentală continuă pe celelalte laturi, iar marginile mai închise subliniază textura lemnului. Este o imagine a afecțiunii exprimate printr-un gest simplu, ales cu grijă.",
+      melody:
+        "Can’t Help Falling in Love evocă o declarație de iubire care se regăsește în numeroase amintiri de cuplu. Titlul gravat creează legătura dintre imaginea inimii și tema muzicală. Manivela pune mecanismul în mișcare, cu un sunet discret, specific unei cutiuțe mecanice. Audiția online va fi adăugată după înregistrarea și verificarea fragmentului.",
+      story:
+        "Poate fi o aniversare sau o seară obișnuită, când alegi să îi amintești cuiva cât înseamnă pentru tine. Îți întinzi palma cu o cutiuță mică. Capacul se ridică și mesajul apare. Sunt câteva clipe în care recunoști povestea voastră, cu toate gesturile mici care au adus-o aici.",
+    },
+    en: {
+      image:
+        "A heart gently frames the message engraved into the lid’s pale wood. Ornamental engravings continue along the sides, while darker edges bring out the wood texture. It is an image of affection expressed through a simple, carefully chosen gesture.",
+      melody:
+        "Can’t Help Falling in Love evokes a declaration of love woven into countless couples’ memories. The engraved title connects the heart imagery with the musical theme. The hand crank operates the movement, producing the gentle sound of a mechanical music box. An online sample will follow once it has been recorded and checked.",
+      story:
+        "It might be an anniversary or an ordinary evening when you choose to remind someone how much they mean to you. You hold out a small box. The lid lifts and the message appears. For a few moments you recognise your shared story, and all the little gestures that brought you here.",
+    },
+  },
   "hp-keeper": {
     ro: {
       image:

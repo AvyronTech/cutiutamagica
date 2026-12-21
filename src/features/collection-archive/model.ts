@@ -96,6 +96,13 @@ const currentStories: Record<string, { title: Bilingual; description: Bilingual 
       en: "A bright message for someone who makes your days warmer. An anniversary gift, a thank-you or a little surprise for someone important in your life.",
     },
   },
+  "falling-in-love": {
+    title: { ro: "Can’t Help Falling in Love", en: "Can’t Help Falling in Love" },
+    description: {
+      ro: "Lemn bej, o inimă gravată și un mesaj de iubire care rămâne. Un dar de aniversare pentru două persoane care își construiesc povestea împreună.",
+      en: "Beige wood, an engraved heart and a lasting message of love. An anniversary gift for two people building their story together.",
+    },
+  },
   halloween: {
     title: { ro: "Halloween", en: "Halloween" },
     description: {

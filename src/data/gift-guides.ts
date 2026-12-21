@@ -216,7 +216,7 @@ export const giftGuides = [
   {
     slug: "aniversare-cuplu",
     group: "Ocazii",
-    productIds: ["sunshine", "hp-keeper", "got-winter"],
+    productIds: ["falling-in-love", "sunshine", "hp-keeper", "got-winter"],
     label: "Aniversare de cuplu",
     eyebrow: "Cuplu · melodie · poveste comună",
     title: "Cadou pentru aniversarea de cuplu: o melodie care vă aparține",
@@ -246,7 +246,7 @@ export const giftGuides = [
   {
     slug: "valentines-day",
     group: "Ocazii",
-    productIds: ["sunshine", "hp-keeper"],
+    productIds: ["falling-in-love", "sunshine", "hp-keeper"],
     label: "Valentine’s Day",
     eyebrow: "14 februarie · cuplu · gest personal",
     title: "Cadou de Valentine’s Day: o cutiuță muzicală pentru voi doi",
@@ -306,7 +306,7 @@ export const giftGuides = [
   {
     slug: "pentru-ea",
     group: "Pentru cine",
-    productIds: ["sunshine", "kitten", "hp-keeper", "fairy"],
+    productIds: ["falling-in-love", "sunshine", "kitten", "hp-keeper", "fairy"],
     label: "Pentru ea",
     eyebrow: "Iubită · prietenă · soră · colegă",
     title: "Cadou pentru ea: cutiuțe muzicale alese după pasiunea ei",
@@ -336,7 +336,7 @@ export const giftGuides = [
   {
     slug: "pentru-iubita",
     group: "Pentru cine",
-    productIds: ["sunshine", "kitten", "hp-keeper", "fairy"],
+    productIds: ["falling-in-love", "sunshine", "kitten", "hp-keeper", "fairy"],
     label: "Pentru iubită",
     eyebrow: "Relație · amintire · melodie",
     title: "Cadou pentru iubită: o cutiuță muzicală aleasă din povestea voastră",
@@ -450,7 +450,7 @@ export const giftGuides = [
   {
     slug: "pentru-el",
     group: "Pentru cine",
-    productIds: ["got-winter", "hp-keeper", "lotr-rings", "pirates"],
+    productIds: ["falling-in-love", "got-winter", "hp-keeper", "lotr-rings", "pirates"],
     label: "Pentru el",
     eyebrow: "Iubit · prieten · frate · coleg",
     title: "Cadou pentru el: cutiuțe muzicale pentru fani și colecționari",
@@ -480,7 +480,7 @@ export const giftGuides = [
   {
     slug: "pentru-iubit",
     group: "Pentru cine",
-    productIds: ["got-winter", "hp-keeper", "sunshine", "lotr-rings", "pirates"],
+    productIds: ["falling-in-love", "got-winter", "hp-keeper", "sunshine", "lotr-rings", "pirates"],
     label: "Pentru iubit",
     eyebrow: "Cuplu · pasiuni · poveste comună",
     title: "Cadou pentru iubit: o cutiuță muzicală care pornește de la pasiunea lui",
@@ -831,7 +831,7 @@ export const giftGuides = [
   {
     slug: "cadouri-mici",
     group: "Pasiuni",
-    productIds: ["sunshine", "kitten", "hp-keeper", "got-winter", "halloween"],
+    productIds: ["falling-in-love", "sunshine", "kitten", "hp-keeper", "got-winter", "halloween"],
     label: "Cadouri mici",
     eyebrow: "Compact · memorabil · ușor de dăruit",
     title: "Cadouri mici cu semnificație: cutiuțe muzicale din lemn",

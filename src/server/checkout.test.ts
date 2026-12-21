@@ -241,6 +241,30 @@ function storedPayment(id: string) {
 }
 
 describe("secure checkout", () => {
+  it("accepts and reserves the new romantic music box at the verified website price", async () => {
+    const created = await createWebsiteOrder(env.DB, {
+      ...input(),
+      items: [{ productId: "falling-in-love", quantity: 1 }],
+    });
+    expect(created.subtotal).toBe(119);
+    expect(
+      sqlite
+        .prepare("SELECT sku, unit_price_bani, quantity FROM order_items WHERE order_id=?")
+        .get(created.orderId),
+    ).toEqual({
+      sku: "CM-FALLING-IN-LOVE",
+      unit_price_bani: 11900,
+      quantity: 1,
+    });
+    expect(
+      sqlite
+        .prepare(
+          "SELECT on_hand_quantity, reserved_quantity FROM inventory_levels WHERE variant_id='variant_falling_in_love_standard'",
+        )
+        .get(),
+    ).toEqual({ on_hand_quantity: 10, reserved_quantity: 1 });
+  });
+
   it("keeps a new card checkout provisional until the processor confirms payment", async () => {
     const waitUntil = vi.fn((_promise: Promise<unknown>) => undefined);
     const response = await handleApiRequest(request("/api/v1/orders", input()), env, {

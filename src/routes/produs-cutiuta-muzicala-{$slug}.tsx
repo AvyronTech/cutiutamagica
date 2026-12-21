@@ -99,7 +99,10 @@ export const Route = createFileRoute("/produs-cutiuta-muzicala-{$slug}")({
       title: loaderData.product.seoTitle || `${loaderData.product.name} | Cutiuța Magică`,
       description,
       path,
-      image,
+      image:
+        loaderData.product.id === "falling-in-love"
+          ? "/partajare/produs-cutiuta-muzicala-cant-help-falling-in-love.jpg"
+          : image,
       imageAlt: storeFormat`${loaderData.product.name} — fotografie de produs`,
       type: "product",
     });

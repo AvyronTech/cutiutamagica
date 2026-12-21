@@ -39,6 +39,7 @@ const normalize = (text: string) =>
   text
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "")
+    .replace(/['’‘ʼ]/g, "")
     .toLocaleLowerCase("ro-RO")
     .trim();
 

@@ -37,6 +37,11 @@ const defaults: Record<string, ProductScene> = {
     accent: "#ecc26c",
     occasion: "Pentru omul care îți luminează ziua.",
   },
+  "falling-in-love": {
+    scene: "garden",
+    accent: "#e9b5b1",
+    occasion: "Pentru iubirea care se regăsește în lucrurile mici.",
+  },
   kitten: {
     scene: "garden",
     accent: "#ddb1b8",

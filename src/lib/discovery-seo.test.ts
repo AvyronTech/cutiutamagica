@@ -142,6 +142,7 @@ describe("product discovery and search metadata", () => {
       "fairy",
       "pirates",
       "starwars-dad",
+      "falling-in-love",
     ]);
     expect(giftGuides.length).toBeGreaterThanOrEqual(16);
     expect(new Set(giftGuides.map((guide) => guide.slug)).size).toBe(giftGuides.length);

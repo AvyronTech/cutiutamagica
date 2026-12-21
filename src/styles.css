@@ -22341,3 +22341,28 @@ html[data-store-contrast="true"]
     gap: 10px;
   }
 }
+
+
+/* The romantic edition uses its own lightweight scene and preserves the whole photo, including technical diagrams. */
+.product-world[data-product-slug="falling-in-love"] {
+  --world-deep: #1a100f;
+  --world-mid: #3a241d;
+  --world-glow: #eab5aa3b;
+  --world-paper: #fae9df;
+}
+.product-world[data-product-slug="falling-in-love"] .product-world-scenery {
+  background: linear-gradient(180deg, #1a100f35, #1a100f8c 60%, #1a100f), url("/produse/falling-in-love/scene-1600.webp") center top / cover no-repeat;
+}
+.product-world[data-product-slug="falling-in-love"] .product-main-visual {
+  aspect-ratio: 10 / 9;
+}
+.product-world[data-product-slug="falling-in-love"] .product-main-visual__trigger img {
+  object-fit: contain;
+}
+.spotlight-card__melody-label { cursor: default; }
+@media (max-width: 767px) {
+  .product-world[data-product-slug="falling-in-love"] .product-world-scenery {
+    background-image: linear-gradient(180deg, #1a100f35, #1a100f8c 60%, #1a100f), url("/produse/falling-in-love/scene-768.webp");
+    background-position: center top;
+  }
+}

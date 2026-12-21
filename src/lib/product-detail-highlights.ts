@@ -4,6 +4,7 @@ const storyHighlightByProduct: Record<string, string> = {
   kitten: "Un dar tandru pentru iubitorii de pisici",
   halloween: "Farmec de Halloween într-o cutiuță",
   sunshine: "O rază de bucurie pentru cineva drag",
+  "falling-in-love": "Un mesaj de iubire gravat în lemn",
   "lotr-rings": "Pentru aventuri în Pământul de Mijloc",
   "hp-always": "O poveste despre promisiuni care rămân",
   fairy: "Un colț de basm pentru iubitorii naturii",
