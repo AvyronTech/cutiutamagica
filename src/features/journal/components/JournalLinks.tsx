@@ -1,7 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { productPublicSlug } from "@/lib/product-url";
-import type { JournalArticle, JournalCta, JournalLang } from "../types";
+import type { JournalArticle, JournalLang } from "../types";
 
 type LinkBits = { className?: string; children: ReactNode; "aria-label"?: string };
 
@@ -22,16 +21,7 @@ export function JournalArticleLink({
   );
 }
 
-/** Destinațiile CTA sunt pagini existente; pe /en routerul magazinului le servește în engleză. */
-export function JournalCtaLink({ cta, ...rest }: { cta: JournalCta } & LinkBits) {
-  if (cta.kind === "product")
-    return (
-      <Link
-        to="/produs-cutiuta-muzicala-{$slug}"
-        params={{ slug: productPublicSlug(cta.productId) }}
-        {...rest}
-      />
-    );
-  if (cta.kind === "workshop") return <Link to="/personalizeaza" {...rest} />;
-  return <Link to="/livrare" {...rest} />;
+/** The resolved href already uses the article language and has been validated. */
+export function JournalCtaLink({ href, ...rest }: { href: string } & LinkBits) {
+  return <Link to={href} href={href} {...rest} />;
 }

@@ -176,3 +176,97 @@ it("measures navigation and contact actions without collecting query data or dup
   ).toHaveLength(3);
   stop();
 });
+
+it.each([
+  ["facebook", "organic_social", "facebook", "cadouri_dec2026"],
+  ["instagram", "organic_social", "instagram", "cadouri_dec2026"],
+  ["instagram", "story", "instagram", "halloween_2026"],
+  ["facebook", "reel", "facebook", "halloween_2026"],
+  ["", "", undefined, "halloween_2026"],
+  ["facebook", "private@example.test", undefined, "halloween_2026"],
+  ["facebook", "organic_social", "facebook", "private-token"],
+])(
+  "isolates campaign attribution for %s / %s after consent",
+  async (source, medium, expected, campaign) => {
+    const page = new URL("https://cutiutamagica.eu/produs-cutiuta-muzicala-pisicuta-si-luna");
+    if (source)
+      page.search = new URLSearchParams({
+        utm_source: source,
+        utm_medium: medium,
+        utm_campaign: campaign ?? "",
+        utm_content: "private-token",
+        email: "private@example.test",
+        token: "secret-token",
+      }).toString();
+    page.hash = "#private-fragment";
+    let consent = false;
+    const target = {
+      dataLayer: [] as ArrayLike<unknown>[],
+      document: {
+        createElement: () => ({}),
+        head: { appendChild: vi.fn() },
+      },
+    };
+    const frame = { contentWindow: target, remove: vi.fn(), onload: () => {} };
+    const append = vi.fn();
+    vi.stubGlobal("location", page);
+    vi.stubGlobal("window", {
+      location: page,
+      localStorage: {
+        getItem: () =>
+          JSON.stringify({
+            necessary: true,
+            experience: consent,
+            marketing: false,
+            savedAt: new Date().toISOString(),
+          }),
+      },
+    });
+    vi.stubGlobal("document", {
+      referrer: "",
+      title: "Product",
+      createElement: () => frame,
+      body: { appendChild: append },
+    });
+    const { googlePageView, googleShopEvent } = await import("./google-analytics");
+    googlePageView();
+    expect(append).not.toHaveBeenCalled();
+    expect(target.dataLayer).toEqual([]);
+    consent = true;
+    googlePageView();
+    frame.onload();
+    googlePageView();
+    page.pathname = "/cos";
+    page.search =
+      "?utm_source=instagram&utm_medium=organic_social&utm_campaign=halloween_2026&token=secret-token";
+    googleShopEvent("view_cart", {});
+    const commands = target.dataLayer.map((args) => Array.from(args));
+    const campaigns = commands.filter((args) => args[0] === "set" && typeof args[1] === "object");
+    expect(campaigns).toEqual(
+      expected
+        ? [
+            [
+              "set",
+              {
+                campaign_source: expected,
+                campaign_medium: "organic_social",
+                ...(["halloween_2026", "cadouri_dec2026"].includes(campaign ?? "")
+                  ? { campaign_name: campaign }
+                  : {}),
+              },
+            ],
+          ]
+        : [],
+    );
+    if (expected)
+      expect(commands.indexOf(campaigns[0])).toBeLessThan(
+        commands.findIndex((args) => args[0] === "config"),
+      );
+    expect(commands.filter((args) => args[0] === "event").map((args) => args[1])).toEqual([
+      "page_view",
+      "page_view",
+      "view_cart",
+    ]);
+    expect(JSON.stringify(commands)).not.toMatch(/private|secret-token|utm_|#/);
+  },
+);

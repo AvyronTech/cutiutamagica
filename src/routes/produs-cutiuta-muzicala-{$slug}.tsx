@@ -26,6 +26,7 @@ import { loadStorefrontPricing } from "@/lib/storefront-pricing";
 import { catalogProducts } from "@/lib/catalog-products";
 import { useShop } from "@/store/shop";
 import { ProductImage } from "@/components/site/ProductImage";
+import { productPhotoPreload } from "@/lib/product-image-source";
 import { ProductPrice } from "@/components/site/ProductPrice";
 import { ProductStockStatus } from "@/components/site/ProductStockStatus";
 import { playTick } from "@/lib/sound";
@@ -47,6 +48,8 @@ import { productShareImage, seoHead } from "@/lib/seo-head";
 import { sameMelodyModels } from "@/lib/melody-collection";
 import { productIdFromPublicSlug, productPath, productLink } from "@/lib/product-url";
 import { getPublicShippingPolicy } from "@/lib/shipping-policy.functions";
+
+const primaryPhotoSizes = "(max-width: 768px) 92vw, 620px";
 
 export const Route = createFileRoute("/produs-cutiuta-muzicala-{$slug}")({
   component: ProductPage,
@@ -110,8 +113,11 @@ export const Route = createFileRoute("/produs-cutiuta-muzicala-{$slug}")({
       imageAlt: storeFormat`${loaderData.product.name} — fotografie de produs`,
       type: "product",
     });
+    const primaryPhoto = loaderData.product.gallery[0]?.src ?? loaderData.product.image;
+    const preload = productPhotoPreload(primaryPhoto, primaryPhotoSizes);
     return {
       ...seo,
+      links: [...seo.links, ...(preload ? [preload] : [])],
       meta: [
         ...seo.meta,
         ...(offer
@@ -483,7 +489,7 @@ function ProductPage() {
                     alt={storeFormat`${product.name} — ${currentImage.label}`}
                     loading="eager"
                     fetchPriority="high"
-                    sizes="(max-width: 768px) 92vw, 620px"
+                    sizes={primaryPhotoSizes}
                     className="h-full w-full object-cover"
                     style={{ objectPosition: currentImage.position ?? "center" }}
                   />
@@ -550,6 +556,7 @@ function ProductPage() {
                   height={120}
                   sizes="120px"
                   thumbnail
+                  fetchPriority="low"
                   className="aspect-square w-full object-cover"
                   style={{ objectPosition: image.position ?? "center" }}
                 />

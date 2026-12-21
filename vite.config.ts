@@ -9,6 +9,10 @@ import { fileURLToPath } from "node:url";
 // Both homepages mount the same scenes. Omit only selectors owned by other layouts.
 const outsideHome =
   /^\.(?:checkout-|customer-|admin-|privacy-policy|assembly-|product-world|product-discovery|product-detail|product-model|product-share|product-delivery|product-mobile|product-review|catalog-|about-us-|gift-guide-|delivery-|return-|personalization-product|personalization-space|box-model-|melody-progress)/;
+// Product pages keep their shared layout, gallery, audio, cart overlays and controls.
+// These selector prefixes belong exclusively to other page layouts.
+const outsideProduct =
+  /^\.(?:checkout-|customer-|admin-|privacy-policy|assembly-|about-us-|gift-guide-|return-|personalization-product|personalization-space|box-model-|landing-|hero-world|hero-photo|hero-feature|gift-calendar|collection-scene|upcoming-|personalization-compact|personalization-coming|review-carousel|story-invitation)/;
 // Only chapter-owned selectors move out of the initial stylesheet. Shared layout,
 // hero, cinematic loader, navigation, controls and utility classes remain critical.
 const laterChapter =
@@ -32,9 +36,16 @@ export default defineConfig(({ command }) => ({
     postcss: {
       plugins: [
         {
-          postcssPlugin: "home-styles",
+          postcssPlugin: "storefront-page-styles",
           OnceExit(root, { result }) {
             const file = result.opts.from?.split("?")[0] ?? "";
+            if (file.endsWith("/styles-product.css")) {
+              root.walkRules((rule) => {
+                if (rule.selectors.every((selector) => outsideProduct.test(selector)))
+                  rule.remove();
+              });
+              return;
+            }
             const deferred = file.endsWith("/styles-home-deferred.css");
             if (!deferred && !file.endsWith("/styles-home.css")) return;
             root.walkRules((rule) => {

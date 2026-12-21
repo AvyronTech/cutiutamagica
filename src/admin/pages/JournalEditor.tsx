@@ -4,7 +4,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { journalDraftSchema } from "@/features/journal/editorial-contracts";
 import { getJournalDrafts } from "@/lib/journal-editorial.functions";
-import type { JournalCopy, JournalBlock } from "@/features/journal/types";
+import { journalCtaProblem, journalServices } from "@/features/journal/cta";
+import type { JournalCopy, JournalBlock, JournalCta } from "@/features/journal/types";
 const input =
   "mt-1 min-h-10 w-full rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-sm text-slate-100";
 const button =
@@ -76,7 +77,8 @@ export default function JournalEditor({ onSaved }: { onSaved?: () => void }) {
   const [selected, setSelected] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [cta, setCta] = useState<"product" | "workshop" | "delivery">("workshop");
+  const [cta, setCta] = useState<JournalCta>({ kind: "workshop" });
+  const ctaProblem = journalCtaProblem(cta, data.data?.products ?? []);
   const entry = data.data?.drafts.find((item) => item.id === selected);
   const article = entry?.article;
   const formCopy = (form: FormData, lang: "ro" | "en") => ({
@@ -102,12 +104,13 @@ export default function JournalEditor({ onSaved }: { onSaved?: () => void }) {
           const [label, url] = line.split("|").map((value) => value.trim());
           return { label, url };
         });
+      if (publish && ctaProblem) throw new Error(ctaProblem);
       const draft = journalDraftSchema.parse({
         id: entry?.id,
         revision: entry?.revision,
         theme: form.get("theme"),
         tone: form.get("tone"),
-        cta: cta === "product" ? { kind: cta, productId: form.get("productId") } : { kind: cta },
+        cta,
         copy: { ro: formCopy(form, "ro"), en: formCopy(form, "en") },
         sources,
         publish,
@@ -163,6 +166,18 @@ export default function JournalEditor({ onSaved }: { onSaved?: () => void }) {
           documentele de indexare.
         </p>
       </header>
+      {Boolean(data.data?.legacyCtaIssues.length) && (
+        <div className="text-sm text-amber-200" role="status">
+          <p>Destinații de verificat în articolele editoriale existente (gestionate în cod)</p>
+          <ul className="list-disc pl-5">
+            {data.data?.legacyCtaIssues.map((issue) => (
+              <li key={issue.id}>
+                {issue.title} — {issue.problem}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <label className="block text-xs">
         Articol
         <select
@@ -171,8 +186,9 @@ export default function JournalEditor({ onSaved }: { onSaved?: () => void }) {
           onChange={(e) => {
             setSelected(e.target.value);
             setCta(
-              data.data?.drafts.find((a) => a.id === e.target.value)?.article.cta.kind ??
-                "workshop",
+              data.data?.drafts.find((a) => a.id === e.target.value)?.article.cta ?? {
+                kind: "workshop",
+              },
             );
           }}
         >
@@ -207,24 +223,39 @@ export default function JournalEditor({ onSaved }: { onSaved?: () => void }) {
             Destinație comercială
             <select
               className={input}
-              value={cta}
-              onChange={(e) => setCta(e.target.value as typeof cta)}
+              value={cta.kind}
+              onChange={(e) => {
+                const kind = e.target.value as JournalCta["kind"];
+                setCta(
+                  kind === "product"
+                    ? { kind, productId: "" }
+                    : kind === "service"
+                      ? { kind, serviceId: "" }
+                      : { kind },
+                );
+              }}
             >
               <option value="workshop">Personalizează Cutiuța</option>
               <option value="delivery">Livrare</option>
               <option value="product">Produs</option>
+              <option value="service">Alt serviciu</option>
             </select>
           </label>
-          {cta === "product" && (
+          {cta.kind === "product" && (
             <label className="text-xs">
               Produs
               <select
                 name="productId"
                 className={input}
-                defaultValue={article?.cta.kind === "product" ? article.cta.productId : ""}
-                required
+                value={cta.productId}
+                onChange={(event) => setCta({ kind: "product", productId: event.target.value })}
               >
                 <option value="">Selectează</option>
+                {cta.productId && !data.data?.products.some((p) => p.slug === cta.productId) && (
+                  <option value={cta.productId}>
+                    Produs indisponibil public ({cta.productId})
+                  </option>
+                )}
                 {data.data?.products.map((p) => (
                   <option key={p.slug} value={p.slug}>
                     {p.name}
@@ -233,7 +264,36 @@ export default function JournalEditor({ onSaved }: { onSaved?: () => void }) {
               </select>
             </label>
           )}
+          {cta.kind === "service" && (
+            <label className="text-xs">
+              Serviciu
+              <select
+                className={input}
+                value={cta.serviceId}
+                onChange={(event) => setCta({ kind: "service", serviceId: event.target.value })}
+              >
+                <option value="">Selectează</option>
+                {cta.serviceId &&
+                  !journalServices.some((service) => service.id === cta.serviceId) && (
+                    <option value={cta.serviceId}>Serviciu indisponibil ({cta.serviceId})</option>
+                  )}
+                {journalServices.map((service) => (
+                  <option key={service.id} value={service.id}>
+                    {service.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
         </div>
+        {ctaProblem && (
+          <p role="status" className="text-sm text-amber-200">
+            {ctaProblem}{" "}
+            {entry?.status === "published"
+              ? "Alege o destinație validă pentru actualizarea articolului."
+              : "Ciorna poate fi salvată."}
+          </p>
+        )}
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="text-xs">
             Copertă articol (minim 1200px)

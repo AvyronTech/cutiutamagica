@@ -21,6 +21,7 @@ import heroItalicFont from "@fontsource/cormorant-garamond/files/cormorant-garam
 import heroRomanianFont from "@/assets/mobile/cormorant-garamond-ro-400-normal.woff2?no-inline";
 import { LANDING_HERO_ARTWORK, LANDING_HERO_MOBILE_MEDIA } from "@/lib/landing-artwork";
 import appCss from "../styles.css?url";
+import productCss from "../styles-product.css?url";
 import { StorePreferencesProvider } from "@/store/store-preferences";
 import { ShopProvider, useShop } from "@/store/shop";
 import { Header } from "@/components/site/Header";
@@ -267,9 +268,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: React.ReactNode }) {
-  const home = useRouterState({
-    select: (state) => ["/", "/en"].includes(state.location.pathname),
-  });
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const home = pathname === "/" || pathname === "/en";
+  const product = isProductPath(pathname);
   const english = isEnglishStore();
   return (
     <html lang={english ? "en" : "ro"} suppressHydrationWarning>
@@ -327,7 +328,7 @@ function RootShell({ children }: { children: React.ReactNode }) {
             />
           </>
         )}
-        <link rel="stylesheet" href={home ? homeCss : appCss} />
+        <link rel="stylesheet" href={home ? homeCss : product ? productCss : appCss} />
         {home && (
           <>
             <link

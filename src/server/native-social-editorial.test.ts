@@ -6,6 +6,8 @@ import { nativeSocialDraftSchema } from "@/lib/native-social-contracts";
 import { createNativeSocialDraft, processNativeSocial } from "./services/native-social";
 import { recordApprovalDecision } from "./services/approval-orchestrator";
 import { publishedJournal, saveJournalArticle } from "./services/journal-editorial";
+import { journalCtaHref, journalCtaProblem } from "@/features/journal/cta";
+import { listPublicCatalog } from "./db/catalog.repository";
 import type { JournalDraft } from "@/features/journal/editorial-contracts";
 import { renderSitemap, renderGuideSitemap } from "@/lib/seo-sitemap";
 import { renderLlmsTxt } from "@/lib/seo-llms";
@@ -200,7 +202,14 @@ describe("Native social editorial", { timeout: 30_000 }, () => {
     ).toEqual({ status: "failed", error_code: "publication_uncertain" });
   });
   it("keeps drafts private and adds only published articles to both languages and discovery files", async () => {
-    const { db, actor } = database();
+    const { db, sql, actor } = database();
+    sql.exec(readFileSync(resolve("cloudflare/d1/seed/0001_music_boxes.sql"), "utf8"));
+    sql.exec(`UPDATE products SET status='active', storefront_state='available', published_at=CURRENT_TIMESTAMP WHERE slug='kitten';
+      UPDATE product_variants SET inventory_policy='deny' WHERE product_id=(SELECT id FROM products WHERE slug='kitten');
+      UPDATE inventory_levels SET on_hand_quantity=1,reserved_quantity=0,safety_stock_quantity=0 WHERE variant_id IN (SELECT id FROM product_variants WHERE product_id=(SELECT id FROM products WHERE slug='kitten'));`);
+    expect((await listPublicCatalog(db)).find((p) => p.slug === "kitten")?.availability).toBe(
+      "available",
+    );
     const put = vi.fn(async () => null);
     const env = { DB: db, MEDIA: { put, delete: vi.fn(async () => {}) } } as unknown as Env;
     const makeCopy = (slug: string) => ({
@@ -232,9 +241,42 @@ describe("Native social editorial", { timeout: 30_000 }, () => {
     };
     const bytes = readFileSync("public/jurnal/partajare/jurnal-atelier.jpg");
     const photo = new File([bytes], "cover.jpg", { type: "image/jpeg" });
-    const saved = await saveJournalArticle(env, data, actor, photo, photo);
+    const incomplete = { ...data, cta: { kind: "product" as const, productId: "" } };
+    const saved = await saveJournalArticle(env, incomplete, actor, photo, photo);
     expect(await publishedJournal(db)).toEqual([]);
-    await saveJournalArticle(env, { ...data, id: saved.id, revision: 1, publish: true }, actor);
+    await expect(
+      saveJournalArticle(env, { ...incomplete, id: saved.id, revision: 1, publish: true }, actor),
+    ).rejects.toThrow("destinație CTA");
+    const productCta = { kind: "product" as const, productId: "kitten" };
+    const variant = { ...data, id: saved.id, revision: 1, cta: productCta, publish: true };
+    await saveJournalArticle(env, variant, actor);
+    expect(journalCtaHref(productCta, "ro", await listPublicCatalog(db))).toBe(
+      "/produs-cutiuta-muzicala-pisicuta-si-luna",
+    );
+    expect(journalCtaHref(productCta, "en", await listPublicCatalog(db))).toBe(
+      "/en/music-box/pisicuta-si-luna",
+    );
+    sql.exec(
+      "UPDATE inventory_levels SET on_hand_quantity=0,reserved_quantity=0,safety_stock_quantity=0 WHERE variant_id IN (SELECT id FROM product_variants WHERE product_id=(SELECT id FROM products WHERE slug='kitten'))",
+    );
+    const empty = await listPublicCatalog(db);
+    expect(empty.find((p) => p.slug === "kitten")?.availability).toBe("out_of_stock");
+    expect(journalCtaProblem(productCta, empty)).toBeNull();
+    await saveJournalArticle(env, { ...variant, revision: 2 }, actor);
+    sql.exec("UPDATE products SET status='archived' WHERE slug='kitten'");
+    const retired = await listPublicCatalog(db);
+    expect(journalCtaHref(productCta, "ro", retired)).toBeNull();
+    expect(journalCtaHref(productCta, "en", retired)).toBeNull();
+    expect(journalCtaProblem(productCta, retired)).toBeTruthy();
+    expect(await publishedJournal(db)).toHaveLength(1);
+    await expect(saveJournalArticle(env, { ...variant, revision: 3 }, actor)).rejects.toThrow(
+      "destinație CTA",
+    );
+    await saveJournalArticle(
+      env,
+      { ...variant, revision: 3, cta: { kind: "service", serviceId: "corporate" } },
+      actor,
+    );
     const published = await publishedJournal(db);
     expect(published).toHaveLength(1);
     const sitemap = renderSitemap([], published);
