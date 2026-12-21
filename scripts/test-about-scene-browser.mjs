@@ -58,6 +58,9 @@ for (const [width, engine, reduced] of [
     window.scrollTo({ top: scrollY + e.getBoundingClientRect().top + 100, behavior: "instant" });
   });
   await p.waitForTimeout(1000);
+  assert.equal(await p.locator("#constructie").getAttribute("data-model"), "universal");
+  assert.equal(await p.locator("#constructie select").count(), 0);
+  assert.ok(!(await p.locator("#constructie").innerText()).includes("Pisicuța și luna"));
   if (reduced)
     await p.locator(".assembly-copy").evaluate((e) => {
       e.scrollTop = e.scrollHeight;
@@ -76,6 +79,24 @@ for (const [width, engine, reduced] of [
   await p.mouse.click(point.x, point.y);
   const play = p.locator(".assembly-play");
   await play.waitFor();
+  await p.waitForFunction(() => document.querySelector("#constructie").dataset.stage === "4");
+  if (reduced) {
+    const photo = p.locator(".assembly-photo");
+    await photo.waitFor();
+    assert.ok((await photo.getAttribute("src")).endsWith("universal-stage-5.webp"));
+    await p.waitForFunction(() => document.querySelector(".assembly-photo")?.naturalWidth > 0);
+  } else if (await p.locator(".assembly-canvas canvas").count()) {
+    const lid = p.locator(".assembly-lid-button");
+    await lid.waitFor();
+    // Let the scroll-driven closing/reopening sequence settle before testing the manual override.
+    await p.waitForTimeout(800);
+    const initial = await lid.innerText();
+    const toggled = initial === "Închide capacul" ? "Deschide capacul" : "Închide capacul";
+    await lid.click();
+    await p.getByRole("button", { name: toggled, exact: true }).waitFor();
+    await lid.click();
+    await p.getByRole("button", { name: initial, exact: true }).waitFor();
+  }
   await play.scrollIntoViewIfNeeded();
   await p.locator(".assembly-play:not([disabled])").waitFor();
   await play.click();
