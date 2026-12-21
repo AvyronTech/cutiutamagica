@@ -69,6 +69,11 @@ for (const [engine, viewport, executablePath] of [
         const canonical = await page.locator('link[rel="canonical"]').getAttribute("href");
         assert.equal(canonical, "https://cutiutamagica.eu" + path);
       }
+      // The account pages fetch provider capabilities on hydration. Wait for those
+      // requests to complete before navigating; WebKit reports an aborted fetch as a page error.
+      if (["/auth", "/cont", "/cos"].includes(path)) {
+        await page.waitForLoadState("networkidle");
+      }
       if (
         [
           "/jurnal",
