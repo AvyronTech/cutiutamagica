@@ -72,6 +72,8 @@ export function floatingWidgetMode(pathname: string): "full" | "compact" | "cart
     path.startsWith("/urmareste-comanda/") ||
     path === "/cadouri-din-strainatate" ||
     path === "/en/send-a-gift-to-romania" ||
+    path === "/arhiva-colectiilor" ||
+    path === "/en/collection-archive" ||
     path === "/cos" ||
     path === "/en/cart" ||
     path === "/cont" ||

@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as ArhivaColectiilorRouteImport } from './routes/arhiva-colectiilor'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CadouriDinStrainatateRouteImport } from './routes/cadouri-din-strainatate'
 import { Route as ComandaRouteImport } from './routes/comanda'
@@ -92,6 +93,11 @@ const IndexRoute = IndexRouteImport.update({
 } as any)
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ArhivaColectiilorRoute = ArhivaColectiilorRouteImport.update({
+  id: '/arhiva-colectiilor',
+  path: '/arhiva-colectiilor',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -500,6 +506,7 @@ const AuthenticatedAdminProductsIdentificationRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/arhiva-colectiilor': typeof ArhivaColectiilorRoute
   '/auth': typeof AuthRoute
   '/cadouri-din-strainatate': typeof CadouriDinStrainatateRoute
   '/comanda': typeof ComandaRoute
@@ -576,6 +583,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/arhiva-colectiilor': typeof ArhivaColectiilorRoute
   '/auth': typeof AuthRoute
   '/cadouri-din-strainatate': typeof CadouriDinStrainatateRoute
   '/comanda': typeof ComandaRoute
@@ -652,6 +660,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/arhiva-colectiilor': typeof ArhivaColectiilorRoute
   '/auth': typeof AuthRoute
   '/cadouri-din-strainatate': typeof CadouriDinStrainatateRoute
   '/comanda': typeof ComandaRoute
@@ -730,6 +739,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/arhiva-colectiilor'
     | '/auth'
     | '/cadouri-din-strainatate'
     | '/comanda'
@@ -806,6 +816,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/arhiva-colectiilor'
     | '/auth'
     | '/cadouri-din-strainatate'
     | '/comanda'
@@ -881,6 +892,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_authenticated'
+    | '/arhiva-colectiilor'
     | '/auth'
     | '/cadouri-din-strainatate'
     | '/comanda'
@@ -959,6 +971,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  ArhivaColectiilorRoute: typeof ArhivaColectiilorRoute
   AuthRoute: typeof AuthRoute
   CadouriDinStrainatateRoute: typeof CadouriDinStrainatateRoute
   ComandaRoute: typeof ComandaRoute
@@ -1005,6 +1018,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/arhiva-colectiilor': {
+      id: '/arhiva-colectiilor'
+      path: '/arhiva-colectiilor'
+      fullPath: '/arhiva-colectiilor'
+      preLoaderRoute: typeof ArhivaColectiilorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -1647,6 +1667,7 @@ const AuthenticatedRouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  ArhivaColectiilorRoute: ArhivaColectiilorRoute,
   AuthRoute: AuthRoute,
   CadouriDinStrainatateRoute: CadouriDinStrainatateRoute,
   ComandaRoute: ComandaRoute,

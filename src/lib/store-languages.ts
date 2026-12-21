@@ -11,6 +11,7 @@ export const englishPaths: Record<string, string> = {
 // Editorial pages remain in the local refinement batch until the combined release.
 const previewEnglishPaths: Record<string, string> = {
   "/cadouri-din-strainatate": "/en/send-a-gift-to-romania",
+  "/arhiva-colectiilor": "/en/collection-archive",
 };
 const pairs = Object.entries({ ...englishPaths, ...previewEnglishPaths });
 const productRoutes = { ro: "/produs-cutiuta-muzicala-", en: "/en/music-box/" };
