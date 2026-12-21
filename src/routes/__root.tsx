@@ -26,6 +26,7 @@ import { ShopProvider, useShop } from "@/store/shop";
 import { Header } from "@/components/site/Header";
 import { PreviousPageLink } from "@/components/site/PreviousPageLink";
 import { Footer } from "@/components/site/Footer";
+import { isJournalPath } from "@/features/journal/paths";
 import { SideScrollMagic } from "@/components/site/SideScrollMagic";
 import { PageStoryLoader } from "@/components/site/PageStoryLoader";
 import { FloatingContacts } from "@/components/site/FloatingContacts";
@@ -337,24 +338,26 @@ function RootComponent() {
   useEffect(() => listenGoogleConsent(), [pathname]);
   const isChrome = !pathname.startsWith("/admin") && pathname !== "/auth";
   const english = isEnglishStore();
-  const showBack = isChrome && pathname !== "/";
+  const isJournalPage = isJournalPath(pathname);
+  const showBack = isChrome && !isJournalPage && pathname !== "/";
   const isAccountPage = pathname === "/cont";
+  const showStoreWidgets = isChrome && !isAccountPage && !isJournalPage;
   return (
     <QueryClientProvider client={queryClient}>
       <MotionConfig reducedMotion="user">
         <ShopProvider pricing={pricing}>
           <StorePreferencesProvider>
             <OfflineSupport />
-            {isChrome && !isAccountPage && <FloatingWidgetsVisibility pathname={pathname} />}
+            {showStoreWidgets && <FloatingWidgetsVisibility pathname={pathname} />}
             {isChrome && !isAccountPage && <GrowthPageView pathname={pathname} />}
-            {isChrome && !isAccountPage && <PageStoryLoader initialPath={pathname} />}
+            {showStoreWidgets && <PageStoryLoader initialPath={pathname} />}
             {isChrome && (
               <a href="#continut-principal" className="skip-to-content">
                 {storeText(english ? "Skip to content" : "Mergi la conținut")}
               </a>
             )}
-            {isChrome && <Header />}
-            {isChrome && !isAccountPage && <FloatingContacts />}
+            {isChrome && !isJournalPage && <Header />}
+            {showStoreWidgets && <FloatingContacts />}
             {showBack && (
               <div className="page-back-dock">
                 <PreviousPageLink {...storefrontBackFallback(pathname)} />
@@ -368,25 +371,23 @@ function RootComponent() {
               <Outlet />
             )}
             {isChrome && <Footer pathname={pathname} />}
-            {isChrome && !isAccountPage && <ContextualMessages />}
-            {isChrome && !isAccountPage && <SideScrollMagic />}
-            {isChrome &&
-              !isAccountPage &&
-              ["full", "compact"].includes(floatingWidgetMode(pathname)) && (
-                <FeatureBoundary
-                  name="Asistența online"
-                  fallback={
-                    <a
-                      href="mailto:contact@cutiutamagica.eu"
-                      className="store-widget-trigger fixed bottom-5 right-5 z-40 rounded-xl border bg-background px-4 py-3 text-sm"
-                    >
-                      {storeText("Scrie-ne")}
-                    </a>
-                  }
-                >
-                  <VisibleChatWidget />
-                </FeatureBoundary>
-              )}
+            {showStoreWidgets && <ContextualMessages />}
+            {showStoreWidgets && <SideScrollMagic />}
+            {showStoreWidgets && ["full", "compact"].includes(floatingWidgetMode(pathname)) && (
+              <FeatureBoundary
+                name="Asistența online"
+                fallback={
+                  <a
+                    href="mailto:contact@cutiutamagica.eu"
+                    className="store-widget-trigger fixed bottom-5 right-5 z-40 rounded-xl border bg-background px-4 py-3 text-sm"
+                  >
+                    {storeText("Scrie-ne")}
+                  </a>
+                }
+              >
+                <VisibleChatWidget />
+              </FeatureBoundary>
+            )}
             {isChrome && !isAccountPage && <MetricoolTracker pathname={pathname} />}
             {isChrome && <CookieConsent english={english} />}
             {isChrome ? (

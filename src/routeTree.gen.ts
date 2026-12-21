@@ -34,6 +34,8 @@ import { Route as ArticoleSlugRouteImport } from './routes/articole.$slug'
 import { Route as CadouriIndexRouteImport } from './routes/cadouri.index'
 import { Route as CadouriOcazieRouteImport } from './routes/cadouri.$ocazie'
 import { Route as DarTokenRouteImport } from './routes/dar.$token'
+import { Route as JurnalIndexRouteImport } from './routes/jurnal.index'
+import { Route as JurnalSlugRouteImport } from './routes/jurnal.$slug'
 import { Route as MagicIdTokenRouteImport } from './routes/magic-id.$token'
 import { Route as ProdusIdRouteImport } from './routes/produs.$id'
 import { Route as UrmaresteComandaTokenRouteImport } from './routes/urmareste-comanda.$token'
@@ -76,6 +78,8 @@ import { Route as AuthenticatedAdminStatisticsRouteImport } from './routes/_auth
 import { Route as AuthenticatedAdminSuppliersRouteImport } from './routes/_authenticated/admin/suppliers'
 import { Route as AuthenticatedAdminTrafficRouteImport } from './routes/_authenticated/admin/traffic'
 import { Route as AuthenticatedAdminTrafficSourcesRouteImport } from './routes/_authenticated/admin/traffic-sources'
+import { Route as EnJournalIndexRouteImport } from './routes/en.journal.index'
+import { Route as EnJournalSlugRouteImport } from './routes/en.journal.$slug'
 import { Route as AuthenticatedAdminProductsIndexRouteImport } from './routes/_authenticated/admin/products.index'
 import { Route as AuthenticatedAdminProductsIdRouteImport } from './routes/_authenticated/admin/products.$id'
 import { Route as AuthenticatedAdminProductsIdentificationRouteImport } from './routes/_authenticated/admin/products.identification'
@@ -205,6 +209,16 @@ const CadouriOcazieRoute = CadouriOcazieRouteImport.update({
 const DarTokenRoute = DarTokenRouteImport.update({
   id: '/dar/$token',
   path: '/dar/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JurnalIndexRoute = JurnalIndexRouteImport.update({
+  id: '/jurnal/',
+  path: '/jurnal/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JurnalSlugRoute = JurnalSlugRouteImport.update({
+  id: '/jurnal/$slug',
+  path: '/jurnal/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MagicIdTokenRoute = MagicIdTokenRouteImport.update({
@@ -449,6 +463,16 @@ const AuthenticatedAdminTrafficSourcesRoute =
     path: '/traffic-sources',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
+const EnJournalIndexRoute = EnJournalIndexRouteImport.update({
+  id: '/en/journal/',
+  path: '/en/journal/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EnJournalSlugRoute = EnJournalSlugRouteImport.update({
+  id: '/en/journal/$slug',
+  path: '/en/journal/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedAdminProductsIndexRoute =
   AuthenticatedAdminProductsIndexRouteImport.update({
     id: '/',
@@ -492,10 +516,12 @@ export interface FileRoutesByFullPath {
   '/articole/$slug': typeof ArticoleSlugRoute
   '/cadouri/$ocazie': typeof CadouriOcazieRoute
   '/dar/$token': typeof DarTokenRoute
+  '/jurnal/$slug': typeof JurnalSlugRoute
   '/magic-id/$token': typeof MagicIdTokenRoute
   '/produs/$id': typeof ProdusIdRoute
   '/urmareste-comanda/$token': typeof UrmaresteComandaTokenRoute
   '/cadouri/': typeof CadouriIndexRoute
+  '/jurnal/': typeof JurnalIndexRoute
   '/admin/about': typeof AuthenticatedAdminAboutRoute
   '/admin/accounts': typeof AuthenticatedAdminAccountsRoute
   '/admin/ai': typeof AuthenticatedAdminAiRoute
@@ -534,7 +560,9 @@ export interface FileRoutesByFullPath {
   '/admin/suppliers': typeof AuthenticatedAdminSuppliersRoute
   '/admin/traffic': typeof AuthenticatedAdminTrafficRoute
   '/admin/traffic-sources': typeof AuthenticatedAdminTrafficSourcesRoute
+  '/en/journal/$slug': typeof EnJournalSlugRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
+  '/en/journal/': typeof EnJournalIndexRoute
   '/admin/products/$id': typeof AuthenticatedAdminProductsIdRoute
   '/admin/products/identification': typeof AuthenticatedAdminProductsIdentificationRoute
   '/admin/products/': typeof AuthenticatedAdminProductsIndexRoute
@@ -562,10 +590,12 @@ export interface FileRoutesByTo {
   '/articole/$slug': typeof ArticoleSlugRoute
   '/cadouri/$ocazie': typeof CadouriOcazieRoute
   '/dar/$token': typeof DarTokenRoute
+  '/jurnal/$slug': typeof JurnalSlugRoute
   '/magic-id/$token': typeof MagicIdTokenRoute
   '/produs/$id': typeof ProdusIdRoute
   '/urmareste-comanda/$token': typeof UrmaresteComandaTokenRoute
   '/cadouri': typeof CadouriIndexRoute
+  '/jurnal': typeof JurnalIndexRoute
   '/admin/about': typeof AuthenticatedAdminAboutRoute
   '/admin/accounts': typeof AuthenticatedAdminAccountsRoute
   '/admin/ai': typeof AuthenticatedAdminAiRoute
@@ -603,7 +633,9 @@ export interface FileRoutesByTo {
   '/admin/suppliers': typeof AuthenticatedAdminSuppliersRoute
   '/admin/traffic': typeof AuthenticatedAdminTrafficRoute
   '/admin/traffic-sources': typeof AuthenticatedAdminTrafficSourcesRoute
+  '/en/journal/$slug': typeof EnJournalSlugRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
+  '/en/journal': typeof EnJournalIndexRoute
   '/admin/products/$id': typeof AuthenticatedAdminProductsIdRoute
   '/admin/products/identification': typeof AuthenticatedAdminProductsIdentificationRoute
   '/admin/products': typeof AuthenticatedAdminProductsIndexRoute
@@ -634,10 +666,12 @@ export interface FileRoutesById {
   '/articole/$slug': typeof ArticoleSlugRoute
   '/cadouri/$ocazie': typeof CadouriOcazieRoute
   '/dar/$token': typeof DarTokenRoute
+  '/jurnal/$slug': typeof JurnalSlugRoute
   '/magic-id/$token': typeof MagicIdTokenRoute
   '/produs/$id': typeof ProdusIdRoute
   '/urmareste-comanda/$token': typeof UrmaresteComandaTokenRoute
   '/cadouri/': typeof CadouriIndexRoute
+  '/jurnal/': typeof JurnalIndexRoute
   '/_authenticated/admin/about': typeof AuthenticatedAdminAboutRoute
   '/_authenticated/admin/accounts': typeof AuthenticatedAdminAccountsRoute
   '/_authenticated/admin/ai': typeof AuthenticatedAdminAiRoute
@@ -676,7 +710,9 @@ export interface FileRoutesById {
   '/_authenticated/admin/suppliers': typeof AuthenticatedAdminSuppliersRoute
   '/_authenticated/admin/traffic': typeof AuthenticatedAdminTrafficRoute
   '/_authenticated/admin/traffic-sources': typeof AuthenticatedAdminTrafficSourcesRoute
+  '/en/journal/$slug': typeof EnJournalSlugRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
+  '/en/journal/': typeof EnJournalIndexRoute
   '/_authenticated/admin/products/$id': typeof AuthenticatedAdminProductsIdRoute
   '/_authenticated/admin/products/identification': typeof AuthenticatedAdminProductsIdentificationRoute
   '/_authenticated/admin/products/': typeof AuthenticatedAdminProductsIndexRoute
@@ -707,10 +743,12 @@ export interface FileRouteTypes {
     | '/articole/$slug'
     | '/cadouri/$ocazie'
     | '/dar/$token'
+    | '/jurnal/$slug'
     | '/magic-id/$token'
     | '/produs/$id'
     | '/urmareste-comanda/$token'
     | '/cadouri/'
+    | '/jurnal/'
     | '/admin/about'
     | '/admin/accounts'
     | '/admin/ai'
@@ -749,7 +787,9 @@ export interface FileRouteTypes {
     | '/admin/suppliers'
     | '/admin/traffic'
     | '/admin/traffic-sources'
+    | '/en/journal/$slug'
     | '/admin/'
+    | '/en/journal/'
     | '/admin/products/$id'
     | '/admin/products/identification'
     | '/admin/products/'
@@ -777,10 +817,12 @@ export interface FileRouteTypes {
     | '/articole/$slug'
     | '/cadouri/$ocazie'
     | '/dar/$token'
+    | '/jurnal/$slug'
     | '/magic-id/$token'
     | '/produs/$id'
     | '/urmareste-comanda/$token'
     | '/cadouri'
+    | '/jurnal'
     | '/admin/about'
     | '/admin/accounts'
     | '/admin/ai'
@@ -818,7 +860,9 @@ export interface FileRouteTypes {
     | '/admin/suppliers'
     | '/admin/traffic'
     | '/admin/traffic-sources'
+    | '/en/journal/$slug'
     | '/admin'
+    | '/en/journal'
     | '/admin/products/$id'
     | '/admin/products/identification'
     | '/admin/products'
@@ -848,10 +892,12 @@ export interface FileRouteTypes {
     | '/articole/$slug'
     | '/cadouri/$ocazie'
     | '/dar/$token'
+    | '/jurnal/$slug'
     | '/magic-id/$token'
     | '/produs/$id'
     | '/urmareste-comanda/$token'
     | '/cadouri/'
+    | '/jurnal/'
     | '/_authenticated/admin/about'
     | '/_authenticated/admin/accounts'
     | '/_authenticated/admin/ai'
@@ -890,7 +936,9 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/suppliers'
     | '/_authenticated/admin/traffic'
     | '/_authenticated/admin/traffic-sources'
+    | '/en/journal/$slug'
     | '/_authenticated/admin/'
+    | '/en/journal/'
     | '/_authenticated/admin/products/$id'
     | '/_authenticated/admin/products/identification'
     | '/_authenticated/admin/products/'
@@ -920,10 +968,14 @@ export interface RootRouteChildren {
   ArticoleSlugRoute: typeof ArticoleSlugRoute
   CadouriOcazieRoute: typeof CadouriOcazieRoute
   DarTokenRoute: typeof DarTokenRoute
+  JurnalSlugRoute: typeof JurnalSlugRoute
   MagicIdTokenRoute: typeof MagicIdTokenRoute
   ProdusIdRoute: typeof ProdusIdRoute
   UrmaresteComandaTokenRoute: typeof UrmaresteComandaTokenRoute
   CadouriIndexRoute: typeof CadouriIndexRoute
+  JurnalIndexRoute: typeof JurnalIndexRoute
+  EnJournalSlugRoute: typeof EnJournalSlugRoute
+  EnJournalIndexRoute: typeof EnJournalIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1101,6 +1153,20 @@ declare module '@tanstack/react-router' {
       path: '/dar/$token'
       fullPath: '/dar/$token'
       preLoaderRoute: typeof DarTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/jurnal/': {
+      id: '/jurnal/'
+      path: '/jurnal'
+      fullPath: '/jurnal/'
+      preLoaderRoute: typeof JurnalIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/jurnal/$slug': {
+      id: '/jurnal/$slug'
+      path: '/jurnal/$slug'
+      fullPath: '/jurnal/$slug'
+      preLoaderRoute: typeof JurnalSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/magic-id/$token': {
@@ -1397,6 +1463,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminTrafficSourcesRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
+    '/en/journal/': {
+      id: '/en/journal/'
+      path: '/en/journal'
+      fullPath: '/en/journal/'
+      preLoaderRoute: typeof EnJournalIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/en/journal/$slug': {
+      id: '/en/journal/$slug'
+      path: '/en/journal/$slug'
+      fullPath: '/en/journal/$slug'
+      preLoaderRoute: typeof EnJournalSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/admin/products/': {
       id: '/_authenticated/admin/products/'
       path: '/'
@@ -1569,10 +1649,14 @@ const rootRouteChildren: RootRouteChildren = {
   ArticoleSlugRoute: ArticoleSlugRoute,
   CadouriOcazieRoute: CadouriOcazieRoute,
   DarTokenRoute: DarTokenRoute,
+  JurnalSlugRoute: JurnalSlugRoute,
   MagicIdTokenRoute: MagicIdTokenRoute,
   ProdusIdRoute: ProdusIdRoute,
   UrmaresteComandaTokenRoute: UrmaresteComandaTokenRoute,
   CadouriIndexRoute: CadouriIndexRoute,
+  JurnalIndexRoute: JurnalIndexRoute,
+  EnJournalSlugRoute: EnJournalSlugRoute,
+  EnJournalIndexRoute: EnJournalIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

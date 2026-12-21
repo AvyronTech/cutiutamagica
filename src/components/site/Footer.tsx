@@ -1,5 +1,6 @@
 import { isEnglishStore, storeText } from "@/i18n/storefront";
 import { languagePair } from "@/lib/store-languages";
+import { isJournalPath } from "@/features/journal/paths";
 import { useSyncExternalStore } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { BrandMark } from "./BrandMark";
@@ -101,6 +102,7 @@ export function Footer({ pathname }: { pathname: string }) {
   const otherLanguage = english ? "ro" : "en";
   const invitation = footerInvitation(pathname);
   const year = new Date().getFullYear();
+  if (isJournalPath(pathname)) return <JournalFooter english={english} year={year} />;
   return (
     <footer className="magic-footer text-[color:var(--cream)]">
       <FooterScene />
@@ -173,6 +175,11 @@ export function Footer({ pathname }: { pathname: string }) {
                     {english && !languagePair(item.to) ? " (RO)" : ""}
                   </Link>
                 ))}
+              {group.title === "Alege cutiuța" && (
+                <a href={english ? "/en/journal" : "/jurnal"}>
+                  {english ? "The Cutiuța Journal" : "Jurnalul Cutiuței"}
+                </a>
+              )}
               {group.title === "Informații" && (
                 <button
                   type="button"
@@ -266,22 +273,95 @@ function FooterTrustBadges() {
           decoding="async"
         />
       </a>
-      <a
-        href="https://avyron.ro"
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={storeText("Avyron — descoperă-ne")}
-        className="magic-footer-avyron"
-      >
-        <img
-          src={avyronLogo}
-          alt={storeText("Avyron")}
-          width={1774}
-          height={485}
-          loading="lazy"
-          decoding="async"
-        />
-      </a>
+      <FooterAvyron />
     </section>
+  );
+}
+
+function FooterAvyron() {
+  return (
+    <a
+      href="https://avyron.ro"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={storeText("Avyron — descoperă-ne")}
+      className="magic-footer-avyron"
+    >
+      <img
+        src={avyronLogo}
+        alt={storeText("Avyron")}
+        width={1774}
+        height={485}
+        loading="lazy"
+        decoding="async"
+      />
+    </a>
+  );
+}
+
+/** A journal visit ends with a few relevant routes back to the shop and legal preferences. */
+function JournalFooter({ english, year }: { english: boolean; year: number }) {
+  return (
+    <footer className="magic-footer magic-footer--journal text-[color:var(--cream)]">
+      <FooterScene />
+      <div className="magic-footer-details">
+        <div className="journal-footer-layout">
+          <div className="magic-footer-brand">
+            <Link to="/" aria-label={english ? "Cutiuța Magică — Home" : "Cutiuța Magică — Acasă"}>
+              <BrandMark className="magic-footer-brandmark" sizes="38px" lazy />
+              <span>
+                Cutiuța <em>Magică</em>
+              </span>
+            </Link>
+            <p>
+              {english
+                ? "Stories, melodies and thoughtful gifts."
+                : "Povești, melodii și daruri alese cu suflet."}
+            </p>
+            <div className="journal-footer-cta">
+              <Link to="/produse" className="magic-footer-cta">
+                {english ? "Discover the music boxes" : "Descoperă cutiuțele"}{" "}
+                <span aria-hidden>↗</span>
+              </Link>
+            </div>
+          </div>
+          <nav aria-label={english ? "Explore" : "Descoperă"}>
+            <strong>{english ? "Explore" : "Descoperă"}</strong>
+            <a href={english ? "/en/journal" : "/jurnal"}>
+              {english ? "The Cutiuța Journal" : "Jurnalul Cutiuței"}
+            </a>
+            <Link to="/ghid-cadouri-personalizate">
+              {english ? "Gift guides" : "Ghiduri de cadouri"}
+            </Link>
+            <Link to="/personalizeaza">
+              {english ? "Personalise your music box" : "Personalizează Cutiuța"}
+            </Link>
+            <Link to="/livrare">{english ? "Delivery" : "Livrare"}</Link>
+            <a href="mailto:contact@cutiutamagica.eu">{english ? "Contact us" : "Contact"}</a>
+          </nav>
+          <nav aria-label={english ? "Information" : "Informații"}>
+            <strong>{english ? "Information" : "Informații"}</strong>
+            <Link to="/termeni-de-utilizare">
+              {english ? "Terms of use (RO)" : "Termeni de utilizare"}
+            </Link>
+            <Link to="/politica-de-confidentialitate">
+              {english ? "Privacy & GDPR (RO)" : "Confidențialitate & GDPR"}
+            </Link>
+            <Link to="/retur">{english ? "Returns" : "Retur"}</Link>
+            <button
+              type="button"
+              className="magic-footer-cookie-settings"
+              onClick={openConsentSettings}
+            >
+              {english ? "Cookie settings" : "Setări cookie-uri"}
+            </button>
+          </nav>
+        </div>
+        <div className="journal-footer-end">
+          <FooterAvyron />
+          <p>© {year} Cutiuța Magică</p>
+        </div>
+      </div>
+    </footer>
   );
 }

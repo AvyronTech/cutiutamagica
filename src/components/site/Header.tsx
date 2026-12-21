@@ -12,6 +12,7 @@ import {
   Truck,
   PackageOpen,
   Gift,
+  BookOpen,
   LogOut,
 } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
@@ -485,6 +486,10 @@ export function Header() {
                         <Gift />
                         {storeText(ro ? "Ghiduri" : "Guides")}
                       </Link>
+                      <a href={ro ? "/jurnal" : "/en/journal"}>
+                        <BookOpen />
+                        {ro ? "Jurnalul Cutiuței" : "The Cutiuța Journal"}
+                      </a>
                       <Link
                         className="atelier-menu-account"
                         disabled={

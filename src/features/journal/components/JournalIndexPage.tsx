@@ -1,0 +1,155 @@
+import { ArrowDown, ArrowRight } from "lucide-react";
+import { journalUi } from "../content";
+import {
+  JOURNAL_INDEX_PATH,
+  featuredJournalArticle,
+  formatJournalDate,
+  journalReadingMinutes,
+  journalTheme,
+  journalThemeArticles,
+  latestJournalArticles,
+  otherJournalLang,
+  visibleJournalThemes,
+} from "../logic";
+import type { JournalLang } from "../types";
+import { JournalCard } from "./JournalCard";
+import { JournalArticleLink } from "./JournalLinks";
+import { JournalPicture } from "./JournalPicture";
+import { JournalShell } from "./JournalShell";
+
+export function JournalIndexPage({ lang }: { lang: JournalLang }) {
+  const ui = journalUi[lang];
+  const featured = featuredJournalArticle();
+  const featuredCopy = featured.copy[lang];
+  const latest = latestJournalArticles()
+    .filter((article) => article.id !== featured.id)
+    .slice(0, 3);
+  return (
+    <JournalShell lang={lang} alternateHref={JOURNAL_INDEX_PATH[otherJournalLang(lang)]}>
+      <section className="journal-hero" aria-labelledby="journal-hero-title">
+        <picture className="journal-hero__photo" aria-hidden="true">
+          <source media="(max-width: 767px)" srcSet="/scenes/library-mobile.webp" />
+          <img
+            src="/scenes/library.webp"
+            width={1672}
+            height={941}
+            alt=""
+            fetchPriority="high"
+            decoding="async"
+          />
+        </picture>
+        <div className="journal-hero__copy">
+          <h1 id="journal-hero-title">{ui.journal}</h1>
+          <p className="journal-hero__text">{ui.heroText}</p>
+          <div className="journal-hero__actions">
+            <a href="#poveste-recomandata" className="journal-button">
+              <span>{ui.heroPrimary}</span>
+              <ArrowDown size={17} aria-hidden />
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <div className="journal-index-content">
+        <section
+          id="poveste-recomandata"
+          className="journal-section journal-featured"
+          aria-labelledby="journal-featured-title"
+        >
+          <article className="journal-featured__card" data-tone={featured.tone}>
+            <JournalPicture
+              image={featured.wide ?? featured.hero}
+              alt={featuredCopy.heroAlt}
+              sizes="(max-width: 899px) 92vw, 620px"
+              aspect="3 / 2"
+              className="journal-featured__image"
+            />
+            <div className="journal-featured__body">
+              <p className="journal-eyebrow journal-eyebrow--ink">{ui.featured}</p>
+              <p className="journal-kicker">{journalTheme(featured.theme).copy[lang].name}</p>
+              <h2 id="journal-featured-title" className="journal-featured__title">
+                <JournalArticleLink lang={lang} article={featured} className="journal-card__link">
+                  {featuredCopy.title}
+                </JournalArticleLink>
+              </h2>
+              <p className="journal-featured__summary">{featuredCopy.description}</p>
+              <p className="journal-meta">
+                <time dateTime={featured.published}>
+                  {formatJournalDate(featured.published, lang)}
+                </time>
+                <span aria-hidden>·</span>
+                <span>{ui.minutes(journalReadingMinutes(featuredCopy))}</span>
+              </p>
+              <p className="journal-featured__read" aria-hidden>
+                {ui.read} <ArrowRight size={17} />
+              </p>
+            </div>
+          </article>
+        </section>
+
+        <section className="journal-section journal-latest" aria-labelledby="journal-latest-title">
+          <header className="journal-section__head">
+            <h2 id="journal-latest-title">{ui.latestTitle}</h2>
+            <p>{ui.latestText}</p>
+          </header>
+          <div className="journal-latest__grid">
+            {latest.map((article) => (
+              <JournalCard
+                key={article.id}
+                lang={lang}
+                article={article}
+                sizes="(max-width: 699px) 120px, 360px"
+              />
+            ))}
+          </div>
+        </section>
+
+        <section
+          id="teme"
+          className="journal-section journal-themes"
+          aria-labelledby="journal-themes-title"
+        >
+          <header className="journal-section__head">
+            <h2 id="journal-themes-title">{ui.themesTitle}</h2>
+            <p>{ui.themesText}</p>
+          </header>
+          <div className="journal-themes__grid">
+            {visibleJournalThemes().map((theme) => {
+              const copy = theme.copy[lang];
+              return (
+                <section
+                  key={theme.id}
+                  id={`tema-${theme.id}`}
+                  className="journal-theme"
+                  aria-labelledby={`tema-${theme.id}-titlu`}
+                >
+                  <JournalPicture
+                    image={theme.image}
+                    alt={copy.imageAlt}
+                    sizes="(max-width: 767px) 92vw, 380px"
+                    aspect="16 / 9"
+                    className="journal-theme__image"
+                  />
+                  <div className="journal-theme__body">
+                    <h3 id={`tema-${theme.id}-titlu`}>{copy.name}</h3>
+                    <p>{copy.description}</p>
+                    <ul>
+                      {journalThemeArticles(theme.id).map((article) => (
+                        <li key={article.id}>
+                          <JournalArticleLink lang={lang} article={article}>
+                            <span>{article.copy[lang].title}</span>
+                            <ArrowRight size={15} aria-hidden />
+                          </JournalArticleLink>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </section>
+              );
+            })}
+          </div>
+        </section>
+      </div>
+    </JournalShell>
+  );
+}
