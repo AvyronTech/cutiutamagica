@@ -1,3 +1,4 @@
+import { VoteNotification } from "./VoteNotification";
 import { useCarouselResize } from "./useCarouselResize";
 import { useNearbyCarousel } from "./useNearbyCarousel";
 import { useEffect, useRef, useState } from "react";
@@ -284,6 +285,9 @@ export function MagicVote({ initialCandidates }: { initialCandidates?: PublicVot
                           : t("În curând", "Coming soon")}
                   </button>
                 </div>
+                {chosen && session.isSuccess && (
+                  <VoteNotification candidateId={candidate.id} title={title} en={en} />
+                )}
               </article>
             );
           })}

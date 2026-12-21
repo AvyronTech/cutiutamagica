@@ -34,6 +34,11 @@ export function renderLlmsTxt(products: LlmsProduct[], extra: JournalArticle[] =
     "## Magazin și informații utile",
     link("Acasă", "/", "Prezentarea magazinului și a colecției."),
     link("Catalogul de cutiuțe muzicale", "/produse", "Produse și disponibilitate actuală."),
+    link(
+      "Melodiile Cutiuței Magice",
+      "/melodii",
+      "Audiții verificate și modelele care cântă fiecare piesă.",
+    ),
     link("Despre Cutiuța Magică", "/despre-cutiuta", "Povestea și selecția magazinului."),
     link("Despre firma vânzătoare", "/despre-noi", "Date despre operatorul magazinului."),
     link(
@@ -92,6 +97,7 @@ export function renderLlmsTxt(products: LlmsProduct[], extra: JournalArticle[] =
           {
             "/": "Wooden music boxes and gifts",
             "/produse": "Music box collection",
+            "/melodii": "Music box melodies and listening samples",
             "/despre-cutiuta": "How a music box works",
             "/personalizeaza": "Personalisation studio",
             "/livrare": "Delivery in Romania",

@@ -26,9 +26,10 @@ export const journalDraftSchema = z
     theme: z.enum(["povesti", "atelier", "magazin", "colectii"]),
     tone: z.enum(["winter", "kitten", "sunshine", "workshop", "delivery", "pumpkin"]),
     cta: z.discriminatedUnion("kind", [
-      z.object({ kind: z.literal("product"), productId: text(100) }),
+      z.object({ kind: z.literal("product"), productId: z.string().trim().max(100) }),
       z.object({ kind: z.literal("workshop") }),
       z.object({ kind: z.literal("delivery") }),
+      z.object({ kind: z.literal("service"), serviceId: z.string().trim().max(100) }),
     ]),
     copy: z.object({ ro: copy, en: copy }),
     sources: z

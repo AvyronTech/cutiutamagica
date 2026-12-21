@@ -1,3 +1,4 @@
+import type { OrderAttention } from "./order-attention";
 import type { PrintableCard } from "./magic-card-order";
 export const ADMIN_ORDER_STATUSES = [
   "Nouă",
@@ -17,6 +18,7 @@ export interface AdminOrder {
   platform: string;
   channelCode: string;
   corporate?: boolean;
+  attention?: OrderAttention[];
   customer: string;
   products: string;
   total: number;

@@ -77,7 +77,7 @@ function withOperationalHeaders(
   if (
     env.APP_ENV === "production" &&
     response.status === 200 &&
-    pagePath === "/produse" &&
+    (pagePath === "/produse" || pagePath === "/asistent-cadouri") &&
     isParameterizedSearchPage(url)
   )
     headers.set("x-robots-tag", "noindex, follow");
@@ -271,6 +271,17 @@ export default {
         const pathname = new URL(request.url).pathname;
         const securityBlock = await guardSecurityEdge(request, env);
         if (securityBlock) return withOperationalHeaders(request, securityBlock, requestId, env);
+        // A leaked root route placeholder is not an alias for the storefront.
+        if (/^\/(?:\$|%24)\/?$/.test(pathname) && ["GET", "HEAD"].includes(request.method)) {
+          const response = withOperationalHeaders(
+            request,
+            new Response(null, { status: 404 }),
+            requestId,
+            env,
+          );
+          recordRequestMetric(env, request, response, startedAt);
+          return response;
+        }
         // Ordinary canonical URLs never import the editorial route normalization table.
         const alias = pathname.match(
           /^\/(?:produs-cutiuta-muzicala-|en\/music-box\/)([a-z0-9-]+)$/,

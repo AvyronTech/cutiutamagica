@@ -5,6 +5,7 @@ export const englishPaths: Record<string, string> = {
   "/": "/en",
   "/cos": "/en/cart",
   "/produse": "/en/music-boxes",
+  "/melodii": "/en/melodies",
   "/despre-cutiuta": "/en/how-a-music-box-works",
   "/personalizeaza": "/en/personalised-music-box",
   "/livrare": "/en/delivery",

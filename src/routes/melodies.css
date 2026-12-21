@@ -1,0 +1,208 @@
+.melodies-page {
+  background: linear-gradient(180deg, #211710, #16100e 45%, #221810);
+  color: #fff3df;
+  min-height: 100vh;
+  padding-bottom: clamp(3rem, 7vw, 6rem);
+}
+.melodies-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.04fr 0.96fr;
+  align-items: center;
+  gap: clamp(1.5rem, 5vw, 5rem);
+  max-width: 1240px;
+  margin: auto;
+  padding: clamp(3rem, 8vw, 7rem) clamp(1.25rem, 5vw, 4rem);
+  background: radial-gradient(ellipse at 75% 45%, #c18a5340, transparent 65%);
+}
+.melodies-back {
+  display: inline-block;
+  color: #e3cda9;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  margin-bottom: 1.5rem;
+  font-size: 0.875rem;
+}
+.melodies-hero h1 {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: clamp(2.6rem, 6vw, 5rem);
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+  max-width: 12ch;
+}
+.melodies-hero p {
+  font-size: clamp(1rem, 1.8vw, 1.22rem);
+  line-height: 1.7;
+  color: #e4d5c1;
+  margin: 1.2rem 0 1.8rem;
+  max-width: 33ch;
+}
+.melodies-explore {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: fit-content;
+}
+.melodies-hero__photo {
+  margin: 0;
+  aspect-ratio: 4/4.2;
+  border: 1px solid #d5ab7759;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 24px 70px #0007;
+  background: #39281e;
+}
+.melodies-hero__photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.melodies-collection {
+  max-width: 1160px;
+  margin: auto;
+  padding: 0 clamp(1rem, 4vw, 2.5rem);
+  scroll-margin-top: 100px;
+}
+.melodies-collection > h2 {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: clamp(1.9rem, 3vw, 2.8rem);
+  margin-bottom: 1.5rem;
+}
+.melody-group {
+  border-top: 1px solid #d5ab773d;
+  padding: 2rem 0 2.5rem;
+}
+.melody-group__heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+  margin-bottom: 1.2rem;
+  color: #edce9c;
+}
+.melody-group__heading h3 {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  line-height: 1.2;
+  color: #fff4e3;
+}
+.melody-group__heading p {
+  color: #d8c5ac;
+  font-size: 0.93rem;
+  margin-top: 0.35rem;
+}
+.melody-group__cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.melody-model {
+  display: grid;
+  grid-template-columns: 44% 1fr;
+  border: 1px solid #d5ab7736;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #2c211b;
+  min-width: 0;
+}
+.melody-model__image {
+  display: block;
+  min-width: 0;
+  aspect-ratio: 1/1;
+  align-self: start;
+  background: #35281e;
+}
+.melody-model__image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.melody-model__content {
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 0.45rem;
+}
+.melody-model__content h4 {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 1.2rem;
+  line-height: 1.2;
+  color: #fff4e3;
+}
+.melody-model__content p {
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: #e2d2bb;
+}
+.melody-model__content .melody-model__status {
+  color: #efcc94;
+  font-size: 0.78rem;
+}
+.melody-model__content .melody-model__status[data-availability="available"] {
+  color: #a7d6a5;
+}
+.melody-model__actions {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+.melody-model__actions .spotlight-card__play {
+  min-width: 0;
+  max-width: 100%;
+  font-size: 0.85rem;
+}
+.melody-model__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: #f2d8af;
+  font-weight: 600;
+  font-size: 0.85rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.melody-model__quiet {
+  font-size: 0.8rem;
+  color: #d9c6ac;
+}
+.melodies-page :focus-visible {
+  outline: 2px solid #f4d197;
+  outline-offset: 3px;
+}
+@media (max-width: 760px) {
+  .melodies-hero {
+    grid-template-columns: 1fr;
+    padding-top: 3rem;
+    padding-bottom: 3rem;
+    gap: 1.75rem;
+  }
+  .melodies-hero__photo {
+    aspect-ratio: 1.35/1;
+  }
+  .melody-group__cards {
+    grid-template-columns: 1fr;
+  }
+  .melody-model {
+    grid-template-columns: 42% 1fr;
+  }
+  .melody-model__content {
+    padding: 0.75rem;
+  }
+  .melody-group {
+    padding: 1.5rem 0 2rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .melodies-page * {
+    scroll-behavior: auto !important;
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.melody-model__actions .spotlight-card__play span {
+  white-space: normal;
+}

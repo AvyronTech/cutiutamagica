@@ -8,10 +8,10 @@ describe("seoHead", () => {
     const head = seoHead({
       title: "O pagină | Cutiuța Magică",
       description: "O descriere clară și relevantă pentru previzualizare.",
-      path: "/o-pagina",
+      path: "/despre-noi",
     });
 
-    expect(head.links).toEqual([{ rel: "canonical", href: "https://cutiutamagica.eu/o-pagina" }]);
+    expect(head.links).toEqual([{ rel: "canonical", href: "https://cutiutamagica.eu/despre-noi" }]);
     expect(head.meta).toEqual(
       expect.arrayContaining([
         { property: "og:image", content: DEFAULT_SOCIAL_IMAGE },
@@ -72,6 +72,22 @@ describe("seoHead", () => {
     }
   });
 
+  it("strips attribution and sort from the canonical URL without changing the route", () => {
+    const head = seoHead({
+      path: "/produse?utm_source=campaign&sort=price",
+      title: "Catalog",
+      description: "Catalog",
+    });
+    expect(head.links).toContainEqual({
+      rel: "canonical",
+      href: "https://cutiutamagica.eu/produse",
+    });
+    expect(head.links).toContainEqual({
+      rel: "alternate",
+      hrefLang: "en",
+      href: "https://cutiutamagica.eu/en/music-boxes",
+    });
+  });
   it("keeps transactional pages out of search while preserving their preview", () => {
     const head = seoHead({
       title: "Contul meu | Cutiuța Magică",

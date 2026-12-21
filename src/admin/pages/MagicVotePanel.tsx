@@ -1,3 +1,4 @@
+import { VoteNotificationControls } from "./VoteNotificationControls";
 import { useQuery } from "@tanstack/react-query";
 import { useContext, useState } from "react";
 import { RefreshCw, Trophy, Vote, CalendarDays } from "lucide-react";
@@ -79,7 +80,10 @@ function CandidateEditor({
               <input
                 className={field}
                 value={value[key]}
-                disabled={candidate.votes > 0 && (key === "image_url" || key.startsWith("title"))}
+                disabled={
+                  (candidate.votes > 0 || Boolean(candidate.subscriptions)) &&
+                  (key === "image_url" || key.startsWith("title"))
+                }
                 maxLength={key === "image_url" ? 500 : key.startsWith("title") ? 80 : 180}
                 onChange={(e) => setValue({ ...value, [key]: e.target.value })}
               />
@@ -125,6 +129,7 @@ function CandidateEditor({
           </p>
         )}
       </fieldset>
+      <VoteNotificationControls candidate={candidate} refresh={refresh} />
       <p role="status" className="mt-2 text-sm text-slate-300">
         {message}
       </p>
@@ -274,7 +279,8 @@ export function MagicVotePanel() {
                         </div>
                         <p className="mt-2 text-xs text-slate-400">
                           {states[c.status]} · {format(c.votes_7d)} în 7 zile ·{" "}
-                          {format(c.votes_30d)} în 30 zile
+                          {format(c.votes_30d)} în 30 zile · {format(c.subscriptions ?? 0)}{" "}
+                          înscrieri la notificare
                         </p>
                         {c.last_vote_at && (
                           <p className="mt-1 text-[11px] text-slate-500">

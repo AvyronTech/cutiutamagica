@@ -1,6 +1,10 @@
 import { storeText } from "@/i18n/storefront";
 import { useEffect, useRef, useState } from "react";
-import { productImageFallback } from "@/lib/product-image-source";
+import {
+  productImageFallback,
+  hasOptimizedVariants,
+  productImageVariants,
+} from "@/lib/product-image-source";
 
 /**
  * Fotografiile de produs livrate în cea mai bună variantă pe care o acceptă browserul.
@@ -25,12 +29,6 @@ type Props = {
   height?: number;
   thumbnail?: boolean;
 };
-
-/** Doar pozele procesate de noi au variantele AVIF alături. */
-const hasOptimizedVariants = (src: string) =>
-  /^\/produse\/(hp-keeper|got-winter|sunshine|kitten|halloween|falling-in-love|preview|vot)\//.test(
-    src,
-  ) && src.endsWith(".webp");
 
 export function ProductImage({
   src,
@@ -86,20 +84,7 @@ export function ProductImage({
   if ((thumbnailSrc && resolvedSrc === thumbnailSrc) || !hasOptimizedVariants(resolvedSrc))
     return img;
 
-  const base = resolvedSrc.slice(0, -".webp".length);
-  const preview = base.startsWith("/produse/preview/");
-  const vote = base.startsWith("/produse/vot/");
-  const responsive = base.startsWith("/produse/falling-in-love/") || preview;
-  const avif = responsive
-    ? `${preview ? `${base}-384.avif 384w, ` : ""}${base}.avif 640w, ${base}@2x.avif 1120w`
-    : vote
-      ? `${base}-256.avif 256w, ${base}.avif 480w`
-      : `${base}.avif`;
-  const webp = responsive
-    ? `${preview ? `${base}-384.webp 384w, ` : ""}${resolvedSrc} 640w, ${base}@2x.webp 1120w`
-    : vote
-      ? `${base}-256.webp 256w, ${resolvedSrc} 480w`
-      : resolvedSrc;
+  const { avif, webp } = productImageVariants(resolvedSrc)!;
   return (
     <picture className="contents">
       <source

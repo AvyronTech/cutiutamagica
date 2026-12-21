@@ -297,3 +297,50 @@
     transition: none !important;
   }
 }
+.magic-vote__notification {
+  grid-column: 1 / -1;
+  margin-top: 0.45rem;
+  display: grid;
+  gap: 0.3rem;
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+}
+.magic-vote__notification button {
+  margin: 0 auto;
+  max-width: 100%;
+  min-height: 36px;
+  justify-content: center;
+}
+.magic-vote__notification .magic-vote__notify-toggle {
+  background: none;
+  border: none;
+  text-decoration: underline;
+  font-size: 0.72rem;
+  color: inherit;
+  min-height: 30px;
+  padding: 0.25rem;
+}
+.magic-vote__notify-form {
+  display: grid;
+  gap: 0.35rem;
+  text-align: left;
+  font-size: 0.76rem;
+}
+.magic-vote__notify-form input {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid currentColor;
+  border-radius: 0.4rem;
+  background: #241c13;
+  padding: 0.55rem;
+  color: #fff3df;
+}
+.magic-vote__notify-form input:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.magic-vote__notification p {
+  font-size: 0.74rem;
+  margin: 0;
+}

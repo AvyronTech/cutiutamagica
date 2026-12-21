@@ -32,6 +32,11 @@ import {
   workshopDraftPath,
   type WorkshopDraft,
 } from "@/lib/workshop-draft";
+import {
+  reconcileWorkshopRecovery,
+  formatRecoveryIssue,
+  type WorkshopRecovery,
+} from "@/lib/workshop-recovery";
 import { storefrontRequest } from "@/lib/storefront-request";
 import { isCurrentCustomer } from "@/lib/customer-session";
 import workshopStyles from "@/components/workshop/workshop.css?url";
@@ -43,9 +48,15 @@ const InlineCheckout = lazy(() =>
 );
 
 export const Route = createFileRoute("/personalizeaza")({
-  validateSearch: (raw: Record<string, unknown>): { model?: string; resume?: boolean } => ({
+  validateSearch: (
+    raw: Record<string, unknown>,
+  ): { model?: string; resume?: boolean; recovery?: string } => ({
     model: typeof raw.model === "string" ? raw.model : undefined,
     resume: raw.resume === true ? true : undefined,
+    recovery:
+      typeof raw.recovery === "string" && /^[a-f0-9-]{36}$/.test(raw.recovery)
+        ? raw.recovery
+        : undefined,
   }),
   loader: async () => {
     const [shipping, reviews] = await Promise.all([
@@ -61,7 +72,10 @@ export const Route = createFileRoute("/personalizeaza")({
       description:
         "Creează un cadou cu fotografia ta și o melodie la alegere. Alege o cutiuță muzicală bej sau neagră și verifică imaginea de pe capac în 3D.",
       path: "/personalizeaza",
-      robots: match.search.model || match.search.resume ? "noindex, nofollow" : undefined,
+      robots:
+        match.search.model || match.search.resume || match.search.recovery
+          ? "noindex, nofollow"
+          : undefined,
       image: "/partajare/personalizeaza-atelier.jpg",
       sharedImage: true,
       imageAlt: "Modelele bej și negru în configuratorul 3D Cutiuța Magică, cu imagini pe capac",
@@ -93,7 +107,7 @@ export const Route = createFileRoute("/personalizeaza")({
 });
 function WorkshopPage() {
   const { shipping, reviews } = Route.useLoaderData();
-  const { model, resume } = Route.useSearch(),
+  const { model, resume, recovery } = Route.useSearch(),
     { products } = useShop();
   const query = useQuery({
     queryKey: ["workshop-catalog"],
@@ -115,6 +129,20 @@ function WorkshopPage() {
     queryFn: ({ signal }) => fetchWorkshopDraft(signal),
     enabled: Boolean(account.data?.id),
   });
+  const recoveryQuery = useQuery({
+    queryKey: ["workshop-recovery", account.data?.id, recovery],
+    enabled: Boolean(recovery && account.data?.id),
+    retry: false,
+    queryFn: async () => {
+      const r = await storefrontRequest(`/api/v1/workshop/configurations/${recovery}/recovery`);
+      if (!r.ok) throw Error("Personalizarea nu poate fi redeschisă.");
+      return ((await r.json()) as { data: WorkshopRecovery }).data;
+    },
+  });
+  const restoredRecovery =
+    recovery && recoveryQuery.data && query.data
+      ? reconcileWorkshopRecovery(recoveryQuery.data, query.data)
+      : null;
   const [draft, setDraft] = useState<WorkshopDraft | null>(null);
   const [selected, select] = useState<string | undefined>();
   const lastOwner = useRef<string | null>(null);
@@ -129,7 +157,7 @@ function WorkshopPage() {
     loaded.current = false;
     setDraft(null);
     select(model);
-  }, [model, resume, account.data?.id]);
+  }, [model, resume, recovery, account.data?.id]);
   useEffect(() => {
     const restored = draftQuery.data;
     const catalog = query.data;
@@ -155,10 +183,18 @@ function WorkshopPage() {
   const data = query.data,
     body =
       data?.bodies.find(
-        (b) => ["kitten", "sunshine"].includes(b.slug) && b.slug === (selected ?? model),
+        (b) =>
+          ["kitten", "sunshine"].includes(b.slug) &&
+          b.slug === (selected ?? restoredRecovery?.draft.body ?? model),
       ) ??
       data?.bodies.find((b) => b.slug === "kitten") ??
       data?.bodies.find((b) => b.slug === "sunshine");
+  const recoveryBodyMissing = Boolean(
+    restoredRecovery &&
+    !data?.bodies.some(
+      (b) => b.slug === restoredRecovery.draft.body && ["kitten", "sunshine"].includes(b.slug),
+    ),
+  );
   return (
     <div className="workshop">
       <header className="work-intro">
@@ -173,15 +209,33 @@ function WorkshopPage() {
           )}
         </p>
       </header>
-      {query.isLoading || (resume && (account.isLoading || draftQuery.isLoading)) ? (
+      {recovery && (account.isLoading || recoveryQuery.isLoading || query.isLoading) ? (
+        <p role="status">{storeText("Se deschide atelierul…")}</p>
+      ) : recovery && (!restoredRecovery || recoveryBodyMissing) ? (
+        <div role="alert" className="rounded-xl border p-4">
+          <p>{storeText("Personalizarea nu poate fi redeschisă în această formă.")}</p>
+          {restoredRecovery?.issues.map((issue) => (
+            <p key={issue}>{formatRecoveryIssue(issue, isEnglishStore())}</p>
+          ))}
+          <Link to="/personalizeaza">{storeText("Alege o nouă personalizare")}</Link>
+        </div>
+      ) : query.isLoading || (resume && (account.isLoading || draftQuery.isLoading)) ? (
         <div className="work-loading" aria-busy="true">
           <p role="status">{storeText("Se deschide atelierul…")}</p>
         </div>
       ) : data && body ? (
         <Editor
-          key={draft ? `saved-${draft.revision}` : `editor-${model ?? "fresh"}-${editorEpoch}`}
+          key={
+            recovery
+              ? `recovery-${recovery}-${editorEpoch}`
+              : draft
+                ? `saved-${draft.revision}`
+                : `editor-${model ?? "fresh"}-${editorEpoch}`
+          }
           initialMelody={model}
-          draft={draft}
+          draft={restoredRecovery?.draft ?? draft}
+          recoveryId={recovery}
+          recoveryIssues={restoredRecovery?.issues ?? []}
           draftState={draftQuery.data}
           draftLoading={Boolean(account.data?.id) && draftQuery.isPending}
           body={body}
@@ -239,7 +293,11 @@ function Editor({
   draftState,
   draftLoading,
   onGiftConfirmed,
+  recoveryId,
+  recoveryIssues = [],
 }: {
+  recoveryId?: string;
+  recoveryIssues?: string[];
   initialMelody?: string;
   draft: WorkshopDraft | null;
   draftState: WorkshopDraft | null | undefined;
@@ -286,14 +344,18 @@ function Editor({
       (!e.bodies || !JSON.parse(e.bodies).length || JSON.parse(e.bodies).includes(body.slug)),
   );
   const options = data.mechanisms.filter((m) => m.body === body.slug && m.verified);
-  const [chosenMelody, setMelody] = useState<string>();
-  const selected =
-    options.find((m) => m.slug === chosenMelody) ??
-    options.find((m) => m.slug === draft?.melody) ??
-    options.find((m) => m.slug === initialMelody && m.available) ??
-    options.find((m) => m.slug === body.slug && m.available) ??
-    options.find((m) => m.available) ??
-    options[0];
+  const [chosenMelody, setMelody] = useState<string | undefined>(
+    recoveryId ? (draft?.melody ?? "") : undefined,
+  );
+  const [recoveryAcknowledged, acknowledgeRecovery] = useState(!recoveryId);
+  const selected = recoveryId
+    ? options.find((m) => m.slug === chosenMelody && m.available)
+    : (options.find((m) => m.slug === chosenMelody) ??
+      options.find((m) => m.slug === draft?.melody) ??
+      options.find((m) => m.slug === initialMelody && m.available) ??
+      options.find((m) => m.slug === body.slug && m.available) ??
+      options.find((m) => m.available) ??
+      options[0]);
   const melody = selected?.slug ?? "";
   const [insideDesign, setInsideDesign] = useState(draft?.insideDesign ?? ""),
     [outsideDesign, setOutsideDesign] = useState(draft?.outsideDesign ?? ""),
@@ -399,6 +461,14 @@ function Editor({
     )
       return;
     if (intent !== "draft") setStatusAtSummary(intent !== "save");
+    if (
+      recoveryId &&
+      intent !== "draft" &&
+      (!recoveryAcknowledged || !availableToBuy || !canConfirm)
+    ) {
+      setStatus("Verifică din nou personalizarea");
+      return;
+    }
     if (!account.data) {
       setNeedsAccount(true);
       setStatus("Conectează-te pentru a salva personalizarea.");
@@ -509,7 +579,7 @@ function Editor({
         return result.data;
       }
       let nextRevision: number | undefined;
-      if (saveDraft || saveToCart) {
+      if (saveDraft || (saveToCart && !recoveryId)) {
         const saved = await post<{ revision: number }>(workshopDraftPath, {
           ...payload,
           revision: revision ?? draftState?.revision ?? 0,
@@ -552,7 +622,8 @@ function Editor({
       }>("/api/v1/workshop/configurations", {
         ...payload,
         confirmed: true,
-        draftRevision: nextRevision,
+        draftRevision: recoveryId ? undefined : nextRevision,
+        recoveryConfigurationId: recoveryId ? (savedCartId.current ?? recoveryId) : undefined,
       });
       if (!isCurrentCustomer(queryClient, accountId)) return;
       attemptedDraft.current = currentDraft;
@@ -560,9 +631,10 @@ function Editor({
       if (intent === "gift" && onGiftConfirmed) {
         onGiftConfirmed({ id: result.id, slug: result.slug, totalBani: result.total, title: name });
       } else if (saveToCart) {
-        queryClient.setQueryData<WorkshopDraft>(draftKey, (previous) =>
-          previous ? { ...previous, cartPending: false } : undefined,
-        );
+        if (!recoveryId)
+          queryClient.setQueryData<WorkshopDraft>(draftKey, (previous) =>
+            previous ? { ...previous, cartPending: false } : undefined,
+          );
         addWorkshop(result.id, result.slug, result.total, result.replacedId);
         savedCartId.current = result.id;
         setInCart(true);
@@ -598,6 +670,7 @@ function Editor({
   useEffect(() => {
     // Keep casual visits and guest previews out of the server-side draft registry.
     if (
+      recoveryId ||
       onGiftConfirmed ||
       !account.data ||
       draftLoading ||
@@ -612,6 +685,7 @@ function Editor({
     return () => window.clearTimeout(timer);
   }, [
     account.data,
+    recoveryId,
     onGiftConfirmed,
     draftLoading,
     busy,
@@ -674,6 +748,7 @@ function Editor({
     extraIds.every((id) => extras.some((extra) => extra.id === id && extra.status === "active"));
   const canConfirm =
     availableToBuy &&
+    recoveryAcknowledged &&
     hydrated &&
     !busy &&
     !draftLoading &&
@@ -744,6 +819,26 @@ function Editor({
         </div>
       </div>
       <div className="work-controls">
+        {recoveryId && (
+          <section className="rounded-xl border p-4 space-y-2" role="status">
+            <h2>{storeText("Verifică din nou personalizarea")}</h2>
+            {recoveryIssues.length > 0 && (
+              <ul className="list-disc pl-5">
+                {recoveryIssues.map((issue) => (
+                  <li key={issue}>{formatRecoveryIssue(issue, isEnglishStore())}</li>
+                ))}
+              </ul>
+            )}
+            <label className="flex gap-2 items-start">
+              <input
+                type="checkbox"
+                checked={recoveryAcknowledged}
+                onChange={(event) => acknowledgeRecovery(event.target.checked)}
+              />
+              {storeText("Am verificat personalizarea și opțiunile actuale.")}
+            </label>
+          </section>
+        )}
         <div className="work-choices">
           <section className="work-body-choice">
             <h2>{storeText("Corpul cutiuței")}</h2>
@@ -780,6 +875,9 @@ function Editor({
                         setMelody(e.target.value);
                       }}
                     >
+                      {recoveryId && !melody && (
+                        <option value="">{storeText("Alege melodia")}</option>
+                      )}
                       {options.map((m) => (
                         <option value={m.slug} key={m.slug}>
                           {storeText(m.title)}

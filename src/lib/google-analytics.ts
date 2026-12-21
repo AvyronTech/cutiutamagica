@@ -44,6 +44,30 @@ function command(...parameters: unknown[]) {
   (frame?.contentWindow as TagWindow | null)?.dataLayer?.push(arguments);
 }
 
+// Campaign IDs are controlled by the documented marketing convention. Unregistered
+// identifiers never leave the storefront, even if they look like safe slugs.
+const approvedCampaigns = new Set(["halloween_2026", "cadouri_dec2026"]);
+function socialCampaign(search: string) {
+  const query = new URLSearchParams(search);
+  const single = (key: string) => {
+    const values = query.getAll(key);
+    return values.length === 1 ? values[0] : "";
+  };
+  const source = single("utm_source");
+  const medium = single("utm_medium");
+  const campaign = single("utm_campaign");
+  if (
+    !["facebook", "instagram"].includes(source) ||
+    !["organic_social", "story", "reel"].includes(medium)
+  )
+    return null;
+  return {
+    campaign_source: source,
+    campaign_medium: "organic_social",
+    ...(approvedCampaigns.has(campaign) ? { campaign_name: campaign } : {}),
+  };
+}
+
 function initialize() {
   if (frame) return;
   // Isolate enhanced measurement from customer forms, personal photos and SPA URLs.
@@ -77,6 +101,9 @@ function initialize() {
   // Disable the automatic iframe page view before loading stream-level configuration.
   command("set", "send_page_view", false);
   command("js", new Date());
+  // Only the consented entry page sets campaign data; subsequent SPA events retain it.
+  const campaign = socialCampaign(location.search);
+  if (campaign) command("set", campaign);
   command("config", measurementId, {
     send_page_view: false,
     allow_google_signals: false,

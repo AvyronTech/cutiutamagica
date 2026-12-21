@@ -17,6 +17,7 @@ import type { JournalArticle } from "@/features/journal/types";
 import { journalArticles } from "@/features/journal/content";
 import { journalArticlePath, JOURNAL_INDEX_PATH } from "@/features/journal/logic";
 import { isJournalPath } from "@/features/journal/paths";
+import { isPublicIndexablePath } from "./seo-visibility";
 import { productPath } from "@/lib/product-url";
 const base = "https://cutiutamagica.eu";
 const PRODUCT_EXPERIENCE_UPDATED = "2026-12-21";
@@ -61,6 +62,11 @@ export function sitemapEntries(products: SitemapProduct[], extraArticles: Journa
     {
       path: "/produse",
       lastmod: catalogDate && catalogDate > CATALOG_UPDATED ? catalogDate : CATALOG_UPDATED,
+    },
+    {
+      path: "/melodii",
+      lastmod: later(EDITORIAL_RELEASE_UPDATED, [catalogDate]),
+      images: ["/partajare/melodii.jpg"],
     },
     {
       path: "/despre-cutiuta",
@@ -136,6 +142,7 @@ export function sitemapEntries(products: SitemapProduct[], extraArticles: Journa
         path,
         ...([
           "/en/send-a-gift-to-romania",
+          "/en/melodies",
           "/en/collection-archive",
           "/en/corporate-gifts",
           ...Object.values(magicPaths).map((p) => p.en),
@@ -145,7 +152,7 @@ export function sitemapEntries(products: SitemapProduct[], extraArticles: Journa
             ? { images: ["/partajare/personalizeaza-atelier.jpg"] }
             : {}),
         lastmod:
-          path === "/en/collection-archive"
+          path === "/en/collection-archive" || path === "/en/melodies"
             ? later(EDITORIAL_RELEASE_UPDATED, [catalogDate])
             : path === "/en/send-a-gift-to-romania" ||
                 path === "/en/corporate-gifts" ||
@@ -188,19 +195,21 @@ export function sitemapEntries(products: SitemapProduct[], extraArticles: Journa
       };
     }),
   ];
-  return entries.flatMap((entry) => {
-    const pair = languagePair(entry.path);
-    return pair && entry.path.startsWith("/produs-cutiuta-muzicala-")
-      ? [
-          entry,
-          {
-            ...entry,
-            path: pair.en,
-            lastmod: entry.lastmod && entry.lastmod > "2026-12-13" ? entry.lastmod : "2026-12-13",
-          },
-        ]
-      : [entry];
-  });
+  return entries
+    .filter((entry) => isPublicIndexablePath(entry.path))
+    .flatMap((entry) => {
+      const pair = languagePair(entry.path);
+      return pair && entry.path.startsWith("/produs-cutiuta-muzicala-")
+        ? [
+            entry,
+            {
+              ...entry,
+              path: pair.en,
+              lastmod: entry.lastmod && entry.lastmod > "2026-12-13" ? entry.lastmod : "2026-12-13",
+            },
+          ]
+        : [entry];
+    });
 }
 
 export function renderTextSitemap(

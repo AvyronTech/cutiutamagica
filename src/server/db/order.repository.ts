@@ -63,6 +63,7 @@ export class CheckoutError extends Error {
   constructor(
     message: string,
     readonly status: 400 | 409 = 400,
+    readonly code = "ORDER_REJECTED",
   ) {
     super(message);
     this.name = "CheckoutError";
@@ -1327,11 +1328,9 @@ export async function createWebsiteOrder(
     const racedOrder = await findExistingOrder(db, input.idempotencyKey, requestHash);
     if (racedOrder) return racedOrder;
     const message = error instanceof Error ? error.message : String(error);
-    if (
-      message.includes("INSUFFICIENT_STOCK") ||
-      message.includes("PRODUCT_UNAVAILABLE") ||
-      message.includes("STUDIO_CONFIGURATION_STALE")
-    )
+    if (message.includes("STUDIO_CONFIGURATION_STALE"))
+      throw new CheckoutError("Verifică din nou personalizarea", 409, "STUDIO_CONFIGURATION_STALE");
+    if (message.includes("INSUFFICIENT_STOCK") || message.includes("PRODUCT_UNAVAILABLE"))
       throw new CheckoutError(
         "Stocul s-a schimbat. Verifică produsele și cantitățile din coș.",
         409,

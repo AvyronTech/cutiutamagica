@@ -22,6 +22,7 @@ const initialPrices = {
   [MAGIC_CARD_ID]: MAGIC_CARD_PRICE_BANI,
 };
 function extraMagicLabel(id: ExtraMagicId, en: boolean, name?: string) {
+  if (id === "extra-priority") return labels[id][en ? 1 : 0];
   return name && name !== labels[id][0] ? name : labels[id][en ? 1 : 0];
 }
 export function ProductExtraMagic({
@@ -99,8 +100,8 @@ export function ProductExtraMagic({
                 {id === "extra-priority" && (
                   <small>
                     {en
-                      ? "Estimated delivery: one working day."
-                      : "Timp de livrare o zi lucrătoare (estimativ)."}
+                      ? "Your order receives priority in the atelier. Carrier transit time is separate."
+                      : "Comanda intră cu prioritate în pregătire. Transportul are un termen separat."}
                   </small>
                 )}
                 {id === "extra-mechanism" && (

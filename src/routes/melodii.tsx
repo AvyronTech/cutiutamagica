@@ -1,0 +1,195 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowDown, ArrowRight, Music2 } from "lucide-react";
+import { MelodySample } from "@/components/site/MelodySample";
+import { ProductImage } from "@/components/site/ProductImage";
+import { catalogProducts } from "@/lib/catalog-products";
+import { productLink } from "@/lib/product-url";
+import { seoHead } from "@/lib/seo-head";
+import { loadStorefrontPricing } from "@/lib/storefront-pricing";
+import { getVerifiedMelodyAudio } from "@/lib/melody-catalog.functions";
+import { melodyGroups } from "@/lib/melody-collection";
+import { isEnglishStore, storeText } from "@/i18n/storefront";
+import "./melodies.css";
+
+export const Route = createFileRoute("/melodii")({
+  loader: async ({ context }) => {
+    const [{ catalog }, audio] = await Promise.all([
+      loadStorefrontPricing(context.queryClient),
+      getVerifiedMelodyAudio(),
+    ]);
+    const groups = melodyGroups(catalogProducts(catalog));
+    const visible = new Set(groups.flatMap((group) => group.products.map((product) => product.id)));
+    return { groups, audio: audio.filter((entry) => visible.has(entry.slug)) };
+  },
+  head: () =>
+    seoHead({
+      path: "/melodii",
+      title: isEnglishStore()
+        ? "Music box melodies | Cutiuța Magică"
+        : "Melodiile Cutiuței Magice | Cutiuțe muzicale",
+      description: isEnglishStore()
+        ? "Listen to approved music box recordings, discover the boxes that play each tune and choose the design that tells your story."
+        : "Ascultă fragmentele reale ale cutiuțelor muzicale, descoperă modelele care cântă fiecare melodie și alege povestea care ți se potrivește.",
+      image: "/partajare/melodii.jpg",
+      imageAlt: isEnglishStore()
+        ? "You Are My Sunshine and Kitten and Moon music boxes"
+        : "Cutiuțele muzicale You Are My Sunshine și Pisicuță și Lună",
+    }),
+  component: MelodiesPage,
+});
+
+const differences: Record<string, [string, string]> = {
+  kitten: [
+    "Pisicuța, luna luminoasă și fluturii de pe capac.",
+    "A kitten, a luminous moon and butterflies on the lid.",
+  ],
+  sunshine: [
+    "Mesajul «You Are My Sunshine» pe capac.",
+    "The words ‘You Are My Sunshine’ on the lid.",
+  ],
+  "hp-keeper": [
+    "Capacul tematic Harry Potter și mecanismul metalic vizibil.",
+    "The Harry Potter-themed lid and visible metal mechanism.",
+  ],
+  "got-winter": [
+    "Lupul și mesajul Winter Is Coming pe lemnul negru.",
+    "The wolf and Winter Is Coming message on dark wood.",
+  ],
+  halloween: [
+    "Ilustrație tematică și decor în nuanțe de toamnă.",
+    "A Halloween illustration in autumnal tones.",
+  ],
+  "falling-in-love": [
+    "Inima gravată și mesajul «Can’t Help Falling in Love».",
+    "An engraved heart and the words ‘Can’t Help Falling in Love’.",
+  ],
+};
+
+function MelodiesPage() {
+  const { groups, audio } = Route.useLoaderData();
+  const en = isEnglishStore();
+  const text = (ro: string, english: string) => (en ? english : ro);
+  const models = groups.flatMap((group) => group.products);
+  const hero = models.find((p) => p.id === "sunshine") ?? models[0];
+  return (
+    <div className="melodies-page">
+      <header className="melodies-hero">
+        <div className="melodies-hero__copy">
+          <Link to="/produse" className="melodies-back">
+            {text("Înapoi la cutiuțe", "Back to music boxes")}
+          </Link>
+          <h1>{text("Melodiile Cutiuței Magice", "The melodies of Cutiuța Magică")}</h1>
+          <p>
+            {text(
+              "Ascultă o melodie și descoperă cutiuțele care o cântă.",
+              "Listen to a tune and discover the music boxes that play it.",
+            )}
+          </p>
+          <a className="magic-button melodies-explore" href="#colectie-melodii">
+            {text("Explorează melodiile", "Explore the melodies")} <ArrowDown size={18} />
+          </a>
+        </div>
+        {hero && (
+          <figure className="melodies-hero__photo">
+            <ProductImage
+              src={hero.image}
+              alt={storeText(hero.name)}
+              loading="eager"
+              fetchPriority="high"
+              sizes="(max-width: 760px) 90vw, 520px"
+            />
+          </figure>
+        )}
+      </header>
+      <section
+        id="colectie-melodii"
+        className="melodies-collection"
+        aria-labelledby="melodies-collection-title"
+      >
+        <h2 id="melodies-collection-title">{text("Alege o melodie", "Find your melody")}</h2>
+        {groups.map((group) => (
+          <section
+            key={group.key}
+            className="melody-group"
+            aria-labelledby={`melody-${encodeURIComponent(group.key)}`}
+          >
+            <div className="melody-group__heading">
+              <Music2 aria-hidden size={24} />
+              <div>
+                <h3 id={`melody-${encodeURIComponent(group.key)}`}>{group.title}</h3>
+                <p>
+                  {group.products.length > 1
+                    ? text(
+                        "Aceeași melodie, povești diferite pe capac.",
+                        "One tune, different stories on the lid.",
+                      )
+                    : text(
+                        "Descoperă ilustrația și mecanismul cutiuței.",
+                        "Discover the illustration and the music box mechanism.",
+                      )}
+                </p>
+              </div>
+            </div>
+            <div className="melody-group__cards">
+              {group.products.map((product) => {
+                const recording = audio.find((entry) => entry.slug === product.id) ?? null;
+                return (
+                  <article className="melody-model" key={product.id}>
+                    <Link {...productLink(product.id)} className="melody-model__image">
+                      <ProductImage
+                        src={product.image}
+                        alt={storeText(product.name)}
+                        sizes="(max-width: 760px) 42vw, 240px"
+                      />
+                    </Link>
+                    <div className="melody-model__content">
+                      <h4>{storeText(product.name)}</h4>
+                      <p>{differences[product.id]?.[en ? 1 : 0] ?? storeText(product.tagline)}</p>
+                      <p className="melody-model__status" data-availability={product.availability}>
+                        {product.availability === "available"
+                          ? text("În stoc", "In stock")
+                          : product.availability === "coming_soon"
+                            ? text("În curând", "Coming soon")
+                            : text("Momentan epuizată", "Currently out of stock")}
+                      </p>
+                      <div className="melody-model__actions">
+                        {recording ? (
+                          <MelodySample
+                            slug={product.id}
+                            melody={group.title}
+                            verifiedAudio={recording}
+                            modelName={storeText(product.shortName || product.name)}
+                            placement="card-action"
+                            showTitle={false}
+                          />
+                        ) : (
+                          <span className="melody-model__quiet">
+                            {text(
+                              "Audiție indisponibilă momentan",
+                              "Recording currently unavailable",
+                            )}
+                          </span>
+                        )}
+                        <Link {...productLink(product.id)} className="melody-model__link">
+                          {text("Vezi cutiuța", "View the music box")} <ArrowRight size={16} />
+                        </Link>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        ))}
+        {!groups.length && (
+          <p>
+            {text(
+              "Colecția de melodii este momentan indisponibilă.",
+              "The melody collection is currently unavailable.",
+            )}
+          </p>
+        )}
+      </section>
+    </div>
+  );
+}

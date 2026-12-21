@@ -1,5 +1,6 @@
 import { journalArticles } from "@/features/journal/content";
 import type { JournalArticle, JournalBlock } from "@/features/journal/types";
+import { journalCtaProblem } from "@/features/journal/cta";
 import type { JournalDraft } from "@/features/journal/editorial-contracts";
 import { imageDimensions } from "@/lib/workshop-image";
 import { listPublicCatalog } from "../db/catalog.repository";
@@ -90,12 +91,11 @@ export async function saveJournalArticle(
     if (previous?.status === "published" && original?.copy[lang].slug !== draft.copy[lang].slug)
       throw new Error("Adresa unui articol publicat nu poate fi schimbată aici.");
   }
-  const cta = draft.cta;
-  if (
-    cta.kind === "product" &&
-    !(await listPublicCatalog(db)).some((p) => p.slug === cta.productId)
-  )
-    throw new Error("Alege un produs public din catalog.");
+  if (draft.publish) {
+    const products = draft.cta.kind === "product" ? await listPublicCatalog(db) : [];
+    const problem = journalCtaProblem(draft.cta, products);
+    if (problem) throw new Error(problem);
+  }
   if (previous?.status === "published" && !draft.publish)
     throw new Error("Pentru un articol publicat, salvează actualizarea ca publicată.");
   if (!original && (!cover || !share))

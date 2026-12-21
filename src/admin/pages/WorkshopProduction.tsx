@@ -185,6 +185,53 @@ export function WorkshopProduction({ orderId }: { orderId?: string } = {}) {
             <p>
               {s.product} · {s.finish} · {s.melody}
             </p>
+            {!s.standard && (
+              <section
+                className="mt-2 rounded border border-slate-700 p-3 space-y-2"
+                aria-label="Specificația aprobată de client"
+              >
+                <strong>Specificația aprobată de client</strong>
+                <p>
+                  Revizie{" "}
+                  {s.draftRevision ?? s.approvalId?.slice(0, 8).toUpperCase() ?? "confirmată"} ·
+                  profil fizic {s.version ?? "nespecificat"} · {s.total / 100} lei/exemplar
+                </p>
+                <p>
+                  Finisaj {s.finish} · {s.profile?.tone} · {s.melody}
+                </p>
+                {(["inside", "outside"] as const).map((side) => {
+                  const id = s[side],
+                    crop = side === "inside" ? s.insideCrop : s.outsideCrop;
+                  const design = s.designs?.find(
+                    (d) => d.id === (side === "inside" ? s.insideDesign : s.outsideDesign),
+                  );
+                  return id || design ? (
+                    <figure key={side} className="inline-block max-w-[220px] mr-3 align-top">
+                      <figcaption>
+                        {side === "inside" ? "Capac interior" : "Capac exterior"}
+                      </figcaption>
+                      <img
+                        className="w-full rounded object-contain"
+                        src={id ? `/api/v1/admin/workshop/images/${id}` : design?.url}
+                        alt="Încadrare aprobată"
+                        referrerPolicy="no-referrer"
+                      />
+                      {crop && (
+                        <p className="text-xs">
+                          Zoom {crop.zoom} · rotație {crop.angle}° · poziție {crop.x}, {crop.y}
+                        </p>
+                      )}
+                    </figure>
+                  ) : null;
+                })}
+                <p>Opțiuni: {s.extras.map((e) => e.name).join(", ") || "—"}</p>
+                {s.measured !== 1 && (
+                  <p role="status" className="text-amber-200">
+                    Profil fizic neverificat. Documentul nu este gata pentru imprimare.
+                  </p>
+                )}
+              </section>
+            )}
             {u.printState && (
               <p>
                 Documente ·{" "}

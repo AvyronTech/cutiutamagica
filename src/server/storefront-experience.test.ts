@@ -16,7 +16,7 @@ import { handleProductInterest } from "./api/product-interest";
 import { handleAdminMediaApi } from "./api/admin-media";
 import { handleAdminProductApi } from "./api/admin-product";
 import { handleProductTechnicalSheet } from "./api/product-technical-sheet";
-import { getPublicProductExperience } from "./api/product-experience";
+import { getPublicProductExperience, publicProductAudio } from "./api/product-experience";
 import { encodeAudioClip } from "@/lib/audio-clip";
 import { englishPaths } from "@/lib/store-languages";
 import { editorialArticles } from "@/data/editorial-articles";
@@ -404,6 +404,39 @@ describe("storefront and dashboard share one catalog", () => {
       false,
     );
   });
+  it("uses only approved audio owned by its own product in the melody collection", async () => {
+    const env = bindings();
+    const kitten = productId("kitten"),
+      sunshine = productId("sunshine");
+    for (const [id, owner, approved] of [
+      ["qa-audio-kitten", kitten, 1],
+      ["qa-audio-sunshine", sunshine, 1],
+    ]) {
+      sqlite
+        .prepare(
+          "INSERT INTO product_media(id,product_id,media_type,r2_key,mime_type,usage_type,status,public_access,marketing_approved,rights_status,duration_seconds) VALUES(?,?,'audio',?,'audio/wav','detail','active',1,?,'cleared',15)",
+        )
+        .run(id, owner, `qa/${id}.wav`, approved);
+      sqlite
+        .prepare(
+          "INSERT INTO product_audio_config(product_id,media_id,display_name,public_enabled,status) VALUES(?,?,'You Are My Sunshine',1,'active') ON CONFLICT(product_id) DO UPDATE SET media_id=excluded.media_id,public_enabled=1,status='active'",
+        )
+        .run(owner, id);
+    }
+    const read = () => publicProductAudio(env);
+    expect(
+      (await read())
+        .filter((a) => ["kitten", "sunshine"].includes(a.slug))
+        .map((a) => a.media_id)
+        .sort(),
+    ).toEqual(["qa-audio-kitten", "qa-audio-sunshine"]);
+    sqlite.exec("UPDATE product_media SET marketing_approved=0 WHERE id='qa-audio-sunshine'");
+    expect((await read()).some((a) => a.slug === "sunshine")).toBe(false);
+    sqlite.exec(
+      "UPDATE product_audio_config SET media_id='qa-audio-kitten' WHERE product_id=(SELECT id FROM products WHERE slug='sunshine')",
+    );
+    expect((await read()).some((a) => a.slug === "sunshine")).toBe(false);
+  });
   it("publishes a GLB only after approval and rights checks, without exposing drafts", async () => {
     const env = bindings();
     const id = productId();
@@ -614,7 +647,7 @@ describe("storefront and dashboard share one catalog", () => {
     const { renderSitemap } = await import("@/lib/seo-sitemap");
     const sitemap = renderSitemap(products);
     expect(sitemap.match(/<url>/g)).toHaveLength(
-      16 +
+      17 +
         14 +
         Object.keys(englishPaths).filter((path) => path !== "/cos").length +
         giftGuides.length +
@@ -624,6 +657,8 @@ describe("storefront and dashboard share one catalog", () => {
     expect(sitemap).toContain("<loc>https://cutiutamagica.eu/despre-noi</loc>");
     expect(sitemap).toContain("<loc>https://cutiutamagica.eu/magic-rewards</loc>");
     expect(sitemap).toContain("<loc>https://cutiutamagica.eu/personalizeaza</loc>");
+    expect(sitemap).toContain("<loc>https://cutiutamagica.eu/melodii</loc>");
+    expect(sitemap).toContain("<loc>https://cutiutamagica.eu/en/melodies</loc>");
     expect(sitemap).toContain("<loc>https://cutiutamagica.eu/cadouri-corporate</loc>");
     expect(sitemap).toContain("<loc>https://cutiutamagica.eu/en/corporate-gifts</loc>");
     expect(sitemap).not.toContain("<loc>https://cutiutamagica.eu/termeni-de-utilizare</loc>");

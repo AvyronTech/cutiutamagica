@@ -11,17 +11,28 @@ describe("English storefront discovery", () => {
   for (const [ro, en] of Object.entries(englishPaths))
     it(en, () => {
       expect(languagePair(ro)).toEqual(languagePair(en + "/"));
-      expect(existsSync("public/partajare/" + en.slice(1).replaceAll("/", "-") + ".jpg")).toBe(
-        true,
-      );
+      const shared = ro === "/melodii";
+      const image = shared
+        ? "/partajare/produse.jpg"
+        : "/partajare/" + en.slice(1).replaceAll("/", "-") + ".jpg";
+      expect(existsSync("public" + image)).toBe(true);
       for (const path of [ro, en]) {
-        const head = seoHead({ path, title: "Test", description: "Test" });
+        const head = seoHead({
+          path,
+          title: "Test",
+          description: "Test",
+          ...(shared ? { sharedImage: true, image } : {}),
+        });
         if (path === en)
           expect(head.meta).toContainEqual({
             property: "og:image",
-            content:
-              "https://cutiutamagica.eu/partajare/" + en.slice(1).replaceAll("/", "-") + ".jpg",
+            content: "https://cutiutamagica.eu" + image,
           });
+        if (ro === "/cos") {
+          expect(head.meta).toContainEqual({ name: "robots", content: "noindex, follow" });
+          expect(head.links.some((link) => link.rel === "alternate")).toBe(false);
+          continue;
+        }
         for (const [hrefLang, route] of [
           ["ro", ro],
           ["en", en],

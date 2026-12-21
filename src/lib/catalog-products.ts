@@ -32,6 +32,9 @@ export function catalogProducts(catalog: CatalogProduct[]): Product[] {
     gtin: row.gtin ?? undefined,
     mpn: row.mpn ?? undefined,
     melody: row.melody ?? undefined,
+    mechanismType: row.mechanismType,
+    offerListed: row.offerListed,
+    currency: row.currency,
     image: stableProductImageSource(row.imageUrl || localProductPhoto(row.slug) || "/icon-512.png"),
     gallery: row.gallery.map((photo) => ({
       ...photo,

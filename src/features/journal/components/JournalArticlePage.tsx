@@ -2,6 +2,7 @@ import { ArrowRight, ChevronRight } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { type Product, isAvailable } from "@/data/products";
 import { ProductPrice } from "@/components/site/ProductPrice";
+import { journalCtaCopy, journalCtaHref } from "../cta";
 import { journalUi } from "../content";
 import { journalAuthorName } from "../seo";
 import {
@@ -110,6 +111,8 @@ export function JournalArticlePage({
   const headings = journalHeadings(copy);
   const related = relatedJournalArticles(article, articles);
   const portrait = article.hero.height > article.hero.width;
+  const ctaHref = journalCtaHref(article.cta, lang, product ? [{ slug: product.id }] : []);
+  const ctaCopy = journalCtaCopy(copy.cta, lang, Boolean(product && !isAvailable(product)));
   return (
     <JournalShell lang={lang} tone={article.tone}>
       <ReadingProgress targetId="journal-article" label={ui.minutes(journalReadingMinutes(copy))} />
@@ -230,55 +233,52 @@ export function JournalArticlePage({
           </div>
         </section>
       )}
-      <aside className="journal-cta" aria-labelledby="journal-cta-title">
-        <div className="journal-cta__inner">
-          <p className="journal-eyebrow">{copy.cta.eyebrow}</p>
-          <h2 id="journal-cta-title">{copy.cta.title}</h2>
-          <p>{copy.cta.text}</p>
-          {product && (
-            <div className="journal-live-product">
-              <img
-                src={product.image}
-                width={96}
-                height={96}
-                alt={copy.cta.title}
-                loading="lazy"
-                decoding="async"
-              />
-              <div>
-                <p>
-                  {isAvailable(product)
-                    ? lang === "ro"
-                      ? "Disponibilă"
-                      : "Available"
-                    : lang === "ro"
-                      ? "Vezi disponibilitatea"
-                      : "Check availability"}
-                </p>
-                {typeof product.price === "number" && product.price > 0 && isAvailable(product) && (
-                  <ProductPrice
-                    product={product}
-                    size="compact"
-                    showSavings={false}
-                    showQuantityLabel={false}
-                  />
-                )}
+      {ctaHref && (
+        <aside className="journal-cta" aria-labelledby="journal-cta-title">
+          <div className="journal-cta__inner">
+            <p className="journal-eyebrow">{ctaCopy.eyebrow}</p>
+            <h2 id="journal-cta-title">{ctaCopy.title}</h2>
+            <p>{ctaCopy.text}</p>
+            {product && (
+              <div className="journal-live-product">
+                <img
+                  src={product.image}
+                  width={96}
+                  height={96}
+                  alt={ctaCopy.title}
+                  loading="lazy"
+                  decoding="async"
+                />
+                <div>
+                  <p>
+                    {isAvailable(product)
+                      ? lang === "ro"
+                        ? "Disponibilă"
+                        : "Available"
+                      : lang === "ro"
+                        ? "Vezi disponibilitatea"
+                        : "Check availability"}
+                  </p>
+                  {typeof product.price === "number" &&
+                    product.price > 0 &&
+                    isAvailable(product) && (
+                      <ProductPrice
+                        product={product}
+                        size="compact"
+                        showSavings={false}
+                        showQuantityLabel={false}
+                      />
+                    )}
+                </div>
               </div>
-            </div>
-          )}
-          {product === null ? (
-            <Link to="/produse" className="journal-button">
-              {lang === "ro" ? "Descoperă colecția" : "Explore the collection"}
-              <ArrowRight size={17} aria-hidden />
-            </Link>
-          ) : (
-            <JournalCtaLink cta={article.cta} className="journal-button">
-              <span>{copy.cta.label}</span>
+            )}
+            <JournalCtaLink href={ctaHref} className="journal-button">
+              <span>{ctaCopy.label}</span>
               <ArrowRight size={17} aria-hidden />
             </JournalCtaLink>
-          )}
-        </div>
-      </aside>
+          </div>
+        </aside>
+      )}
     </JournalShell>
   );
 }

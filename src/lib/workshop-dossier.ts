@@ -1,3 +1,4 @@
+import type { WorkshopCrop } from "./workshop";
 import type { WorkshopProfile } from "./workshop";
 import { narrativeTiles } from "./workshop-copy";
 export { guideText } from "./workshop-copy";
@@ -6,6 +7,12 @@ import { zipSync, strToU8 } from "fflate";
 export type UnitSnapshot = {
   standard?: number;
   measured?: number;
+  version?: number;
+  draftRevision?: number | null;
+  approvalId?: string;
+  approvedAt?: string;
+  insideCrop?: WorkshopCrop | null;
+  outsideCrop?: WorkshopCrop | null;
   printProfiles?: PrintProfile[];
   body: string;
   insideDesign?: string;

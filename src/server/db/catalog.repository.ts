@@ -24,6 +24,8 @@ export interface CatalogProduct {
   gtin: string | null;
   mpn: string | null;
   melody: string | null;
+  /** The website listing is a public offer even when temporarily out of stock. */
+  offerListed: boolean;
   price: number | null;
   originalPrice: number | null;
   currency: string;
@@ -78,7 +80,7 @@ export async function listPublicCatalog(
            AND pis.identifier_value=pv.ean_gtin AND pis.verification_status='verified')
        THEN pv.ean_gtin END AS ean_gtin,
        pv.mpn,pv.inventory_policy,COALESCE(NULLIF((SELECT display_name FROM product_audio_config WHERE product_id=p.id),''),m.title) AS melody,
- pli.price_bani,CASE WHEN pre.reference_bani=pli.compare_at_bani THEN pli.compare_at_bani END AS compare_at_bani,
+ pli.price_bani,pl.currency,CASE WHEN pre.reference_bani=pli.compare_at_bani THEN pli.compare_at_bani END AS compare_at_bani,
  (SELECT status FROM channel_listings cl WHERE cl.product_id=p.id AND cl.variant_id=pv.id AND cl.channel_id='channel_website' LIMIT 1) AS listing_status,
  (SELECT SUM(MAX(0,on_hand_quantity-reserved_quantity-safety_stock_quantity)) FROM inventory_levels il JOIN stock_locations sl ON sl.id=il.location_id AND sl.active=1 WHERE il.variant_id=pv.id) AS stock,
  (SELECT json_group_array(json_object('src',url,'label',label)) FROM (
@@ -91,17 +93,25 @@ export async function listPublicCatalog(
  FROM products p
  LEFT JOIN product_variants pv ON pv.id=(SELECT v.id FROM product_variants v WHERE v.product_id=p.id AND v.status='active' ORDER BY v.sort_order,v.created_at LIMIT 1)
  LEFT JOIN price_list_items pli ON pli.id=(SELECT pi.id FROM price_list_items pi JOIN price_lists l ON l.id=pi.price_list_id JOIN sales_channels c ON c.id=l.channel_id WHERE pi.variant_id=pv.id AND pi.min_quantity=1 AND l.status='active' AND c.code='website' AND c.status='active' AND (l.starts_at IS NULL OR l.starts_at<=strftime('%Y-%m-%dT%H:%M:%fZ','now')) AND (l.ends_at IS NULL OR l.ends_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')) ORDER BY l.priority DESC,l.created_at DESC LIMIT 1)
+ LEFT JOIN price_lists pl ON pl.id=pli.price_list_id
  LEFT JOIN price_reference_evidence pre ON pre.price_item_id=pli.id LEFT JOIN melodies m ON m.id=pv.melody_id
  WHERE p.product_type='music_box' AND p.status='active' AND p.published_at IS NOT NULL ORDER BY p.landing_order,p.name`,
     )
     .all<CatalogRow>();
   return result.results.map((r) => {
     const gallery = array<{ src: string; label: string }>(r.gallery_json);
-    const sellable =
-      r.storefront_state === "available" &&
-      r.listing_status === "active" &&
+    // The existing admin marks explicit temporary outages as paused on the website.
+    // A paused available listing, draft, or archived listing is not a public offer.
+    const offerListed =
+      r.storefront_state !== "coming_soon" &&
+      (r.listing_status === "active" ||
+        (r.storefront_state === "out_of_stock" && r.listing_status === "paused")) &&
+      r.currency === "RON" &&
       r.price_bani != null &&
-      Number(r.price_bani) > 0 &&
+      Number(r.price_bani) > 0;
+    const sellable =
+      offerListed &&
+      r.storefront_state === "available" &&
       !(r.inventory_policy === "deny" && (r.stock == null || Number(r.stock) <= 0));
     return {
       discovery: readProductDiscovery(r.discovery_json),
@@ -124,9 +134,10 @@ export async function listPublicCatalog(
       gtin: r.ean_gtin == null ? null : str(r.ean_gtin),
       mpn: r.mpn == null ? null : str(r.mpn),
       melody: r.melody == null ? null : str(r.melody),
+      offerListed,
       price: r.price_bani == null ? null : Number(r.price_bani) / 100,
       originalPrice: r.compare_at_bani == null ? null : Number(r.compare_at_bani) / 100,
-      currency: "RON",
+      currency: str(r.currency) || "RON",
       imageUrl: gallery[0]?.src ?? null,
       updatedAt: str(r.updated_at),
       availability: sellable

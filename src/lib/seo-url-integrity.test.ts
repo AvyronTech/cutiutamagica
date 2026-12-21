@@ -26,5 +26,7 @@ describe("SEO canonical variants", () => {
     expect(isParameterizedSearchPage(url("/produse?utm_source=bing"))).toBe(false);
     expect(isParameterizedSearchPage(url("/en/music-boxes?q=kitten"))).toBe(true);
     expect(isParameterizedSearchPage(url("/personalizeaza?resume=true"))).toBe(true);
+    expect(isParameterizedSearchPage(url("/en/gift-finder?result=personal"))).toBe(true);
+    expect(isParameterizedSearchPage(url("/en/gift-finder?utm_source=bing"))).toBe(false);
   });
 });

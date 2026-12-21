@@ -1,3 +1,4 @@
+import { ChannelMarginPanel } from "./OrderMargins";
 import DeliveryFailurePanel from "./DeliveryFailurePanel";
 import DeliveryMiniDashboard from "./DeliveryMiniDashboard";
 import { getAnalyticsOverview } from "@/lib/analytics.functions";
@@ -151,6 +152,7 @@ export default function Financiar({
           <CalculatorBrut currency={currency} />
         </div>
       </div>
+      <ChannelMarginPanel days={days} currency={currency} />
       <DeliveryMiniDashboard finance days={days} />
       {(data || !isError) && (
         <>
@@ -192,13 +194,13 @@ export default function Financiar({
               <div>
                 <h2 className="text-sm font-semibold text-white">
                   {knownProfit == null
-                    ? "Profitul nu poate fi calculat încă"
-                    : `Rezultat estimat al comenzilor: ${money(knownProfit)} ${currency}`}
+                    ? "Estimarea agregată din comenzi nu este disponibilă"
+                    : `Rezultat orientativ din costul agregat salvat: ${money(knownProfit)} ${currency}`}
                 </h2>
                 <p className="mt-1 text-xs text-slate-400">
                   {knownProfit == null
-                    ? "Completează costul fiecărei variante și costurile comenzilor înainte de a afișa marja. Nu folosim valori presupuse."
-                    : "Estimarea folosește costurile salvate pe comenzi și exclude comenzile anulate. Registrul transporturilor și costurile comune sunt prezentate separat; nu se adună automat peste costuri care le-ar putea include deja."}
+                    ? "Costul agregat nu este complet în această perioadă. Marja pe canal folosește defalcarea valorilor disponibile de mai sus."
+                    : "Acesta este indicatorul agregat existent din costurile salvate pe comenzi. Nu se însumează cu marja pe canal sau cu registrul de transport."}
                 </p>
               </div>
             </div>

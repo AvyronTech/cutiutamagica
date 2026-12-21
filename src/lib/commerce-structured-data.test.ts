@@ -8,7 +8,13 @@ import type { Product } from "@/data/products";
 import { publishedGtin } from "./commerce-seo";
 const url = "https://cutiutamagica.eu/produs-cutiuta-muzicala-pisicuta-si-luna";
 const product = (availability: Product["availability"], price = 139) =>
-  ({ availability, price }) as Product;
+  ({
+    id: "kitten",
+    sku: "CM-KITTEN",
+    availability,
+    price,
+    offerListed: availability !== "coming_soon",
+  }) as Product;
 const shipping = {
   country: "RO" as const,
   currency: "RON" as const,
@@ -38,7 +44,7 @@ describe("commercial structured data", () => {
     expect(schema).not.toHaveProperty("aggregateRating");
     expect(schema).not.toHaveProperty("review");
   });
-  it("uses the visible single-item price only for a purchasable product", () => {
+  it("preserves the visible single-item price during a temporary stock outage", () => {
     expect(productOffer(product("available"), url, shipping)).toMatchObject({
       price: "139",
       priceCurrency: "RON",
@@ -46,7 +52,10 @@ describe("commercial structured data", () => {
     });
     const out = productOffer(product("out_of_stock"), url, shipping);
     expect(out?.availability).toBe("https://schema.org/OutOfStock");
-    expect(out?.price).toBeUndefined();
+    expect(out?.price).toBe("139");
+    expect(
+      productOffer({ ...product("out_of_stock"), offerListed: false }, url, shipping),
+    ).toBeUndefined();
     expect(productOffer(product("coming_soon"), url, shipping)).toBeUndefined();
   });
   it("references the global shipping services without inventing a courier quote", () => {

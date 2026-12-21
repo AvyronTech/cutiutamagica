@@ -27,7 +27,10 @@ export type JournalBlock =
 
 /** Un singur CTA per articol; destinațiile sunt pagini existente ale magazinului. */
 export type JournalCta =
-  { kind: "product"; productId: string } | { kind: "workshop" } | { kind: "delivery" };
+  | { kind: "product"; productId: string }
+  | { kind: "workshop" }
+  | { kind: "delivery" }
+  | { kind: "service"; serviceId: string };
 
 export type JournalCopy = {
   slug: string;

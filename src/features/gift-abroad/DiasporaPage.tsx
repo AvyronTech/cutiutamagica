@@ -79,8 +79,8 @@ export function DiasporaPage() {
     {
       q: t("Cât durează livrarea?", "How quickly will it arrive?"),
       a: t(
-        "După alegerea destinației vei vedea tariful și termenul estimat disponibil. Pentru cutiuțele cu fotografie proprie trebuie luată în calcul și pregătirea în atelier.",
-        "After choosing the destination, you will see the available delivery price and estimate. Allow additional atelier preparation time for personalised boxes.",
+        "După alegerea destinației vei vedea tariful opțiunii disponibile. Estimarea livrării apare dacă metoda selectată o furnizează; altfel, termenul se confirmă la expediere. Pentru cutiuțele care necesită personalizare, timpul de pregătire în atelier se adaugă înaintea transportului.",
+        "After choosing the destination, you will see the price of the available delivery option. An estimate is displayed if the selected method provides one; otherwise, the timing is confirmed at dispatch. For boxes requiring personalisation, atelier preparation time comes before shipping.",
       ),
     },
     {

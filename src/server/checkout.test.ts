@@ -680,7 +680,9 @@ describe("secure checkout", () => {
       "registered@example.test",
     ]);
     for (const [email] of send.mock.calls) {
-      expect(email.text).toContain("Livrare estimată de magazin");
+      expect(email.text).toContain(
+        "Termenul estimat va fi disponibil după confirmarea curierului.",
+      );
       expect(email.text).toContain("https://shop.test/");
       expect(email.html).toContain("mailto:contact@cutiutamagica.eu");
     }
@@ -1465,7 +1467,9 @@ describe("delivery quote integrity", () => {
           ? Response.json({ status: 91929 })
           : Response.json({
               status: 200,
-              costs: [{ courier_id: 1, courier_name: "Cargus", cost: 25.74 }],
+              costs: [
+                { courier_id: 1, courier_name: "Cargus", cost: 25.74, delivery_date: "2027-01-05" },
+              ],
             });
       if (url.includes("/awb/new")) {
         const payload = JSON.parse(String(options?.body)) as { courier_id: number };
@@ -1486,7 +1490,7 @@ describe("delivery quote integrity", () => {
         data: Array<{ id: string; price: number; fixedFallback: boolean }>;
       }
     ).data[0];
-    expect(homeOffer).toMatchObject({ price: 32, fixedFallback: true });
+    expect(homeOffer).toMatchObject({ price: 32, fixedFallback: true, estimate: null });
     expect(
       sqlite
         .prepare("SELECT provider,courier_id FROM shipping_quotes WHERE id=?")
@@ -1513,7 +1517,7 @@ describe("delivery quote integrity", () => {
         data: Array<{ id: string; price: number; fixedFallback: boolean }>;
       }
     ).data[0];
-    expect(lockerOffer).toMatchObject({ price: 24, fixedFallback: false });
+    expect(lockerOffer).toMatchObject({ price: 24, fixedFallback: false, estimate: null });
     expect(
       sqlite
         .prepare("SELECT provider,courier_id FROM shipping_quotes WHERE id=?")
@@ -1524,6 +1528,13 @@ describe("delivery quote integrity", () => {
     ).toBe(24);
 
     providerUnavailable = false;
+    const datedQuote = await handleShippingCheckout(request("/api/v1/shipping/quotes", home), env);
+    expect(datedQuote?.status).toBe(200);
+    expect(((await datedQuote!.json()) as { data: unknown[] }).data[0]).toMatchObject({
+      price: 25.74,
+      estimate: "2027-01-05",
+      fixedFallback: false,
+    });
     expect((await issueSmartShipAwb(env, homeOrder.orderId, "test-admin")).awb).toBe(
       "874156063270",
     );
@@ -2704,6 +2715,105 @@ describe("atelierul comercial", () => {
     });
   });
 
+  it("distinguishes real stock from stale personalisation and recovers only the owner's immutable choices", async () => {
+    const { handleWorkshopFiles } = await import("./api/workshop-configurations");
+    const uid = "recovery-owner",
+      token = "b".repeat(64),
+      otherToken = "c".repeat(64);
+    sqlite.exec(`INSERT INTO customers(id,email,email_normalized,full_name,customer_type,account_subject) VALUES('recovery-customer','test@example.test','test@example.test','Client QA','registered','recovery-owner');
+      INSERT INTO review_accounts(id,email,display_name,password_hash,password_salt,customer_id) VALUES('recovery-owner','test@example.test','Client QA','test','test','recovery-customer');
+      INSERT INTO review_accounts(id,email,display_name,password_hash,password_salt) VALUES('recovery-other','other@example.test','Alt QA','test','test');
+      UPDATE product_variants SET inventory_policy='deny' WHERE id='variant_kitten_standard';
+      UPDATE inventory_levels SET on_hand_quantity=4,reserved_quantity=0,safety_stock_quantity=0 WHERE variant_id='variant_kitten_standard';
+      UPDATE service_offerings SET status='active' WHERE id='studio-wrap'; UPDATE billing_prices SET status='active' WHERE service_offering_id='studio-wrap';`);
+    for (const [user, key] of [
+      [uid, token],
+      ["recovery-other", otherToken],
+    ])
+      sqlite
+        .prepare("INSERT INTO review_sessions VALUES(?,?,?)")
+        .run(await digest(key), user, Math.floor(Date.now() / 1000) + 3600);
+    const inside = crypto.randomUUID();
+    sqlite
+      .prepare(
+        "INSERT INTO studio_images(id,account_id,storage_key,width,height,bytes,state) VALUES(?,?,?,?,?,500,'ready')",
+      )
+      .run(inside, uid, inside, 550, 410);
+    env.MEDIA.head = vi.fn(async () => ({ size: 500 }) as R2Object);
+    const framing = { sourceWidth: 410, sourceHeight: 550, x: 0.75, y: -0.5, zoom: 1, angle: 90 };
+    const configInput = {
+      body: "kitten",
+      version: 2,
+      melody: "kitten",
+      inside,
+      outside: null,
+      original: null,
+      insideCrop: framing,
+      insideBrief: "",
+      outsideBrief: "",
+      extras: ["studio-wrap"],
+      confirmed: true,
+    };
+    const call = async (path: string, method: string, body?: object, key = token) =>
+      handleWorkshopFiles(
+        new Request("https://shop.test" + path, {
+          method,
+          headers: {
+            origin: "https://shop.test",
+            cookie: "cm_reviewer=" + key,
+            "content-type": "application/json",
+          },
+          ...(body ? { body: JSON.stringify(body) } : {}),
+        }),
+        env as Env,
+      );
+    const created = await call("/api/v1/workshop/configurations", "POST", configInput);
+    expect(created?.status).toBe(201);
+    const { data: config } = (await created!.json()) as { data: { id: string; total: number } };
+    const original = sqlite
+      .prepare("SELECT snapshot_json FROM studio_configurations WHERE id=?")
+      .get(config.id)?.snapshot_json;
+    const checkout = async () => {
+      const attempt = request("/api/v1/orders", {
+        ...input(),
+        items: [{ productId: `studio-${config.id}`, quantity: 1 }],
+      });
+      attempt.headers.set("cookie", "cm_reviewer=" + token);
+      return handleApiRequest(attempt, env, { waitUntil: vi.fn() } as unknown as ExecutionContext);
+    };
+    sqlite.exec(
+      "UPDATE inventory_levels SET on_hand_quantity=0 WHERE variant_id='variant_kitten_standard'",
+    );
+    const stock = await checkout();
+    expect(stock?.status).toBe(409);
+    expect(await stock!.json()).toMatchObject({ error: { code: "ORDER_REJECTED" } });
+    sqlite.exec(
+      "UPDATE inventory_levels SET on_hand_quantity=4 WHERE variant_id='variant_kitten_standard'; UPDATE service_offerings SET status='retired' WHERE id='studio-wrap'",
+    );
+    const stale = await checkout();
+    expect(stale?.status).toBe(409);
+    expect(await stale!.json()).toMatchObject({ error: { code: "STUDIO_CONFIGURATION_STALE" } });
+    const path = `/api/v1/workshop/configurations/${config.id}/recovery`;
+    expect((await call(path, "GET", undefined, otherToken))?.status).toBe(404);
+    const recovery = await call(path, "GET");
+    expect(recovery?.status).toBe(200);
+    expect(await recovery!.json()).toMatchObject({
+      data: { draft: { inside, insideCrop: framing, melody: "kitten", extras: ["studio-wrap"] } },
+    });
+    const updated = await call("/api/v1/workshop/configurations", "POST", {
+      ...configInput,
+      extras: [],
+      recoveryConfigurationId: config.id,
+    });
+    expect(updated?.status).toBe(201);
+    expect(await updated!.json()).toMatchObject({ data: { replacedId: config.id } });
+    expect(
+      sqlite.prepare("SELECT snapshot_json FROM studio_configurations WHERE id=?").get(config.id)
+        ?.snapshot_json,
+    ).toBe(original);
+    expect(sqlite.prepare("SELECT count(*) n FROM orders").get()?.n).toBe(0);
+  });
+
   it("takes a direct workshop order to Stripe while preserving the buyer’s separate cart", async () => {
     const uid = "workshop-direct-buyer";
     const token = "d".repeat(64);
@@ -3006,12 +3116,51 @@ describe("atelierul comercial", () => {
       expect((await post({ insideCrop: { ...framing, zoom: 3 } })).status).toBe(422);
       const saved = await post({ insideCrop: framing });
       expect(saved.status).toBe(201);
-      const conf = ((await saved.json()) as { data: { id: string; total: number } }).data;
+      const firstConfig = ((await saved.json()) as { data: { id: string; total: number } }).data;
+      const finalCrop = { ...framing, zoom: 1.2, angle: 270 as const, x: -0.4 };
+      const { workshopCropSize } = await import("@/lib/workshop");
+      const profile = JSON.parse(
+        String(
+          sqlite
+            .prepare(
+              "SELECT profile_json FROM studio_profile_versions WHERE product_id='product_kitten' AND version=3",
+            )
+            .get()?.profile_json,
+        ),
+      );
+      const finalSize = workshopCropSize(finalCrop, profile.innerWidth, profile.innerDepth);
+      const finalInside = crypto.randomUUID();
+      sqlite
+        .prepare(
+          "INSERT INTO studio_images(id,account_id,storage_key,width,height,bytes,state) VALUES(?,?,?,?,?,500,'ready')",
+        )
+        .run(finalInside, uid, finalInside, finalSize.width, finalSize.height);
+      const finalResponse = await post({ inside: finalInside, insideCrop: finalCrop });
+      expect(finalResponse.status).toBe(201);
+      const conf = ((await finalResponse.json()) as { data: { id: string; total: number } }).data;
+      expect(conf.id).not.toBe(firstConfig.id);
+      const { handleWorkshopFiles } = await import("./api/workshop-configurations");
+      const summary = await handleWorkshopFiles(
+        new Request(`https://shop.test/api/v1/workshop/configurations/${conf.id}/summary`, {
+          headers: { cookie: "cm_reviewer=" + token },
+        }),
+        env as Env,
+      );
+      expect(summary?.status).toBe(200);
+      expect(await summary!.json()).toMatchObject({
+        data: {
+          id: conf.id,
+          inside: finalInside,
+          insideCrop: finalCrop,
+          profileVersion: 3,
+          total: 25900,
+        },
+      });
       expect(conf.total).toBe(25900);
       const row = sqlite
         .prepare("SELECT snapshot_json FROM studio_configurations WHERE id=?")
         .get(conf.id);
-      expect(JSON.parse(String(row?.snapshot_json)).insideCrop).toEqual(framing);
+      expect(JSON.parse(String(row?.snapshot_json)).insideCrop).toEqual(finalCrop);
       sqlite.exec(
         "UPDATE studio_designs SET tier='limited' WHERE id='atelier-universe'; INSERT INTO studio_editions VALUES('limited-qa','Lunar QA','Colecție locală de verificare','product_kitten','atelier-universe',2,'2000-01-01','2099-12-31',1)",
       );
@@ -3122,6 +3271,35 @@ describe("atelierul comercial", () => {
         ),
       ).rejects.toThrow();
       expect(() => sqlite.exec("DELETE FROM studio_edition_units")).toThrow("EDITION_IMMUTABLE");
+      sqlite.exec(
+        "INSERT INTO studio_profile_versions SELECT product_id,version+1,json_set(profile_json,'$.finish','Profil ulterior'),measured,'test',CURRENT_TIMESTAMP FROM studio_profile_versions WHERE product_id='product_kitten' AND version=3",
+      );
+      const frozen = sqlite
+        .prepare(
+          "SELECT personalization_json FROM order_items WHERE order_id=? AND studio_configuration_id=?",
+        )
+        .get(order.orderId, conf.id);
+      expect(JSON.parse(String(frozen?.personalization_json))).toMatchObject({
+        inside: finalInside,
+        insideCrop: finalCrop,
+        version: 3,
+        approvalId: conf.id,
+      });
+      const { handleWorkshopProduction } = await import("./api/workshop-production");
+      const production = await handleWorkshopProduction(
+        new Request(`https://shop.test/api/v1/admin/workshop/production?orderId=${order.orderId}`),
+        env as Env,
+      );
+      expect(production?.status).toBe(200);
+      const units = ((await production!.json()) as { data: { snapshot: string }[] }).data;
+      expect(units).toHaveLength(2);
+      for (const unit of units)
+        expect(JSON.parse(unit.snapshot)).toMatchObject({
+          inside: finalInside,
+          insideCrop: finalCrop,
+          version: 3,
+          approvalId: conf.id,
+        });
     },
   );
 });
@@ -4570,7 +4748,7 @@ describe("Magic Gift Mode and anonymous Magic Vote", () => {
     return createWebsiteOrder(env.DB, await giftInput(), undefined, { giftEnv: env });
   }
   async function voteSession(ip = "192.0.2.1") {
-    env.INTEGRATION_ENCRYPTION_KEY = "local-fixture-vote-key";
+    env.INTEGRATION_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString("base64");
     const { handleMagicVote } = await import("./api/magic-vote");
     const r = await handleMagicVote(
       new Request("https://shop.test/api/v1/magic-vote/session", {
@@ -4772,6 +4950,81 @@ describe("Magic Gift Mode and anonymous Magic Vote", () => {
     expect(
       JSON.stringify(sqlite.prepare("SELECT checkout_ciphertext FROM carts").get()),
     ).not.toContain("Destinatar Local");
+  });
+  it("enrolls a confirmed vote privately and sends one approved simulated availability alert", async () => {
+    const cookie = await voteSession();
+    const { handleMagicVote } = await import("./api/magic-vote");
+    const {
+      activateVoteNotification,
+      deliverVoteNotifications,
+      notificationToken,
+      unsubscribeVoteNotification,
+    } = await import("./services/vote-notifications");
+    const notify = async (email: string, candidateId = "magic-vote-1") =>
+      (await handleMagicVote(
+        new Request("https://shop.test/api/v1/magic-vote/notification", {
+          method: "POST",
+          headers: {
+            origin: "https://shop.test",
+            cookie,
+            "cf-connecting-ip": "192.0.2.1",
+            "content-type": "application/json",
+          },
+          body: JSON.stringify({ candidateId, email, locale: "ro", website: "" }),
+        }),
+        env,
+      ))!;
+    expect((await notify("qa@example.test")).status).toBe(409);
+    expect((await cast(cookie)).status).toBe(200);
+    expect((await notify("invalid")).status).toBe(400);
+    expect((await notify("QA@example.test")).status).toBe(200);
+    expect((await notify("qa@example.test")).status).toBe(200);
+    expect((await notify("qa@example.test", "magic-vote-2")).status).toBe(409);
+    expect(sqlite.prepare("SELECT count(*) n FROM magic_vote_ballots").get()?.n).toBe(1);
+    const subscriptions = sqlite
+      .prepare("SELECT * FROM magic_vote_notification_subscriptions")
+      .all();
+    expect(subscriptions).toHaveLength(1);
+    expect(JSON.stringify(subscriptions)).not.toContain("qa@example.test");
+    const fake = vi.fn(async () => undefined);
+    expect((await deliverVoteNotifications(env, "magic-vote-1", fake)).disabled).toBe(true);
+    expect(fake).not.toHaveBeenCalled();
+    sqlite.exec(
+      "UPDATE products SET storefront_state='available' WHERE id='product_kitten'; UPDATE product_variants SET inventory_policy='continue' WHERE product_id='product_kitten'; UPDATE channel_listings SET status='active' WHERE product_id='product_kitten' AND channel_id='channel_website';",
+    );
+    expect(
+      await activateVoteNotification(env, "magic-vote-1", "product_kitten", {
+        id: "test-admin",
+        email: "test@example.test",
+      }),
+    ).toBe(true);
+    expect(
+      await activateVoteNotification(env, "magic-vote-1", "product_kitten", {
+        id: "test-admin",
+        email: "test@example.test",
+      }),
+    ).toBe(false);
+    expect((await deliverVoteNotifications(env, "magic-vote-1")).disabled).toBe(true);
+    await Promise.all([
+      deliverVoteNotifications(env, "magic-vote-1", fake),
+      deliverVoteNotifications(env, "magic-vote-1", fake),
+    ]);
+    expect(fake).toHaveBeenCalledTimes(1);
+    expect(fake).toHaveBeenCalledWith(
+      env,
+      expect.objectContaining({
+        to: "qa@example.test",
+        idempotencyKey: expect.stringMatching(/^vote-notification\//),
+      }),
+    );
+    expect((await deliverVoteNotifications(env, "magic-vote-1", fake)).sent).toBe(0);
+    const token = await notificationToken(env, String(subscriptions[0].id));
+    expect(await unsubscribeVoteNotification(env, token, true)).toBe(true);
+    expect(
+      sqlite
+        .prepare("SELECT state,email_ciphertext FROM magic_vote_notification_subscriptions")
+        .get(),
+    ).toMatchObject({ state: "unsubscribed", email_ciphertext: "" });
   });
   it("activates three distinct editorial proposals with existing local media", async () => {
     const rows = sqlite
@@ -5184,5 +5437,139 @@ describe("Magic Digital Experiences printed cards", () => {
       /Extra Magie/,
     );
     expect(sqlite.prepare("SELECT count(*) n FROM orders").get()?.n).toBe(0);
+  });
+});
+
+describe("operational order margin and attention", () => {
+  function order(
+    id: string,
+    channel = "website",
+    status = "confirmed",
+    fulfillment = "unfulfilled",
+    paid = 0,
+    shipping = 1000,
+  ) {
+    sqlite
+      .prepare(
+        `INSERT INTO orders(id,order_number,public_token,idempotency_key,channel_id,external_order_id,order_status,fulfillment_status,payment_status,paid_bani,subtotal_bani,shipping_bani,total_bani,customer_name,customer_phone_e164) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,'QA client','+40700000000')`,
+      )
+      .run(
+        id,
+        id,
+        id,
+        id,
+        `channel_${channel}`,
+        `${id}-external`,
+        status,
+        fulfillment,
+        paid ? "paid" : "unpaid",
+        paid,
+        10000,
+        shipping,
+        10000 + shipping,
+      );
+  }
+  function line(id: string, cost: number | null) {
+    sqlite
+      .prepare(
+        "INSERT INTO order_items(id,order_id,product_id,variant_id,sku,product_name,quantity,unit_price_bani,tax_rate_bps,line_subtotal_bani,line_total_bani,unit_cost_bani) VALUES(?,?,'product_kitten','variant_kitten_standard','QA-SKU','QA box',1,10000,0,10000,10000,?)",
+      )
+      .run(id + "-line", id, cost);
+  }
+  function ledger(id: string, orderId: string, type: string, amount: number, metadata: object) {
+    sqlite
+      .prepare(
+        "INSERT INTO financial_entries(id,order_id,entry_type,direction,amount_bani,currency,occurred_at,external_id,metadata_json) VALUES(?,?,?,'debit',?,'RON',CURRENT_TIMESTAMP,?,?)",
+      )
+      .run(id, orderId, type, amount, id, JSON.stringify(metadata));
+  }
+  it("calculates historical costs, separate shipping, marketplace fees and refused shipping without double counting", async () => {
+    const { readOrderMargin, readChannelMargins } = await import("./services/order-margin");
+    order("site");
+    line("site", 4000);
+    ledger("site-pack", "site", "cost", 500, { category: "packaging_consumables" });
+    ledger("site-fee", "site", "fee", 0, {});
+    ledger("site-ship", "site", "shipping", 1200, {
+      leg: "outbound",
+      source: "shipping_cost",
+      supplier: "QA",
+      documentLine: "1",
+      shipmentId: "ship-site",
+    });
+    sqlite.exec(
+      "INSERT INTO shipments(id,order_id,provider,awb,status) VALUES('ship-site','site','test','QA-AWB','label_created')",
+    );
+    const site = await readOrderMargin(env.DB, "site");
+    expect(site).toMatchObject({ complete: true, partial: 5300 });
+    expect(site?.rows[1]).toMatchObject({ amount: 1000, state: "confirmed" });
+    order("market", "trendyol");
+    line("market", 3000);
+    ledger("market-pack", "market", "cost", 0, { category: "packaging_consumables" });
+    ledger("market-fee", "market", "fee", 1200, {});
+    ledger("market-ship", "market", "shipping", 500, { leg: "outbound" });
+    sqlite.exec(
+      "INSERT INTO marketplace_financial_entries(id,provider,external_id,transaction_type,external_order_id,occurred_at_ms,credit_bani,commission_bani,seller_revenue_bani,currency,source_json) VALUES('qa-fin','trendyol','qa-fin','Sale','market-external',1,9800,1200,9800,'RON','{}')",
+    );
+    expect(await readOrderMargin(env.DB, "market")).toMatchObject({
+      partial: 6300,
+      complete: false,
+    });
+    order("refused", "website", "cancelled", "returned");
+    line("refused", 4000);
+    sqlite.exec(
+      "INSERT INTO delivery_failures(order_id,reason,status,outbound_cost_bani,return_cost_bani) VALUES('refused','refused','approved',1000,700)",
+    );
+    ledger("old-dus", "refused", "shipping", 1000, { leg: "outbound", source: "delivery_failure" });
+    ledger("confirmed-dus", "refused", "shipping", 1000, {
+      leg: "outbound",
+      source: "shipping_cost",
+      supplier: "QA",
+      documentLine: "2",
+    });
+    ledger("old-retur", "refused", "shipping", 700, { leg: "return", source: "delivery_failure" });
+    expect(await readOrderMargin(env.DB, "refused")).toMatchObject({ sold: false, partial: -1700 });
+    order("unknown", "emag");
+    line("unknown", null);
+    expect(await readOrderMargin(env.DB, "unknown")).toMatchObject({
+      complete: false,
+      partial: 11000,
+    });
+    const channels = await readChannelMargins(env.DB, 30, "RON");
+    expect(channels.channels.find((c) => c.channel === "website")).toMatchObject({
+      orders: 2,
+      sales: 1,
+      incomplete: 1,
+      partial: 3600,
+    });
+  });
+  it("filters only verified overdue reasons and removes each reason when its proof appears", async () => {
+    const { searchAdminOrders } = await import("./db/admin.repository");
+    order("wait-dispatch", "website", "confirmed", "unfulfilled", 11000);
+    sqlite.exec(
+      "UPDATE orders SET payment_method_requested='card' WHERE id='wait-dispatch'; INSERT INTO payment_attempts(id,order_id,provider,payment_method,idempotency_key,status,amount_bani,updated_at) VALUES('cap','wait-dispatch','test','card','cap','captured',11000,datetime('now','-3 days'))",
+    );
+    order("two-reasons", "website", "completed", "delivered");
+    sqlite.exec(
+      "INSERT INTO shipments(id,order_id,provider,awb,status,shipped_at,delivered_at) VALUES('two-ship','two-reasons','test','TWO','delivered',datetime('now','-4 days'),datetime('now','-3 days')); INSERT INTO order_invoice_workflows(order_id,trigger_event,status) VALUES('two-reasons','delivery','processing')",
+    );
+    order("recent", "website", "completed", "delivered");
+    sqlite.exec(
+      "INSERT INTO shipments(id,order_id,provider,awb,status,shipped_at,delivered_at) VALUES('recent-ship','recent','test','RECENT','delivered',datetime('now','-1 hour'),datetime('now','-10 minutes')); INSERT INTO order_invoice_workflows(order_id,trigger_event,status) VALUES('recent','delivery','processing')",
+    );
+    const filters = { section: "all", search: "", status: "Toate" as const, attention: true };
+    expect((await searchAdminOrders(env.DB, filters)).orders).toHaveLength(0);
+    sqlite.exec(
+      "UPDATE order_attention_settings SET dispatch_hours=24,invoice_hours=24,cod_hours=48 WHERE id=1",
+    );
+    const rows = (await searchAdminOrders(env.DB, filters)).orders;
+    expect(rows.map((r) => r.id).sort()).toEqual(["two-reasons", "wait-dispatch"]);
+    expect(rows.find((r) => r.id === "two-reasons")?.attention?.map((r) => r.kind)).toEqual([
+      "cod",
+      "invoice",
+    ]);
+    sqlite.exec(
+      "INSERT INTO shipments(id,order_id,provider,awb,status,shipped_at) VALUES('sent','wait-dispatch','test','SENT','in_transit',CURRENT_TIMESTAMP); INSERT INTO invoices(id,order_id,invoice_number,status,issued_at) VALUES('invoice-two','two-reasons','QA-2','issued',CURRENT_TIMESTAMP); INSERT INTO payment_attempts(id,order_id,provider,payment_method,idempotency_key,status,amount_bani,provider_metadata_json) VALUES('cod-two','two-reasons','courier_cod','cash_on_delivery','cod-two','captured',11000,'{\"settlement\":\"confirmed\"}')",
+    );
+    expect((await searchAdminOrders(env.DB, filters)).orders).toHaveLength(0);
   });
 });

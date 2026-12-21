@@ -13,6 +13,8 @@ export function needsStorefrontPricing(pathname: string): boolean {
     pathname === "/en/greeting-card-maker" ||
     pathname === "/" ||
     pathname === "/produse" ||
+    pathname === "/melodii" ||
+    pathname === "/en/melodies" ||
     pathname === "/comanda" ||
     pathname === "/cadouri-din-strainatate" ||
     pathname === "/en/send-a-gift-to-romania" ||

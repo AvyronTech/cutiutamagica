@@ -1,9 +1,8 @@
-import { workshopMelodyTitle } from "@/lib/melody-title";
 import { storeText } from "@/i18n/storefront";
 import { trackGrowthEvent } from "@/lib/growth-events";
 import { useEffect, useRef, useState } from "react";
 import { Music2, Play, Pause, Square } from "lucide-react";
-import { useProductExperience } from "@/lib/use-product-experience";
+import { useProductExperience, type ProductExperience } from "@/lib/use-product-experience";
 import { playStoreAudio, stopStoreAudio } from "@/lib/store-audio";
 
 export function MelodySample({
@@ -11,13 +10,19 @@ export function MelodySample({
   melody,
   onPlayingChange,
   placement = "inline",
+  showTitle = true,
+  verifiedAudio,
+  modelName,
 }: {
   slug: string;
   melody: string;
   placement?: "inline" | "card-action" | "photo";
+  showTitle?: boolean;
+  verifiedAudio?: ProductExperience["audio"];
+  modelName?: string;
   onPlayingChange?: (playing: boolean) => void;
 }) {
-  const title = workshopMelodyTitle(slug, melody);
+  const title = melody;
   const box = useRef<HTMLSpanElement>(null);
   const player = useRef<HTMLAudioElement>(null);
   const [near, setNear] = useState(false);
@@ -41,7 +46,8 @@ export function MelodySample({
     observer.observe(box.current);
     return () => observer.disconnect();
   }, []);
-  const audio = useProductExperience(slug, near).data?.audio;
+  const fetchedAudio = useProductExperience(slug, near && verifiedAudio === undefined).data?.audio;
+  const audio = verifiedAudio === undefined ? fetchedAudio : verifiedAudio;
   useEffect(() => {
     const el = player.current;
     const hide = () => {
@@ -70,8 +76,8 @@ export function MelodySample({
           className={cardAction ? "spotlight-card__link spotlight-card__play" : "melody-sample"}
           aria-label={
             cardAction
-              ? `${label} · ${storeText(title)}`
-              : `${storeText(playing ? (photo ? "Oprește melodia:" : "Pune pe pauză:") : "Ascultă:")} ${storeText(title)}`
+              ? `${label} · ${storeText(title)}${modelName ? ` · ${modelName}` : ""}`
+              : `${storeText(playing ? (photo ? "Oprește melodia:" : "Pune pe pauză:") : "Ascultă:")} ${storeText(title)}${modelName ? ` · ${modelName}` : ""}`
           }
           aria-pressed={playing}
           disabled={!audio}
@@ -93,7 +99,7 @@ export function MelodySample({
           {cardAction && (
             <span>
               {label}
-              <small title={storeText(title)}>{storeText(title)}</small>
+              {showTitle && <small title={storeText(title)}>{storeText(title)}</small>}
             </span>
           )}
         </button>
@@ -128,7 +134,7 @@ export function MelodySample({
           }}
         />
       )}
-      {!cardAction && !photo && storeText(title)}
+      {!cardAction && !photo && showTitle && storeText(title)}
       {failed && (
         <small role="status" className={photo ? "catalog-photo-player__error" : undefined}>
           {storeText("Audiția nu a pornit. Încearcă din nou.")}

@@ -32,7 +32,16 @@ export async function storefrontRevision(db: D1Database, pathname: string): Prom
     return String(row?.revision ?? 0);
   }
   if (
-    ["/", "/produse", "/ghid-cadouri-personalizate", "/cadouri"].includes(ro) ||
+    [
+      "/",
+      "/produse",
+      "/melodii",
+      "/ghid-cadouri-personalizate",
+      "/cadouri",
+      "/asistent-cadouri",
+      "/cadouri-din-strainatate",
+      "/arhiva-colectiilor",
+    ].includes(ro) ||
     ro.startsWith("/cadouri/")
   )
     return String(await catalogRevision(db));

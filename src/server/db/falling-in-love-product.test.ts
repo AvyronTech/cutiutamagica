@@ -174,7 +174,10 @@ describe("Can’t Help Falling in Love launch", () => {
       const updated = await catalog();
       expect(updated.find((p) => p.slug === slug)?.availability).toBe("out_of_stock");
       expect(renderProductSitemap(updated)).toContain(path);
-      expect(renderGoogleMerchantFeed(updated)).not.toContain("CM-FALLING-IN-LOVE");
+      const soldOut = renderGoogleMerchantFeed(updated.filter((p) => p.slug === slug));
+      expect(soldOut).toContain("<g:id>CM-FALLING-IN-LOVE</g:id>");
+      expect(soldOut).toContain("<g:availability>out_of_stock</g:availability>");
+      expect(soldOut).toContain("<g:sale_price>119.00 RON</g:sale_price>");
       sql.exec(readFileSync(migrationDir + migration, "utf8"));
       expect(
         sql

@@ -1,5 +1,5 @@
 import type { Product } from "@/data/products";
-import { publishedGtin, visibleProductPrice } from "./commerce-seo";
+import { publishedGtin, publicProductOffer, productMechanismLabel } from "./commerce-seo";
 export { visibleProductPrice } from "./commerce-seo";
 import { productReviewSchema } from "./review-schema";
 import type { ReviewList } from "./reviews";
@@ -12,17 +12,15 @@ export const STORE_RETURN_POLICY_ID = `${SITE_ORIGIN}/retur`;
 export const STORE_WEBSITE_ID = `${SITE_ORIGIN}/#website`;
 
 export function productOffer(product: Product, url: string, shipping: PublicShippingPolicy | null) {
-  if (product.availability === "coming_soon") return undefined;
-  const price = visibleProductPrice(product);
+  const offer = publicProductOffer(product);
+  if (!offer) return undefined;
   const services = shippingServices(shipping);
   return {
     "@type": "Offer",
     "@id": `${url}#offer`,
-    ...(price === undefined ? {} : { price: String(price), priceCurrency: "RON" }),
-    availability:
-      product.availability === "available" && price !== undefined
-        ? "https://schema.org/InStock"
-        : "https://schema.org/OutOfStock",
+    price: String(offer.price),
+    priceCurrency: offer.currency,
+    availability: offer.inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
     itemCondition: "https://schema.org/NewCondition",
     url,
     seller: { "@id": STORE_ORGANIZATION_ID },
@@ -60,7 +58,7 @@ export function musicBoxProductSchema({
 }) {
   // An unreleased model is an informational preview, not a merchant offer.
   // Do not emit an incomplete rich-result Product or invent a price/reviews.
-  if (product.availability === "coming_soon")
+  if (!publicProductOffer(product))
     return {
       "@context": "https://schema.org",
       "@type": "WebPage",
@@ -96,7 +94,15 @@ export function musicBoxProductSchema({
     },
     additionalProperty: [
       ...extras,
-      { "@type": "PropertyValue", name: "Mecanism", value: "Manual, cu manivelă" },
+      ...(productMechanismLabel(product.mechanismType)
+        ? [
+            {
+              "@type": "PropertyValue",
+              name: "Mecanism",
+              value: productMechanismLabel(product.mechanismType),
+            },
+          ]
+        : []),
       ...(product.dimensions
         ? [{ "@type": "PropertyValue", name: "Dimensiuni", value: product.dimensions }]
         : []),
