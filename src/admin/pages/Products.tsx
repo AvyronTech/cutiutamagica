@@ -1,4 +1,3 @@
-import { MagicVotePanel } from "./MagicVotePanel";
 import { refreshCatalogWorkflows } from "@/admin/catalog-sync";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -613,7 +612,6 @@ export default function Products() {
           </p>
         </div>
       )}
-      <MagicVotePanel />
       {showCreate && (
         <CreateProductDialog
           saving={createMutation.isPending}

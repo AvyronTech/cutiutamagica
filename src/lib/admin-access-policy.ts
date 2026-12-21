@@ -3,6 +3,7 @@ const entries: Record<string, string | readonly string[]> = {
   "/admin": "dashboard.read",
   "/admin/orders": "orders.read",
   "/admin/products": "catalog.read",
+  "/admin/magic-vote": "catalog.read",
   "/admin/inventory": "inventory.read",
   "/admin/billing": ["orders.read", "operations.read"],
   "/admin/shipping": ["orders.read", "operations.read"],

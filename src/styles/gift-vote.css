@@ -109,20 +109,24 @@
   line-height: 1.5;
 }
 .magic-vote__viewport {
+  position: relative;
   overflow: hidden;
+  max-width: 970px;
+  margin-inline: auto;
 }
 .magic-vote__track {
   display: flex;
   gap: 12px;
   touch-action: pan-y pinch-zoom;
+  will-change: transform;
 }
 .magic-vote__card {
-  flex: 0 0 calc(50% - 6px);
+  flex: 0 0 calc((100% - 24px) / 3);
   min-width: 0;
   display: grid;
-  grid-template-columns: 100px minmax(0, 1fr);
-  gap: 1rem;
-  padding: 1rem;
+  grid-template-columns: minmax(90px, 42%) minmax(0, 1fr);
+  gap: 0.65rem;
+  padding: 0.7rem;
   border: 1px solid #ddbd7755;
   background: #18150fcc;
   border-radius: 1rem;
@@ -131,13 +135,25 @@
 .magic-vote__card img {
   width: 100%;
   aspect-ratio: 1;
-  object-fit: contain;
-  filter: drop-shadow(0 7px 8px #0006);
+  height: auto;
+  object-fit: cover;
+  border-radius: 0.6rem;
+  filter: drop-shadow(0 4px 8px #0006);
+}
+.magic-vote__card[data-chosen] {
+  border-color: #e8c58e;
+  background: #2a2819e6;
+}
+.magic-vote__copy {
+  min-width: 0;
+  text-align: center;
 }
 .magic-vote__card h3 {
-  font-size: 1.1rem;
+  font-size: 1.05rem;
+  line-height: 1.15;
   font-family: var(--font-display, serif);
   margin: 0;
+  overflow-wrap: anywhere;
 }
 .magic-vote__card p {
   font-size: 0.75rem;
@@ -175,15 +191,29 @@
   align-items: center;
   gap: 0.5rem;
   flex-wrap: wrap;
-  margin-top: 0.25rem;
+  margin-top: 0.45rem;
 }
 .magic-vote__controls button {
   width: 36px;
   padding: 0;
 }
 .magic-vote__controls span {
-  font-size: 0.65rem;
+  flex-basis: 100%;
+  text-align: center;
+  font-size: 0.7rem;
   color: #d1c2a3;
+}
+.magic-vote__controls .magic-vote__reset {
+  width: auto;
+  min-height: 32px;
+  padding: 0.2rem 0.55rem;
+  margin: 0;
+  border-color: transparent;
+  background: transparent;
+  color: #d1c2a3;
+  font-size: 0.7rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .magic-vote__status {
   font-size: 0.8rem;
@@ -229,18 +259,29 @@
   margin-top: 1rem;
   text-decoration: underline;
 }
+@media (max-width: 900px) {
+  .magic-vote__card {
+    flex-basis: calc((100% - 12px) / 2);
+  }
+}
 @media (max-width: 640px) {
   .magic-vote {
     padding: 1.5rem 1rem;
+    --vote-card-width: min(var(--chapter-card-width, 300px), calc(100% - 28px));
   }
   .magic-vote::before {
     background: linear-gradient(#1b160ee6, #302619df);
   }
+  .magic-vote__viewport,
+  .magic-vote__controls {
+    width: var(--vote-card-width);
+    margin-inline: calc((100% - var(--vote-card-width)) / 2 - var(--chapter-card-shift, 0px)) auto;
+  }
   .magic-vote__card {
-    flex-basis: 88%;
-    grid-template-columns: 72px minmax(0, 1fr);
-    padding: 0.8rem;
-    gap: 0.7rem;
+    flex-basis: 100%;
+    grid-template-columns: minmax(88px, 41%) minmax(0, 1fr);
+    padding: 0.65rem;
+    gap: 0.6rem;
   }
   .magic-vote__controls span {
     flex-basis: 100%;

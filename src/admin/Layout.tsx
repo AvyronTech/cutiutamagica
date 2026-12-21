@@ -59,6 +59,7 @@ import {
   Boxes,
   ChevronDown,
   BookOpen,
+  Vote,
 } from "lucide-react";
 import { logoutAdminAccount } from "@/lib/admin-auth.functions";
 
@@ -79,6 +80,7 @@ const navGroups: Array<{ label: string; items: NavItem[] }> = [
     items: [
       { path: "/admin/orders", label: "Comenzi", icon: ShoppingCart },
       { path: "/admin/products", label: "Produse", icon: ShoppingBag },
+      { path: "/admin/magic-vote", label: "Vot Cutiuța Următoare", icon: Vote },
       { path: "/admin/dropshipping", label: "Dropshipping", icon: Boxes },
       {
         path: "/admin/products/identification",

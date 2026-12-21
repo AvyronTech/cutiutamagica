@@ -28,7 +28,7 @@ type Props = {
 
 /** Doar pozele procesate de noi au variantele AVIF alături. */
 const hasOptimizedVariants = (src: string) =>
-  /^\/produse\/(hp-keeper|got-winter|sunshine|kitten|halloween|falling-in-love|preview)\//.test(
+  /^\/produse\/(hp-keeper|got-winter|sunshine|kitten|halloween|falling-in-love|preview|vot)\//.test(
     src,
   ) && src.endsWith(".webp");
 

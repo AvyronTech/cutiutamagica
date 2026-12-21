@@ -4773,7 +4773,24 @@ describe("Magic Gift Mode and anonymous Magic Vote", () => {
       JSON.stringify(sqlite.prepare("SELECT checkout_ciphertext FROM carts").get()),
     ).not.toContain("Destinatar Local");
   });
-  it("requires a signed cookie, same origin and a concrete active proposal; initial slots are draft", async () => {
+  it("activates three distinct editorial proposals with existing local media", async () => {
+    const rows = sqlite
+      .prepare(
+        "SELECT id,title_ro,title_en,image_url,status,archived_votes FROM magic_vote_candidates ORDER BY position",
+      )
+      .all();
+    expect(rows.map((row) => row.title_ro)).toEqual([
+      "Zodia Leu",
+      "Pirații Caraibilor",
+      "La mulți ani",
+    ]);
+    expect(rows.every((row) => row.status === "active" && row.archived_votes === 0)).toBe(true);
+    expect(new Set(rows.map((row) => row.image_url)).size).toBe(3);
+    for (const row of rows)
+      expect(readFileSync(`public${row.image_url}`).length).toBeGreaterThan(1000);
+  });
+  it("requires a signed cookie, same origin and a concrete active proposal", async () => {
+    sqlite.exec("UPDATE magic_vote_candidates SET status='draft' WHERE id='magic-vote-1'");
     const cookie = await voteSession();
     expect((await cast(cookie)).status).toBe(409);
     sqlite.exec(
@@ -4810,6 +4827,68 @@ describe("Magic Gift Mode and anonymous Magic Vote", () => {
       "192.0.2.",
     );
   });
+  it("accepts one choice across proposals, restores it on reload and withdraws only the signed visitor's ballot", async () => {
+    const { handleMagicVote } = await import("./api/magic-vote");
+    const cookie = await voteSession();
+    const otherCookie = await voteSession("192.0.2.2");
+    const sharedCookie = await voteSession();
+    const second = { candidateId: "magic-vote-2", website: "" };
+    await cast(cookie);
+    await cast(otherCookie, "192.0.2.2", second);
+    const replay = await cast(cookie, "192.0.2.1", second);
+    expect(await replay.json()).toMatchObject({
+      data: { choices: ["magic-vote-1"], alreadyVoted: true },
+    });
+    const shared = await cast(sharedCookie, "192.0.2.1", second);
+    expect(await shared.json()).toMatchObject({ data: { choices: [], alreadyVoted: true } });
+    const read = await handleMagicVote(
+      new Request("https://shop.test/api/v1/magic-vote/session", { headers: { cookie } }),
+      env,
+    );
+    expect(await read!.json()).toEqual({ data: { voted: ["magic-vote-1"] } });
+    const withdraw = (signedCookie: string, origin = "https://shop.test") =>
+      handleMagicVote(
+        new Request("https://shop.test/api/v1/magic-vote", {
+          method: "DELETE",
+          headers: { cookie: signedCookie, origin, "cf-connecting-ip": "192.0.2.1" },
+        }),
+        env,
+      );
+    expect((await withdraw(cookie, "https://evil.test"))!.status).toBe(403);
+    expect((await withdraw(""))!.status).toBe(403);
+    expect((await withdraw(sharedCookie))!.status).toBe(200);
+    expect(sqlite.prepare("SELECT COUNT(*) n FROM magic_vote_ballots").get()?.n).toBe(2);
+    expect((await withdraw(cookie))!.status).toBe(200);
+    expect(sqlite.prepare("SELECT COUNT(*) n FROM magic_vote_ballots").get()?.n).toBe(1);
+    const newChoice = await cast(cookie, "192.0.2.1", second);
+    expect(await newChoice.json()).toMatchObject({
+      data: { choices: ["magic-vote-2"], alreadyVoted: false },
+    });
+    const rows = await handleMagicVote(
+      new Request("https://shop.test/api/v1/admin/magic-vote"),
+      env,
+    );
+    const stats = (await rows!.json()) as {
+      data: Array<{
+        id: string;
+        votes: number;
+        votes_7d: number;
+        votes_30d: number;
+        last_vote_at: string | null;
+      }>;
+    };
+    expect(stats.data.find((c) => c.id === "magic-vote-1")).toMatchObject({
+      votes: 0,
+      votes_7d: 0,
+      votes_30d: 0,
+      last_vote_at: null,
+    });
+    expect(stats.data.find((c) => c.id === "magic-vote-2")).toMatchObject({
+      votes: 2,
+      votes_7d: 2,
+      votes_30d: 2,
+    });
+  });
   it("rate limits repeated attempts atomically", async () => {
     sqlite.exec("UPDATE magic_vote_candidates SET status='active' WHERE id='magic-vote-1'");
     const cookie = await voteSession();
@@ -4828,7 +4907,7 @@ describe("Magic Gift Mode and anonymous Magic Vote", () => {
       image_url: "/brand/music-box-universal-320.webp",
       status: "active",
       position: 1,
-      version: 1,
+      version: 2,
     };
     expect(
       (await handleMagicVote(request("/api/v1/admin/magic-vote", candidate, "PATCH"), env))!.status,
@@ -4846,7 +4925,7 @@ describe("Magic Gift Mode and anonymous Magic Vote", () => {
       (await handleMagicVote(
         request(
           "/api/v1/admin/magic-vote",
-          { ...candidate, version: 2, title_ro: "Alt model" },
+          { ...candidate, version: 3, title_ro: "Alt model" },
           "PATCH",
         ),
         env,
