@@ -1,3 +1,5 @@
+import { publishedJournal } from "./services/journal-editorial";
+import { renderGuideSitemap } from "@/lib/seo-sitemap";
 import { renderLlmsTxt } from "@/lib/seo-llms";
 import { loadSitemap } from "@/lib/seo-sitemap-cache";
 import { catalogRevision, listSeoCatalog } from "./seo-document-revisions";
@@ -16,16 +18,31 @@ export async function servePublicDiscovery(
     : "text/plain; charset=utf-8";
   try {
     if (pathname === "/llms.txt") {
-      return new Response(method === "HEAD" ? null : renderLlmsTxt(await loadCatalog()), {
-        headers: {
-          "Content-Type": contentType,
-          "Cache-Control": "public, max-age=60, must-revalidate",
+      return new Response(
+        method === "HEAD" ? null : renderLlmsTxt(await loadCatalog(), await publishedJournal(DB)),
+        {
+          headers: {
+            "Content-Type": contentType,
+            "Cache-Control": "public, max-age=60, must-revalidate",
+          },
         },
-      });
+      );
     }
 
+    if (pathname === "/sitemap-guides.xml")
+      return new Response(
+        method === "HEAD" ? null : renderGuideSitemap(await publishedJournal(DB)),
+        {
+          headers: {
+            "Content-Type": contentType,
+            "Cache-Control": "public,max-age=60,must-revalidate",
+          },
+        },
+      );
     const revision = await catalogRevision(DB).catch(() => undefined);
-    const sitemap = await loadSitemap(CACHE, loadCatalog, Date.now(), revision);
+    const sitemap = await loadSitemap(CACHE, loadCatalog, Date.now(), revision, () =>
+      publishedJournal(DB),
+    );
     const content =
       pathname === "/sitemap.xml"
         ? sitemap.xml

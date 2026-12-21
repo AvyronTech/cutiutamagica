@@ -61,6 +61,11 @@ const secretNames = {
   brave: "BRAVE_SEARCH_API_KEY",
   google: "GOOGLE_ACCESS_TOKEN",
   meta: "META_ACCESS_TOKEN",
+  meta_social: "META_SOCIAL_PAGE_TOKEN",
+  meta_social_app: "META_SOCIAL_APP_TOKEN",
+  meta_webhook_secret: "META_SOCIAL_WEBHOOK_SECRET",
+  meta_webhook_verify: "META_SOCIAL_WEBHOOK_VERIFY",
+  threads_social: "THREADS_SOCIAL_ACCESS_TOKEN",
   avyron_crm: "AVYRON_CRM_HMAC_SECRET",
 } as const;
 

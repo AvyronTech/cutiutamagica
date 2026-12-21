@@ -12,6 +12,7 @@ import {
   editorialArticles,
   editorialImage,
 } from "@/data/editorial-articles";
+import type { JournalArticle } from "@/features/journal/types";
 import { journalArticles } from "@/features/journal/content";
 import { journalArticlePath, JOURNAL_INDEX_PATH } from "@/features/journal/logic";
 import { isJournalPath } from "@/features/journal/paths";
@@ -33,7 +34,7 @@ function date(value: string): string | undefined {
   const day = value.slice(0, 10);
   return /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(Date.parse(day)) ? day : undefined;
 }
-export function sitemapEntries(products: SitemapProduct[]) {
+export function sitemapEntries(products: SitemapProduct[], extraArticles: JournalArticle[] = []) {
   const productImages = new Map(products.map((product) => [product.slug, product.imageUrl]));
   const productDates = new Map(products.map((product) => [product.slug, date(product.updatedAt)]));
   const later = (baseline: string, candidates: (string | undefined)[]) =>
@@ -45,7 +46,12 @@ export function sitemapEntries(products: SitemapProduct[]) {
     .filter((v): v is string => !!v)
     .sort()
     .at(-1);
-  const entries: Array<{ path: string; lastmod?: string; images?: string[] }> = [
+  const entries: Array<{
+    path: string;
+    lastmod?: string;
+    images?: string[];
+    alternates?: [string, string][];
+  }> = [
     {
       path: "/",
       lastmod: catalogDate && catalogDate > HOME_UPDATED ? catalogDate : HOME_UPDATED,
@@ -102,9 +108,14 @@ export function sitemapEntries(products: SitemapProduct[]) {
         lastmod: EDITORIAL_RELEASE_UPDATED,
         images: ["/jurnal/partajare/jurnal-atelier.jpg"],
       },
-      ...journalArticles.map((article) => ({
+      ...[...journalArticles, ...extraArticles].map((article) => ({
         path: journalArticlePath(article, lang),
-        lastmod: later(EDITORIAL_RELEASE_UPDATED, [date(article.published)]),
+        lastmod: later(EDITORIAL_RELEASE_UPDATED, [date(article.modified ?? article.published)]),
+        alternates: [
+          ["ro", journalArticlePath(article, "ro")],
+          ["en", journalArticlePath(article, "en")],
+          ["x-default", journalArticlePath(article, "ro")],
+        ] as [string, string][],
         images: [article.hero.src, article.shareImage],
       })),
     ]),
@@ -174,8 +185,11 @@ export function sitemapEntries(products: SitemapProduct[]) {
   });
 }
 
-export function renderTextSitemap(products: SitemapProduct[]): string {
-  return `${sitemapEntries(products)
+export function renderTextSitemap(
+  products: SitemapProduct[],
+  extra: JournalArticle[] = [],
+): string {
+  return `${sitemapEntries(products, extra)
     .map((entry) => base + entry.path)
     .join("\n")}\n`;
 }
@@ -196,7 +210,7 @@ function renderEntries(entries: ReturnType<typeof sitemapEntries>): string {
           }
         })
         .join("");
-      const alternates = languageAlternates(entry.path)
+      const alternates = (entry.alternates ?? languageAlternates(entry.path))
         .filter(([, path]) => paths.has(path))
         .map(
           ([lang, path]) =>
@@ -208,8 +222,8 @@ function renderEntries(entries: ReturnType<typeof sitemapEntries>): string {
     .join("\n")}\n</urlset>`;
 }
 
-export function renderSitemap(products: SitemapProduct[]): string {
-  return renderEntries(sitemapEntries(products));
+export function renderSitemap(products: SitemapProduct[], extra: JournalArticle[] = []): string {
+  return renderEntries(sitemapEntries(products, extra));
 }
 
 export function renderProductSitemap(products: SitemapProduct[]): string {
@@ -231,8 +245,8 @@ export function isGuideSitemapPath(path: string) {
   );
 }
 
-export function renderGuideSitemap() {
-  return renderEntries(sitemapEntries([]).filter((entry) => isGuideSitemapPath(entry.path)));
+export function renderGuideSitemap(extra: JournalArticle[] = []) {
+  return renderEntries(sitemapEntries([], extra).filter((entry) => isGuideSitemapPath(entry.path)));
 }
 
 export function renderCoreSitemap() {

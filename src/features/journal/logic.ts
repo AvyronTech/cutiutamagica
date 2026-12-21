@@ -24,32 +24,40 @@ export function journalArticlePath(article: JournalArticle, lang: JournalLang): 
   return `${JOURNAL_INDEX_PATH[lang]}/${article.copy[lang].slug}`;
 }
 
-export function findJournalArticle(lang: JournalLang, slug: string): JournalArticle | undefined {
-  return journalArticles.find((article) => article.copy[lang].slug === slug);
+export function findJournalArticle(
+  lang: JournalLang,
+  slug: string,
+  articles = journalArticles,
+): JournalArticle | undefined {
+  return articles.find((article) => article.copy[lang].slug === slug);
 }
 
-export function journalArticleById(id: string): JournalArticle | undefined {
-  return journalArticles.find((article) => article.id === id);
+export function journalArticleById(
+  id: string,
+  articles = journalArticles,
+): JournalArticle | undefined {
+  return articles.find((article) => article.id === id);
 }
 
 /** Cele mai noi întâi; la aceeași dată decide ordinea editorială. */
-export function latestJournalArticles(): JournalArticle[] {
-  return [...journalArticles].sort(
-    (a, b) => b.published.localeCompare(a.published) || a.order - b.order,
-  );
+export function latestJournalArticles(articles = journalArticles): JournalArticle[] {
+  return [...articles].sort((a, b) => b.published.localeCompare(a.published) || a.order - b.order);
 }
 
-export function featuredJournalArticle(): JournalArticle {
-  return journalArticleById(JOURNAL_FEATURED_ID) ?? latestJournalArticles()[0];
+export function featuredJournalArticle(articles = journalArticles): JournalArticle {
+  return journalArticleById(JOURNAL_FEATURED_ID, articles) ?? latestJournalArticles(articles)[0];
 }
 
-export function journalThemeArticles(theme: JournalThemeId): JournalArticle[] {
-  return latestJournalArticles().filter((article) => article.theme === theme);
+export function journalThemeArticles(
+  theme: JournalThemeId,
+  articles = journalArticles,
+): JournalArticle[] {
+  return latestJournalArticles(articles).filter((article) => article.theme === theme);
 }
 
 /** O temă fără articole nu se afișează ca activă. */
-export function visibleJournalThemes(): JournalTheme[] {
-  return journalThemes.filter((theme) => journalThemeArticles(theme.id).length > 0);
+export function visibleJournalThemes(articles = journalArticles): JournalTheme[] {
+  return journalThemes.filter((theme) => journalThemeArticles(theme.id, articles).length > 0);
 }
 
 export function journalTheme(id: JournalThemeId): JournalTheme {
@@ -66,14 +74,17 @@ export function journalModelStories(): JournalArticle[] {
 }
 
 /** Cel mult două articole înrudite, fără articolul curent și fără duplicate. */
-export function relatedJournalArticles(article: JournalArticle): JournalArticle[] {
+export function relatedJournalArticles(
+  article: JournalArticle,
+  articles = journalArticles,
+): JournalArticle[] {
   const picked: JournalArticle[] = [];
   const add = (candidate: JournalArticle | undefined) => {
     if (!candidate || candidate.id === article.id || picked.includes(candidate)) return;
     if (picked.length < JOURNAL_MAX_RELATED) picked.push(candidate);
   };
-  article.related.forEach((id) => add(journalArticleById(id)));
-  journalThemeArticles(article.theme).forEach(add);
+  article.related.forEach((id) => add(journalArticleById(id, articles)));
+  journalThemeArticles(article.theme, articles).forEach(add);
   return picked;
 }
 

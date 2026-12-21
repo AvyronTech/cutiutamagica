@@ -1,4 +1,5 @@
 import { englishPaths, languagePair } from "./store-languages";
+import type { JournalArticle } from "@/features/journal/types";
 import { journalArticles } from "@/features/journal/content";
 import { journalArticlePath } from "@/features/journal/logic";
 import { editorialArticles, editorialArticlePath } from "@/data/editorial-articles";
@@ -25,7 +26,7 @@ function link(label: string, path: string, description?: string): string {
   return `- [${plain(label)}](${SITE_ORIGIN}${path})${description ? `: ${plain(description)}` : ""}`;
 }
 
-export function renderLlmsTxt(products: LlmsProduct[]): string {
+export function renderLlmsTxt(products: LlmsProduct[], extra: JournalArticle[] = []): string {
   const lines = [
     "# Cutiuța Magică",
     "> Magazin online din România cu cutiuțe muzicale din lemn, cu manivelă și mecanism manual. Informațiile despre preț și disponibilitate se verifică în pagina fiecărui produs.",
@@ -104,7 +105,7 @@ export function renderLlmsTxt(products: LlmsProduct[]): string {
       link(article.title, editorialArticlePath(article.slug), article.description),
     ),
     link("The Cutiuța Journal", "/en/journal"),
-    ...journalArticles.flatMap((article) =>
+    ...[...journalArticles, ...extra].flatMap((article) =>
       (["ro", "en"] as const).map((lang) =>
         link(
           article.copy[lang].title,

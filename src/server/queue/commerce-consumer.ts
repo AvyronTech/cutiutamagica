@@ -67,7 +67,9 @@ type CommerceQueueMessage =
     }
   | { version: 7; type: "marketplace.invoice" | "invoice.automatic"; orderId: string }
   | { version: 7; type: "shipping.tracking"; shipmentId: string }
-  | { version: 7; type: "emag.poll" };
+  | { version: 7; type: "emag.poll" }
+  | { version: 8; type: "social.native"; postId: string }
+  | { version: 8; type: "social.calendar_sync"; channel: "facebook" | "instagram" | "threads" };
 
 type OutboxRow = Record<string, string | number | null>;
 
@@ -243,6 +245,44 @@ async function processMessage(db: D1Database, outboxId: string): Promise<"ack" |
 
 export async function consumeCommerceEvents(batch: MessageBatch<unknown>, env: Env): Promise<void> {
   for (const message of batch.messages) {
+    const calendar = message.body as {
+      version?: number;
+      type?: string;
+      channel?: "facebook" | "instagram" | "threads";
+    } | null;
+    if (
+      calendar?.version === 8 &&
+      calendar.type === "social.calendar_sync" &&
+      calendar.channel &&
+      ["facebook", "instagram", "threads"].includes(calendar.channel)
+    ) {
+      try {
+        await (
+          await import("../services/native-social")
+        ).processNativeCalendarSync(env, calendar.channel);
+      } catch (error) {
+        console.error("social.calendar_failed", safeErrorMetadata(error));
+      }
+      message.ack();
+      continue;
+    }
+    const native = message.body as { version?: number; type?: string; postId?: string } | null;
+    if (
+      native?.version === 8 &&
+      native.type === "social.native" &&
+      typeof native.postId === "string" &&
+      /^[a-f0-9-]{36}$/.test(native.postId)
+    ) {
+      try {
+        const { processNativeSocial } = await import("../services/native-social");
+        await processNativeSocial(env, native.postId);
+      } catch (error) {
+        console.error("social.native_failed", safeErrorMetadata(error));
+      }
+      message.ack();
+      continue;
+    }
+
     if (isSeoScheduleMessage(message.body)) {
       try {
         const { scheduleSeoHealth } = await import("../services/seo-health-monitor");

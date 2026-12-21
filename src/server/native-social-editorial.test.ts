@@ -1,0 +1,285 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync, readdirSync } from "node:fs";
+import { resolve } from "node:path";
+import { nativeSocialDraftSchema } from "@/lib/native-social-contracts";
+import { createNativeSocialDraft, processNativeSocial } from "./services/native-social";
+import { recordApprovalDecision } from "./services/approval-orchestrator";
+import { publishedJournal, saveJournalArticle } from "./services/journal-editorial";
+import type { JournalDraft } from "@/features/journal/editorial-contracts";
+import { renderSitemap, renderGuideSitemap } from "@/lib/seo-sitemap";
+import { renderLlmsTxt } from "@/lib/seo-llms";
+import { handleNativeSocialWebhook } from "./api/native-social-webhook";
+import { hmacHex, type CommerceEnv } from "./integrations/provider-runtime";
+const dbs: DatabaseSync[] = [];
+function database() {
+  const sql = new DatabaseSync(":memory:");
+  dbs.push(sql);
+  for (const name of readdirSync(resolve("cloudflare/d1/migrations")).sort())
+    sql.exec(readFileSync(resolve("cloudflare/d1/migrations", name), "utf8"));
+  const prepare = (query: string) => {
+    let args: (string | number | null)[] = [];
+    const stmt = {
+      bind(...values: (string | number | null)[]) {
+        args = values;
+        return stmt;
+      },
+      async first<T>() {
+        return (sql.prepare(query).get(...args) as T | undefined) ?? null;
+      },
+      async all<T>() {
+        return { results: sql.prepare(query).all(...args) as T[], success: true };
+      },
+      async run() {
+        return {
+          success: true,
+          meta: { changes: Number(sql.prepare(query).run(...args).changes) },
+        };
+      },
+    };
+    return stmt;
+  };
+  const db = {
+    prepare,
+    async batch(statements: ReturnType<typeof prepare>[]) {
+      sql.exec("BEGIN");
+      try {
+        const results = [];
+        for (const stmt of statements) results.push(await stmt.run());
+        sql.exec("COMMIT");
+        return results;
+      } catch (e) {
+        sql.exec("ROLLBACK");
+        throw e;
+      }
+    },
+  } as unknown as D1Database;
+  sql.exec(
+    "UPDATE social_accounts SET status='active',external_account_id='1154774271054604' WHERE id='social_facebook_page'",
+  );
+  sql.exec(
+    "UPDATE social_api_connections SET status='active' WHERE account_id='social_facebook_page'",
+  );
+  const actor = String(sql.prepare("SELECT id FROM admin_users LIMIT 1").get()?.id ?? "");
+  if (!actor) throw new Error("Missing test admin");
+  return { sql, db, actor };
+}
+afterEach(() => {
+  while (dbs.length) dbs.pop()?.close();
+  vi.unstubAllGlobals();
+});
+const draft = () =>
+  nativeSocialDraftSchema.parse({
+    channel: "facebook",
+    format: "post",
+    caption: "O melodie din atelier.",
+    media: [],
+    scheduledAt: new Date(Date.now() - 1000).toISOString(),
+    confirmedMediaRights: true,
+  });
+function fakeEnv(db: D1Database): CommerceEnv {
+  return {
+    DB: db,
+    APP_ENV: "production",
+    META_SOCIAL_PAGE_TOKEN: "page-token-test",
+    META_SOCIAL_APP_TOKEN: "app-token-test",
+  } as unknown as CommerceEnv;
+}
+async function approve(
+  db: D1Database,
+  sql: DatabaseSync,
+  approvalId: string,
+  actor: string,
+  source: "admin_dashboard" | "codex_conversation",
+) {
+  const row = sql
+    .prepare(
+      "SELECT approval_code,revision_ref FROM approval_requirements WHERE approval_request_id=?",
+    )
+    .get(approvalId)!;
+  return recordApprovalDecision(db, {
+    approvalId,
+    source,
+    decision: "approved",
+    approvalCode: String(row.approval_code),
+    revisionRef: String(row.revision_ref),
+    evidenceReference: "test-exact-approval",
+    idempotencyKey: `${approvalId}:${source}`,
+    actorAdminUserId: actor,
+    actorLabel: "Test admin",
+  });
+}
+describe("Native social editorial", { timeout: 30_000 }, () => {
+  it("rejects unsafe and unsupported placements", () => {
+    const example = draft();
+    expect(
+      nativeSocialDraftSchema.safeParse({ ...example, channel: "threads", format: "story" })
+        .success,
+    ).toBe(false);
+    expect(
+      nativeSocialDraftSchema.safeParse({
+        ...example,
+        media: [{ url: "https://evil.example/image.jpg", kind: "image" }],
+      }).success,
+    ).toBe(false);
+    expect(nativeSocialDraftSchema.safeParse({ ...example, channel: "instagram" }).success).toBe(
+      false,
+    );
+  });
+  it("deduplicates identical revisions, preserves dual approval, publishes only once", async () => {
+    const { db, sql, actor } = database();
+    const env = fakeEnv(db);
+    const input = draft();
+    const one = await createNativeSocialDraft(env, input, actor);
+    const two = await createNativeSocialDraft(env, input, actor);
+    expect(two).toEqual(one);
+    const mocked = vi.fn(async (url: URL, init: RequestInit) => {
+      if (url.pathname.endsWith("/me"))
+        return Response.json({ id: "1154774271054604", name: "Cutiuța Magică" });
+      if (url.pathname.endsWith("/debug_token"))
+        return Response.json({
+          data: {
+            is_valid: true,
+            scopes: ["pages_manage_posts", "pages_show_list", "pages_read_engagement"],
+          },
+        });
+      if (url.pathname.endsWith("/feed") && init.method === "POST")
+        return Response.json({ id: "1154774271054604_123" });
+      throw new Error("Unexpected request");
+    });
+    vi.stubGlobal("fetch", mocked);
+    await processNativeSocial(env, one.postId);
+    expect(mocked).not.toHaveBeenCalled();
+    await approve(db, sql, one.approvalId, actor, "admin_dashboard");
+    await processNativeSocial(env, one.postId);
+    expect(mocked).not.toHaveBeenCalled();
+    await approve(db, sql, one.approvalId, actor, "codex_conversation");
+    await processNativeSocial(env, one.postId);
+    await processNativeSocial(env, one.postId);
+    expect(
+      mocked.mock.calls.filter(
+        ([url, init]) => url.pathname.endsWith("/feed") && init.method === "POST",
+      ),
+    ).toHaveLength(1);
+    expect(
+      sql.prepare("SELECT status,external_post_id FROM social_posts WHERE id=?").get(one.postId),
+    ).toEqual({ status: "published", external_post_id: "1154774271054604_123" });
+  });
+  it("does not retry after an uncertain publish result", async () => {
+    const { db, sql, actor } = database();
+    const env = fakeEnv(db);
+    const one = await createNativeSocialDraft(env, draft(), actor);
+    await approve(db, sql, one.approvalId, actor, "admin_dashboard");
+    await approve(db, sql, one.approvalId, actor, "codex_conversation");
+    const mocked = vi.fn(async (url: URL, init: RequestInit) => {
+      if (url.pathname.endsWith("/me"))
+        return Response.json({ id: "1154774271054604", name: "Cutiuța Magică" });
+      if (url.pathname.endsWith("/debug_token"))
+        return Response.json({
+          data: {
+            is_valid: true,
+            scopes: ["pages_manage_posts", "pages_show_list", "pages_read_engagement"],
+          },
+        });
+      if (url.pathname.endsWith("/feed") && init.method === "POST")
+        throw new Error("connection dropped");
+      throw new Error("Unexpected request");
+    });
+    vi.stubGlobal("fetch", mocked);
+    await processNativeSocial(env, one.postId);
+    await processNativeSocial(env, one.postId);
+    expect(
+      mocked.mock.calls.filter(
+        ([url, init]) => url.pathname.endsWith("/feed") && init.method === "POST",
+      ),
+    ).toHaveLength(1);
+    expect(
+      sql
+        .prepare("SELECT status,error_code FROM provider_operations WHERE idempotency_key=?")
+        .get(one.postId),
+    ).toEqual({ status: "failed", error_code: "publication_uncertain" });
+  });
+  it("keeps drafts private and adds only published articles to both languages and discovery files", async () => {
+    const { db, actor } = database();
+    const put = vi.fn(async () => null);
+    const env = { DB: db, MEDIA: { put, delete: vi.fn(async () => {}) } } as unknown as Env;
+    const makeCopy = (slug: string) => ({
+      slug,
+      title: "O poveste nouă",
+      seoTitle: "O poveste nouă în Jurnal",
+      description: "Povestea atelierului",
+      summary: "Un rezumat",
+      intro: "O introducere",
+      heroAlt: "Un atelier",
+      heroCaption: "Atelier",
+      shareText: "Citește povestea",
+      body: "## Primul capitol\n\nTextul articolului.",
+      cta: {
+        eyebrow: "Atelier",
+        title: "Personalizare",
+        text: "Descoperă atelierul",
+        label: "Explorează",
+      },
+    });
+    const data: JournalDraft = {
+      theme: "atelier",
+      tone: "workshop",
+      cta: { kind: "workshop" },
+      copy: { ro: makeCopy("poveste-de-test"), en: makeCopy("test-story") },
+      sources: [],
+      publish: false,
+      rightsConfirmed: true,
+    };
+    const bytes = readFileSync("public/jurnal/partajare/jurnal-atelier.jpg");
+    const photo = new File([bytes], "cover.jpg", { type: "image/jpeg" });
+    const saved = await saveJournalArticle(env, data, actor, photo, photo);
+    expect(await publishedJournal(db)).toEqual([]);
+    await saveJournalArticle(env, { ...data, id: saved.id, revision: 1, publish: true }, actor);
+    const published = await publishedJournal(db);
+    expect(published).toHaveLength(1);
+    const sitemap = renderSitemap([], published);
+    expect(sitemap).toContain("/jurnal/poveste-de-test");
+    expect(sitemap).toContain("/en/journal/test-story");
+    expect(renderGuideSitemap(published)).toContain("/en/journal/test-story");
+    expect(renderLlmsTxt([], published)).toContain("/jurnal/poveste-de-test");
+    await expect(
+      saveJournalArticle(env, { ...data, id: saved.id, revision: 1, publish: true }, actor),
+    ).rejects.toThrow();
+  });
+  it("checks webhook signature and deduplicates minimal receipts", async () => {
+    const { db, sql } = database();
+    const env = {
+      DB: db,
+      META_SOCIAL_WEBHOOK_SECRET: "secret-test",
+      META_SOCIAL_WEBHOOK_VERIFY: "verify-test",
+    } as unknown as CommerceEnv;
+    const body = JSON.stringify({
+      object: "page",
+      entry: [
+        {
+          id: "1154774271054604",
+          changes: [{ field: "feed", value: { message: "private payload" } }],
+        },
+      ],
+    });
+    const request = (signature: string) =>
+      new Request("https://cutiutamagica.eu/api/v1/webhooks/meta-social", {
+        method: "POST",
+        body,
+        headers: { "x-hub-signature-256": signature },
+      });
+    expect((await handleNativeSocialWebhook(request("sha256=" + "0".repeat(64)), env)).status).toBe(
+      403,
+    );
+    const signed = "sha256=" + (await hmacHex("secret-test", body));
+    expect((await handleNativeSocialWebhook(request(signed), env)).status).toBe(200);
+    expect((await handleNativeSocialWebhook(request(signed), env)).status).toBe(200);
+    expect(
+      sql
+        .prepare(
+          "SELECT count(*) AS n,max(payload_json) AS payload FROM webhook_events WHERE provider='meta_social'",
+        )
+        .get(),
+    ).toEqual({ n: 1, payload: null });
+  });
+});

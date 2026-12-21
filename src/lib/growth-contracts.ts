@@ -96,6 +96,11 @@ export const credentialProviderSchema = z.enum([
   "brave",
   "google",
   "meta",
+  "meta_social",
+  "meta_social_app",
+  "meta_webhook_secret",
+  "meta_webhook_verify",
+  "threads_social",
   "avyron_crm",
 ]);
 export type CredentialProvider = z.infer<typeof credentialProviderSchema>;

@@ -118,7 +118,7 @@ export default function MarketingCenter({
           startDate: String(form.get("startDate")),
           endDate: String(form.get("endDate")),
           channels: form.getAll("channels") as Array<
-            "facebook" | "instagram" | "tiktok" | "email" | "website"
+            "facebook" | "instagram" | "tiktok" | "threads" | "email" | "website"
           >,
           strategy: String(form.get("strategy")),
           targetAudience: String(form.get("targetAudience")),
@@ -459,6 +459,7 @@ export default function MarketingCenter({
                   <option>instagram</option>
                   <option>facebook</option>
                   <option>tiktok</option>
+                  <option>threads</option>
                 </select>
               </label>
               <label className="text-sm text-slate-300">

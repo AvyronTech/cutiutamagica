@@ -22,6 +22,11 @@ export type CommerceEnv = Env & {
   BRAVE_SEARCH_API_KEY?: string;
   GOOGLE_ACCESS_TOKEN?: string;
   META_ACCESS_TOKEN?: string;
+  META_SOCIAL_PAGE_TOKEN?: string;
+  META_SOCIAL_APP_TOKEN?: string;
+  META_SOCIAL_WEBHOOK_SECRET?: string;
+  META_SOCIAL_WEBHOOK_VERIFY?: string;
+  THREADS_SOCIAL_ACCESS_TOKEN?: string;
   ESTETO_API_KEY?: string;
   AVYRON_CRM_HMAC_SECRET?: string;
   STRIPE_SECRET_KEY?: string;

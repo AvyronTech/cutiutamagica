@@ -1,7 +1,7 @@
 import { EDITORIAL_AUTHOR } from "@/data/editorial-articles";
 import { SITE_ORIGIN } from "@/lib/seo-head";
 import { safeJsonLd } from "@/lib/product-discovery";
-import { journalThemes, journalUi } from "./content";
+import { journalThemes, journalUi, journalArticles } from "./content";
 import {
   JOURNAL_INDEX_PATH,
   journalArticlePath,
@@ -97,7 +97,7 @@ const publisher = {
   logo: { "@type": "ImageObject", url: `${SITE_ORIGIN}/icon-512.png` },
 };
 
-export function journalIndexHead(lang: JournalLang) {
+export function journalIndexHead(lang: JournalLang, articles = journalArticles) {
   const path = JOURNAL_INDEX_PATH[lang];
   const meta = INDEX_META[lang];
   const ui = journalUi[lang];
@@ -125,12 +125,12 @@ export function journalIndexHead(lang: JournalLang) {
               url: absolute(path),
               inLanguage: IN_LANGUAGE[lang],
               publisher,
-              blogPost: latestJournalArticles().map((article) => ({
+              blogPost: latestJournalArticles(articles).map((article) => ({
                 "@type": "BlogPosting",
                 headline: article.copy[lang].title,
                 url: absolute(journalArticlePath(article, lang)),
                 datePublished: article.published,
-                dateModified: "2026-12-21",
+                dateModified: article.modified ?? "2026-12-21",
               })),
             },
             {
@@ -178,7 +178,7 @@ export function journalArticleHead(article: JournalArticle, lang: JournalLang) {
     meta: [
       ...head.meta,
       { property: "article:published_time", content: article.published },
-      { property: "article:modified_time", content: "2026-12-21" },
+      { property: "article:modified_time", content: article.modified ?? "2026-12-21" },
       ...(section ? [{ property: "article:section", content: section }] : []),
     ],
     scripts: [
@@ -196,7 +196,7 @@ export function journalArticleHead(article: JournalArticle, lang: JournalLang) {
               image: [absolute(article.shareImage)],
               inLanguage: IN_LANGUAGE[lang],
               datePublished: article.published,
-              dateModified: "2026-12-21",
+              dateModified: article.modified ?? "2026-12-21",
               ...(section ? { articleSection: section } : {}),
               author: {
                 "@type": "Organization",

@@ -240,6 +240,12 @@ export async function handleApiRequest(
 ): Promise<Response | null> {
   const url = new URL(request.url);
   if (!url.pathname.startsWith(API_PREFIX)) return null;
+  if (url.pathname === "/api/v1/admin/social/native")
+    return (await import("./native-social-admin")).handleNativeSocialAdmin(request, env);
+  if (url.pathname === "/api/v1/webhooks/meta-social")
+    return (await import("./native-social-webhook")).handleNativeSocialWebhook(request, env);
+  if (url.pathname === "/api/v1/admin/journal")
+    return (await import("./journal-editorial")).handleJournalEditorial(request, env, ctx);
   const securityResponse = await handleSecurityCenter(request, env);
   if (securityResponse) return securityResponse;
 

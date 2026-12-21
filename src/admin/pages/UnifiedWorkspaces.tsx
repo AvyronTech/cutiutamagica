@@ -9,6 +9,7 @@ import { useWorkspaceActive } from "@/admin/workspace-activity";
 
 const Identification = lazy(() => import("./ProductIdentification"));
 const OrdersQR = lazy(() => import("./QRGenerator"));
+const NativeSocialPanel = lazy(() => import("./NativeSocialPanel"));
 const Social = lazy(() => import("./SocialNetworks"));
 const Marketing = lazy(() => import("./MarketingCenter"));
 const Inventory = lazy(() => import("./Inventory"));
@@ -72,7 +73,7 @@ export function SocialWorkspace({ search, onChange }: Props<"social">) {
         {
           id: "accounts",
           label: "Conturi și rezultate",
-          description: "Identitate · Metricool · calendar",
+          description: "Identitate · API direct · Metricool",
           icon: Users,
           content: <Social embedded />,
         },
@@ -81,7 +82,12 @@ export function SocialWorkspace({ search, onChange }: Props<"social">) {
           label: "Postări și aprobări",
           description: "Ciornă → verificare → publicare",
           icon: Send,
-          content: <Marketing section="content" embedded accountId={search.account} />,
+          content: (
+            <>
+              <NativeSocialPanel mode="calendar" />
+              <Marketing section="content" embedded accountId={search.account} />
+            </>
+          ),
         },
         {
           id: "relationships",

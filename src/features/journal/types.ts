@@ -51,6 +51,7 @@ export type JournalArticle = {
   tone: JournalTone;
   /** Data reală a publicării în draft, ISO. */
   published: string;
+  modified?: string;
   order: number;
   /** Modelul din `src/data/products.ts`, pentru poveștile de model. */
   productId?: string;

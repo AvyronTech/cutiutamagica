@@ -1,3 +1,4 @@
+import NativeSocialPanel from "./NativeSocialPanel";
 import { useWorkspaceActive } from "@/admin/workspace-activity";
 import { useRef, useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
@@ -170,8 +171,7 @@ export default function SocialNetworks({ embedded = false }: { embedded?: boolea
               Conturi și rezultate
             </Heading>
             <p className="mt-3 text-sm leading-6 text-slate-300">
-              Conturile oficiale, rezultatele din Metricool și postările pregătite pentru aprobare,
-              într-un singur loc.
+              Conturile oficiale, conexiunile API și rezultatele din Metricool, într-un singur loc.
             </p>
           </div>
           <a
@@ -194,6 +194,7 @@ export default function SocialNetworks({ embedded = false }: { embedded?: boolea
         </div>
       </header>
 
+      <NativeSocialPanel mode="connections" />
       {query.isError ? (
         <div
           role="alert"

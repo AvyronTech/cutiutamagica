@@ -53,7 +53,9 @@ Păstrează cel puțin 90 de minute între formatele principale și mută gradua
 
 ## Rutare publicare Metricool și browser nativ
 
-- folosește Metricool pentru Facebook Page, Instagram și TikTok cât timp identitatea brandului este verificată, formatul este suportat și limita planului permite publicarea;
+- folosește mai întâi API-ul direct verificat pentru Facebook Page, Instagram și Threads din Admin → Rețele sociale și postări. Creează o ciornă pentru fiecare plasament separat, cu formatul, textul, fișierele finale, ora și aprobarea exactă; execuția se face în Worker fără o rulare Codex pentru fiecare postare;
+- păstrează Metricool Free ca instrument secundar pentru platformele unde API-ul direct nu este disponibil (de exemplu TikTok), verificând cota și calendarul; nu publica prin Metricool sau browser un plasament deja înregistrat pentru API direct;
+- pentru rezultate incerte după trimiterea API, oprește retrimiterea și reconciliază cu ID-ul publicării din platformă.
 - planul Free are maximum 20 de publicări efective pe lună, iar fiecare rețea selectată consumă separat. Citește contorul real din cont înainte de programare, calculează costul lotului și nu presupune numărul rămas numai din calendarul local;
 - nu planifica pe baza funcțiilor absente din Free: SmartLinks, aprobări Metricool, Post Library, Canva/Google Drive, hashtag finder, Make/Zapier sau API direct. Aprobarea și UTM-urile rămân în platforma internă;
 - când limita este epuizată sau formatul cere funcții native, folosește numai profilul Opera dedicat Cutiuța Magică, verificat vizual înaintea fiecărei sesiuni. Nu reutiliza profilul ori filele AVYRON;
