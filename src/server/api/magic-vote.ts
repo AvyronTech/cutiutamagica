@@ -1,5 +1,9 @@
 import { authenticateAdminRequest } from "@/lib/admin-auth";
-import { voteCandidateSchema } from "@/lib/magic-vote";
+import {
+  voteCandidateSchema,
+  type PublicVoteCandidate,
+  type AdminVoteCandidate,
+} from "@/lib/magic-vote";
 import { hmacHex, digestHex, type CommerceEnv } from "../integrations/provider-runtime";
 import { rateLimit } from "../security/events";
 import { boundedJson } from "./bounded-json";
@@ -28,6 +32,23 @@ async function voter(request: Request, env: CommerceEnv) {
   for (let i = 0; i < 64; i++) mismatch |= signature.charCodeAt(i) ^ parts[1].charCodeAt(i);
   return mismatch ? null : parts[0];
 }
+export async function readPublicVoteCandidates(db: D1Database): Promise<PublicVoteCandidate[]> {
+  const rows = await db
+    .prepare(
+      "SELECT c.id,c.title_ro,c.title_en,c.description_ro,c.description_en,c.image_url,c.status,c.position,c.archived_votes+(SELECT COUNT(*) FROM magic_vote_ballots b WHERE b.candidate_id=c.id) AS votes FROM magic_vote_candidates c ORDER BY position,id",
+    )
+    .all<PublicVoteCandidate>();
+  return rows.results;
+}
+
+async function voterChoices(db: D1Database, voterHash: string): Promise<string[]> {
+  const result = await db
+    .prepare("SELECT candidate_id FROM magic_vote_ballots WHERE voter_hash=?1")
+    .bind(voterHash)
+    .all<{ candidate_id: string }>();
+  return result.results.map((row) => row.candidate_id);
+}
+
 export async function handleMagicVote(
   request: Request,
   env: CommerceEnv,
@@ -107,11 +128,23 @@ export async function handleMagicVote(
       } else if (request.method !== "GET")
         return json({ error: { message: "Metodă nepermisă." } }, 405);
       const rows = await env.DB.prepare(
-        "SELECT c.id,c.title_ro,c.title_en,c.description_ro,c.description_en,c.image_url,c.status,c.position,c.version,c.updated_at,c.archived_votes+(SELECT COUNT(*) FROM magic_vote_ballots b WHERE b.candidate_id=c.id) AS votes FROM magic_vote_candidates c ORDER BY position,id",
-      ).all();
+        `SELECT c.id,c.title_ro,c.title_en,c.description_ro,c.description_en,c.image_url,c.status,c.position,c.version,
+          c.archived_votes+COUNT(b.candidate_id) AS votes,
+          COUNT(CASE WHEN datetime(b.created_at)>=datetime('now','-7 days') THEN 1 END) AS votes_7d,
+          COUNT(CASE WHEN datetime(b.created_at)>=datetime('now','-30 days') THEN 1 END) AS votes_30d,
+          MAX(b.created_at) AS last_vote_at
+         FROM magic_vote_candidates c LEFT JOIN magic_vote_ballots b ON b.candidate_id=c.id
+         GROUP BY c.id ORDER BY c.position,c.id`,
+      ).all<AdminVoteCandidate>();
       return json({ data: rows.results });
     }
     if (path.endsWith("/session")) {
+      if (request.method === "GET") {
+        const id = env.INTEGRATION_ENCRYPTION_KEY ? await voter(request, env) : null;
+        return json({
+          data: { voted: id ? await voterChoices(env.DB, await digestHex("SHA-256", id)) : [] },
+        });
+      }
       if (request.method !== "POST") return json({ error: { message: "Metodă nepermisă." } }, 405);
       if (request.headers.get("origin") !== url.origin)
         return json({ error: { message: "Origine nepermisă." } }, 403);
@@ -129,36 +162,37 @@ export async function handleMagicVote(
           b.toString(16).padStart(2, "0"),
         ).join("");
       const sig = await hmacHex(env.INTEGRATION_ENCRYPTION_KEY, "magic-vote:" + id);
-      const voted = await env.DB.prepare(
-        "SELECT candidate_id FROM magic_vote_ballots WHERE voter_hash=?1",
-      )
-        .bind(await digestHex("SHA-256", id))
-        .all<{ candidate_id: string }>();
-      return json({ data: { voted: voted.results.map((v) => v.candidate_id) } }, 200, {
+      const voted = await voterChoices(env.DB, await digestHex("SHA-256", id));
+      return json({ data: { voted } }, 200, {
         "set-cookie": `${name(request)}=${id}.${sig}; Path=/; HttpOnly; SameSite=Lax; Max-Age=7776000${url.protocol === "https:" ? "; Secure" : ""}`,
       });
     }
-    if (request.method === "GET") {
-      const rows = await env.DB.prepare(
-        "SELECT c.id,c.title_ro,c.title_en,c.description_ro,c.description_en,c.image_url,c.status,c.position,c.archived_votes+(SELECT COUNT(*) FROM magic_vote_ballots b WHERE b.candidate_id=c.id) AS votes FROM magic_vote_candidates c ORDER BY position,id",
-      ).all();
-      return json({ data: rows.results }, 200, { "cache-control": "public, max-age=30" });
-    }
-    if (request.method !== "POST") return json({ error: { message: "Metodă nepermisă." } }, 405);
+    if (request.method === "GET") return json({ data: await readPublicVoteCandidates(env.DB) });
+    if (request.method !== "POST" && request.method !== "DELETE")
+      return json({ error: { message: "Metodă nepermisă." } }, 405);
     if (request.headers.get("origin") !== url.origin)
       return json({ error: { message: "Origine nepermisă." } }, 403);
     if (!env.INTEGRATION_ENCRYPTION_KEY) throw Error();
     const id = await voter(request, env);
     if (!id) return json({ error: { message: "Deschide din nou votarea." } }, 403);
+    const voterHash = await digestHex("SHA-256", id);
+    const network = await hmacHex(
+      env.INTEGRATION_ENCRYPTION_KEY,
+      "vote-network:" + (request.headers.get("cf-connecting-ip") ?? "local"),
+    );
+    if (request.method === "DELETE") {
+      await rateLimit(env.DB, "magic-vote-reset", network, 6, 3600);
+      // A shared network is never sufficient to withdraw another visitor's ballot.
+      await env.DB.prepare("DELETE FROM magic_vote_ballots WHERE voter_hash=?1")
+        .bind(voterHash)
+        .run();
+      return json({ data: { voted: [] } });
+    }
     const input = z
       .object({ candidateId: z.string().regex(/^magic-vote-[1-3]$/), website: z.string().max(0) })
       .strict()
       .safeParse(await boundedJson(request, 512));
     if (!input.success) return json({ error: { message: "Vot invalid." } }, 400);
-    const network = await hmacHex(
-      env.INTEGRATION_ENCRYPTION_KEY,
-      "vote-network:" + (request.headers.get("cf-connecting-ip") ?? "local"),
-    );
     await rateLimit(env.DB, "magic-vote", network, 12, 3600);
     const row = await env.DB.prepare("SELECT status FROM magic_vote_candidates WHERE id=?1")
       .bind(input.data.candidateId)
@@ -166,11 +200,18 @@ export async function handleMagicVote(
     if (row?.status !== "active")
       return json({ error: { message: "Votarea nu este deschisă pentru acest model." } }, 409);
     const result = await env.DB.prepare(
-      "INSERT INTO magic_vote_ballots(candidate_id,voter_hash,network_hash) SELECT ?1,?2,?3 FROM magic_vote_candidates WHERE id=?1 AND status='active' ON CONFLICT DO NOTHING",
+      `INSERT INTO magic_vote_ballots(candidate_id,voter_hash,network_hash)
+       SELECT ?1,?2,?3 FROM magic_vote_candidates WHERE id=?1 AND status='active'
+       AND NOT EXISTS(SELECT 1 FROM magic_vote_ballots WHERE voter_hash=?2 OR network_hash=?3)
+       ON CONFLICT DO NOTHING`,
     )
-      .bind(input.data.candidateId, await digestHex("SHA-256", id), network)
+      .bind(input.data.candidateId, voterHash, network)
       .run();
-    return json({ data: { voted: true, alreadyVoted: !result.meta.changes } }, 200);
+    const choices = await voterChoices(env.DB, voterHash);
+    return json(
+      { data: { voted: choices.length > 0, choices, alreadyVoted: !result.meta.changes } },
+      200,
+    );
   } catch (e) {
     const status = e && typeof e === "object" && "statusCode" in e ? Number(e.statusCode) : 503;
     return json(

@@ -6187,10 +6187,7 @@ body::-webkit-scrollbar,
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.05em;
-  transition:
-    background 180ms ease,
-    border-color 180ms ease,
-    transform 180ms ease;
+  transition: transform 180ms ease;
 }
 .spotlight-card__actions {
   display: grid;
@@ -6246,8 +6243,7 @@ body::-webkit-scrollbar,
   letter-spacing: 0.04em;
   transition:
     filter 180ms ease,
-    transform 180ms ease,
-    box-shadow 180ms ease;
+    transform 180ms ease;
 }
 .spotlight-card__add:hover,
 .spotlight-card__add:focus-visible {
@@ -16272,8 +16268,7 @@ body.product-lightbox-open
   transition:
     opacity 0.58s ease,
     translate 0.72s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.72s cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 0.25s ease;
+    transform 0.72s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .hero-photo-caption {
@@ -17850,6 +17845,7 @@ body.product-lightbox-open
   pointer-events: none;
 }
 .upcoming-viewport {
+  position: relative;
   width: min(790px, calc(100% - 48px));
   margin-top: 18px;
 }
@@ -17862,11 +17858,16 @@ body.product-lightbox-open
   aspect-ratio: 1.48;
 }
 .upcoming-copy {
-  padding: 12px;
+  padding: 15px;
   background: #1e1b1b;
 }
 .upcoming-copy h3 {
-  font-size: 18px;
+  font-size: 21px;
+}
+.upcoming-copy > p:not(.scene-eyebrow) {
+  font-size: 13px;
+  line-height: 1.55;
+  margin-bottom: 0;
 }
 .upcoming-scene > .carousel-controls {
   margin-top: 12px;

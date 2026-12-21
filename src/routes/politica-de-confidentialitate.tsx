@@ -147,12 +147,13 @@ function Privacy() {
         </p>
         <h3>Când votezi următoarele modele</h3>
         <p>
-          Magic Vote poate fi folosit și fără cont. Când alegi să votezi, folosim un cookie necesar
+          Votul Magic poate fi folosit și fără cont. Când alegi să votezi, folosim un cookie necesar
           funcționării și protecției votului, semnat și inaccesibil scripturilor paginii, cu durată
           de până la 90 de zile. Pentru limitarea voturilor repetate folosim identificatori
           aleatorii și o amprentă criptografică a conexiunii; nu salvăm adresa IP în clar și nu
           solicităm e-mailul. În cazul unei conexiuni partajate, sistemul poate limita voturile mai
-          multor dispozitive de pe aceeași rețea. După 90 de zile eliminăm identificatorii
+          multor dispozitive de pe aceeași rețea. Poți retrage propriul vot din carusel cât timp
+          identificatorul individual este disponibil. După 90 de zile eliminăm identificatorii
           individuali și păstrăm numai totalurile agregate, fără identitatea votanților.
         </p>
       </LegalSection>

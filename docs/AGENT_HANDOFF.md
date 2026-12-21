@@ -1,3 +1,7 @@
+## 21 decembrie 2026 · Capitolele 04 și 05 (pregătite pentru publicare)
+
+Ramura `codex/upcoming-collection-20261221` conține noile trei prezentări ale capitolului 04 și Vot Magic în capitolul 05, cu secțiunea administrativă distinctă și migrarea 0151. [Handoff Vot Magic](handoff/2026-12-21-magic-vote.md). [Raportul tehnic și măsurătorile PageSpeed](qa/2026-12-21-landing-vote-performance-release.md) consemnează optimizările responsive, verificările locale și ordinea publicării autorizate.
+
 ## 21 decembrie 2026 · Corporate și Magic Digital Experiences, publicate
 
 PR [#204](https://github.com/AvyronTech/cutiutamagica/pull/204), runtime `1f1c6c81d583d702644c0c645689357456c9232b`, Worker `b5fd2231-b7be-4068-bd9b-e2abb30e3653` la 100%, deployment la 13:08:39 UTC. Schema D1 150, migrările 0149 și 0150 aplicate, zero migrări restante și zero încălcări FK. Backup privat înainte de migrare, repetiție pe copie cu 16 comenzi, 19 linii și 11 rânduri de stoc păstrate. Serviciul A6 este activ la 4500 bani.

@@ -62,6 +62,7 @@ import { Route as AuthenticatedAdminFinanciarRouteImport } from './routes/_authe
 import { Route as AuthenticatedAdminIntegrationsRouteImport } from './routes/_authenticated/admin/integrations'
 import { Route as AuthenticatedAdminInventoryRouteImport } from './routes/_authenticated/admin/inventory'
 import { Route as AuthenticatedAdminLandingMusicRouteImport } from './routes/_authenticated/admin/landing-music'
+import { Route as AuthenticatedAdminMagicVoteRouteImport } from './routes/_authenticated/admin/magic-vote'
 import { Route as AuthenticatedAdminMarketingRouteImport } from './routes/_authenticated/admin/marketing'
 import { Route as AuthenticatedAdminNewsletterRouteImport } from './routes/_authenticated/admin/newsletter'
 import { Route as AuthenticatedAdminNotificationsRouteImport } from './routes/_authenticated/admin/notifications'
@@ -371,6 +372,12 @@ const AuthenticatedAdminLandingMusicRoute =
     path: '/landing-music',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
+const AuthenticatedAdminMagicVoteRoute =
+  AuthenticatedAdminMagicVoteRouteImport.update({
+    id: '/magic-vote',
+    path: '/magic-vote',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
 const AuthenticatedAdminMarketingRoute =
   AuthenticatedAdminMarketingRouteImport.update({
     id: '/marketing',
@@ -594,6 +601,7 @@ export interface FileRoutesByFullPath {
   '/admin/integrations': typeof AuthenticatedAdminIntegrationsRoute
   '/admin/inventory': typeof AuthenticatedAdminInventoryRoute
   '/admin/landing-music': typeof AuthenticatedAdminLandingMusicRoute
+  '/admin/magic-vote': typeof AuthenticatedAdminMagicVoteRoute
   '/admin/marketing': typeof AuthenticatedAdminMarketingRoute
   '/admin/newsletter': typeof AuthenticatedAdminNewsletterRoute
   '/admin/notifications': typeof AuthenticatedAdminNotificationsRoute
@@ -676,6 +684,7 @@ export interface FileRoutesByTo {
   '/admin/integrations': typeof AuthenticatedAdminIntegrationsRoute
   '/admin/inventory': typeof AuthenticatedAdminInventoryRoute
   '/admin/landing-music': typeof AuthenticatedAdminLandingMusicRoute
+  '/admin/magic-vote': typeof AuthenticatedAdminMagicVoteRoute
   '/admin/marketing': typeof AuthenticatedAdminMarketingRoute
   '/admin/newsletter': typeof AuthenticatedAdminNewsletterRoute
   '/admin/notifications': typeof AuthenticatedAdminNotificationsRoute
@@ -760,6 +769,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/integrations': typeof AuthenticatedAdminIntegrationsRoute
   '/_authenticated/admin/inventory': typeof AuthenticatedAdminInventoryRoute
   '/_authenticated/admin/landing-music': typeof AuthenticatedAdminLandingMusicRoute
+  '/_authenticated/admin/magic-vote': typeof AuthenticatedAdminMagicVoteRoute
   '/_authenticated/admin/marketing': typeof AuthenticatedAdminMarketingRoute
   '/_authenticated/admin/newsletter': typeof AuthenticatedAdminNewsletterRoute
   '/_authenticated/admin/notifications': typeof AuthenticatedAdminNotificationsRoute
@@ -845,6 +855,7 @@ export interface FileRouteTypes {
     | '/admin/integrations'
     | '/admin/inventory'
     | '/admin/landing-music'
+    | '/admin/magic-vote'
     | '/admin/marketing'
     | '/admin/newsletter'
     | '/admin/notifications'
@@ -927,6 +938,7 @@ export interface FileRouteTypes {
     | '/admin/integrations'
     | '/admin/inventory'
     | '/admin/landing-music'
+    | '/admin/magic-vote'
     | '/admin/marketing'
     | '/admin/newsletter'
     | '/admin/notifications'
@@ -1010,6 +1022,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/integrations'
     | '/_authenticated/admin/inventory'
     | '/_authenticated/admin/landing-music'
+    | '/_authenticated/admin/magic-vote'
     | '/_authenticated/admin/marketing'
     | '/_authenticated/admin/newsletter'
     | '/_authenticated/admin/notifications'
@@ -1455,6 +1468,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminLandingMusicRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
+    '/_authenticated/admin/magic-vote': {
+      id: '/_authenticated/admin/magic-vote'
+      path: '/magic-vote'
+      fullPath: '/admin/magic-vote'
+      preLoaderRoute: typeof AuthenticatedAdminMagicVoteRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
     '/_authenticated/admin/marketing': {
       id: '/_authenticated/admin/marketing'
       path: '/marketing'
@@ -1697,6 +1717,7 @@ interface AuthenticatedAdminRouteRouteChildren {
   AuthenticatedAdminIntegrationsRoute: typeof AuthenticatedAdminIntegrationsRoute
   AuthenticatedAdminInventoryRoute: typeof AuthenticatedAdminInventoryRoute
   AuthenticatedAdminLandingMusicRoute: typeof AuthenticatedAdminLandingMusicRoute
+  AuthenticatedAdminMagicVoteRoute: typeof AuthenticatedAdminMagicVoteRoute
   AuthenticatedAdminMarketingRoute: typeof AuthenticatedAdminMarketingRoute
   AuthenticatedAdminNewsletterRoute: typeof AuthenticatedAdminNewsletterRoute
   AuthenticatedAdminNotificationsRoute: typeof AuthenticatedAdminNotificationsRoute
@@ -1742,6 +1763,7 @@ const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren
     AuthenticatedAdminIntegrationsRoute: AuthenticatedAdminIntegrationsRoute,
     AuthenticatedAdminInventoryRoute: AuthenticatedAdminInventoryRoute,
     AuthenticatedAdminLandingMusicRoute: AuthenticatedAdminLandingMusicRoute,
+    AuthenticatedAdminMagicVoteRoute: AuthenticatedAdminMagicVoteRoute,
     AuthenticatedAdminMarketingRoute: AuthenticatedAdminMarketingRoute,
     AuthenticatedAdminNewsletterRoute: AuthenticatedAdminNewsletterRoute,
     AuthenticatedAdminNotificationsRoute: AuthenticatedAdminNotificationsRoute,

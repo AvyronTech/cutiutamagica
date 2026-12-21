@@ -10,7 +10,7 @@ export const voteCandidateSchema = z
       .string()
       .max(500)
       .regex(
-        /^(?:\/(?:brand|products|scenes)\/[a-zA-Z0-9_./-]+\.(?:webp|png|jpe?g|avif)|\/media\/[a-zA-Z0-9_-]{1,120})$/,
+        /^(?:\/(?:brand|products|produse|scenes)\/[a-zA-Z0-9_./-]+\.(?:webp|png|jpe?g|avif)|\/media\/[a-zA-Z0-9_-]{1,120})$/,
       )
       .refine((v) => !v.includes("..")),
     status: z.enum(["draft", "active", "closed"]),
@@ -30,3 +30,10 @@ export const voteCandidateSchema = z
       });
   });
 export type VoteCandidate = z.infer<typeof voteCandidateSchema> & { votes: number };
+
+export type PublicVoteCandidate = Omit<VoteCandidate, "version">;
+export type AdminVoteCandidate = VoteCandidate & {
+  votes_7d: number;
+  votes_30d: number;
+  last_vote_at: string | null;
+};

@@ -1,4 +1,5 @@
 import { MagicVote } from "@/components/site/MagicVote";
+import { getPublicMagicVote } from "@/lib/magic-vote.functions";
 import { LANDING_CHAPTER } from "@/lib/landing-chapters";
 import { storeSchema } from "@/i18n/store-schema";
 import { isEnglishStore, storeHref, storeText } from "@/i18n/storefront";
@@ -30,13 +31,14 @@ import { productPath } from "@/lib/product-url";
 export const Route = createFileRoute("/")({
   component: Index,
   loader: async () => {
-    const [reviews, ratings, rewards, backgroundMusic] = await Promise.all([
+    const [reviews, ratings, rewards, backgroundMusic, voteCandidates] = await Promise.all([
       getPublicReviews({ data: { slug: null } }),
       getPublicReviewRatings().catch(() => ({})),
       getPublicMagicRewards(),
       getLandingMusic().catch(() => DEFAULT_LANDING_MUSIC),
+      getPublicMagicVote().catch(() => undefined),
     ]);
-    return { reviews, ratings, rewards, backgroundMusic };
+    return { reviews, ratings, rewards, backgroundMusic, voteCandidates };
   },
   head: () =>
     seoHead({
@@ -51,13 +53,12 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   const { products } = useShop();
-  const { reviews, ratings, rewards } = Route.useLoaderData();
+  const { reviews, ratings, rewards, voteCandidates } = Route.useLoaderData();
   const english = isEnglishStore();
   const homeUrl = SITE_ORIGIN + storeHref("/");
   const heroProducts = products
     .filter(isAvailable)
     .sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)));
-  const upcoming = products.filter((p) => !isAvailable(p));
   const collectionSchema = {
     "@context": "https://schema.org",
     "@type": "ItemList",
@@ -220,8 +221,8 @@ function Index() {
             />
           }
         />
-        <UpcomingCollection products={upcoming} />
-        <MagicVote />
+        <UpcomingCollection />
+        <MagicVote initialCandidates={voteCandidates} />
         <PersonalizationSpotlight />
         <section className="story-invitation" data-world="future">
           <p className="scene-eyebrow">{storeText("Dincolo de capac")}</p>
