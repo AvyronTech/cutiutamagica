@@ -5,7 +5,7 @@ export const youAreMySunshine: JournalArticle = {
   id: "you-are-my-sunshine",
   theme: "povesti",
   tone: "sunshine",
-  published: "2026-12-20",
+  published: "2026-12-21",
   order: 3,
   productId: "sunshine",
   hero: productPhoto("sunshine", 2, { focus: "50% 50%" }),

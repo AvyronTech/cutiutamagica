@@ -238,7 +238,8 @@ describe("SEO pregătit pentru lansare", () => {
       const json = journalArticleHead(article, "ro").scripts[0]?.children ?? "";
       expect(json).toContain('"BlogPosting"');
       expect(json).toContain('"BreadcrumbList"');
-      expect(json).not.toMatch(/"author"|aggregateRating|"review"/);
+      expect(json).toContain('"author":{"@type":"Organization","name":"Redacția Cutiuța Magică"');
+      expect(json).not.toMatch(/aggregateRating|"review"/);
     }
   });
 

@@ -4,15 +4,15 @@ export const atelierulDePersonalizare: JournalArticle = {
   id: "atelierul-de-personalizare",
   theme: "magazin",
   tone: "workshop",
-  published: "2026-12-20",
+  published: "2026-12-21",
   order: 4,
   hero: {
-    src: "/scenes/personalization-box-v2.webp",
-    width: 1000,
-    height: 833,
+    src: "/jurnal/partajare/atelierul-de-personalizare.jpg",
+    width: 1200,
+    height: 630,
     focus: "50% 50%",
   },
-  shareImage: "/partajare/personalizeaza.jpg",
+  shareImage: "/jurnal/partajare/atelierul-de-personalizare.jpg",
   toc: true,
   cta: { kind: "workshop" },
   related: ["cum-alegi-un-easybox", "you-are-my-sunshine"],
@@ -26,9 +26,8 @@ export const atelierulDePersonalizare: JournalArticle = {
       summary: "Cum transformi o fotografie și o melodie preferată într-un dar cu poveste proprie.",
       intro:
         "O fotografie dintr-o călătorie, o imagine de familie sau cântecul pe care îl asociezi cu o persoană dragă pot deveni începutul unei cutiuțe muzicale personale. În Atelier alegi corpul, melodia și imaginea, apoi vezi cum se întâlnesc în configurator.",
-      heroAlt:
-        "O cutiuță muzicală din lemn deschis, cu capacul ridicat și fără decor, cu mecanismul și manivela la vedere",
-      heroCaption: "Imagine ilustrativă a unei cutiuțe fără decor, din paginile magazinului.",
+      heroAlt: "Modelul negru configurat în 3D, cu ilustrație pe capac, mecanism și manivelă",
+      heroCaption: "Previzualizare din configuratorul 3D al atelierului.",
       shareText:
         "Lemnul, melodia, imaginea de pe capac: ce poți alege în Atelierul de personalizare Cutiuța Magică.",
       body: [
@@ -110,8 +109,8 @@ export const atelierulDePersonalizare: JournalArticle = {
       intro:
         "A photograph from a trip, a family picture or a song that reminds you of someone dear can be the starting point for your own music box. In the Workshop you choose the body, tune and picture, then see them come together in the configurator.",
       heroAlt:
-        "A plain pale wooden music box with the lid raised, showing the movement and the crank",
-      heroCaption: "Illustrative image of an undecorated box, from the shop's own pages.",
+        "The black music box in the 3D configurator, with its illustrated lid, movement and crank",
+      heroCaption: "Preview from the workshop's 3D configurator.",
       shareText:
         "Wood, tune, picture on the lid: what you can choose in the Cutiuța Magică Personalisation Workshop.",
       body: [

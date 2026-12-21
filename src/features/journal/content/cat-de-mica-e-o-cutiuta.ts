@@ -5,7 +5,7 @@ export const catDeMicaEOCutiuta: JournalArticle = {
   id: "cat-de-mica-e-o-cutiuta",
   theme: "atelier",
   tone: "pumpkin",
-  published: "2026-12-20",
+  published: "2026-12-21",
   order: 6,
   hero: productCard("halloween", "50% 60%"),
   shareImage: "/jurnal/partajare/dimensiuni.jpg",

@@ -17,7 +17,7 @@ import { journalArticlePath, JOURNAL_INDEX_PATH } from "@/features/journal/logic
 import { isJournalPath } from "@/features/journal/paths";
 import { productPath } from "@/lib/product-url";
 const base = "https://cutiutamagica.eu";
-const PRODUCT_EXPERIENCE_UPDATED = "2026-12-14";
+const PRODUCT_EXPERIENCE_UPDATED = "2026-12-21";
 const CATALOG_UPDATED = "2026-12-15";
 const HOME_UPDATED = "2026-12-21";
 const EDITORIAL_RELEASE_UPDATED = "2026-12-21";
@@ -62,7 +62,11 @@ export function sitemapEntries(products: SitemapProduct[]) {
     },
     { path: "/despre-noi", lastmod: "2026-10-04", images: ["/scenes/catalog-atelier.webp"] },
     { path: "/magic-rewards", lastmod: "2026-12-14", images: ["/icon-512.png"] },
-    { path: "/personalizeaza", lastmod: "2026-12-15", images: ["/produse/kitten/card.webp"] },
+    {
+      path: "/personalizeaza",
+      lastmod: EDITORIAL_RELEASE_UPDATED,
+      images: ["/partajare/personalizeaza-atelier.jpg", "/produse/kitten/card.webp"],
+    },
     { path: "/retur", lastmod: "2026-12-05" },
     { path: "/livrare", lastmod: "2026-12-15" },
     { path: "/cadouri", lastmod: GIFT_HUB_UPDATED, images: [GIFT_HUB_IMAGE] },
@@ -110,11 +114,15 @@ export function sitemapEntries(products: SitemapProduct[]) {
         path,
         ...(["/en/send-a-gift-to-romania", "/en/collection-archive"].includes(path)
           ? { images: ["/partajare/" + path.slice(1).replaceAll("/", "-") + ".jpg"] }
-          : {}),
+          : path === "/en/personalised-music-box"
+            ? { images: ["/partajare/personalizeaza-atelier.jpg"] }
+            : {}),
         lastmod:
           path === "/en/collection-archive"
             ? later(EDITORIAL_RELEASE_UPDATED, [catalogDate])
-            : path === "/en/send-a-gift-to-romania" || path === "/en/how-a-music-box-works"
+            : path === "/en/send-a-gift-to-romania" ||
+                path === "/en/how-a-music-box-works" ||
+                path === "/en/personalised-music-box"
               ? EDITORIAL_RELEASE_UPDATED
               : path === "/en"
                 ? catalogDate && catalogDate > HOME_UPDATED

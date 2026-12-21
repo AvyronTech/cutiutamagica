@@ -5,7 +5,7 @@ export const pisicutaSiLuna: JournalArticle = {
   id: "pisicuta-si-luna",
   theme: "povesti",
   tone: "kitten",
-  published: "2026-12-20",
+  published: "2026-12-21",
   order: 2,
   productId: "kitten",
   hero: productPhoto("kitten", 1, { focus: "50% 45%" }),

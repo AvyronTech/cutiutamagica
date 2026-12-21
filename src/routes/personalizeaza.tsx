@@ -62,12 +62,32 @@ export const Route = createFileRoute("/personalizeaza")({
         "Creează un cadou cu fotografia ta și o melodie la alegere. Alege o cutiuță muzicală bej sau neagră și verifică imaginea de pe capac în 3D.",
       path: "/personalizeaza",
       robots: match.search.model || match.search.resume ? "noindex, nofollow" : undefined,
-      image: "/partajare/personalizeaza.jpg",
-      imageAlt: "Cutiuță muzicală personalizată în atelierul Cutiuța Magică",
+      image: "/partajare/personalizeaza-atelier.jpg",
+      sharedImage: true,
+      imageAlt: "Modelele bej și negru în configuratorul 3D Cutiuța Magică, cu imagini pe capac",
     });
     return {
       ...seo,
-      links: [...seo.links, { rel: "stylesheet", href: workshopStyles }],
+      links: [
+        ...seo.links,
+        {
+          rel: "preload",
+          as: "image",
+          href: "/scenes/workshop-story-v1-960.avif",
+          type: "image/avif",
+          media: "(max-width: 760px)",
+          fetchPriority: "high",
+        },
+        {
+          rel: "preload",
+          as: "image",
+          href: "/scenes/workshop-story-v1-1672.avif",
+          type: "image/avif",
+          media: "(min-width: 761px)",
+          fetchPriority: "high",
+        },
+        { rel: "stylesheet", href: workshopStyles },
+      ],
     };
   },
 });

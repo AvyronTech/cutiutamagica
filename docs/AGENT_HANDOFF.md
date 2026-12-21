@@ -1,5 +1,12 @@
 # Handoff pentru agenții care lucrează la Cutiuța Magică
 
+## 21 decembrie 2026 · Rafinarea cumulativă și previzualizările de distribuire
+
+Lotul `codex/lovable-refinement-20261220` include Jurnalul bilingv și articolele, Cadou de departe, Arhiva colecțiilor, Can’t Help Falling in Love, asamblarea universală, navigarea contextuală, monitorizarea paginilor în admin și contul clientului. Migrări aditive 0144–0147. Vezi [raportul de pregătire și verificări](qa/2026-12-21-cumulative-release-readiness.md). Corporate și cele patru instrumente Magic Digital Experiences au rămas în evaluarea separată Lovable.
+
+Previzualizările Open Graph ale produselor folosesc decupaje JPEG 1200×630 derivate din imaginile primare certificate, păstrând sursa actuală când administratorul înlocuiește fotografia. Configuratorul are imagine proprie, fără text încorporat, cu ambele modele 3D; Jurnalul are câte o imagine distinctă pentru fiecare articol și metadate autoreferențiale RO/EN. Auditul SEO verifică fișierul JPEG efectiv, dimensiunile, unicitatea și concordanța metadatelor. Pentru schimbări viitoare la fotografia primară, actualizează și decupajul social corespunzător.
+
+
 ## 21 decembrie 2026 · Starea celor trei drafturi Lovable (nesincronizate în GitHub)
 
 - Drafturi: Magic Digital Experiences (`thr_gqe231irextm`, vârf `cbe4ae0`, bază `4b635e7`), Pagini editoriale premium (`thr_x0wn5ax6icfn`, vârf `9003c5f`, bază `c41640c`), Jurnalul Cutiuței (`thr_9lrdo6oeliyf`, vârf `a9699f6`, bază `d4be5dc`). Nimic nu este unit în `codex/cutiuta-cloudflare-final`.

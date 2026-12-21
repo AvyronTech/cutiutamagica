@@ -99,6 +99,9 @@ describe("language detection and crawlers", () => {
     "Mozilla/5.0 (compatible; Google-InspectionTool/1.0;)",
     "Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)",
     "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)",
+    "WhatsApp/2.26.1 A",
+    "SkypeUriPreview/0.5",
+    "Slack-ImgProxy/0.19",
     "Mozilla/5.0 AppleWebKit/537.36 (compatible; GPTBot/1.0)",
   ])("retains the requested URL for %s", (agent) => {
     expect(isLanguageCrawler(agent)).toBe(true);

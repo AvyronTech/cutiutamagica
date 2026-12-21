@@ -1,3 +1,4 @@
+import { EDITORIAL_AUTHOR } from "@/data/editorial-articles";
 import { SITE_ORIGIN } from "@/lib/seo-head";
 import { safeJsonLd } from "@/lib/product-discovery";
 import { journalThemes, journalUi } from "./content";
@@ -93,6 +94,7 @@ const publisher = {
   "@id": `${SITE_ORIGIN}/#organization`,
   name: "Cutiuța Magică",
   url: SITE_ORIGIN,
+  logo: { "@type": "ImageObject", url: `${SITE_ORIGIN}/icon-512.png` },
 };
 
 export function journalIndexHead(lang: JournalLang) {
@@ -150,6 +152,10 @@ export function journalIndexHead(lang: JournalLang) {
   };
 }
 
+export function journalAuthorName(lang: JournalLang) {
+  return lang === "ro" ? EDITORIAL_AUTHOR : "Cutiuța Magică editorial team";
+}
+
 export function journalArticleHead(article: JournalArticle, lang: JournalLang) {
   const copy = article.copy[lang];
   const ui = journalUi[lang];
@@ -192,6 +198,11 @@ export function journalArticleHead(article: JournalArticle, lang: JournalLang) {
               datePublished: article.published,
               dateModified: "2026-12-21",
               ...(section ? { articleSection: section } : {}),
+              author: {
+                "@type": "Organization",
+                name: journalAuthorName(lang),
+                url: `${SITE_ORIGIN}/despre-noi`,
+              },
               publisher,
             },
             {

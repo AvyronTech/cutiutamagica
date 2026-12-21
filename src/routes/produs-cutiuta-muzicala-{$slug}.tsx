@@ -42,7 +42,7 @@ import {
 import { ProductDeliveryEstimate } from "@/components/site/ProductDeliveryEstimate";
 import { ProductMobileBuyBar } from "@/components/site/ProductMobileBuyBar";
 import { trackGrowthEvent } from "@/lib/growth-events";
-import { seoHead } from "@/lib/seo-head";
+import { productShareImage, seoHead } from "@/lib/seo-head";
 import { productIdFromPublicSlug, productPath } from "@/lib/product-url";
 import { getPublicShippingPolicy } from "@/lib/shipping-policy.functions";
 import { bucharestDay } from "@/lib/magic-express";
@@ -99,10 +99,7 @@ export const Route = createFileRoute("/produs-cutiuta-muzicala-{$slug}")({
       title: loaderData.product.seoTitle || `${loaderData.product.name} | Cutiuța Magică`,
       description,
       path,
-      image:
-        loaderData.product.id === "falling-in-love"
-          ? "/partajare/produs-cutiuta-muzicala-cant-help-falling-in-love.jpg"
-          : image,
+      image: productShareImage(image),
       imageAlt: storeFormat`${loaderData.product.name} — fotografie de produs`,
       type: "product",
     });

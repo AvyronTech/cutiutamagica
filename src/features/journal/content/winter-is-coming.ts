@@ -8,7 +8,7 @@ export const winterIsComing: JournalArticle = {
   id: "winter-is-coming",
   theme: "povesti",
   tone: "winter",
-  published: "2026-12-20",
+  published: "2026-12-21",
   order: 1,
   productId: "got-winter",
   // Decupaj fără ornamentul de sus al fotografiei din magazin.

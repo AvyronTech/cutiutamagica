@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { type Product, isAvailable } from "@/data/products";
 import { ProductPrice } from "@/components/site/ProductPrice";
 import { journalUi } from "../content";
+import { journalAuthorName } from "../seo";
 import {
   formatJournalDate,
   journalHeadings,
@@ -131,6 +132,8 @@ export function JournalArticlePage({
             <h1>{copy.title}</h1>
             <p className="journal-article__deck">{copy.intro}</p>
             <p className="journal-meta journal-meta--light">
+              <span>{journalAuthorName(lang)}</span>
+              <span aria-hidden>·</span>
               <span className="sr-only">{ui.published} </span>
               <time dateTime={article.published}>{formatJournalDate(article.published, lang)}</time>
               <span aria-hidden>·</span>

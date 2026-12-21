@@ -39,7 +39,7 @@ function structuredData(html, url) {
   return nodes;
 }
 
-async function request(url, options = {}) {
+async function request(url, options = {}, binary = false) {
   const canonicalRequest = new URL(url, site);
   const target =
     previewOrigin && canonicalRequest.origin === site.origin
@@ -51,7 +51,12 @@ async function request(url, options = {}) {
     headers: { "User-Agent": "CutiutaMagica-SEO-Audit/1.0" },
     ...options,
   });
-  const body = options.method === "HEAD" ? "" : await response.text();
+  const body =
+    options.method === "HEAD"
+      ? ""
+      : binary && response.status < 500
+        ? Buffer.from(await response.arrayBuffer())
+        : await response.text();
   if (response.status >= 500) {
     const cloudflareCode = body.match(/error code:\s*(\d{4,5})/i)?.[1];
     const ray = response.headers.get("cf-ray");
@@ -85,6 +90,29 @@ function link(html, rel) {
   return [...html.matchAll(/<link\b[^>]*>/gi)]
     .map(([tag]) => tag)
     .find((tag) => attribute(tag, "rel").toLowerCase() === rel);
+}
+
+// Read the actual dimensions returned to sharing platforms from the JPEG SOF marker.
+function jpegDimensions(bytes) {
+  if (!Buffer.isBuffer(bytes) || bytes.length < 4 || bytes.readUInt16BE(0) !== 0xffd8) return null;
+  let offset = 2;
+  while (offset + 3 < bytes.length && bytes[offset] === 0xff) {
+    while (offset < bytes.length && bytes[offset] === 0xff) offset++;
+    const marker = bytes[offset++];
+    if (marker === 0xd9 || marker === 0xda || offset + 2 > bytes.length) break;
+    const length = bytes.readUInt16BE(offset);
+    if (length < 2 || offset + length > bytes.length) break;
+    if (
+      [0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf].includes(
+        marker,
+      ) &&
+      length >= 7
+    ) {
+      return { width: bytes.readUInt16BE(offset + 5), height: bytes.readUInt16BE(offset + 3) };
+    }
+    offset += length;
+  }
+  return null;
 }
 
 async function main() {
@@ -195,15 +223,6 @@ async function main() {
     const pathname = new URL(url).pathname;
     const english = /^\/en(?:\/|$)/.test(pathname);
     const productPath = pathname.replace(/^\/en\/music-box\//, "/produs-cutiuta-muzicala-");
-    const previousPreview = previews.get(image);
-    if (
-      image &&
-      previousPreview &&
-      previousPreview !== productPath &&
-      !/(?:\/jurnal\/|\/en\/journal|\/jurnal$)/.test(pathname)
-    )
-      problems.push(`Imagine de distribuire comună: ${url} și ${previews.get(image)}`);
-    previews.set(image, productPath);
     const product = productUrls.includes(new URL(productPath, site).href);
     const nodes = structuredData(body, url);
     const productData = nodes.find((node) => node?.["@type"] === "Product");
@@ -237,24 +256,37 @@ async function main() {
       ["property", "og:url"],
       ["property", "og:type"],
       ["property", "og:image:alt"],
+      ["property", "og:image"],
+      ["property", "og:image:secure_url"],
+      ["property", "og:image:type"],
+      ["property", "og:image:width"],
+      ["property", "og:image:height"],
       ["name", "twitter:card"],
       ["name", "twitter:title"],
       ["name", "twitter:description"],
       ["name", "twitter:image"],
       ["name", "twitter:image:alt"],
     ]) {
-      if (!attribute(meta(body, field, name) || "", "content"))
-        problems.push(`${url}: ${name} absent.`);
+      const tags = [...body.matchAll(/<meta\b[^>]*>/gi)]
+        .map(([tag]) => tag)
+        .filter((tag) => attribute(tag, field).toLowerCase() === name);
+      if (tags.length !== 1 || !attribute(tags[0] || "", "content"))
+        problems.push(`${url}: ${name} absent sau duplicat.`);
     }
     if (attribute(meta(body, "property", "og:url") || "", "content") !== canonical)
       problems.push(`${url}: og:url diferit de canonical.`);
-    if (attribute(meta(body, "name", "twitter:image") || "", "content") !== image)
-      problems.push(`${url}: imagine Twitter diferită de OG.`);
+    if (
+      attribute(meta(body, "name", "twitter:image") || "", "content") !== image ||
+      attribute(meta(body, "property", "og:image:secure_url") || "", "content") !== image
+    )
+      problems.push(`${url}: adresele imaginilor de distribuire diferă.`);
+    if (attribute(meta(body, "property", "og:description") || "", "content") !== description)
+      problems.push(`${url}: descrierea Open Graph diferă de meta description.`);
     for (const [img] of body.matchAll(/<img\b[^>]*>/gi)) {
       if (!/\s+alt\s*=/i.test(img)) problems.push(`${url}: imagine fără atribut alt.`);
     }
-    if (pathname.startsWith("/articole/")) {
-      const article = nodes.find((node) => node?.["@type"] === "Article");
+    if (pathname.startsWith("/articole/") || /^\/(?:jurnal|en\/journal)\/.+/.test(pathname)) {
+      const article = nodes.find((node) => ["Article", "BlogPosting"].includes(node?.["@type"]));
       const imageWidth = Number(
         attribute(meta(body, "property", "og:image:width") || "", "content"),
       );
@@ -343,6 +375,10 @@ async function main() {
     );
     if (alternateTags.length !== Object.keys(alternates).length)
       problems.push(`${url}: hreflang duplicat.`);
+    const previewOwner = alternates.ro || url;
+    if (image && previews.has(image) && previews.get(image) !== previewOwner)
+      problems.push(`Imagine de distribuire comună: ${url} și ${previews.get(image)}`);
+    if (image) previews.set(image, previewOwner);
     const h1 = body
       .match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1]
       ?.replace(/<[^>]*>/g, " ")
@@ -359,6 +395,13 @@ async function main() {
       body,
       productData,
       socialImage: image,
+      socialImageWidth: Number(
+        attribute(meta(body, "property", "og:image:width") || "", "content"),
+      ),
+      socialImageHeight: Number(
+        attribute(meta(body, "property", "og:image:height") || "", "content"),
+      ),
+      socialImageType: attribute(meta(body, "property", "og:image:type") || "", "content"),
       alternates,
       schema: [...new Set(nodes.map((node) => node?.["@type"]).filter(Boolean))],
     };
@@ -417,9 +460,31 @@ async function main() {
     ]),
   ];
   await mapLimited(images, async (url) => {
-    const { response } = await request(url, { method: "HEAD" });
+    const socialPages = pages.filter((page) => page.socialImage === url);
+    const { response, body } = await request(
+      url,
+      socialPages.length ? {} : { method: "HEAD" },
+      socialPages.length > 0,
+    );
     if (response.status !== 200 || !response.headers.get("content-type")?.startsWith("image/")) {
       problems.push(`${url}: imagine indisponibilă sau tip invalid (${response.status}).`);
+    }
+    if (socialPages.length) {
+      const dimensions = jpegDimensions(body);
+      for (const page of socialPages) {
+        if (
+          !dimensions ||
+          dimensions.width < 1200 ||
+          dimensions.height < 630 ||
+          dimensions.width !== page.socialImageWidth ||
+          dimensions.height !== page.socialImageHeight ||
+          page.socialImageType !== "image/jpeg" ||
+          !response.headers.get("content-type")?.startsWith("image/jpeg")
+        )
+          problems.push(
+            `${page.url}: fișierul de distribuire nu corespunde formatului și dimensiunilor declarate.`,
+          );
+      }
     }
   });
 
