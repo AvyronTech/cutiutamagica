@@ -63,7 +63,11 @@ export function sitemapEntries(products: SitemapProduct[], extraArticles: Journa
       path: "/produse",
       lastmod: catalogDate && catalogDate > CATALOG_UPDATED ? catalogDate : CATALOG_UPDATED,
     },
-    { path: "/melodii", lastmod: later(EDITORIAL_RELEASE_UPDATED, [catalogDate]) },
+    {
+      path: "/melodii",
+      lastmod: later(EDITORIAL_RELEASE_UPDATED, [catalogDate]),
+      images: ["/partajare/melodii.jpg"],
+    },
     {
       path: "/despre-cutiuta",
       lastmod: EDITORIAL_RELEASE_UPDATED,
@@ -138,6 +142,7 @@ export function sitemapEntries(products: SitemapProduct[], extraArticles: Journa
         path,
         ...([
           "/en/send-a-gift-to-romania",
+          "/en/melodies",
           "/en/collection-archive",
           "/en/corporate-gifts",
           ...Object.values(magicPaths).map((p) => p.en),

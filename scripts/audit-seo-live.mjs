@@ -578,6 +578,11 @@ async function main() {
     "/produs-cutiuta-muzicala-inexistent-20261107",
     "/cadouri/inexistent-20261107",
     "/articole/inexistent-20261217",
+    // The superseded chapter 04 product pages have no equivalent commercial offer.
+    "/produs-cutiuta-muzicala-one-ring",
+    "/en/music-box/one-ring",
+    "/produs-cutiuta-muzicala-piratii-din-caraibe",
+    "/en/music-box/piratii-din-caraibe",
     // Historical malformed route templates reported by Search Console.
     "/produs-cutiuta-muzicala-",
     "/produs-cutiuta-muzicala-%7B$slug%7D",

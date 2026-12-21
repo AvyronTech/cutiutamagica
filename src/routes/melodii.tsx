@@ -30,8 +30,10 @@ export const Route = createFileRoute("/melodii")({
       description: isEnglishStore()
         ? "Listen to approved music box recordings, discover the boxes that play each tune and choose the design that tells your story."
         : "Ascultă fragmentele reale ale cutiuțelor muzicale, descoperă modelele care cântă fiecare melodie și alege povestea care ți se potrivește.",
-      image: "/partajare/produse.jpg",
-      sharedImage: true,
+      image: "/partajare/melodii.jpg",
+      imageAlt: isEnglishStore()
+        ? "You Are My Sunshine and Kitten and Moon music boxes"
+        : "Cutiuțele muzicale You Are My Sunshine și Pisicuță și Lună",
     }),
   component: MelodiesPage,
 });
