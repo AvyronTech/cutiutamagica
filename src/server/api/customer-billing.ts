@@ -81,6 +81,7 @@ export async function handleCustomerBilling(request: Request, env: Env): Promise
       `SELECT o.order_number AS orderNumber,o.order_status AS orderStatus,
               o.fulfillment_status AS fulfillmentStatus,o.payment_status AS paymentStatus,
               o.total_bani AS totalBani,o.currency,o.placed_at AS placedAt,
+              EXISTS(SELECT 1 FROM order_tags t WHERE t.order_id=o.id AND t.tag IN ('gift_direct','gift_direct_en')) AS directGift,
               (SELECT json_group_array(json_object(
                 'name',i.product_name,'quantity',i.quantity,'totalBani',i.line_total_bani
               )) FROM order_items i WHERE i.order_id=o.id) AS itemsJson

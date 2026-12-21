@@ -351,6 +351,55 @@ export function ArchivePage() {
           )}
         </div>
       </section>
+      <section className="collection-archive__closing" aria-labelledby="archive-questions">
+        <h2 id="archive-questions">{en ? "About the collection" : "Întrebări despre colecție"}</h2>
+        <div className="mx-auto grid max-w-3xl gap-3 text-left">
+          <details className="rounded-xl border border-amber-200/20 bg-black/20 p-4">
+            <summary>
+              {en
+                ? "Can I order an older edition?"
+                : "Pot comanda o cutiuță muzicală din edițiile trecute?"}
+            </summary>
+            <p className="mt-2 text-sm leading-relaxed">
+              {en
+                ? "The vintage album preserves past editions. Current availability appears in the catalogue and on each product page."
+                : "Albumul retro păstrează amintirea edițiilor din trecut. Disponibilitatea actuală este afișată în catalog și în fișa fiecărei cutiuțe muzicale."}
+            </p>
+          </details>
+          <details className="rounded-xl border border-amber-200/20 bg-black/20 p-4">
+            <summary>
+              {en
+                ? "How can I choose a boxed melody as a gift?"
+                : "Cum aleg o melodie potrivită pentru cadou?"}
+            </summary>
+            <p className="mt-2 text-sm leading-relaxed">
+              {en
+                ? "Explore original product photographs and the available audio previews, or read the stories behind the designs in the journal."
+                : "Explorează fotografiile produselor și mostrele audio disponibile sau citește în jurnal poveștile din spatele modelelor."}{" "}
+              <a className="underline" href={storeHref("/jurnal")}>
+                {en ? "Visit the journal" : "Citește Jurnalul Cutiuței"}
+              </a>
+              .
+            </p>
+          </details>
+          <details className="rounded-xl border border-amber-200/20 bg-black/20 p-4">
+            <summary>
+              {en
+                ? "Can I create my own collection piece?"
+                : "Pot crea propria cutiuță de colecție?"}
+            </summary>
+            <p className="mt-2 text-sm leading-relaxed">
+              {en
+                ? "In the personalisation studio, choose the finish, melody and image from the options currently available."
+                : "În atelierul de personalizare alegi finisajul, melodia și fotografia din opțiunile disponibile."}{" "}
+              <a className="underline" href={storeHref("/personalizeaza")}>
+                {en ? "Explore personalisation" : "Personalizează cutiuța"}
+              </a>
+              .
+            </p>
+          </details>
+        </div>
+      </section>
       <footer className="collection-archive__closing">
         <BookOpen size={26} aria-hidden="true" />
         <p>{en ? "The next page could be yours." : "Următoarea filă ar putea fi povestea ta."}</p>

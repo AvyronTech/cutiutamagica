@@ -27,16 +27,9 @@ export function archiveHead() {
     ...meta,
     path,
     image: en ? "/partajare/en-collection-archive.jpg" : "/partajare/arhiva-colectiilor.jpg",
-    robots: "noindex, follow",
   });
   return {
     ...head,
-    links: [
-      ...head.links,
-      { rel: "alternate", hrefLang: "ro", href: SITE_ORIGIN + ARCHIVE_RO },
-      { rel: "alternate", hrefLang: "en", href: SITE_ORIGIN + ARCHIVE_EN },
-      { rel: "alternate", hrefLang: "x-default", href: SITE_ORIGIN + ARCHIVE_RO },
-    ],
     scripts: [
       {
         type: "application/ld+json",

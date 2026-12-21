@@ -1,3 +1,4 @@
+import { journalLanguagePaths } from "@/features/journal/paths";
 import { englishPaths } from "./store-languages";
 
 /** Resolve the existing first-entry language choice before CSS, fonts and hydration download.
@@ -5,7 +6,7 @@ import { englishPaths } from "./store-languages";
 export const languageBootstrap = `(()=>{try{
 const p=location.pathname.replace(/\\/+$/,"")||"/", ua=navigator.userAgent;
 if(/bot\\b|crawler|spider|slurp|Google-InspectionTool|facebookexternalhit|Mediapartners-Google/i.test(ua)||p.startsWith("/en"))return;
-const paths=${JSON.stringify(englishPaths)};
+const paths=${JSON.stringify({ ...englishPaths, ...journalLanguagePaths })};
 const product=/^\\/produs-cutiuta-muzicala-([a-z0-9-]+)$/.exec(p);
 const target=paths[p]||(product?["","en","music-box",product[1]].join("/"):null);
 if(!target||document.referrer.startsWith(location.origin+"/"))return;

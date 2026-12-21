@@ -1,4 +1,4 @@
-import { sitemapEntries } from "@/lib/seo-sitemap";
+import { sitemapEntries, isGuideSitemapPath } from "@/lib/seo-sitemap";
 import {
   SEO_ORIGIN,
   SEO_MAX_BODY,
@@ -79,12 +79,7 @@ export function buildSeoTargets(products: CatalogProduct[], revision = 0): SeoHe
     urls: [...byPath.keys()].map((path) => SEO_ORIGIN + path),
     revision: String(revision),
   });
-  const guidePaths = entries
-    .filter(
-      (e) =>
-        e.path === "/cadouri" || e.path.startsWith("/cadouri/") || e.path.startsWith("/articole/"),
-    )
-    .map((e) => e.path);
+  const guidePaths = entries.filter((e) => isGuideSitemapPath(e.path)).map((e) => e.path);
   add("/sitemap-guides.xml", "document", { urls: guidePaths.map((path) => SEO_ORIGIN + path) });
   add("/sitemap-core.xml", "document", {
     urls: entries
@@ -125,7 +120,9 @@ export function buildSeoTargets(products: CatalogProduct[], revision = 0): SeoHe
       const url = query(image);
       if (
         url.origin === SEO_ORIGIN &&
-        /^\/(?:media\/|produse\/|partajare\/|scenes\/|assets\/)/.test(url.pathname)
+        /^\/(?:media\/|produse\/|partajare\/|scenes\/|assets\/|atelier\/|jurnal\/|arhiva\/)/.test(
+          url.pathname,
+        )
       )
         add(url.pathname + url.search, "image");
     } catch {

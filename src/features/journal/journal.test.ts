@@ -17,6 +17,7 @@ import {
   relatedJournalArticles,
   visibleJournalThemes,
 } from "./logic";
+import { journalLanguagePaths } from "./paths";
 import { JOURNAL_ROBOTS, journalArticleHead, journalIndexHead } from "./seo";
 import { journalShareUrl } from "./logic";
 import { isJournalPath } from "./paths";
@@ -100,12 +101,10 @@ describe("perechile RO/EN", () => {
       expect(isJournalPath(path)).toBe(false);
   });
 
-  it("rutele Jurnalului nu se suprapun cu perechile de limbă ale magazinului", () => {
-    expect(languagePair("/jurnal")).toBeNull();
-    expect(languagePair("/en/journal")).toBeNull();
-    for (const article of journalArticles)
-      for (const lang of JOURNAL_LANGS)
-        expect(languagePair(journalArticlePath(article, lang))).toBeNull();
+  it("rutele indexului au perechi bilingve explicite, iar articolele necunoscute nu primesc alias", () => {
+    expect(languagePair("/jurnal")).toEqual({ ro: "/jurnal", en: "/en/journal" });
+    expect(languagePair("/en/journal")).toEqual({ ro: "/jurnal", en: "/en/journal" });
+    expect(languagePair("/jurnal/inexistent")).toBeNull();
   });
 });
 
@@ -208,9 +207,9 @@ describe("conținut și teme", () => {
   });
 });
 
-describe("SEO pregătit, dar ascuns", () => {
-  it("toate paginile Jurnalului au noindex până la lansare", () => {
-    expect(JOURNAL_ROBOTS).toBe("noindex, follow");
+describe("SEO pregătit pentru lansare", () => {
+  it("toate paginile Jurnalului sunt indexabile în producție", () => {
+    expect(JOURNAL_ROBOTS).toBe("index, follow, max-image-preview:large");
     const heads = [
       ...JOURNAL_LANGS.map((lang) => journalIndexHead(lang)),
       ...journalArticles.flatMap((article) =>
@@ -218,7 +217,20 @@ describe("SEO pregătit, dar ascuns", () => {
       ),
     ];
     for (const head of heads)
-      expect(head.meta).toContainEqual({ name: "robots", content: "noindex, follow" });
+      expect(head.meta).toContainEqual({
+        name: "robots",
+        content: "index, follow, max-image-preview:large",
+      });
+  });
+
+  it("keeps explicit bilingual article paths reciprocal and matched to the published content", () => {
+    expect(Object.keys(journalLanguagePaths)).toHaveLength(journalArticles.length + 1);
+    for (const article of journalArticles) {
+      const ro = journalArticlePath(article, "ro"),
+        en = journalArticlePath(article, "en");
+      expect(languagePair(ro)).toEqual({ ro, en });
+      expect(languagePair(en)).toEqual({ ro, en });
+    }
   });
 
   it("datele structurate nu inventează autori sau evaluări", () => {

@@ -36,6 +36,7 @@ import { CookieConsent } from "@/components/site/CookieConsent";
 import { listenGoogleConsent } from "@/lib/google-analytics";
 import { MetricoolTracker } from "@/components/site/MetricoolTracker";
 import { loadStorefrontPricing, needsStorefrontPricing } from "@/lib/storefront-pricing";
+import { isNavigationPath } from "@/lib/storefront-navigation";
 import { trackGrowthEvent } from "@/lib/growth-events";
 import { subscribeConsent } from "@/lib/cookie-consent";
 import { DEFAULT_SOCIAL_IMAGE } from "@/lib/seo-head";
@@ -69,6 +70,46 @@ function VisibleChatWidget() {
       <ChatWidget />
     </Suspense>
   ) : null;
+}
+
+function StoreNavigationTracking() {
+  useEffect(() => {
+    const click = (event: MouseEvent) => {
+      const element =
+        event.target instanceof Element
+          ? event.target.closest("a[href],button[data-growth-target]")
+          : null;
+      if (!element || !isNavigationPath(location.pathname)) return;
+      const href = element.getAttribute("href") ?? element.getAttribute("data-growth-target");
+      if (!href || href.startsWith("#")) return;
+      let destination: URL;
+      try {
+        destination = new URL(href, location.origin);
+      } catch {
+        return;
+      }
+      if (
+        destination.origin !== location.origin ||
+        !isNavigationPath(destination.pathname) ||
+        destination.pathname === location.pathname
+      )
+        return;
+      const placement = element.closest(".atelier-menu-panel")
+        ? "menu"
+        : element.closest("footer")
+          ? "footer"
+          : element.closest("header")
+            ? "header"
+            : "content";
+      trackGrowthEvent("navigation_click", {
+        properties: { destination: destination.pathname, placement },
+        beacon: true,
+      });
+    };
+    document.addEventListener("click", click, { capture: true, passive: true });
+    return () => document.removeEventListener("click", click, true);
+  }, []);
+  return null;
 }
 
 function GrowthPageView({ pathname }: { pathname: string }) {
@@ -321,6 +362,17 @@ function RootShell({ children }: { children: React.ReactNode }) {
 }
 
 function storefrontBackFallback(pathname: string) {
+  if (isJournalPath(pathname))
+    return {
+      fallbackTo:
+        pathname.includes("/jurnal/") || pathname.includes("/en/journal/") ? "/jurnal" : "/",
+      fallbackLabel:
+        pathname.includes("/jurnal/") || pathname.includes("/en/journal/")
+          ? "Înapoi la jurnal"
+          : "Înapoi acasă",
+    };
+  if (pathname === "/arhiva-colectiilor" || pathname === "/cadouri-din-strainatate")
+    return { fallbackTo: "/produse", fallbackLabel: "Înapoi la cutiuțe" };
   if (pathname === "/comanda") return { fallbackTo: "/cos", fallbackLabel: "Înapoi" };
   if (pathname === "/cos" || pathname === "/personalizeaza" || isProductPath(pathname))
     return { fallbackTo: "/produse", fallbackLabel: "Înapoi la cutiuțe" };
@@ -339,7 +391,7 @@ function RootComponent() {
   const isChrome = !pathname.startsWith("/admin") && pathname !== "/auth";
   const english = isEnglishStore();
   const isJournalPage = isJournalPath(pathname);
-  const showBack = isChrome && !isJournalPage && pathname !== "/";
+  const showBack = isChrome && pathname !== "/";
   const isAccountPage = pathname === "/cont";
   const showStoreWidgets = isChrome && !isAccountPage && !isJournalPage;
   return (
@@ -350,13 +402,14 @@ function RootComponent() {
             <OfflineSupport />
             {showStoreWidgets && <FloatingWidgetsVisibility pathname={pathname} />}
             {isChrome && !isAccountPage && <GrowthPageView pathname={pathname} />}
+            {isChrome && <StoreNavigationTracking />}
             {showStoreWidgets && <PageStoryLoader initialPath={pathname} />}
             {isChrome && (
               <a href="#continut-principal" className="skip-to-content">
                 {storeText(english ? "Skip to content" : "Mergi la conținut")}
               </a>
             )}
-            {isChrome && !isJournalPage && <Header />}
+            {isChrome && <Header />}
             {showStoreWidgets && <FloatingContacts />}
             {showBack && (
               <div className="page-back-dock">

@@ -1,0 +1,60 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import { storefrontMenuKeys, isNavigationPath } from "./storefront-navigation";
+import { customerAccountSection } from "./customer-account";
+import { canOpenAdminPath } from "./admin-access-policy";
+
+describe("storefront experience routing and tracking", () => {
+  it("keeps navigation contextual and recognizes both product languages", () => {
+    expect(storefrontMenuKeys("/en/send-a-gift-to-romania")).toEqual(
+      storefrontMenuKeys("/cadouri-din-strainatate"),
+    );
+    expect(storefrontMenuKeys("/comanda")).toEqual(["catalog", "delivery", "returns"]);
+    expect(storefrontMenuKeys("/jurnal/cat-de-mica-e-de-fapt-o-cutiuta-muzicala")).toContain(
+      "journal",
+    );
+    expect(isNavigationPath("/en/music-box/falling-in-love")).toBe(true);
+    expect(isNavigationPath("/produs-cutiuta-muzicala-falling-in-love")).toBe(true);
+    for (const path of [
+      "/dar/private-token",
+      "/urmareste-comanda/token",
+      "/magic-id/token",
+      "/admin/orders",
+      "/api/v1/customer",
+      "/produs-cutiuta-muzicala-%",
+      "/produse?q=private",
+    ])
+      expect(isNavigationPath(path)).toBe(false);
+    expect(customerAccountSection("#cadouri")).toBe("cadouri");
+    expect(canOpenAdminPath("/admin/experiences", ["reports.read"])).toBe(true);
+    expect(canOpenAdminPath("/admin/experiences", ["catalog.read"])).toBe(false);
+  });
+  it("preserves historic aggregates and accepts consented navigation increments", () => {
+    const db = new DatabaseSync(":memory:");
+    try {
+      db.exec(
+        "CREATE TABLE schema_metadata(key TEXT PRIMARY KEY,value TEXT,updated_at TEXT); INSERT INTO schema_metadata VALUES ('schema_version','41',NULL)",
+      );
+      for (const file of ["0042_growth_brain.sql", "0045_growth_page_views.sql"])
+        db.exec(readFileSync(`cloudflare/d1/migrations/${file}`, "utf8"));
+      db.exec(
+        "INSERT INTO growth_event_daily(event_day,event_name,path,event_count) VALUES ('2026-12-20','page_view','/',23)",
+      );
+      db.exec(
+        readFileSync("cloudflare/d1/migrations/0146_storefront_navigation_events.sql", "utf8"),
+      );
+      db.exec(
+        "INSERT INTO growth_event_daily(event_day,event_name,path,event_count) VALUES ('2026-12-21','navigation_click','/jurnal',4)",
+      );
+      expect(
+        db.prepare("SELECT SUM(event_count) AS total FROM growth_event_daily").get()?.total,
+      ).toBe(27);
+      expect(
+        db.prepare("SELECT value FROM schema_metadata WHERE key='schema_version'").get()?.value,
+      ).toBe("146");
+    } finally {
+      db.close();
+    }
+  });
+});

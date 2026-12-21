@@ -7,14 +7,14 @@ import { renderLlmsTxt } from "@/lib/seo-llms";
 import { products } from "@/data/products";
 import { giftStandardPrice } from "./model";
 describe("gift abroad", () => {
-  it("keeps preview pages out of published discovery documents while EN routing works", () => {
+  it("publishes both gift routes in canonical discovery documents", () => {
     const path = "/cadouri-din-strainatate";
     const en = "/en/send-a-gift-to-romania";
     expect(languagePair(path)).toEqual({ ro: path, en });
     expect(languagePair(en)).toEqual({ ro: path, en });
-    expect(englishPaths[path]).toBeUndefined();
-    expect(renderSitemap([])).not.toContain(en);
-    expect(renderLlmsTxt([])).not.toContain(en);
+    expect(englishPaths[path]).toBe(en);
+    expect(renderSitemap([])).toContain(en);
+    expect(renderLlmsTxt([])).toContain(en);
   });
   it("keeps twelve distinct printable templates and quantity pricing", () => {
     expect(new Set(giftCardTemplates.map((x) => x.id)).size).toBe(12);

@@ -49,7 +49,7 @@ describe("collection archive", () => {
     const en = "/en/collection-archive";
     expect(languagePair(ro)).toEqual({ ro, en });
     expect(languagePair(en)).toEqual({ ro, en });
-    expect(englishPaths[ro]).toBeUndefined();
+    expect(englishPaths[ro]).toBe(en);
     for (const path of [ro, en]) {
       expect(needsStorefrontPricing(path)).toBe(true);
       expect(floatingWidgetMode(path)).toBe("off");

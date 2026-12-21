@@ -7,12 +7,12 @@ const metadata = {
   ro: {
     title: "Trimite un cadou în România din străinătate | Cutiuța Magică",
     description:
-      "Trimite din străinătate un cadou unic în România: cutiuță muzicală cu melodie, fotografie personalizată, felicitare și parfum. Plată online, livrare rapidă prin curier sau easybox.",
+      "Trimite un cadou în România din Italia, Germania, Franța sau din alte țări. Cutiuțe muzicale, fotografie personalizată și felicitare, cu plată online și livrare în România.",
   },
   en: {
     title: "Send a unique gift to Romania from abroad | Cutiuța Magică",
     description:
-      "Send a wooden music box gift to Romania from abroad. Choose a melody, personal photograph, greeting card and atelier fragrance. Secure card payment and fast courier or locker delivery.",
+      "Send a music box gift to family in Romania from the UK, Germany, Italy or abroad. Choose a melody, photo or greeting card. Pay online, with courier or locker delivery in Romania.",
   },
 };
 export function diasporaHead() {
@@ -29,16 +29,9 @@ export function diasporaHead() {
     imageAlt: en
       ? "You Are My Sunshine music box, wrapped present and a handwritten letter"
       : "Cutiuța muzicală You Are My Sunshine lângă un dar și o scrisoare",
-    robots: "noindex, follow",
   });
   return {
     ...head,
-    links: [
-      ...head.links,
-      { rel: "alternate", hrefLang: "ro", href: SITE_ORIGIN + PATH },
-      { rel: "alternate", hrefLang: "en", href: SITE_ORIGIN + EN_PATH },
-      { rel: "alternate", hrefLang: "x-default", href: SITE_ORIGIN + PATH },
-    ],
     scripts: [
       {
         type: "application/ld+json",

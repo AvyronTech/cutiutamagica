@@ -9,8 +9,8 @@ import {
 } from "./logic";
 import type { JournalArticle, JournalLang } from "./types";
 
-/** Jurnalul rămâne ascuns de motoarele de căutare până la aprobarea lansării. */
-export const JOURNAL_ROBOTS = "noindex, follow";
+/** Public editorial documents are indexable on the production Worker. */
+export const JOURNAL_ROBOTS = "index, follow, max-image-preview:large";
 
 const LOCALE: Record<JournalLang, string> = { ro: "ro_RO", en: "en_GB" };
 const IN_LANGUAGE: Record<JournalLang, string> = { ro: "ro-RO", en: "en-GB" };
@@ -128,6 +128,7 @@ export function journalIndexHead(lang: JournalLang) {
                 headline: article.copy[lang].title,
                 url: absolute(journalArticlePath(article, lang)),
                 datePublished: article.published,
+                dateModified: "2026-12-21",
               })),
             },
             {
@@ -171,6 +172,7 @@ export function journalArticleHead(article: JournalArticle, lang: JournalLang) {
     meta: [
       ...head.meta,
       { property: "article:published_time", content: article.published },
+      { property: "article:modified_time", content: "2026-12-21" },
       ...(section ? [{ property: "article:section", content: section }] : []),
     ],
     scripts: [
@@ -188,6 +190,7 @@ export function journalArticleHead(article: JournalArticle, lang: JournalLang) {
               image: [absolute(article.shareImage)],
               inLanguage: IN_LANGUAGE[lang],
               datePublished: article.published,
+              dateModified: "2026-12-21",
               ...(section ? { articleSection: section } : {}),
               publisher,
             },

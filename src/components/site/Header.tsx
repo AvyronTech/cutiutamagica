@@ -1,6 +1,7 @@
 import { storeText } from "@/i18n/storefront";
 import { isEnglishStore } from "@/i18n/storefront";
-import { automaticStoreLanguagePath, englishPaths, languagePair } from "@/lib/store-languages";
+import { automaticStoreLanguagePath, languagePair } from "@/lib/store-languages";
+import { menuDestinations, storefrontMenuKeys, type MenuKey } from "@/lib/storefront-navigation";
 import { Link, useMatch, useRouterState } from "@tanstack/react-router";
 import {
   Menu,
@@ -14,6 +15,8 @@ import {
   Gift,
   BookOpen,
   LogOut,
+  Archive,
+  Send,
 } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -35,6 +38,18 @@ import { isProductPath } from "@/lib/product-url";
 import { currentVisualEffectsTier } from "@/lib/visual-performance";
 
 const MiniCart = lazy(() => import("./MiniCart").then(({ MiniCart }) => ({ default: MiniCart })));
+
+const menuIcons: Record<MenuKey, typeof Music2> = {
+  catalog: Music2,
+  about: Heart,
+  personalize: Palette,
+  delivery: Truck,
+  returns: PackageOpen,
+  guides: Gift,
+  journal: BookOpen,
+  gift: Send,
+  archive: Archive,
+};
 
 export function Header() {
   const storyPatternId = useId();
@@ -452,44 +467,33 @@ export function Header() {
                       )}
                     </div>
                     <div className="atelier-menu-links" onClick={() => setPanel(null)}>
-                      <a href={ro ? "/produse" : englishPaths["/produse"]}>
-                        <Music2 />
-                        {storeText(ro ? "Cutiuțe Muzicale" : "Music boxes")}
-                      </a>
-                      <a href={ro ? "/despre-cutiuta" : englishPaths["/despre-cutiuta"]}>
-                        <Heart />
-                        {storeText(ro ? "Despre Cutiuță" : "About the music box")}
-                      </a>
-                      <a href={ro ? "/personalizeaza" : englishPaths["/personalizeaza"]}>
-                        <Palette />
-                        {storeText(ro ? "Personalizează-ți cutiuța" : "Personalize your music box")}
-                      </a>
-                      <button
-                        onClick={() => {
-                          if (headerCartTrigger.current)
-                            openCart(headerCartTrigger.current, "right");
-                        }}
-                      >
-                        <ShoppingBag />
-                        {storeText(ro ? "Coșul meu" : "My cart")}
-                        {totalQty > 0 && <small>{storeText(totalQty)}</small>}
-                      </button>
-                      <a href={ro ? "/livrare" : englishPaths["/livrare"]}>
-                        <Truck />
-                        {storeText(ro ? "Livrare" : "Delivery")}
-                      </a>
-                      <a href={ro ? "/retur" : englishPaths["/retur"]}>
-                        <PackageOpen />
-                        {storeText(ro ? "Retur" : "Returns")}
-                      </a>
-                      <Link to="/ghid-cadouri-personalizate">
-                        <Gift />
-                        {storeText(ro ? "Ghiduri" : "Guides")}
-                      </Link>
-                      <a href={ro ? "/jurnal" : "/en/journal"}>
-                        <BookOpen />
-                        {ro ? "Jurnalul Cutiuței" : "The Cutiuța Journal"}
-                      </a>
+                      {storefrontMenuKeys(pathname).flatMap((key) => {
+                        const item = menuDestinations[key];
+                        const Icon = menuIcons[key];
+                        const link = (
+                          <a key={key} href={ro ? item.to : (languagePair(item.to)?.en ?? item.to)}>
+                            <Icon aria-hidden />
+                            {ro ? item.label : item.en}
+                          </a>
+                        );
+                        const cartAfter = pathname === "/" ? "personalize" : "catalog";
+                        if (key !== cartAfter) return [link];
+                        return [
+                          link,
+                          <button
+                            key="cart"
+                            data-growth-target="/cos"
+                            onClick={() => {
+                              if (headerCartTrigger.current)
+                                openCart(headerCartTrigger.current, "right");
+                            }}
+                          >
+                            <ShoppingBag />
+                            {storeText(ro ? "Coșul meu" : "My cart")}
+                            {totalQty > 0 && <small>{storeText(totalQty)}</small>}
+                          </button>,
+                        ];
+                      })}
                       <Link
                         className="atelier-menu-account"
                         disabled={

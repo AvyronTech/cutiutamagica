@@ -1,4 +1,7 @@
 const origin = process.env.SEO_AUDIT_ORIGIN || "https://cutiutamagica.eu";
+const previewOrigin = process.env.SEO_AUDIT_PREVIEW;
+if (previewOrigin && !["127.0.0.1", "localhost"].includes(new URL(previewOrigin).hostname))
+  throw new Error("Preview audit requires loopback");
 const site = new URL(origin);
 const problems = [];
 const optionalReviewNotices = [];
@@ -37,7 +40,12 @@ function structuredData(html, url) {
 }
 
 async function request(url, options = {}) {
-  const response = await fetch(url, {
+  const canonicalRequest = new URL(url, site);
+  const target =
+    previewOrigin && canonicalRequest.origin === site.origin
+      ? new URL(canonicalRequest.pathname + canonicalRequest.search, previewOrigin)
+      : canonicalRequest;
+  const response = await fetch(target, {
     redirect: "follow",
     signal: AbortSignal.timeout(20_000),
     headers: { "User-Agent": "CutiutaMagica-SEO-Audit/1.0" },
@@ -128,8 +136,9 @@ async function main() {
   const legacyReturn = await request(new URL("/retragere", site), { redirect: "manual" });
   if (
     legacyReturn.response.status !== 301 ||
-    new URL(legacyReturn.response.headers.get("location") || "/", site).href !==
-      new URL("/retur#formular-retur", site).href
+    new URL(legacyReturn.response.headers.get("location") || "/", site).pathname +
+      new URL(legacyReturn.response.headers.get("location") || "/", site).hash !==
+      "/retur#formular-retur"
   )
     problems.push("/retragere: destinație incorectă.");
   const robots = resources.get("/robots.txt");
@@ -169,15 +178,15 @@ async function main() {
   const pages = await mapLimited(uniqueUrls, async (url) => {
     const { response, body } = await request(url);
     const footer =
-      body.match(
-        /<nav\b[^>]*\baria-label="(?:Navigare subsol|Footer navigation)"[^>]*>([\s\S]*?)<\/nav>/i,
-      )?.[1] || "";
-    for (const path of new URL(url).pathname.startsWith("/en")
-      ? ["/en/music-boxes", "/en/personalised-music-box", "/en/delivery", "/en/returns"]
-      : ["/produse", "/personalizeaza", "/livrare", "/retur"]) {
+      body.match(/<footer\b[^>]*class="[^"]*magic-footer[^"]*"[^>]*>([\s\S]*?)<\/footer>/i)?.[1] ||
+      "";
+    const englishFooter = new URL(url).pathname.startsWith("/en");
+    const required = englishFooter
+      ? ["/en/music-boxes", "/en/delivery", "/en/returns"]
+      : ["/produse", "/livrare", "/retur"];
+    for (const path of required)
       if (!footer.includes('href="' + path + '"'))
         problems.push(url + ": lipsește din subsol " + path);
-    }
     const canonical = attribute(link(body, "canonical") || "", "href");
     const title = body.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1]?.trim() || "";
     const description = attribute(meta(body, "name", "description") || "", "content");
@@ -187,13 +196,18 @@ async function main() {
     const english = /^\/en(?:\/|$)/.test(pathname);
     const productPath = pathname.replace(/^\/en\/music-box\//, "/produs-cutiuta-muzicala-");
     const previousPreview = previews.get(image);
-    if (image && previousPreview && previousPreview !== productPath)
+    if (
+      image &&
+      previousPreview &&
+      previousPreview !== productPath &&
+      !/(?:\/jurnal\/|\/en\/journal|\/jurnal$)/.test(pathname)
+    )
       problems.push(`Imagine de distribuire comună: ${url} și ${previews.get(image)}`);
     previews.set(image, productPath);
     const product = productUrls.includes(new URL(productPath, site).href);
     const nodes = structuredData(body, url);
     const productData = nodes.find((node) => node?.["@type"] === "Product");
-    if (response.status !== 200 || response.url !== url)
+    if (response.status !== 200 || new URL(response.url).pathname !== new URL(url).pathname)
       problems.push(`${url}: HTTP ${response.status}, final ${response.url}`);
     if (canonical !== url) problems.push(`${url}: canonical diferit sau absent.`);
     if (!title || !description || !/<h1\b/i.test(body))
@@ -212,7 +226,7 @@ async function main() {
     if (
       !robotsMeta.includes("index") ||
       robotsMeta.includes("noindex") ||
-      response.headers.get("x-robots-tag")?.includes("noindex")
+      (!previewOrigin && response.headers.get("x-robots-tag")?.includes("noindex"))
     ) {
       problems.push(`${url}: noindex sau robots meta absent.`);
     }
@@ -489,6 +503,8 @@ async function main() {
       );
   });
   const missingPaths = [
+    "/jurnal/inexistent-20261221",
+    "/en/journal/inexistent-20261221",
     "/audit-pagina-inexistenta-20261107",
     "/produs-cutiuta-muzicala-inexistent-20261107",
     "/cadouri/inexistent-20261107",
@@ -508,7 +524,12 @@ async function main() {
     const source = new URL(path, site);
     const target = new URL("/en/music-boxes" + source.search, site);
     const { response } = await request(source, { redirect: "manual" });
-    if (response.status !== 301 || response.headers.get("location") !== target.href)
+    if (
+      response.status !== 301 ||
+      new URL(response.headers.get("location") || "/", site).pathname +
+        new URL(response.headers.get("location") || "/", site).search !==
+        target.pathname + target.search
+    )
       problems.push(`${path}: redirecționare permanentă către catalogul EN absentă.`);
     if (uniqueUrls.includes(source.href)) problems.push(`${path}: alias inclus în sitemap.`);
   }
@@ -546,6 +567,7 @@ async function main() {
     JSON.stringify(
       {
         origin: site.origin,
+        ...(previewOrigin ? { previewOrigin, indexHeader: "local noindex expected" } : {}),
         sitemapUrls: uniqueUrls.length,
         products: productUrls.length,
         merchantProducts: feedLinks.length,

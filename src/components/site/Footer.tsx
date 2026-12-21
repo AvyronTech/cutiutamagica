@@ -1,5 +1,6 @@
 import { isEnglishStore, storeText } from "@/i18n/storefront";
 import { languagePair } from "@/lib/store-languages";
+import { storefrontMenuKeys, menuDestinations } from "@/lib/storefront-navigation";
 import { isJournalPath } from "@/features/journal/paths";
 import { useSyncExternalStore } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
@@ -72,7 +73,15 @@ const invitations = {
   },
 } as const;
 
-function footerInvitation(path: string) {
+function footerInvitation(pathname: string) {
+  const path = languagePair(pathname)?.ro ?? pathname;
+  if (path === "/cadouri-din-strainatate")
+    return {
+      title: "Trimite o cutiuță cadou, oriunde te-ai afla.",
+      to: "/cadouri-din-strainatate",
+      label: "Trimite o Cutiuță Cadou",
+    } as const;
+  if (path === "/arhiva-colectiilor") return invitations.catalog;
   if (path === "/livrare" || path === "/cont") return invitations.returns;
   if (path === "/comanda" || path === "/personalizeaza") return invitations.delivery;
   if (
@@ -101,6 +110,10 @@ export function Footer({ pathname }: { pathname: string }) {
   const english = isEnglishStore();
   const otherLanguage = english ? "ro" : "en";
   const invitation = footerInvitation(pathname);
+  const home = (pair?.ro ?? pathname) === "/";
+  const contextualItems = storefrontMenuKeys(pathname)
+    .filter((key) => !["delivery", "returns", "about"].includes(key))
+    .map((key) => menuDestinations[key]);
   const year = new Date().getFullYear();
   if (isJournalPath(pathname)) return <JournalFooter english={english} year={year} />;
   return (
@@ -121,7 +134,11 @@ export function Footer({ pathname }: { pathname: string }) {
               <div className="magic-footer-invitation-copy">
                 <h2>{storeText(invitation.title)}</h2>
               </div>
-              <Link to={invitation.to} className="magic-footer-cta">
+              <Link
+                to={invitation.to}
+                hash={invitation.to === "/cadouri-din-strainatate" ? "trimite-cadou" : undefined}
+                className="magic-footer-cta"
+              >
                 {storeText(invitation.label)} <span aria-hidden>↗</span>
               </Link>
             </div>
@@ -158,7 +175,10 @@ export function Footer({ pathname }: { pathname: string }) {
           {navGroups.map((group) => (
             <div key={group.title}>
               <strong>{storeText(group.title)}</strong>
-              {group.items
+              {(home || group.title !== "Alege cutiuța"
+                ? [...group.items]
+                : contextualItems.map(({ to, label }) => ({ to, label }))
+              )
                 .filter(
                   (item) =>
                     !(languagePair(pathname)?.ro === "/cos" && item.to === "/personalizeaza"),
@@ -175,7 +195,7 @@ export function Footer({ pathname }: { pathname: string }) {
                     {english && !languagePair(item.to) ? " (RO)" : ""}
                   </Link>
                 ))}
-              {group.title === "Alege cutiuța" && (
+              {home && group.title === "Alege cutiuța" && (
                 <a href={english ? "/en/journal" : "/jurnal"}>
                   {english ? "The Cutiuța Journal" : "Jurnalul Cutiuței"}
                 </a>
@@ -335,6 +355,12 @@ function JournalFooter({ english, year }: { english: boolean; year: number }) {
             </Link>
             <Link to="/personalizeaza">
               {english ? "Personalise your music box" : "Personalizează Cutiuța"}
+            </Link>
+            <Link to="/cadouri-din-strainatate">
+              {english ? "Send a gift to Romania" : "Cadou de departe"}
+            </Link>
+            <Link to="/arhiva-colectiilor">
+              {english ? "Collection archive" : "Arhiva colecțiilor"}
             </Link>
             <Link to="/livrare">{english ? "Delivery" : "Livrare"}</Link>
             <a href="mailto:contact@cutiutamagica.eu">{english ? "Contact us" : "Contact"}</a>

@@ -1,8 +1,5 @@
-/* Jurnalul Cutiuței — stiluri izolate. Toate regulile pornesc de la .journal,
-   cu excepția celor care ascund, doar pe paginile Jurnalului, elementele comune
-   ale magazinului (antet, subsol, „Înapoi”, animația de intrare). */
-
-body:has([data-journal]) :is(.site-header, .page-back-dock, .magic-scroll-rail),
+/* Jurnalul Cutiuței — stiluri editoriale izolate. Antetul comun, navigarea înapoi și meniul magazinului rămân accesibile. */
+body:has([data-journal]) .magic-scroll-rail,
 html:has([data-journal]) .page-story-loader {
   display: none !important;
 }

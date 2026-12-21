@@ -1,14 +1,12 @@
 import { ArrowDown, ArrowRight } from "lucide-react";
 import { journalUi } from "../content";
 import {
-  JOURNAL_INDEX_PATH,
   featuredJournalArticle,
   formatJournalDate,
   journalReadingMinutes,
   journalTheme,
   journalThemeArticles,
   latestJournalArticles,
-  otherJournalLang,
   visibleJournalThemes,
 } from "../logic";
 import type { JournalLang } from "../types";
@@ -25,7 +23,7 @@ export function JournalIndexPage({ lang }: { lang: JournalLang }) {
     .filter((article) => article.id !== featured.id)
     .slice(0, 3);
   return (
-    <JournalShell lang={lang} alternateHref={JOURNAL_INDEX_PATH[otherJournalLang(lang)]}>
+    <JournalShell lang={lang}>
       <section className="journal-hero" aria-labelledby="journal-hero-title">
         <picture className="journal-hero__photo" aria-hidden="true">
           <source media="(max-width: 767px)" srcSet="/scenes/library-mobile.webp" />

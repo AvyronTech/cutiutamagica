@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -43,6 +44,22 @@ beforeAll(() => {
 afterAll(() => sql?.close());
 
 describe("Can’t Help Falling in Love launch", () => {
+  it("marks generated Merchant feed photographs and copy with verified provenance", async () => {
+    const product = (await catalog()).find((p) => p.slug === slug)!;
+    const feed = renderGoogleMerchantFeed([product]);
+    expect(feed).toContain(
+      "<g:digital_source_type>trained_algorithmic_media</g:digital_source_type>",
+    );
+    for (const name of ["card", "1", "3", "5", "6"]) {
+      const image = readFileSync(`public/produse/falling-in-love/${name}.webp`);
+      expect(image.includes(Buffer.from("trainedAlgorithmicMedia"))).toBe(true);
+      const record = sql
+        .prepare("SELECT checksum_sha256 FROM product_media WHERE id=?")
+        .get(`media_falling_in_love_${name}`);
+      expect(record?.checksum_sha256).toBe(createHash("sha256").update(image).digest("hex"));
+    }
+  });
+
   it("publishes authoritative catalog, inventory and reference price with generated internal codes", async () => {
     const products = await catalog();
     const product = products.find((p) => p.slug === slug)!;

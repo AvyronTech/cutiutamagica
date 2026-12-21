@@ -5,7 +5,7 @@ import type { WebsiteOrderPublicResult } from "./order-contracts";
 const measurementId = "G-SPE00VWPQ7";
 const site = "https://cutiutamagica.eu";
 const publicPath =
-  /^\/(?:produse|cadouri(?:\/[a-z0-9-]+)?|produs-cutiuta-muzicala-[a-z0-9-]+|personalizeaza|ghid-cadouri-personalizate|despre-cutiuta|despre-noi|livrare|retur|retragere|magic-rewards|cos|comanda)?$/;
+  /^\/(?:produse|articole\/[a-z0-9-]+|cadouri(?:\/[a-z0-9-]+)?|produs-cutiuta-muzicala-[a-z0-9-]+|personalizeaza|ghid-cadouri-personalizate|despre-cutiuta|despre-noi|livrare|retur|retragere|magic-rewards|cos|comanda)?$/;
 let frame: HTMLIFrameElement | undefined;
 let pending: unknown[][] = [];
 let ready = false;
@@ -123,9 +123,10 @@ export function listenGoogleConsent() {
   const stop = subscribeConsent(googlePageView);
   const click = (event: MouseEvent) => {
     if (!enabled() || !(event.target instanceof Element)) return;
-    const anchor = event.target.closest("a[href]");
+    const anchor =
+      event.target.closest("a[href]") ?? event.target.closest("button[data-growth-target]");
     if (!anchor || anchor.closest(".product-share")) return;
-    const href = anchor.getAttribute("href") ?? "";
+    const href = anchor.getAttribute("href") ?? anchor.getAttribute("data-growth-target") ?? "";
     let target: URL;
     try {
       target = new URL(href, site);
@@ -140,7 +141,8 @@ export function listenGoogleConsent() {
     if (
       target.origin === site &&
       (publicPath.test(target.pathname) || languagePair(target.pathname)) &&
-      target.pathname !== "/comanda"
+      target.pathname !== "/comanda" &&
+      target.pathname !== location.pathname
     )
       googleShopEvent("navigation_click", { destination: target.pathname, placement });
     else if (

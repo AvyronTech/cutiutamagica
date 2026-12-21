@@ -1,3 +1,5 @@
+import { journalLanguagePaths } from "@/features/journal/paths";
+
 export const englishPaths: Record<string, string> = {
   "/": "/en",
   "/cos": "/en/cart",
@@ -7,13 +9,11 @@ export const englishPaths: Record<string, string> = {
   "/livrare": "/en/delivery",
   "/retur": "/en/returns",
   "/ghid-cadouri-personalizate": "/en/gift-guides",
-};
-// Editorial pages remain in the local refinement batch until the combined release.
-const previewEnglishPaths: Record<string, string> = {
+
   "/cadouri-din-strainatate": "/en/send-a-gift-to-romania",
   "/arhiva-colectiilor": "/en/collection-archive",
 };
-const pairs = Object.entries({ ...englishPaths, ...previewEnglishPaths });
+const pairs = Object.entries({ ...englishPaths, ...journalLanguagePaths });
 const productRoutes = { ro: "/produs-cutiuta-muzicala-", en: "/en/music-box/" };
 export function languagePair(path: string) {
   const clean = path.replace(/\/+$/, "") || "/";

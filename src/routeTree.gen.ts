@@ -52,6 +52,7 @@ import { Route as AuthenticatedAdminChatRouteImport } from './routes/_authentica
 import { Route as AuthenticatedAdminCustomersRouteImport } from './routes/_authenticated/admin/customers'
 import { Route as AuthenticatedAdminDropshippingRouteImport } from './routes/_authenticated/admin/dropshipping'
 import { Route as AuthenticatedAdminEmailRouteImport } from './routes/_authenticated/admin/email'
+import { Route as AuthenticatedAdminExperiencesRouteImport } from './routes/_authenticated/admin/experiences'
 import { Route as AuthenticatedAdminFinanciarRouteImport } from './routes/_authenticated/admin/financiar'
 import { Route as AuthenticatedAdminIntegrationsRouteImport } from './routes/_authenticated/admin/integrations'
 import { Route as AuthenticatedAdminInventoryRouteImport } from './routes/_authenticated/admin/inventory'
@@ -309,6 +310,12 @@ const AuthenticatedAdminEmailRoute = AuthenticatedAdminEmailRouteImport.update({
   path: '/email',
   getParentRoute: () => AuthenticatedAdminRouteRoute,
 } as any)
+const AuthenticatedAdminExperiencesRoute =
+  AuthenticatedAdminExperiencesRouteImport.update({
+    id: '/experiences',
+    path: '/experiences',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
 const AuthenticatedAdminFinanciarRoute =
   AuthenticatedAdminFinanciarRouteImport.update({
     id: '/financiar',
@@ -546,6 +553,7 @@ export interface FileRoutesByFullPath {
   '/admin/customers': typeof AuthenticatedAdminCustomersRoute
   '/admin/dropshipping': typeof AuthenticatedAdminDropshippingRoute
   '/admin/email': typeof AuthenticatedAdminEmailRoute
+  '/admin/experiences': typeof AuthenticatedAdminExperiencesRoute
   '/admin/financiar': typeof AuthenticatedAdminFinanciarRoute
   '/admin/integrations': typeof AuthenticatedAdminIntegrationsRoute
   '/admin/inventory': typeof AuthenticatedAdminInventoryRoute
@@ -622,6 +630,7 @@ export interface FileRoutesByTo {
   '/admin/customers': typeof AuthenticatedAdminCustomersRoute
   '/admin/dropshipping': typeof AuthenticatedAdminDropshippingRoute
   '/admin/email': typeof AuthenticatedAdminEmailRoute
+  '/admin/experiences': typeof AuthenticatedAdminExperiencesRoute
   '/admin/financiar': typeof AuthenticatedAdminFinanciarRoute
   '/admin/integrations': typeof AuthenticatedAdminIntegrationsRoute
   '/admin/inventory': typeof AuthenticatedAdminInventoryRoute
@@ -700,6 +709,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/customers': typeof AuthenticatedAdminCustomersRoute
   '/_authenticated/admin/dropshipping': typeof AuthenticatedAdminDropshippingRoute
   '/_authenticated/admin/email': typeof AuthenticatedAdminEmailRoute
+  '/_authenticated/admin/experiences': typeof AuthenticatedAdminExperiencesRoute
   '/_authenticated/admin/financiar': typeof AuthenticatedAdminFinanciarRoute
   '/_authenticated/admin/integrations': typeof AuthenticatedAdminIntegrationsRoute
   '/_authenticated/admin/inventory': typeof AuthenticatedAdminInventoryRoute
@@ -779,6 +789,7 @@ export interface FileRouteTypes {
     | '/admin/customers'
     | '/admin/dropshipping'
     | '/admin/email'
+    | '/admin/experiences'
     | '/admin/financiar'
     | '/admin/integrations'
     | '/admin/inventory'
@@ -855,6 +866,7 @@ export interface FileRouteTypes {
     | '/admin/customers'
     | '/admin/dropshipping'
     | '/admin/email'
+    | '/admin/experiences'
     | '/admin/financiar'
     | '/admin/integrations'
     | '/admin/inventory'
@@ -932,6 +944,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/customers'
     | '/_authenticated/admin/dropshipping'
     | '/_authenticated/admin/email'
+    | '/_authenticated/admin/experiences'
     | '/_authenticated/admin/financiar'
     | '/_authenticated/admin/integrations'
     | '/_authenticated/admin/inventory'
@@ -1307,6 +1320,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminEmailRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
+    '/_authenticated/admin/experiences': {
+      id: '/_authenticated/admin/experiences'
+      path: '/experiences'
+      fullPath: '/admin/experiences'
+      preLoaderRoute: typeof AuthenticatedAdminExperiencesRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
     '/_authenticated/admin/financiar': {
       id: '/_authenticated/admin/financiar'
       path: '/financiar'
@@ -1571,6 +1591,7 @@ interface AuthenticatedAdminRouteRouteChildren {
   AuthenticatedAdminCustomersRoute: typeof AuthenticatedAdminCustomersRoute
   AuthenticatedAdminDropshippingRoute: typeof AuthenticatedAdminDropshippingRoute
   AuthenticatedAdminEmailRoute: typeof AuthenticatedAdminEmailRoute
+  AuthenticatedAdminExperiencesRoute: typeof AuthenticatedAdminExperiencesRoute
   AuthenticatedAdminFinanciarRoute: typeof AuthenticatedAdminFinanciarRoute
   AuthenticatedAdminIntegrationsRoute: typeof AuthenticatedAdminIntegrationsRoute
   AuthenticatedAdminInventoryRoute: typeof AuthenticatedAdminInventoryRoute
@@ -1614,6 +1635,7 @@ const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren
     AuthenticatedAdminCustomersRoute: AuthenticatedAdminCustomersRoute,
     AuthenticatedAdminDropshippingRoute: AuthenticatedAdminDropshippingRoute,
     AuthenticatedAdminEmailRoute: AuthenticatedAdminEmailRoute,
+    AuthenticatedAdminExperiencesRoute: AuthenticatedAdminExperiencesRoute,
     AuthenticatedAdminFinanciarRoute: AuthenticatedAdminFinanciarRoute,
     AuthenticatedAdminIntegrationsRoute: AuthenticatedAdminIntegrationsRoute,
     AuthenticatedAdminInventoryRoute: AuthenticatedAdminInventoryRoute,

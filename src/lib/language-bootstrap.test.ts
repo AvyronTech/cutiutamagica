@@ -1,3 +1,4 @@
+import { journalLanguagePaths } from "@/features/journal/paths";
 import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 import { languageBootstrap } from "./language-bootstrap";
@@ -7,6 +8,7 @@ describe("early language preference", () => {
   it("matches the established language policy, preserving canonical bots and manual choices", () => {
     for (const pathname of [
       ...Object.keys(englishPaths),
+      ...Object.keys(journalLanguagePaths),
       "/produs-cutiuta-muzicala-pisicuta-si-luna",
       "/produs-cutiuta-muzicala-model-viitor/",
       "/produs-cutiuta-muzicala-",

@@ -14,6 +14,7 @@ import {
   Repeat2,
   ShieldCheck,
   Sparkles,
+  Gift,
   Star,
   UserRound,
 } from "lucide-react";
@@ -82,6 +83,7 @@ const statusLabels: Record<PersonalizationRequestSummary["status"], string> = {
 type CustomerBilling = {
   orders: Array<{
     orderNumber: string;
+    directGift?: number;
     orderStatus: string;
     paymentStatus: string;
     totalBani: number;
@@ -145,6 +147,7 @@ const sectionIcons = {
   comenzi: Package,
   beneficii: Star,
   calendar: CalendarDays,
+  cadouri: Gift,
   portofel: CreditCard,
   profil: UserRound,
 };
@@ -647,6 +650,48 @@ function CustomerAccount() {
         </details>
       </section>
 
+      {section === "cadouri" && (
+        <section className="customer-profile-panel space-y-4" aria-label="Cadouri și povești">
+          <h2 className="text-xl font-semibold">Cadouri și povești</h2>
+          <p>Pregătește o surpriză pentru cineva drag sau descoperă semnificația unei melodii.</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {[
+              {
+                to: "/cadouri-din-strainatate",
+                title: "Cadou de departe",
+                detail: "Trimite direct în România, cu felicitare și plată online.",
+              },
+              {
+                to: "/personalizeaza",
+                title: "Atelierul tău",
+                detail: "Creează o cutiuță cu o fotografie și o melodie.",
+              },
+              {
+                to: "/jurnal",
+                title: "Jurnalul Cutiuței",
+                detail: "Povești, melodii, ghiduri de alegere și întreținere.",
+              },
+              {
+                to: "/arhiva-colectiilor",
+                title: "Arhiva colecțiilor",
+                detail: "Modele din trecut, colecția actuală și ce urmează.",
+              },
+            ].map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                className="rounded-xl border border-amber-900/20 bg-white/70 p-4 text-slate-800"
+              >
+                <strong>{item.title} ↗</strong>
+                <p className="mt-1 text-sm text-slate-600">{item.detail}</p>
+              </Link>
+            ))}
+          </div>
+          <Link to="/cont" hash="comenzi" className="magic-button">
+            Vezi comenzile tale
+          </Link>
+        </section>
+      )}
       <CustomerMagicCenter key={account.data.id} accountId={account.data.id} section={section} />
 
       <section
@@ -686,6 +731,11 @@ function CustomerAccount() {
                     >
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
                         <strong>{order.orderNumber}</strong>
+                        {Boolean(order.directGift) && (
+                          <span className="ml-2 text-xs font-medium text-amber-800">
+                            Cadou de departe
+                          </span>
+                        )}
                         <time dateTime={order.placedAt} className="text-xs text-slate-500">
                           {new Intl.DateTimeFormat("ro-RO", { dateStyle: "medium" }).format(
                             new Date(order.placedAt),

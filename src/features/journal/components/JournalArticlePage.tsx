@@ -5,11 +5,9 @@ import { ProductPrice } from "@/components/site/ProductPrice";
 import { journalUi } from "../content";
 import {
   formatJournalDate,
-  journalArticlePath,
   journalHeadings,
   journalReadingMinutes,
   journalTheme,
-  otherJournalLang,
   relatedJournalArticles,
 } from "../logic";
 import type { JournalArticle, JournalBlock, JournalLang } from "../types";
@@ -108,11 +106,7 @@ export function JournalArticlePage({
   const related = relatedJournalArticles(article);
   const portrait = article.hero.height > article.hero.width;
   return (
-    <JournalShell
-      lang={lang}
-      alternateHref={journalArticlePath(article, otherJournalLang(lang))}
-      tone={article.tone}
-    >
+    <JournalShell lang={lang} tone={article.tone}>
       <ReadingProgress targetId="journal-article" label={ui.minutes(journalReadingMinutes(copy))} />
       <article id="journal-article" className="journal-article">
         <header className="journal-article__hero" data-shape={portrait ? "portrait" : "wide"}>
@@ -269,7 +263,7 @@ export function JournalArticlePage({
 export function JournalNotFound({ lang }: { lang: JournalLang }) {
   const ui = journalUi[lang];
   return (
-    <JournalShell lang={lang} alternateHref={lang === "ro" ? "/en/journal" : "/jurnal"}>
+    <JournalShell lang={lang}>
       <section className="journal-missing">
         <p className="journal-eyebrow journal-eyebrow--ink">{ui.journal}</p>
         <h1>{ui.notFoundTitle}</h1>
