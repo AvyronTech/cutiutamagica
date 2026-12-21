@@ -17850,6 +17850,7 @@ body.product-lightbox-open
   pointer-events: none;
 }
 .upcoming-viewport {
+  position: relative;
   width: min(790px, calc(100% - 48px));
   margin-top: 18px;
 }
@@ -17862,11 +17863,16 @@ body.product-lightbox-open
   aspect-ratio: 1.48;
 }
 .upcoming-copy {
-  padding: 12px;
+  padding: 15px;
   background: #1e1b1b;
 }
 .upcoming-copy h3 {
-  font-size: 18px;
+  font-size: 21px;
+}
+.upcoming-copy > p:not(.scene-eyebrow) {
+  font-size: 13px;
+  line-height: 1.55;
+  margin-bottom: 0;
 }
 .upcoming-scene > .carousel-controls {
   margin-top: 12px;

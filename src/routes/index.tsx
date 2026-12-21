@@ -57,7 +57,6 @@ function Index() {
   const heroProducts = products
     .filter(isAvailable)
     .sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)));
-  const upcoming = products.filter((p) => !isAvailable(p));
   const collectionSchema = {
     "@context": "https://schema.org",
     "@type": "ItemList",
@@ -220,7 +219,7 @@ function Index() {
             />
           }
         />
-        <UpcomingCollection products={upcoming} />
+        <UpcomingCollection />
         <MagicVote />
         <PersonalizationSpotlight />
         <section className="story-invitation" data-world="future">
