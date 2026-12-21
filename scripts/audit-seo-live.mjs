@@ -588,6 +588,8 @@ async function main() {
     "/produs-cutiuta-muzicala-%7B$slug%7D",
     "/cadouri/$ocazie",
     "/&",
+    "/$",
+    "/%24",
   ];
   await mapLimited(missingPaths, async (path) => {
     const { response } = await request(new URL(path, site));

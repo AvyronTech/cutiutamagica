@@ -200,6 +200,15 @@ try {
     if (path.includes("melod"))
       assert(html.includes("You Are My Sunshine") && html.includes("pisicuta-si-luna"));
   }
+  for (const path of ["/$", "/%24"]) {
+    const response = await runtime.dispatchFetch(origin + path, {
+      redirect: "manual",
+      headers: { accept: "text/html" },
+    });
+    assert.equal(response.status, 404);
+    assert.equal(response.headers.get("x-robots-tag"), "noindex, nofollow");
+    assert(!response.headers.has("location"));
+  }
   const filtered = await runtime.dispatchFetch(origin + "/en/gift-finder?result=qa");
   assert.equal(filtered.headers.get("x-robots-tag"), "noindex, follow");
   const sitemap = (await (await runtime.dispatchFetch(origin + "/sitemap.txt")).text())
