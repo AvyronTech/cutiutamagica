@@ -57,7 +57,9 @@ for (const [engine, viewport, executablePath] of [
       });
       assert.equal(response.status(), 200, path);
       await page.locator("h1").first().waitFor();
-      await page.waitForFunction(() => document.readyState !== "loading");
+      // Exercise the hydrated page and finish its initial API requests before the
+      // next full-document navigation. WebKit reports interrupted fetches as errors.
+      await page.waitForLoadState("networkidle");
       const title = await page.title();
       const h1 = await page.locator("h1").first().innerText();
       assert.ok(title && h1, path);
@@ -69,11 +71,6 @@ for (const [engine, viewport, executablePath] of [
         const canonical = await page.locator('link[rel="canonical"]').getAttribute("href");
         assert.equal(canonical, "https://cutiutamagica.eu" + path);
       }
-      // The account pages fetch provider capabilities on hydration. Wait for those
-      // requests to complete before navigating; WebKit reports an aborted fetch as a page error.
-      if (["/auth", "/cont", "/cos"].includes(path)) {
-        await page.waitForLoadState("networkidle");
-      }
       if (
         [
           "/jurnal",
@@ -83,7 +80,6 @@ for (const [engine, viewport, executablePath] of [
           "/produs-cutiuta-muzicala-falling-in-love",
         ].includes(path)
       ) {
-        await page.waitForLoadState("networkidle");
         const menu = page.getByRole("button", { name: /Meniu utilizator|User menu/, exact: true });
         await menu.click();
         const panel = page.locator(".atelier-menu-panel");
