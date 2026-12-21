@@ -1,6 +1,6 @@
-## 21 decembrie 2026 · Capitolele 04 și 05 (lot local, nepublicat)
+## 21 decembrie 2026 · Capitolele 04 și 05 (pregătite pentru publicare)
 
-Ramura `codex/upcoming-collection-20261221` conține noile trei prezentări ale capitolului 04 și Vot Magic în capitolul 05, cu secțiunea administrativă distinctă și migrarea 0151. [Handoff Vot Magic](handoff/2026-12-21-magic-vote.md). Publicarea este încă în așteptare.
+Ramura `codex/upcoming-collection-20261221` conține noile trei prezentări ale capitolului 04 și Vot Magic în capitolul 05, cu secțiunea administrativă distinctă și migrarea 0151. [Handoff Vot Magic](handoff/2026-12-21-magic-vote.md). [Raportul tehnic și măsurătorile PageSpeed](qa/2026-12-21-landing-vote-performance-release.md) consemnează optimizările responsive, verificările locale și ordinea publicării autorizate.
 
 ## 21 decembrie 2026 · Corporate și Magic Digital Experiences, publicate
 

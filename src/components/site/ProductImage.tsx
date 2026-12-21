@@ -47,7 +47,9 @@ export function ProductImage({
   thumbnail = false,
 }: Props) {
   const thumbnailSrc =
-    thumbnail && hasOptimizedVariants(src) ? src.replace(/\.webp$/, "-thumb.webp") : null;
+    thumbnail && hasOptimizedVariants(src) && !/^\/produse\/(?:preview|vot)\//.test(src)
+      ? src.replace(/\.webp$/, "-thumb.webp")
+      : null;
   const [resolvedSrc, setResolvedSrc] = useState(thumbnailSrc ?? src);
   const imageRef = useRef<HTMLImageElement>(null);
   useEffect(() => setResolvedSrc(thumbnailSrc ?? src), [src, thumbnailSrc]);
@@ -85,10 +87,19 @@ export function ProductImage({
     return img;
 
   const base = resolvedSrc.slice(0, -".webp".length);
-  const responsive =
-    base.startsWith("/produse/falling-in-love/") || base.startsWith("/produse/preview/");
-  const avif = responsive ? `${base}.avif 640w, ${base}@2x.avif 1120w` : `${base}.avif`;
-  const webp = responsive ? `${resolvedSrc} 640w, ${base}@2x.webp 1120w` : resolvedSrc;
+  const preview = base.startsWith("/produse/preview/");
+  const vote = base.startsWith("/produse/vot/");
+  const responsive = base.startsWith("/produse/falling-in-love/") || preview;
+  const avif = responsive
+    ? `${preview ? `${base}-384.avif 384w, ` : ""}${base}.avif 640w, ${base}@2x.avif 1120w`
+    : vote
+      ? `${base}-256.avif 256w, ${base}.avif 480w`
+      : `${base}.avif`;
+  const webp = responsive
+    ? `${preview ? `${base}-384.webp 384w, ` : ""}${resolvedSrc} 640w, ${base}@2x.webp 1120w`
+    : vote
+      ? `${base}-256.webp 256w, ${resolvedSrc} 480w`
+      : resolvedSrc;
   return (
     <picture className="contents">
       <source

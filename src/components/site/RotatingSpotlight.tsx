@@ -6,6 +6,8 @@ import potterSmall from "@/assets/performance/hp-keeper-card-384.avif?no-inline"
 import potterMedium from "@/assets/performance/hp-keeper-card-544.avif?no-inline";
 import sunshineSmall from "@/assets/performance/sunshine-card-384.avif?no-inline";
 import sunshineMedium from "@/assets/performance/sunshine-card-544.avif?no-inline";
+import loveSmall from "@/assets/performance/falling-in-love-card-384.avif?no-inline";
+import loveMedium from "@/assets/performance/falling-in-love-card-544.avif?no-inline";
 import { storeText } from "@/i18n/storefront";
 import { useCallback, useEffect, useRef, useState } from "react";
 import useEmblaCarousel from "embla-carousel-react";
@@ -39,6 +41,7 @@ const responsiveCards = {
   "/produse/got-winter/card": [winterSmall, winterMedium],
   "/produse/hp-keeper/card": [potterSmall, potterMedium],
   "/produse/sunshine/card": [sunshineSmall, sunshineMedium],
+  "/produse/falling-in-love/card": [loveSmall, loveMedium],
 };
 
 function SpotlightCard({
@@ -72,9 +75,9 @@ function SpotlightCard({
           className="spotlight-card__image"
           avifSrcSet={
             imageVariants &&
-            `${imageVariants[0]} 384w, ${imageVariants[1]} 544w, ${imageBase}.avif 640w`
+            `${imageVariants[0]} 384w, ${imageVariants[1]} 544w, ${imageBase}.avif 640w${imageBase === "/produse/falling-in-love/card" ? `, ${imageBase}@2x.avif 1120w` : ""}`
           }
-          sizes="(max-width: 640px) 78vw, 330px"
+          sizes="(max-width: 767px) min(292px, calc(100vw - 96px)), 346px"
           width={720}
           height={720}
         />

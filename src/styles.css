@@ -6187,10 +6187,7 @@ body::-webkit-scrollbar,
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.05em;
-  transition:
-    background 180ms ease,
-    border-color 180ms ease,
-    transform 180ms ease;
+  transition: transform 180ms ease;
 }
 .spotlight-card__actions {
   display: grid;
@@ -6246,8 +6243,7 @@ body::-webkit-scrollbar,
   letter-spacing: 0.04em;
   transition:
     filter 180ms ease,
-    transform 180ms ease,
-    box-shadow 180ms ease;
+    transform 180ms ease;
 }
 .spotlight-card__add:hover,
 .spotlight-card__add:focus-visible {
@@ -16272,8 +16268,7 @@ body.product-lightbox-open
   transition:
     opacity 0.58s ease,
     translate 0.72s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.72s cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 0.25s ease;
+    transform 0.72s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .hero-photo-caption {
