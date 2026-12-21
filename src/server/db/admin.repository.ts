@@ -344,6 +344,7 @@ export async function searchAdminOrders(
     status: AdminOrderStatus | "Toate";
     productId?: string;
     personalized?: boolean;
+    attention?: boolean;
     cursor?: { placedAt: string; id: string };
   },
 ) {
@@ -357,6 +358,8 @@ export async function searchAdminOrders(
     clauses.push("vo.channel_code=?");
     params.push(input.section);
   }
+  if (input.attention)
+    clauses.push("EXISTS(SELECT 1 FROM v_order_attention a WHERE a.order_id=vo.id)");
   if (input.productId) {
     clauses.push(
       "EXISTS (SELECT 1 FROM order_items oi WHERE oi.order_id=vo.id AND oi.product_id=?)",
@@ -395,8 +398,21 @@ export async function searchAdminOrders(
     ORDER BY vo.placed_at DESC, vo.id DESC LIMIT 51`);
   const { results } = await (params.length ? query.bind(...params) : query).all<DbRow>();
   const last = results[49];
+  const orders = results.slice(0, 50).map(mapOrder);
+  if (input.attention && orders.length) {
+    const reasons = await db
+      .prepare(
+        "SELECT order_id,kind,since,state,evidence FROM v_order_attention WHERE order_id IN (SELECT value FROM json_each(?1)) ORDER BY kind",
+      )
+      .bind(JSON.stringify(orders.map((o) => o.id)))
+      .all<{ order_id: string } & import("@/lib/order-attention").OrderAttention>();
+    for (const order of orders)
+      order.attention = reasons.results
+        .filter((r) => r.order_id === order.id)
+        .map(({ order_id: _, ...reason }) => reason);
+  }
   return {
-    orders: results.slice(0, 50).map(mapOrder),
+    orders,
     next:
       results.length > 50
         ? { placedAt: stringValue(last.placed_at), id: stringValue(last.id) }

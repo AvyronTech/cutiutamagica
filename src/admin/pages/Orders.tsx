@@ -1,3 +1,5 @@
+import { AttentionSettingsPanel, AttentionReasons } from "./OrderAttention";
+import { OrderMarginPanel } from "./OrderMargins";
 import { OrderMagicCards } from "./OrderMagicCards";
 import DispatchNoticePanel from "./DispatchNoticePanel";
 import DeliveryFailurePanel, { ManualFailureAction } from "./DeliveryFailurePanel";
@@ -339,6 +341,7 @@ function OrderDetailPanel({
               Comandă
             </p>
             <OrderAmounts order={order} marketplaceManaged={marketplaceManaged} />
+            <OrderMarginPanel id={order.id} />
             <dl className="mt-3">
               <OrderDelivery order={order} marketplaceManaged={marketplaceManaged} />
               <OrderPayment
@@ -846,6 +849,7 @@ export default function Orders({
   const [selectedStatus, setSelectedStatus] = useState<AdminOrderStatus | "Toate">("Toate");
   const [productId, setProductId] = useState("");
   const [personalized, setPersonalized] = useState(false);
+  const [attention, setAttention] = useState(false);
   const [activeOrder, setSelectedOrder] = useState<AdminOrder | null>(null);
   const [showFilters, setShowFilters] = useState(false);
   const [operationsOpen, setOperationsOpen] = useState(false);
@@ -857,6 +861,7 @@ export default function Orders({
     status: selectedStatus,
     productId: productId || undefined,
     personalized: personalized || undefined,
+    attention: attention || undefined,
   };
   const sectionsQuery = useQuery({
     queryKey: ["admin", "orders", "sections"],
@@ -1065,6 +1070,15 @@ export default function Orders({
           ))}
         </div>
       </nav>
+      <button
+        type="button"
+        aria-pressed={attention}
+        onClick={() => setAttention((a) => !a)}
+        className="rounded border border-amber-400/40 px-3 py-2 text-sm text-amber-200"
+      >
+        {attention ? "✓ " : ""}Necesită atenție
+      </button>
+      {attention && <AttentionSettingsPanel />}
       {sectionsQuery.isError && (
         <p role="alert">Secțiunile pe platforme nu au putut fi încărcate.</p>
       )}
@@ -1202,6 +1216,7 @@ export default function Orders({
                   <Eye className="hidden h-4 w-4 text-slate-600 group-hover:text-purple-400 md:block" />
                 </div>
               </div>
+              {order.attention?.length ? <AttentionReasons items={order.attention} /> : null}
             </button>
           ))}
         </div>

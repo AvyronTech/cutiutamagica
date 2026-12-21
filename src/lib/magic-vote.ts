@@ -36,4 +36,10 @@ export type AdminVoteCandidate = VoteCandidate & {
   votes_7d: number;
   votes_30d: number;
   last_vote_at: string | null;
+  subscriptions?: number;
+  notifications_sent?: number;
+  notifications_pending?: number;
+  notifications_review?: number;
+  activated_at?: string | null;
+  notification_product_id?: string | null;
 };

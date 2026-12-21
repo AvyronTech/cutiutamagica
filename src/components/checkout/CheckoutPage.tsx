@@ -1,3 +1,5 @@
+import { WorkshopApprovedSummary } from "./WorkshopApprovedSummary";
+import type { ApprovedWorkshop } from "@/lib/workshop-approved";
 import * as Dialog from "@radix-ui/react-dialog";
 import { WorkshopCartPending } from "@/components/workshop/WorkshopCartPending";
 import { GiftModeFields } from "@/components/site/GiftMode";
@@ -161,6 +163,22 @@ export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {})
         fragranceUnits: item.fragranceUnits,
         extras: item.extras,
       }));
+  const personalizedLines = orderLines
+    .filter((line) => line.productId.startsWith("studio-"))
+    .map((line) => ({ id: line.productId.slice(7), quantity: line.quantity }));
+  const summaryQuery = useQuery({
+    queryKey: ["workshop-approved-summary", account.data?.id, personalizedLines.map((l) => l.id)],
+    enabled: hasPersonalization && Boolean(account.data?.id) && personalizedLines.length > 0,
+    queryFn: () =>
+      Promise.all(
+        personalizedLines.map((l) =>
+          reviewApi<ApprovedWorkshop>(`/api/v1/workshop/configurations/${l.id}/summary`),
+        ),
+      ),
+    retry: false,
+    staleTime: 0,
+  });
+  const [approvedSummaryKey, setApprovedSummaryKey] = useState("");
   const trackedLines = orderLines.map((item) => ({ id: item.productId, qty: item.quantity }));
   const productsTotal = workshop ? workshop.totalBani / 100 : totals.productsTotal;
   const cartServices = workshop ? 0 : totals.fragrance + totals.extraMagic;
@@ -562,6 +580,19 @@ export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {})
     if (config.shipping.freeOver != null && productsAfterCode >= config.shipping.freeOver) return 0;
     return config.shipping.standardPrice;
   }, [config, shippingOption, productsAfterCode, activeQuote]);
+  const approvedKey = JSON.stringify({
+    configurations: personalizedLines,
+    subtotal: productsAfterCode + cartServices,
+    shippingCost,
+    shippingOption,
+    quote: activeQuote?.id,
+  });
+  const summaryApproved = Boolean(
+    summaryQuery.data &&
+    summaryQuery.data.length === personalizedLines.length &&
+    !summaryQuery.isError &&
+    approvedSummaryKey === approvedKey,
+  );
   const homeDeliveryPreview =
     shippingOption === "home_delivery"
       ? shippingCost
@@ -785,6 +816,8 @@ export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {})
     if (!config) return fail("Așteaptă încărcarea opțiunilor de plată și livrare.");
     if (!consent) return fail("Confirmă termenii comenzii și politica de retur.");
     if (totalQty === 0 && !submissionLocked) return fail("Coșul este gol.");
+    if (!submissionLocked && hasPersonalization && !summaryApproved)
+      return fail("Confirmă fișa actuală a personalizării înainte de comandă.");
     if (submissionInFlight.current) return;
     if (shippingOption === "easybox" && (!easyboxLocker || !activeQuote))
       return fail("Alege un easybox și confirmă tariful înainte de comandă.", deliveryPanel);
@@ -1480,27 +1513,30 @@ export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {})
           </button>
         </div>
       )}
-      {workshop && (
-        <dl className="work-checkout-totals">
-          <div>
-            <dt>{storeText("Cutiuță personalizată")}</dt>
-            <dd>{money(productsAfterCode)}</dd>
-          </div>
-          <div>
-            <dt>{storeText("Livrare")}</dt>
-            <dd>{shippingCost == null ? storeText("De confirmat") : money(shippingCost)}</dd>
-          </div>
-          {shippingCost != null && (
-            <div>
-              <dt>{storeText("Total de plată")}</dt>
-              <dd>{money(productsAfterCode + shippingCost)}</dd>
-            </div>
-          )}
-        </dl>
+      {hasPersonalization && (
+        <WorkshopApprovedSummary
+          lines={(summaryQuery.data ?? []).map((summary) => ({
+            summary,
+            quantity: personalizedLines.find((l) => l.id === summary.id)?.quantity ?? 1,
+          }))}
+          loading={summaryQuery.isPending && Boolean(account.data?.id)}
+          error={summaryQuery.isError || !account.data?.id}
+          shipping={shippingCost}
+          subtotal={productsAfterCode + cartServices}
+          total={shippingCost === null ? null : productsAfterCode + cartServices + shippingCost}
+          approved={summaryApproved}
+          onApprove={(value) => setApprovedSummaryKey(value ? approvedKey : "")}
+          onEdit={workshop?.onClose}
+        />
       )}
       <button
         ref={inlineSubmitRef}
-        disabled={submitting || (totalQty === 0 && !submissionLocked) || !config}
+        disabled={
+          submitting ||
+          (totalQty === 0 && !submissionLocked) ||
+          !config ||
+          (hasPersonalization && !summaryApproved && !submissionLocked)
+        }
         type="submit"
         className="checkout-submit-action w-full disabled:cursor-not-allowed disabled:opacity-50"
       >
@@ -1997,7 +2033,12 @@ export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {})
               <button
                 form="checkout-form"
                 type="submit"
-                disabled={submitting || (totalQty === 0 && !submissionLocked) || !config}
+                disabled={
+                  submitting ||
+                  (totalQty === 0 && !submissionLocked) ||
+                  !config ||
+                  (hasPersonalization && !summaryApproved && !submissionLocked)
+                }
                 aria-label="Finalizează comanda"
                 className="checkout-submit-action checkout-mobile-submit ml-auto min-h-11 flex-1 disabled:cursor-not-allowed disabled:opacity-50"
               >

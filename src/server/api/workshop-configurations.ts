@@ -1,3 +1,4 @@
+import { approvedWorkshopSummary } from "@/lib/workshop-approved";
 import { workshopMelodyTitle } from "@/lib/workshop";
 import { mediaApprovalSql, localMediaPreview } from "../media-policy";
 import { z } from "zod";
@@ -43,12 +44,14 @@ export async function handleWorkshopFiles(request: Request, env: Env) {
   const availability = path.match(
     /^\/api\/v1\/workshop\/configurations\/([a-f0-9-]{36})\/availability$/,
   );
+  const summary = path.match(/^\/api\/v1\/workshop\/configurations\/([a-f0-9-]{36})\/summary$/);
   const recovery = path.match(/^\/api\/v1\/workshop\/configurations\/([a-f0-9-]{36})\/recovery$/);
   const draft = path === "/api/v1/workshop/draft",
     ownedImage = path.match(/^\/api\/v1\/workshop\/images\/([a-f0-9-]{36})$/);
   if (
     !availability &&
     !recovery &&
+    !summary &&
     !draft &&
     !ownedImage &&
     !["/api/v1/workshop/images", "/api/v1/workshop/configurations"].includes(path)
@@ -58,6 +61,49 @@ export async function handleWorkshopFiles(request: Request, env: Env) {
     const user = await currentReviewer(request, env);
     if (!user)
       throw reviewFailure("Autentifică-te în contul tău pentru a salva configurația.", 401);
+    if (summary) {
+      if (request.method !== "GET") throw reviewFailure("Metodă nepermisă.", 405);
+      const config = await env.DB.prepare(
+        "SELECT snapshot_json,total_bani,inside_id,outside_id FROM studio_configurations WHERE id=?1 AND account_id=?2",
+      )
+        .bind(summary[1], user.id)
+        .first<{
+          snapshot_json: string;
+          total_bani: number;
+          inside_id: string | null;
+          outside_id: string | null;
+        }>();
+      if (!config) throw reviewFailure("Personalizarea nu este disponibilă în acest cont.", 404);
+      const snapshot = JSON.parse(config.snapshot_json);
+      if (
+        (snapshot.inside ?? null) !== config.inside_id ||
+        (snapshot.outside ?? null) !== config.outside_id
+      )
+        throw reviewFailure("Fișa aprobată necesită verificare.", 409);
+      const ids = [config.inside_id, config.outside_id].filter(Boolean);
+      const images = await env.DB.prepare(
+        "SELECT id,storage_key,bytes FROM studio_images WHERE account_id=?1 AND state='ready' AND erased_at IS NULL AND id IN(SELECT value FROM json_each(?2))",
+      )
+        .bind(user.id, JSON.stringify(ids))
+        .all<{ id: string; storage_key: string; bytes: number }>();
+      if (
+        images.results.length !== new Set(ids).size ||
+        (
+          await Promise.all(
+            images.results.map(
+              async (i) => (await env.MEDIA.head(i.storage_key))?.size === i.bytes,
+            ),
+          )
+        ).includes(false)
+      )
+        throw reviewFailure(
+          "Fotografia aprobată nu mai este disponibilă. Verifică personalizarea.",
+          409,
+        );
+      return reviewJson({
+        data: approvedWorkshopSummary(summary[1], snapshot, config.total_bani),
+      });
+    }
     if (recovery) {
       if (request.method !== "GET") throw reviewFailure("Metodă nepermisă.", 405);
       const config = await env.DB.prepare(
@@ -433,6 +479,9 @@ export async function handleWorkshopFiles(request: Request, env: Env) {
       finish: profile.finish,
       profile,
       version: d.version,
+      draftRevision: draftRevision ?? null,
+      approvalId: id,
+      approvedAt: new Date().toISOString(),
       melody: workshopMelodyTitle(d.melody, row.melody),
       mechanism: d.melody,
       inside: d.inside,

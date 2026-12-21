@@ -1,3 +1,12 @@
+import {
+  subscribeVoteNotification,
+  cancelVoteNotification,
+  voteNotificationInput,
+  unsubscribeVoteNotification,
+  listNotificationProducts,
+  activateVoteNotification,
+  deliverVoteNotifications,
+} from "../services/vote-notifications";
 import { authenticateAdminRequest } from "@/lib/admin-auth";
 import {
   voteCandidateSchema,
@@ -56,8 +65,112 @@ export async function handleMagicVote(
   const url = new URL(request.url),
     path = url.pathname,
     admin = path === "/api/v1/admin/magic-vote";
-  if (!admin && !["/api/v1/magic-vote", "/api/v1/magic-vote/session"].includes(path)) return null;
+  const adminNotify = path === "/api/v1/admin/magic-vote/notification";
+  const notification = path === "/api/v1/magic-vote/notification";
+  const unsubscribe = path === "/api/v1/magic-vote/unsubscribe";
+  if (
+    !admin &&
+    !adminNotify &&
+    !notification &&
+    !unsubscribe &&
+    !["/api/v1/magic-vote", "/api/v1/magic-vote/session"].includes(path)
+  )
+    return null;
   try {
+    if (unsubscribe) {
+      if (!["GET", "POST"].includes(request.method)) return json({}, 405);
+      const token = url.searchParams.get("token") ?? "";
+      if (!(await unsubscribeVoteNotification(env, token, request.method === "POST")))
+        return json({ error: { message: "Link invalid." } }, 400);
+      return new Response(
+        request.method === "GET"
+          ? `<!doctype html><html lang="ro"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Renunță la notificare / Unsubscribe</title><body><form method="post"><button>Renunță la notificare / Unsubscribe</button></form></body></html>`
+          : "Notificarea a fost dezactivată. / Unsubscribed.",
+        {
+          headers: {
+            "content-type":
+              request.method === "GET" ? "text/html; charset=utf-8" : "text/plain; charset=utf-8",
+            "cache-control": "private, no-store",
+            "x-robots-tag": "noindex, nofollow",
+            "referrer-policy": "no-referrer",
+          },
+        },
+      );
+    }
+    if (adminNotify) {
+      const actor = await authenticateAdminRequest(
+        request,
+        env,
+        request.method === "GET" ? "catalog.read" : "catalog.write",
+      );
+      if (request.method === "GET") return json({ data: await listNotificationProducts(env) });
+      if (request.method !== "POST" || request.headers.get("origin") !== url.origin)
+        return json({}, 403);
+      const parsed = z
+        .object({
+          candidateId: z.string().regex(/^magic-vote-[1-3]$/),
+          action: z.enum(["activate", "send"]),
+          productId: z.string().max(160).optional(),
+          approved: z.literal(true),
+        })
+        .strict()
+        .safeParse(await boundedJson(request, 512));
+      if (!parsed.success) return json({ error: { message: "Date invalide." } }, 400);
+      if (parsed.data.action === "activate") {
+        if (
+          !parsed.data.productId ||
+          !(await activateVoteNotification(
+            env,
+            parsed.data.candidateId,
+            parsed.data.productId,
+            actor,
+          ))
+        )
+          return json(
+            { error: { message: "Produsul trebuie să fie disponibil și activarea unică." } },
+            409,
+          );
+        return json({ data: { ok: true } });
+      }
+      await env.DB.prepare(
+        "INSERT INTO audit_log(id,actor_admin_user_id,actor_label,action,entity_type,entity_id,metadata_json) VALUES(?1,?2,?3,'magic_vote.notification.send.approved','magic_vote_candidate',?4,'{}')",
+      )
+        .bind(crypto.randomUUID(), actor.id, actor.email, parsed.data.candidateId)
+        .run();
+      return json({ data: await deliverVoteNotifications(env, parsed.data.candidateId) });
+    }
+    if (notification) {
+      if (
+        !["POST", "DELETE"].includes(request.method) ||
+        request.headers.get("origin") !== url.origin
+      )
+        return json({}, 403);
+      if (!env.INTEGRATION_ENCRYPTION_KEY) throw Error();
+      const id = await voter(request, env);
+      if (!id) return json({}, 403);
+      const voterHash = await digestHex("SHA-256", id);
+      const network = await hmacHex(
+        env.INTEGRATION_ENCRYPTION_KEY,
+        "vote-network:" + (request.headers.get("cf-connecting-ip") ?? "local"),
+      );
+      await rateLimit(env.DB, "magic-vote-notification", network, 10, 3600);
+      await rateLimit(env.DB, "magic-vote-notification-voter", voterHash, 5, 3600);
+      const raw = await boundedJson(request, 1024);
+      if (request.method === "DELETE") {
+        const parsed = z
+          .object({ candidateId: z.string().regex(/^magic-vote-[1-3]$/) })
+          .strict()
+          .safeParse(raw);
+        if (!parsed.success) return json({}, 400);
+        await cancelVoteNotification(env, parsed.data.candidateId, voterHash);
+        return json({ data: { ok: true } });
+      }
+      const parsed = voteNotificationInput.safeParse(raw);
+      if (!parsed.success) return json({ error: { message: "Date invalide." } }, 400);
+      if (!(await subscribeVoteNotification(env, voterHash, parsed.data)))
+        return json({ error: { message: "Notificarea nu este disponibilă." } }, 409);
+      return json({ data: { ok: true } });
+    }
     if (admin) {
       const actor = await authenticateAdminRequest(
         request,
@@ -75,7 +188,7 @@ export async function handleMagicVote(
           );
         const c = parsed.data;
         const current = await env.DB.prepare(
-          "SELECT image_url,title_ro,title_en,archived_votes+(SELECT COUNT(*) FROM magic_vote_ballots WHERE candidate_id=c.id) AS votes FROM magic_vote_candidates c WHERE id=?1",
+          "SELECT image_url,title_ro,title_en,archived_votes+(SELECT COUNT(*) FROM magic_vote_ballots WHERE candidate_id=c.id)+(SELECT COUNT(*) FROM magic_vote_notification_subscriptions WHERE candidate_id=c.id) AS votes FROM magic_vote_candidates c WHERE id=?1",
         )
           .bind(c.id)
           .first<{ image_url: string; title_ro: string; title_en: string; votes: number }>();
@@ -97,7 +210,7 @@ export async function handleMagicVote(
 
         await env.DB.batch([
           env.DB.prepare(
-            "INSERT INTO audit_log(id,actor_admin_user_id,actor_label,action,entity_type,entity_id,after_json,metadata_json) SELECT ?1,?2,?3,'magic_vote.update','magic_vote_candidate',id,?4,'{}' FROM magic_vote_candidates WHERE id=?5 AND version=?6 AND ((image_url=?7 AND title_ro=?8 AND title_en=?9) OR (archived_votes=0 AND NOT EXISTS(SELECT 1 FROM magic_vote_ballots WHERE candidate_id=?5)))",
+            "INSERT INTO audit_log(id,actor_admin_user_id,actor_label,action,entity_type,entity_id,after_json,metadata_json) SELECT ?1,?2,?3,'magic_vote.update','magic_vote_candidate',id,?4,'{}' FROM magic_vote_candidates WHERE id=?5 AND version=?6 AND ((image_url=?7 AND title_ro=?8 AND title_en=?9) OR (archived_votes=0 AND NOT EXISTS(SELECT 1 FROM magic_vote_ballots WHERE candidate_id=?5) AND NOT EXISTS(SELECT 1 FROM magic_vote_notification_subscriptions WHERE candidate_id=?5)))",
           ).bind(
             crypto.randomUUID(),
             actor.id,
@@ -110,7 +223,7 @@ export async function handleMagicVote(
             c.title_en,
           ),
           env.DB.prepare(
-            "UPDATE magic_vote_candidates SET title_ro=?1,title_en=?2,description_ro=?3,description_en=?4,image_url=?5,status=?6,position=?7,version=version+1,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?8 AND version=?9 AND ((image_url=?5 AND title_ro=?1 AND title_en=?2) OR (archived_votes=0 AND NOT EXISTS(SELECT 1 FROM magic_vote_ballots WHERE candidate_id=?8)))",
+            "UPDATE magic_vote_candidates SET title_ro=?1,title_en=?2,description_ro=?3,description_en=?4,image_url=?5,status=?6,position=?7,version=version+1,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?8 AND version=?9 AND ((image_url=?5 AND title_ro=?1 AND title_en=?2) OR (archived_votes=0 AND NOT EXISTS(SELECT 1 FROM magic_vote_ballots WHERE candidate_id=?8) AND NOT EXISTS(SELECT 1 FROM magic_vote_notification_subscriptions WHERE candidate_id=?8)))",
           ).bind(
             c.title_ro,
             c.title_en,
@@ -132,7 +245,13 @@ export async function handleMagicVote(
           c.archived_votes+COUNT(b.candidate_id) AS votes,
           COUNT(CASE WHEN datetime(b.created_at)>=datetime('now','-7 days') THEN 1 END) AS votes_7d,
           COUNT(CASE WHEN datetime(b.created_at)>=datetime('now','-30 days') THEN 1 END) AS votes_30d,
-          MAX(b.created_at) AS last_vote_at
+          MAX(b.created_at) AS last_vote_at,
+          (SELECT COUNT(*) FROM magic_vote_notification_subscriptions n WHERE n.candidate_id=c.id AND n.state!='unsubscribed') AS subscriptions,
+          (SELECT COUNT(*) FROM magic_vote_notification_subscriptions n WHERE n.candidate_id=c.id AND n.sent_at IS NOT NULL) AS notifications_sent,
+          (SELECT COUNT(*) FROM magic_vote_notification_subscriptions n WHERE n.candidate_id=c.id AND n.state='pending') AS notifications_pending,
+          (SELECT COUNT(*) FROM magic_vote_notification_subscriptions n WHERE n.candidate_id=c.id AND n.state IN('sending','review')) AS notifications_review,
+          (SELECT activated_at FROM magic_vote_notification_settings n WHERE n.candidate_id=c.id) AS activated_at,
+          (SELECT product_id FROM magic_vote_notification_settings n WHERE n.candidate_id=c.id) AS notification_product_id
          FROM magic_vote_candidates c LEFT JOIN magic_vote_ballots b ON b.candidate_id=c.id
          GROUP BY c.id ORDER BY c.position,c.id`,
       ).all<AdminVoteCandidate>();
