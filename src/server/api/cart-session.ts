@@ -1,3 +1,4 @@
+import { CART_WITH_ARTWORK_MAX_BYTES } from "@/lib/magic-card-order";
 import {
   recoverySettings,
   syncCartRecovery,
@@ -134,7 +135,9 @@ export async function handleCartSession(
       return json({ data: empty() }, 200, sessionCookie(request, "", 0));
     }
     if (!env.INTEGRATION_ENCRYPTION_KEY) throw new Error("Cart encryption unavailable");
-    const parsed = cartSessionPatchSchema.safeParse(await boundedJson(request, 24_576));
+    const parsed = cartSessionPatchSchema.safeParse(
+      await boundedJson(request, CART_WITH_ARTWORK_MAX_BYTES),
+    );
     if (!parsed.success)
       return json({ error: { message: "Progresul nu a putut fi salvat. Verifică datele." } }, 400);
     const key = `cart:save:${await digestHex("SHA-256", request.headers.get("cf-connecting-ip") ?? "local")}:${Math.floor(Date.now() / 60_000)}`;

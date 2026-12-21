@@ -1,3 +1,4 @@
+import { CART_WITH_ARTWORK_MAX_BYTES } from "@/lib/magic-card-order";
 import { readGiftCard } from "../services/gift-card";
 import { SAMEDAY_EAWB_PROVIDER } from "@/lib/sameday-eawb";
 import { giftShippingCustomer } from "@/lib/gift-mode";
@@ -121,7 +122,10 @@ export async function handleShippingCheckout(
   if (request.headers.get("origin") !== new URL(request.url).origin)
     return json({ error: { message: "Cerere nepermisă." } }, 403);
   try {
-    const raw = (await boundedJson(request, 16384)) as Record<string, unknown>;
+    const raw = (await boundedJson(request, CART_WITH_ARTWORK_MAX_BYTES)) as Record<
+      string,
+      unknown
+    >;
     const input = websiteOrderInputSchema.safeParse({
       ...raw,
       idempotencyKey: crypto.randomUUID(),

@@ -1,6 +1,6 @@
 import { giftCountries } from "./gift-cards";
 import { giftDraftSchema, giftShippingCustomer } from "./gift-mode";
-import { EXTRA_MAGIC_IDS } from "./magic-cart";
+import { extraMagicSelectionSchema, EXTRA_MAGIC_IDS } from "./magic-cart";
 import { paymentProviders } from "./checkout-settings";
 import { z } from "zod";
 import { MAX_CART_QUANTITY, MAX_ITEM_QUANTITY } from "@/lib/pricing";
@@ -48,17 +48,7 @@ export const websiteOrderInputSchema = z
         z.object({
           productId: z.string().trim().min(1).max(120),
           quantity: z.number().int().min(1).max(MAX_ITEM_QUANTITY),
-          extras: z
-            .array(
-              z
-                .object({
-                  id: z.enum(EXTRA_MAGIC_IDS),
-                  units: z.array(z.number().int().min(0).max(4)).min(1).max(5),
-                })
-                .strict(),
-            )
-            .max(4)
-            .optional(),
+          extras: z.array(extraMagicSelectionSchema).max(EXTRA_MAGIC_IDS.length).optional(),
           fragranceUnits: z
             .array(
               z

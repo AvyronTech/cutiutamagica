@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as ArhivaColectiilorRouteImport } from './routes/arhiva-colectiilor'
+import { Route as AsistentCadouriRouteImport } from './routes/asistent-cadouri'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CadouriCorporateRouteImport } from './routes/cadouri-corporate'
 import { Route as CadouriDinStrainatateRouteImport } from './routes/cadouri-din-strainatate'
@@ -20,10 +21,12 @@ import { Route as ContRouteImport } from './routes/cont'
 import { Route as CosRouteImport } from './routes/cos'
 import { Route as DespreCutiutaRouteImport } from './routes/despre-cutiuta'
 import { Route as DespreNoiRouteImport } from './routes/despre-noi'
+import { Route as FelicitariPersonalizateRouteImport } from './routes/felicitari-personalizate'
 import { Route as GhidCadouriPersonalizateRouteImport } from './routes/ghid-cadouri-personalizate'
 import { Route as GoogleProductsDotxmlRouteImport } from './routes/google-products[.]xml'
 import { Route as LivrareRouteImport } from './routes/livrare'
 import { Route as MagicRewardsRouteImport } from './routes/magic-rewards'
+import { Route as MesajeSiUrariRouteImport } from './routes/mesaje-si-urari'
 import { Route as PersonalizeazaRouteImport } from './routes/personalizeaza'
 import { Route as PoliticaDeConfidentialitateRouteImport } from './routes/politica-de-confidentialitate'
 import { Route as PovesteRouteImport } from './routes/poveste'
@@ -103,6 +106,11 @@ const ArhivaColectiilorRoute = ArhivaColectiilorRouteImport.update({
   path: '/arhiva-colectiilor',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AsistentCadouriRoute = AsistentCadouriRouteImport.update({
+  id: '/asistent-cadouri',
+  path: '/asistent-cadouri',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
@@ -143,6 +151,11 @@ const DespreNoiRoute = DespreNoiRouteImport.update({
   path: '/despre-noi',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FelicitariPersonalizateRoute = FelicitariPersonalizateRouteImport.update({
+  id: '/felicitari-personalizate',
+  path: '/felicitari-personalizate',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GhidCadouriPersonalizateRoute =
   GhidCadouriPersonalizateRouteImport.update({
     id: '/ghid-cadouri-personalizate',
@@ -162,6 +175,11 @@ const LivrareRoute = LivrareRouteImport.update({
 const MagicRewardsRoute = MagicRewardsRouteImport.update({
   id: '/magic-rewards',
   path: '/magic-rewards',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MesajeSiUrariRoute = MesajeSiUrariRouteImport.update({
+  id: '/mesaje-si-urari',
+  path: '/mesaje-si-urari',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PersonalizeazaRoute = PersonalizeazaRouteImport.update({
@@ -527,6 +545,7 @@ const AuthenticatedAdminProductsIdentificationRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/arhiva-colectiilor': typeof ArhivaColectiilorRoute
+  '/asistent-cadouri': typeof AsistentCadouriRoute
   '/auth': typeof AuthRoute
   '/cadouri-corporate': typeof CadouriCorporateRoute
   '/cadouri-din-strainatate': typeof CadouriDinStrainatateRoute
@@ -535,10 +554,12 @@ export interface FileRoutesByFullPath {
   '/cos': typeof CosRoute
   '/despre-cutiuta': typeof DespreCutiutaRoute
   '/despre-noi': typeof DespreNoiRoute
+  '/felicitari-personalizate': typeof FelicitariPersonalizateRoute
   '/ghid-cadouri-personalizate': typeof GhidCadouriPersonalizateRoute
   '/google-products.xml': typeof GoogleProductsDotxmlRoute
   '/livrare': typeof LivrareRoute
   '/magic-rewards': typeof MagicRewardsRoute
+  '/mesaje-si-urari': typeof MesajeSiUrariRoute
   '/personalizeaza': typeof PersonalizeazaRoute
   '/politica-de-confidentialitate': typeof PoliticaDeConfidentialitateRoute
   '/poveste': typeof PovesteRoute
@@ -607,6 +628,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/arhiva-colectiilor': typeof ArhivaColectiilorRoute
+  '/asistent-cadouri': typeof AsistentCadouriRoute
   '/auth': typeof AuthRoute
   '/cadouri-corporate': typeof CadouriCorporateRoute
   '/cadouri-din-strainatate': typeof CadouriDinStrainatateRoute
@@ -615,10 +637,12 @@ export interface FileRoutesByTo {
   '/cos': typeof CosRoute
   '/despre-cutiuta': typeof DespreCutiutaRoute
   '/despre-noi': typeof DespreNoiRoute
+  '/felicitari-personalizate': typeof FelicitariPersonalizateRoute
   '/ghid-cadouri-personalizate': typeof GhidCadouriPersonalizateRoute
   '/google-products.xml': typeof GoogleProductsDotxmlRoute
   '/livrare': typeof LivrareRoute
   '/magic-rewards': typeof MagicRewardsRoute
+  '/mesaje-si-urari': typeof MesajeSiUrariRoute
   '/personalizeaza': typeof PersonalizeazaRoute
   '/politica-de-confidentialitate': typeof PoliticaDeConfidentialitateRoute
   '/poveste': typeof PovesteRoute
@@ -687,6 +711,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/arhiva-colectiilor': typeof ArhivaColectiilorRoute
+  '/asistent-cadouri': typeof AsistentCadouriRoute
   '/auth': typeof AuthRoute
   '/cadouri-corporate': typeof CadouriCorporateRoute
   '/cadouri-din-strainatate': typeof CadouriDinStrainatateRoute
@@ -695,10 +720,12 @@ export interface FileRoutesById {
   '/cos': typeof CosRoute
   '/despre-cutiuta': typeof DespreCutiutaRoute
   '/despre-noi': typeof DespreNoiRoute
+  '/felicitari-personalizate': typeof FelicitariPersonalizateRoute
   '/ghid-cadouri-personalizate': typeof GhidCadouriPersonalizateRoute
   '/google-products.xml': typeof GoogleProductsDotxmlRoute
   '/livrare': typeof LivrareRoute
   '/magic-rewards': typeof MagicRewardsRoute
+  '/mesaje-si-urari': typeof MesajeSiUrariRoute
   '/personalizeaza': typeof PersonalizeazaRoute
   '/politica-de-confidentialitate': typeof PoliticaDeConfidentialitateRoute
   '/poveste': typeof PovesteRoute
@@ -769,6 +796,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/arhiva-colectiilor'
+    | '/asistent-cadouri'
     | '/auth'
     | '/cadouri-corporate'
     | '/cadouri-din-strainatate'
@@ -777,10 +805,12 @@ export interface FileRouteTypes {
     | '/cos'
     | '/despre-cutiuta'
     | '/despre-noi'
+    | '/felicitari-personalizate'
     | '/ghid-cadouri-personalizate'
     | '/google-products.xml'
     | '/livrare'
     | '/magic-rewards'
+    | '/mesaje-si-urari'
     | '/personalizeaza'
     | '/politica-de-confidentialitate'
     | '/poveste'
@@ -849,6 +879,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/arhiva-colectiilor'
+    | '/asistent-cadouri'
     | '/auth'
     | '/cadouri-corporate'
     | '/cadouri-din-strainatate'
@@ -857,10 +888,12 @@ export interface FileRouteTypes {
     | '/cos'
     | '/despre-cutiuta'
     | '/despre-noi'
+    | '/felicitari-personalizate'
     | '/ghid-cadouri-personalizate'
     | '/google-products.xml'
     | '/livrare'
     | '/magic-rewards'
+    | '/mesaje-si-urari'
     | '/personalizeaza'
     | '/politica-de-confidentialitate'
     | '/poveste'
@@ -928,6 +961,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/arhiva-colectiilor'
+    | '/asistent-cadouri'
     | '/auth'
     | '/cadouri-corporate'
     | '/cadouri-din-strainatate'
@@ -936,10 +970,12 @@ export interface FileRouteTypes {
     | '/cos'
     | '/despre-cutiuta'
     | '/despre-noi'
+    | '/felicitari-personalizate'
     | '/ghid-cadouri-personalizate'
     | '/google-products.xml'
     | '/livrare'
     | '/magic-rewards'
+    | '/mesaje-si-urari'
     | '/personalizeaza'
     | '/politica-de-confidentialitate'
     | '/poveste'
@@ -1010,6 +1046,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   ArhivaColectiilorRoute: typeof ArhivaColectiilorRoute
+  AsistentCadouriRoute: typeof AsistentCadouriRoute
   AuthRoute: typeof AuthRoute
   CadouriCorporateRoute: typeof CadouriCorporateRoute
   CadouriDinStrainatateRoute: typeof CadouriDinStrainatateRoute
@@ -1018,10 +1055,12 @@ export interface RootRouteChildren {
   CosRoute: typeof CosRoute
   DespreCutiutaRoute: typeof DespreCutiutaRoute
   DespreNoiRoute: typeof DespreNoiRoute
+  FelicitariPersonalizateRoute: typeof FelicitariPersonalizateRoute
   GhidCadouriPersonalizateRoute: typeof GhidCadouriPersonalizateRoute
   GoogleProductsDotxmlRoute: typeof GoogleProductsDotxmlRoute
   LivrareRoute: typeof LivrareRoute
   MagicRewardsRoute: typeof MagicRewardsRoute
+  MesajeSiUrariRoute: typeof MesajeSiUrariRoute
   PersonalizeazaRoute: typeof PersonalizeazaRoute
   PoliticaDeConfidentialitateRoute: typeof PoliticaDeConfidentialitateRoute
   PovesteRoute: typeof PovesteRoute
@@ -1064,6 +1103,13 @@ declare module '@tanstack/react-router' {
       path: '/arhiva-colectiilor'
       fullPath: '/arhiva-colectiilor'
       preLoaderRoute: typeof ArhivaColectiilorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/asistent-cadouri': {
+      id: '/asistent-cadouri'
+      path: '/asistent-cadouri'
+      fullPath: '/asistent-cadouri'
+      preLoaderRoute: typeof AsistentCadouriRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -1122,6 +1168,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DespreNoiRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/felicitari-personalizate': {
+      id: '/felicitari-personalizate'
+      path: '/felicitari-personalizate'
+      fullPath: '/felicitari-personalizate'
+      preLoaderRoute: typeof FelicitariPersonalizateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/ghid-cadouri-personalizate': {
       id: '/ghid-cadouri-personalizate'
       path: '/ghid-cadouri-personalizate'
@@ -1148,6 +1201,13 @@ declare module '@tanstack/react-router' {
       path: '/magic-rewards'
       fullPath: '/magic-rewards'
       preLoaderRoute: typeof MagicRewardsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mesaje-si-urari': {
+      id: '/mesaje-si-urari'
+      path: '/mesaje-si-urari'
+      fullPath: '/mesaje-si-urari'
+      preLoaderRoute: typeof MesajeSiUrariRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/personalizeaza': {
@@ -1732,6 +1792,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   ArhivaColectiilorRoute: ArhivaColectiilorRoute,
+  AsistentCadouriRoute: AsistentCadouriRoute,
   AuthRoute: AuthRoute,
   CadouriCorporateRoute: CadouriCorporateRoute,
   CadouriDinStrainatateRoute: CadouriDinStrainatateRoute,
@@ -1740,10 +1801,12 @@ const rootRouteChildren: RootRouteChildren = {
   CosRoute: CosRoute,
   DespreCutiutaRoute: DespreCutiutaRoute,
   DespreNoiRoute: DespreNoiRoute,
+  FelicitariPersonalizateRoute: FelicitariPersonalizateRoute,
   GhidCadouriPersonalizateRoute: GhidCadouriPersonalizateRoute,
   GoogleProductsDotxmlRoute: GoogleProductsDotxmlRoute,
   LivrareRoute: LivrareRoute,
   MagicRewardsRoute: MagicRewardsRoute,
+  MesajeSiUrariRoute: MesajeSiUrariRoute,
   PersonalizeazaRoute: PersonalizeazaRoute,
   PoliticaDeConfidentialitateRoute: PoliticaDeConfidentialitateRoute,
   PovesteRoute: PovesteRoute,

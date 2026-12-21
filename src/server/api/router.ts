@@ -1,3 +1,4 @@
+import { CART_WITH_ARTWORK_MAX_BYTES } from "@/lib/magic-card-order";
 import { deliverOrderConfirmation } from "../queue/order-email";
 import { handleOrderTracking } from "./order-tracking";
 import { handleAdminManifest } from "./admin-pwa";
@@ -107,7 +108,7 @@ async function createOrder(request: Request, env: Env, ctx: ExecutionContext): P
   }
 
   const contentLength = Number(request.headers.get("content-length") ?? 0);
-  if (contentLength > 32_768) {
+  if (contentLength > CART_WITH_ARTWORK_MAX_BYTES) {
     return json(
       { error: { code: "PAYLOAD_TOO_LARGE", message: "Cererea este prea mare." } },
       { status: 413 },
@@ -122,7 +123,7 @@ async function createOrder(request: Request, env: Env, ctx: ExecutionContext): P
 
   let body: unknown;
   try {
-    body = await boundedJson(request, 32_768);
+    body = await boundedJson(request, CART_WITH_ARTWORK_MAX_BYTES);
   } catch {
     return json(
       { error: { code: "INVALID_JSON", message: "Cererea JSON nu este validă." } },

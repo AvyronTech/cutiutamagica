@@ -1,3 +1,4 @@
+import { MAGIC_CARD_ID, MAGIC_CARD_PRICE_BANI } from "@/lib/magic-card-order";
 import { googleShopEvent } from "@/lib/google-analytics";
 import { Gift } from "lucide-react";
 import { isEnglishStore } from "@/i18n/storefront";
@@ -11,12 +12,14 @@ const labels = {
   "extra-priority": ["Procesare Prioritară în atelier", "Priority atelier processing"],
   "extra-body": ["Cutiuță din lemn fără mecanism", "Wooden box without mechanism"],
   "extra-mechanism": ["Mecanism muzical suplimentar", "Additional musical mechanism"],
+  [MAGIC_CARD_ID]: ["Felicitare personalizată", "Personalised greeting card"],
 } as const;
 const initialPrices = {
   "studio-wrap": 2000,
   "extra-priority": 2500,
   "extra-body": 4500,
   "extra-mechanism": 5900,
+  [MAGIC_CARD_ID]: MAGIC_CARD_PRICE_BANI,
 };
 function extraMagicLabel(id: ExtraMagicId, en: boolean, name?: string) {
   return name && name !== labels[id][0] ? name : labels[id][en ? 1 : 0];
@@ -70,7 +73,7 @@ export function ProductExtraMagic({
           </span>
           <b>+{money(1500)}</b>
         </label>
-        {EXTRA_MAGIC_IDS.map((id) => {
+        {EXTRA_MAGIC_IDS.filter((id) => id !== MAGIC_CARD_ID).map((id) => {
           const option = extraMagicOptions.find((o) => o.id === id);
           const available =
             option?.available &&
@@ -163,7 +166,21 @@ export function CartExtraMagic({ item, compact = false }: { item: CartItem; comp
                   : "Această opțiune nu mai este disponibilă pentru cantitatea aleasă. Debifeaz-o pentru a continua."}
               </p>
             )}
-            {!compact && (
+            {!compact && e.id === MAGIC_CARD_ID && (
+              <div>
+                {e.designs?.map(({ unit }) => (
+                  <button
+                    type="button"
+                    className="text-xs underline"
+                    key={unit}
+                    onClick={() => setExtraMagic(item.id, e.id, unit, false)}
+                  >
+                    {en ? "Remove card · box" : "Elimină felicitarea · cutiuța"} {unit + 1}
+                  </button>
+                ))}
+              </div>
+            )}
+            {!compact && e.id !== MAGIC_CARD_ID && (
               <div>
                 {Array.from({ length: item.qty }, (_, unit) => (
                   <label key={unit}>

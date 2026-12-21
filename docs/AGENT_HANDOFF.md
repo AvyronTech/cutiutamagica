@@ -1,3 +1,7 @@
+## Handoff 2026-12-21 — Magic Digital Experiences (în evaluare)
+
+Lotul local `codex/magic-digital-experiences-20261221` continuă Corporate, reunește biblioteca și generatorul de mesaje și integrează asistentul, felicitările A6 la 45 lei, coșul și fișa de comandă. Migrarea aditivă 0150. [Detalii și verificări](handoff/2026-12-21-magic-digital-experiences.md). Publicarea este în așteptarea aprobării proprietarului.
+
 ## Handoff 2026-12-21 — Cadouri Corporate (în evaluare)
 
 Lotul local `codex/corporate-gifts-20261221` adaugă pagina Corporate RO/EN, configuratorul pentru echipe, oferta comercială la 149 lei, proiectele administrative și conversia în comenzile existente. Migrarea aditivă 0149. [Detalii și verificări](handoff/2026-12-21-corporate-gifts.md). Publicarea este în așteptarea aprobării proprietarului.

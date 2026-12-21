@@ -1,3 +1,4 @@
+import { OrderMagicCards } from "./OrderMagicCards";
 import DispatchNoticePanel from "./DispatchNoticePanel";
 import DeliveryFailurePanel, { ManualFailureAction } from "./DeliveryFailurePanel";
 import { SAMEDAY_EAWB_PROVIDER, SAMEDAY_EAWB_URL } from "@/lib/sameday-eawb";
@@ -325,6 +326,7 @@ function OrderDetailPanel({
             </Link>
           )}
           <OrderContact order={order} marketplaceManaged={marketplaceManaged} />
+          {Boolean(order.magicCards?.length) && <OrderMagicCards cards={order.magicCards!} />}
 
           <section className="mb-4 rounded-xl border border-[#334155]/50 bg-[#0F172A] p-3 text-sm">
             {awaitingOnlinePayment && (

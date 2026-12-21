@@ -202,13 +202,16 @@ export function Footer({ pathname }: { pathname: string }) {
                 </a>
               )}
               {group.title === "Informații" && (
-                <button
-                  type="button"
-                  className="magic-footer-cookie-settings"
-                  onClick={openConsentSettings}
-                >
-                  {storeText("Setări cookie-uri")}
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className="magic-footer-cookie-settings"
+                    onClick={openConsentSettings}
+                  >
+                    {storeText("Setări cookie-uri")}
+                  </button>
+                  <Link to="/asistent-cadouri">Magic Digital Experiences</Link>
+                </>
               )}
             </div>
           ))}

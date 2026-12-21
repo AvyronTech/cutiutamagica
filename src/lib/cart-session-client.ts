@@ -105,13 +105,14 @@ export async function flushCartSession(keepalive = false): Promise<void> {
   const requestSequence = ++sequence;
   const operation = (async () => {
     try {
+      const body = JSON.stringify({ clientId, sequence: requestSequence, ...patch });
       const response = await fetch("/api/v1/cart/session", {
         method: "PUT",
         credentials: "same-origin",
-        keepalive: true,
+        keepalive: new TextEncoder().encode(body).length < 60_000,
         signal: keepalive ? undefined : AbortSignal.timeout(8000),
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ clientId, sequence: requestSequence, ...patch }),
+        body,
       });
       if (!response.ok) throw Error("Save unavailable");
       const data = ((await response.json()) as { data: CartSessionSnapshot }).data;

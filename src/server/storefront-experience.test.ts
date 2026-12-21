@@ -614,7 +614,7 @@ describe("storefront and dashboard share one catalog", () => {
     const { renderSitemap } = await import("@/lib/seo-sitemap");
     const sitemap = renderSitemap(products);
     expect(sitemap.match(/<url>/g)).toHaveLength(
-      13 +
+      16 +
         14 +
         Object.keys(englishPaths).filter((path) => path !== "/cos").length +
         giftGuides.length +

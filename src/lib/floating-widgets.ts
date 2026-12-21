@@ -1,3 +1,4 @@
+import { magicPair } from "@/features/magic/paths";
 import { useSyncExternalStore } from "react";
 
 export type WidgetSide = "left" | "right";
@@ -68,6 +69,7 @@ export function isStoreHome(pathname: string) {
 export function floatingWidgetMode(pathname: string): "full" | "compact" | "cart" | "off" {
   const path = pathname.replace(/\/+$/, "") || "/";
   if (
+    magicPair(path) ||
     path.startsWith("/dar/") ||
     path.startsWith("/urmareste-comanda/") ||
     path === "/cadouri-corporate" ||

@@ -1,3 +1,4 @@
+import { MAGIC_CARD_ID, printableCardSchema, type PrintableCard } from "@/lib/magic-card-order";
 import {
   loadCartSession,
   scheduleCartSession,
@@ -62,9 +63,10 @@ type ShopCtx = {
   addToCart: (
     id: string,
     qty?: number,
-    options?: { fragrance?: boolean; extras?: ExtraMagicId[] },
+    options?: { fragrance?: boolean; extras?: ExtraMagicId[]; card?: PrintableCard },
   ) => number;
   extraMagicOptions: ExtraMagicOption[];
+  attachMagicCard: (id: string, unit: number, card: PrintableCard) => boolean;
   setExtraMagic: (id: string, extra: ExtraMagicId, unit: number, selected: boolean) => void;
   setQty: (id: string, qty: number) => void;
   removeFromCart: (id: string) => void;
@@ -377,7 +379,44 @@ export function ShopProvider({
       products,
       promotion,
       extraMagicOptions: pricing?.extras ?? [],
+      attachMagicCard: (id, unit, card) => {
+        const existing = cartRef.current.find((i) => i.id === id);
+        const product = products.find((p) => p.id === id);
+        if (
+          !existing ||
+          existing.workshop ||
+          !product ||
+          !isAvailable(product) ||
+          !Number.isInteger(unit) ||
+          unit < 0 ||
+          unit >= existing.qty ||
+          !pricing?.extras.some((o) => o.id === MAGIC_CARD_ID && o.available) ||
+          !printableCardSchema.safeParse(card).success
+        )
+          return false;
+        const previous = existing.extras?.find((e) => e.id === MAGIC_CARD_ID);
+        if (previous?.units.includes(unit)) return false;
+        updateCart((items) =>
+          items.map((item) =>
+            item.id === id
+              ? {
+                  ...item,
+                  extras: extraMagicSelections(
+                    [
+                      ...(item.extras ?? []),
+                      { id: MAGIC_CARD_ID, units: [unit], designs: [{ unit, card }] },
+                    ],
+                    item.qty,
+                  ),
+                }
+              : item,
+          ),
+        );
+        recordCartInteraction();
+        return true;
+      },
       setExtraMagic: (id, extra, unit, selected) => {
+        if (extra === MAGIC_CARD_ID && selected) return;
         updateCart((items) =>
           items.map((item) =>
             item.id !== id
@@ -389,6 +428,13 @@ export function ShopProvider({
                       ...(item.extras ?? []).filter((e) => e.id !== extra),
                       {
                         id: extra,
+                        ...(extra === MAGIC_CARD_ID
+                          ? {
+                              designs: (
+                                item.extras?.find((e) => e.id === extra)?.designs ?? []
+                              ).filter((d) => d.unit !== unit),
+                            }
+                          : {}),
                         units: selected
                           ? [...(item.extras?.find((e) => e.id === extra)?.units ?? []), unit]
                           : (item.extras?.find((e) => e.id === extra)?.units ?? []).filter(
@@ -440,6 +486,13 @@ export function ShopProvider({
       addToCart: (id, qty = 1, options) => {
         const product = products.find((p) => p.id === id);
         if (!Number.isFinite(qty) || qty < 1 || !product || !isAvailable(product)) return 0;
+        if (
+          options?.card &&
+          (qty !== 1 ||
+            !pricing?.extras.some((o) => o.id === MAGIC_CARD_ID && o.available) ||
+            !printableCardSchema.safeParse(options.card).success)
+        )
+          return 0;
         const existing = cartRef.current.find((i) => i.id === id);
         const added = Math.min(
           (product.purchaseLimit ?? 5) - (existing?.qty ?? 0),
@@ -458,7 +511,21 @@ export function ShopProvider({
             offset + added,
           ),
           extras: extraMagicSelections(
-            [...(existing?.extras ?? []), ...(options?.extras ?? []).map((id) => ({ id, units }))],
+            [
+              ...(existing?.extras ?? []),
+              ...(options?.extras ?? [])
+                .filter((id) => id !== MAGIC_CARD_ID)
+                .map((id) => ({ id, units })),
+              ...(options?.card
+                ? [
+                    {
+                      id: MAGIC_CARD_ID,
+                      units: [offset],
+                      designs: [{ unit: offset, card: options.card }],
+                    },
+                  ]
+                : []),
+            ],
             offset + added,
           ),
         };

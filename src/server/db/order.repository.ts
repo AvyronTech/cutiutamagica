@@ -1036,6 +1036,7 @@ export async function createWebsiteOrder(
               extraMagic: {
                 id: service.id,
                 units: selected.units,
+                ...(selected.designs ? { designs: selected.designs } : {}),
                 physical: service.physical,
                 instruction: service.instruction,
               },

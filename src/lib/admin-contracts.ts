@@ -1,3 +1,4 @@
+import type { PrintableCard } from "./magic-card-order";
 export const ADMIN_ORDER_STATUSES = [
   "Nouă",
   "Procesare",
@@ -24,6 +25,7 @@ export interface AdminOrder {
   itemsTotal?: number;
   discountTotal?: number;
   itemAmounts?: Array<{ id: string; name: string; quantity: number; total: number }>;
+  magicCards?: Array<{ parentName: string; unit: number; card: PrintableCard }>;
   currency: string;
   status: AdminOrderStatus;
   paymentStatus: string;

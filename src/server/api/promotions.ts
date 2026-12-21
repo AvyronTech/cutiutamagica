@@ -1,3 +1,4 @@
+import { CART_WITH_ARTWORK_MAX_BYTES } from "@/lib/magic-card-order";
 import { sessionCartItemSchema } from "@/lib/cart-session-contracts";
 import { safeErrorMetadata } from "@/server/security/logging";
 import { z } from "zod";
@@ -49,7 +50,7 @@ export async function handlePromotionCodes(
   await env.CACHE.put(rateKey, String(count + 1), { expirationTtl: 3_900 });
 
   try {
-    const input = validationInput.parse(await boundedJson(request, 16_384));
+    const input = validationInput.parse(await boundedJson(request, CART_WITH_ARTWORK_MAX_BYTES));
     const account = await currentReviewer(request, env);
     const subtotalBani = await checkoutSubtotal(env.DB, input.items, undefined, {
       reviewAccountId: account?.id,

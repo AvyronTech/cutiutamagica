@@ -1,5 +1,6 @@
 import {
   EXTRA_MAGIC_IDS,
+  extraMagicSelectionSchema,
   extraMagicTotal,
   type ExtraMagicOption,
   type ExtraMagicSelection,
@@ -10,7 +11,7 @@ export async function readExtraMagic(
 ): Promise<(ExtraMagicOption & { code: string; tax: number; instruction: string })[]> {
   const rows = await db
     .prepare(
-      `SELECT s.id,s.name,s.status,json_extract(s.metadata_json,'$.bodies') bodies,b.code,s.tax_rate_bps tax,json_extract(s.metadata_json,'$.instruction') instruction,b.status price_status,b.unit_amount_bani price,json_extract(s.metadata_json,'$.extraMagic.physical') physical FROM service_offerings s JOIN billing_prices b ON b.id=s.id||'-ron' WHERE s.id IN('studio-wrap','extra-priority','extra-body','extra-mechanism')`,
+      `SELECT s.id,s.name,s.status,json_extract(s.metadata_json,'$.bodies') bodies,b.code,s.tax_rate_bps tax,json_extract(s.metadata_json,'$.instruction') instruction,b.status price_status,b.unit_amount_bani price,json_extract(s.metadata_json,'$.extraMagic.physical') physical FROM service_offerings s JOIN billing_prices b ON b.id=s.id||'-ron' WHERE s.id IN('studio-wrap','extra-priority','extra-body','extra-mechanism','magic-personalised-card')`,
     )
     .all<{
       id: ExtraMagicOption["id"];
@@ -58,6 +59,7 @@ export async function quoteExtraMagic(
     for (const selected of item.extras ?? []) {
       const option = options.find((o) => o.id === selected.id);
       if (
+        !extraMagicSelectionSchema.safeParse(selected).success ||
         item.productId.startsWith("studio-") ||
         !option?.available ||
         (Boolean(option.bodies?.length) && !option.bodies?.includes(item.productId)) ||

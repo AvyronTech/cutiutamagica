@@ -1,3 +1,4 @@
+import { magicPaths } from "@/features/magic/paths";
 import { journalLanguagePaths } from "@/features/journal/paths";
 
 export const englishPaths: Record<string, string> = {
@@ -10,6 +11,7 @@ export const englishPaths: Record<string, string> = {
   "/retur": "/en/returns",
   "/ghid-cadouri-personalizate": "/en/gift-guides",
 
+  ...Object.fromEntries(Object.values(magicPaths).map(({ ro, en }) => [ro, en])),
   "/cadouri-corporate": "/en/corporate-gifts",
   "/cadouri-din-strainatate": "/en/send-a-gift-to-romania",
   "/arhiva-colectiilor": "/en/collection-archive",
@@ -34,6 +36,10 @@ export function languageAlternates(path: string) {
 
 export const retiredEnglishPaths: Readonly<Record<string, string>> = {
   // A collection-level URL without a product slug leads to the English catalog.
+  "/en/message-library": "/en/messages-and-wishes",
+  "/en/message-generator": "/en/messages-and-wishes",
+  "/biblioteca-mesaje": "/mesaje-si-urari",
+  "/generator-mesaje": "/mesaje-si-urari",
   "/en/music-box": "/en/music-boxes",
   "/en/about-us": "/despre-noi",
   "/en/gift-ideas": "/cadouri",

@@ -1,3 +1,4 @@
+import { magicPair } from "@/features/magic/paths";
 import { storeText } from "@/i18n/storefront";
 import { isEnglishStore } from "@/i18n/storefront";
 import { automaticStoreLanguagePath, languagePair } from "@/lib/store-languages";
@@ -402,6 +403,16 @@ export function Header() {
             ref={profileRef}
             lang={menuLanguage}
           >
+            {magicPair(pathname) && (
+              <Link
+                className="magic-header-shop"
+                to="/produse"
+                aria-label={menuLanguage === "en" ? "Music boxes" : "Cutiuțe muzicale"}
+              >
+                <ShoppingBag size={15} aria-hidden />
+                <span>{menuLanguage === "en" ? "Boxes" : "Cutiuțe"}</span>
+              </Link>
+            )}
             <SoundToggle compact={compact} language={menuLanguage} music={music} />
             <button
               ref={headerCartTrigger}

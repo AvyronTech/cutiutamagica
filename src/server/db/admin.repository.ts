@@ -61,7 +61,12 @@ const orderSelect = (details = false) => `
     o.shipping_bani AS customer_shipping_bani,
     o.total_bani - o.shipping_bani AS items_payable_bani,
     o.discount_bani AS order_discount_bani,
-    ${details ? `(SELECT json_group_array(json_object('id',i.id,'name',i.product_name,'quantity',i.quantity,'total',i.line_total_bani/100.0)) FROM order_items i WHERE i.order_id=o.id) AS item_amounts_json,` : ""}
+    ${
+      details
+        ? `(SELECT json_group_array(json_object('id',i.id,'name',i.product_name,'quantity',i.quantity,'total',i.line_total_bani/100.0)) FROM order_items i WHERE i.order_id=o.id) AS item_amounts_json,
+      (SELECT json_group_array(json_object('parentName',p.product_name,'unit',json_extract(d.value,'$.unit'),'card',json_extract(d.value,'$.card'))) FROM order_items i JOIN order_items p ON p.id=json_extract(i.personalization_json,'$.parentLine') AND p.order_id=i.order_id JOIN json_each(i.personalization_json,'$.extraMagic.designs') d WHERE i.order_id=o.id AND i.service_offering_id='magic-personalised-card') AS magic_cards_json,`
+        : ""
+    }
     EXISTS(SELECT 1 FROM order_tags WHERE order_id=o.id AND tag='studio_manual') AS manual_workshop,
     EXISTS(SELECT 1 FROM order_tags WHERE order_id=o.id AND tag='corporate_b2b') AS corporate,
     EXISTS(SELECT 1 FROM order_items oi WHERE oi.order_id=o.id AND ${workshopOrderLine}) AS personalized,
@@ -168,6 +173,9 @@ function mapOrder(row: DbRow): AdminOrder {
     itemAmounts: row.item_amounts_json
       ? (JSON.parse(String(row.item_amounts_json)) as AdminOrder["itemAmounts"])
       : undefined,
+    ...(row.magic_cards_json && String(row.magic_cards_json) !== "[]"
+      ? { magicCards: JSON.parse(String(row.magic_cards_json)) as AdminOrder["magicCards"] }
+      : {}),
     currency: stringValue(row.currency) || "RON",
     status: toAdminOrderStatus({
       orderStatus: stringValue(row.order_status),
