@@ -25,6 +25,8 @@ import { boundedBytes, boundedJson } from "./bounded-json";
 
 const addressSchema = z
   .object({
+    recipientName: z.string().trim().min(2).max(120).optional(),
+    recipientPhone: z.string().trim().max(32).optional(),
     line1: z.string().trim().min(5).max(300),
     city: z.string().trim().min(2).max(120),
     county: z.string().trim().min(2).max(120),
@@ -76,7 +78,7 @@ async function profile(db: D1Database, id: string, known?: ProfileRow): Promise<
   const address = row.customer_id
     ? await db
         .prepare(
-          `SELECT line1,city,county,COALESCE(postal_code,'') AS postalCode,sector
+          `SELECT full_name AS recipientName,phone_e164 AS recipientPhone,line1,city,county,COALESCE(postal_code,'') AS postalCode,sector
        FROM customer_addresses WHERE id=?1 AND customer_id=?2`,
         )
         .bind(profileAddressId(id), row.customer_id)
@@ -111,6 +113,14 @@ async function saveProfile(
     ? `+40${compactPhone.slice(1)}`
     : normalizeCustomerPhone(compactPhone);
   if (!phone) throw reviewFailure("Introdu un număr de telefon valid, de exemplu 07… sau +40….");
+  const recipientCompact = address?.recipientPhone?.replace(/[\s().-]/g, "");
+  const recipientPhone = recipientCompact
+    ? /^0[1-9]\d{8}$/.test(recipientCompact)
+      ? `+40${recipientCompact.slice(1)}`
+      : normalizeCustomerPhone(recipientCompact)
+    : phone;
+  if (address && !recipientPhone)
+    throw reviewFailure("Introdu un număr de telefon valid pentru destinatar.");
   let row = await profileRow(env.DB, reviewer.id);
   if (address && !row?.customer_id) {
     await ensureCommerceCustomer(env, reviewer);
@@ -142,8 +152,8 @@ async function saveProfile(
       ).bind(
         addressId,
         customerId,
-        displayName,
-        phone,
+        address.recipientName ?? displayName,
+        recipientPhone,
         address.line1,
         address.city,
         address.county,

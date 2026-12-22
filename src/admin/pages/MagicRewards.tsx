@@ -1,3 +1,4 @@
+import CollectionRewardQueue from "./CollectionRewardQueue";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Save, Sparkles, Star } from "lucide-react";
@@ -93,6 +94,7 @@ export default function MagicRewardsAdmin() {
           </article>
         ))}
       </section>
+      <CollectionRewardQueue />
       <form
         className="space-y-4 rounded-xl border border-slate-700 bg-slate-900/45 p-5"
         onSubmit={(event) => {
@@ -115,7 +117,8 @@ export default function MagicRewardsAdmin() {
             <Sparkles size={17} /> Activități și limite
           </h2>
           <p className="mt-1 text-xs text-slate-400">
-            Acordarea este automată și idempotentă. Limita se aplică perioadei fiecărei activități.
+            Stelele se acordă după activități eligibile; colecțiile necesită verificarea
+            fotografiilor. Limitele sunt aplicate idempotent.
           </p>
         </div>
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -144,6 +147,7 @@ export default function MagicRewardsAdmin() {
                     type="number"
                     min="0"
                     max="100"
+                    readOnly={activity.code === "collection_completed"}
                     defaultValue={activity.stars}
                   />
                 </label>

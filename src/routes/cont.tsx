@@ -36,6 +36,9 @@ import {
   CustomerProfilePanel,
 } from "@/components/site/CustomerProfilePanel";
 import { customerProfilePath, type CustomerProfile } from "@/lib/customer-profile";
+import { PreviousPageLink } from "@/components/site/PreviousPageLink";
+import { AccountReviewCarousel } from "@/components/site/CustomerRewardExtras";
+import { CustomerDeliveryPreferences } from "@/components/site/CustomerDeliveryPreferences";
 import { CustomerMagicCenter } from "@/components/site/CustomerMagicCenter";
 import { seoHead } from "@/lib/seo-head";
 import { customerAccountSection, customerAccountSections } from "@/lib/customer-account";
@@ -337,6 +340,9 @@ function CustomerAccount() {
           : "";
     return (
       <div className="customer-account-page customer-account-page--guest">
+        <div className="customer-account-back">
+          <PreviousPageLink fallbackTo="/" fallbackLabel="Înapoi acasă" />
+        </div>
         <div className="customer-account-atmosphere" aria-hidden>
           <i />
           <i />
@@ -460,6 +466,18 @@ function CustomerAccount() {
 
   return (
     <div className="customer-account-page customer-dashboard" data-account-section={section}>
+      <div className="customer-dashboard-topline">
+        <PreviousPageLink fallbackTo="/" fallbackLabel="Înapoi acasă" />
+        <button
+          type="button"
+          className="customer-signout"
+          onClick={() => void logout()}
+          disabled={busy}
+        >
+          <LogOut size={16} aria-hidden />{" "}
+          {busy ? storeText("Se închide…") : storeText("Deconectează-te")}
+        </button>
+      </div>
       <header className="customer-dashboard-header">
         <div className="customer-dashboard-identity">
           <Link
@@ -491,15 +509,6 @@ function CustomerAccount() {
             {totalQty > 0 ? storeText("Continuă comanda") : storeText("Vezi cutiuțele")}
             <ArrowRight size={16} aria-hidden />
           </Link>
-          <button
-            type="button"
-            className="customer-signout"
-            onClick={() => void logout()}
-            disabled={busy}
-          >
-            <LogOut size={16} aria-hidden />{" "}
-            {busy ? storeText("Se închide…") : storeText("Deconectare")}
-          </button>
         </div>
       </header>
 
@@ -928,7 +937,9 @@ function CustomerAccount() {
         <div className="customer-requests-heading">
           <div>
             <p className="catalog-eyebrow">{storeText("Plăți rapide și sigure")}</p>
-            <h2 id="customer-wallet-title">{storeText("Portofel")}</h2>
+            <h2 id="customer-wallet-title">
+              {isEnglishStore() ? "Wallet & delivery" : "Portofel și livrare"}
+            </h2>
           </div>
           <Link
             className="magic-button magic-button--outline"
@@ -1066,6 +1077,9 @@ function CustomerAccount() {
             )}
           </div>
         )}
+        {section === "portofel" && (
+          <CustomerDeliveryPreferences accountId={account.data.id} profile={profile.data} />
+        )}
       </section>
 
       <section
@@ -1146,6 +1160,7 @@ function CustomerAccount() {
           </div>
         )}
       </section>
+      {section === "beneficii" && <AccountReviewCarousel accountId={account.data.id} />}
     </div>
   );
 }

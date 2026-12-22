@@ -4,7 +4,6 @@ import { boundedJson } from "./bounded-json";
 import { currentReviewer, reviewJson } from "../review-accounts";
 import {
   CustomerRewardError,
-  awardMagicRewardActivity,
   awardMagicStarsForShare,
   magicRewardsDashboard,
   reconcileMagicStarsAccount,
@@ -34,6 +33,12 @@ const eventSchema = z
     eventDay: z.number().int().min(1).max(31),
     reminderDays: z.array(z.number().int().min(0).max(90)).min(1).max(5).default([7, 3]),
     emailEnabled: z.boolean().default(true),
+    productSlug: z
+      .string()
+      .regex(/^[a-z0-9-]{1,128}$/)
+      .nullable()
+      .default(null),
+    greetingCard: z.boolean().default(false),
   })
   .refine(
     ({ eventMonth, eventDay }) => {
@@ -103,10 +108,19 @@ export async function handleCustomerLoyalty(request: Request, env: Env): Promise
     if (url.pathname === "/api/v1/customer/gift-calendar" && request.method === "POST") {
       const data = eventSchema.parse(await boundedJson(request, 12_000));
       const id = crypto.randomUUID();
+      const product = data.productSlug
+        ? await env.DB.prepare(
+            "SELECT id FROM products WHERE slug=?1 AND status='active' AND published_at IS NOT NULL AND product_type='music_box' AND storefront_state IN ('available','out_of_stock')",
+          )
+            .bind(data.productSlug)
+            .first<{ id: string }>()
+        : null;
+      if (data.productSlug && !product)
+        throw new CustomerRewardError("Alege o cutiuță publică din catalog.", 400);
       await env.DB.prepare(
         `INSERT INTO gift_calendar_events(
-           id,review_account_id,occasion,person_name,event_month,event_day,reminder_days_json,email_enabled
-         ) VALUES(?1,?2,?3,?4,?5,?6,?7,?8)`,
+           id,review_account_id,occasion,person_name,event_month,event_day,reminder_days_json,email_enabled,planned_product_id,greeting_card
+         ) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)`,
       )
         .bind(
           id,
@@ -117,14 +131,10 @@ export async function handleCustomerLoyalty(request: Request, env: Env): Promise
           data.eventDay,
           JSON.stringify([...new Set(data.reminderDays)].sort((a, b) => b - a)),
           data.emailEnabled ? 1 : 0,
+          product?.id ?? null,
+          data.greetingCard ? 1 : 0,
         )
         .run();
-      await awardMagicRewardActivity(env.DB, {
-        accountId: account.id,
-        activityCode: "first_calendar_event",
-        sourceType: "gift_calendar_event",
-        sourceId: id,
-      });
       return reviewJson({ data: { id } }, 201);
     }
     const eventMatch = url.pathname.match(/^\/api\/v1\/customer\/gift-calendar\/([a-f0-9-]{36})$/);

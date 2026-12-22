@@ -166,3 +166,7 @@ Ramura locală `codex/lovable-refinement-20261220` integrează Jurnalul Cutiuțe
 ## Lot cumulativ storefront · 22 decembrie 2026
 
 Rafinările din ramura `codex/storefront-editorial-corporate-polish-20261222` reunesc Jurnalul, Melodii, Corporate, Atelier, Message Studio, Termeni, Despre noi, Cont și autentificarea. Măsurarea și indicatorii de conversie reutilizează registrul public RO/EN, GA4 cu consimțământ și agregarea internă (migrarea 0157). [Raport și handoff](qa/2026-12-22-cumulative-storefront-release.md).
+
+## Contul clientului · 22 decembrie 2026
+
+Lot local cumulativ `codex/product-extra-magic-refinement-20261222`, migrare aditivă 0159. [Cont, Magic Stars, calendar și Portofel și livrare](qa/2026-12-22-customer-rewards-delivery.md). Colecțiile se verifică prin admin, creditul este de 15 stele la aprobare, iar adresa și locker-ele sunt private. Configurația comercială FANbox pentru checkout nu a fost activată.

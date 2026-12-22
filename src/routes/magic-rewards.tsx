@@ -127,8 +127,8 @@ const rewardMoments = [
     code: "collection_completed",
     icon: Layers3,
     title: "O colecție",
-    text: "Aduni modelele eligibile din aceeași poveste și închei colecția.",
-    timing: "La completarea colecției",
+    text: "Aduni modelele colecției eligibile și trimiți fotografii pentru verificare.",
+    timing: "După aprobarea fotografiilor",
   },
 ] as const;
 

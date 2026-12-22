@@ -404,6 +404,7 @@ function RootComponent() {
   const showBack =
     isChrome &&
     !isJournalPage &&
+    !isCustomerAccountPath(pathname) &&
     ![
       "/",
       "/melodii",

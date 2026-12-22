@@ -128,11 +128,19 @@ export const saveMagicRewardActivities = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     sameOrigin();
     assertPermission(context.admin, "promotions.write");
-    const existing = await env.DB.prepare("SELECT code FROM magic_reward_activities").all<{
+    const existing = await env.DB.prepare(
+      "SELECT code FROM magic_reward_activities WHERE code!='first_calendar_event'",
+    ).all<{
       code: string;
     }>();
     const allowed = new Set(existing.results.map((row) => row.code));
-    if (data.activities.some((activity) => !allowed.has(activity.code)))
+    if (
+      data.activities.some(
+        (activity) =>
+          !allowed.has(activity.code) ||
+          (activity.code === "collection_completed" && activity.stars !== 15),
+      )
+    )
       throw new Error("Lista activităților Magic Rewards s-a schimbat. Reîncarcă pagina.");
     await env.DB.batch([
       ...data.activities.map((activity) =>

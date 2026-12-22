@@ -27,6 +27,8 @@ export function customerAvatarPresetUrl(preset: CustomerAvatarPreset) {
 }
 
 export type CustomerProfileAddress = {
+  recipientName?: string;
+  recipientPhone?: string;
   line1: string;
   city: string;
   county: string;

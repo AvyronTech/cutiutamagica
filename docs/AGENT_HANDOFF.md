@@ -1621,3 +1621,7 @@ Contul Merchant rămâne respins pentru „Denaturarea adevărului”; reexamina
 
 - Lot cumulativ local peste `16e8207`. Centrate pe axa caruselului toate textele introductive ale capitolului 04. RON/EUR restaurat în meniul utilizatorului și introdus în subsolul comun și în Jurnal, cu preferință manuală persistentă și alegere implicită după țara Cloudflare. Adapterul BCE folosește cursul oficial, cache orar și fallback RON. SSR, Merchant, checkout, plăți și documente rămân pe baza comercială RON.
 - [Raport](qa/2026-12-22-currency-geolocation-and-chapter.md) cu 1090/1090 teste, probe de geografie în Workerul compilat, verificarea XML-ului oficial și capturi desktop/mobil. Fără migrare nouă sau publicare în producție; conectivitatea directă a Workerului public către BCE se verifică după publicare.
+
+## 22 decembrie 2026 — Contul clientului, Magic Stars și livrare
+
+- Lot cumulativ local după `89b414a`, pe `codex/product-extra-magic-refinement-20261222`. Migrare D1 aditivă 0159. Înapoi și deconectare integrate în cont, recomandări eligibile, dovezi private ale colecției cu moderare și 15 stele, carusel de recenzii, calendar cu planuri și Portofel și livrare cu adresă și preferințe independente SAMEDAY/FANbox. FANbox este preferință până la activarea expedierilor prin acest serviciu. [Handoff și verificări](qa/2026-12-22-customer-rewards-delivery.md). Publicarea este în așteptare.

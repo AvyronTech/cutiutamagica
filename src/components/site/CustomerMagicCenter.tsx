@@ -5,6 +5,8 @@ import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import type { CustomerAccountSection } from "@/lib/customer-account";
 import { isCurrentCustomer } from "@/lib/customer-session";
+import { CustomerRewardExtras } from "./CustomerRewardExtras";
+import { useShop } from "@/store/shop";
 import { reviewApi } from "@/lib/reviews";
 
 type Dashboard = {
@@ -44,6 +46,9 @@ type Dashboard = {
     eventDay: number;
     reminderDays: number[];
     emailEnabled: boolean;
+    productSlug?: string | null;
+    productName?: string | null;
+    greetingCard?: boolean;
   }>;
 };
 
@@ -91,6 +96,7 @@ export function CustomerMagicCenter({
 }) {
   const active = section === "beneficii" || section === "calendar" || section === "profil";
   const client = useQueryClient();
+  const { products } = useShop();
   const [profileOpen, setProfileOpen] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [profileSaving, setProfileSaving] = useState(false);
@@ -207,6 +213,8 @@ export function CustomerMagicCenter({
           eventDay: parsed.getDate(),
           reminderDays: [7, 3],
           emailEnabled: form.get("emailEnabled") === "on",
+          productSlug: String(form.get("productSlug") || "") || null,
+          greetingCard: form.get("greetingCard") === "on",
         }),
       });
       target.reset();
@@ -292,6 +300,9 @@ export function CustomerMagicCenter({
         </button>
       </div>
 
+      {section === "beneficii" && (
+        <CustomerRewardExtras accountId={accountId} enabled={data.program.enabled} />
+      )}
       {usableRewards.length > 0 && (
         <div className="customer-reward-codes" hidden={section !== "beneficii"}>
           {usableRewards.map((reward) => (
@@ -391,6 +402,25 @@ export function CustomerMagicCenter({
                 <input name="date" type="date" aria-label={storeText("Data momentului")} required />
               </label>
               <small>{storeText("Moment anual: păstrăm ziua și luna, fără an.")}</small>
+              <label className="customer-field">
+                {isEnglishStore() ? "Planned music box" : "Cutiuța programată"}
+                <select name="productSlug" defaultValue="">
+                  <option value="">{isEnglishStore() ? "Choose later" : "Alege mai târziu"}</option>
+                  {products
+                    .filter((p) => p.availability !== "coming_soon" && p.offerListed !== false)
+                    .map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {storeText(p.shortName ?? p.name)}
+                      </option>
+                    ))}
+                </select>
+              </label>
+              <label>
+                <input name="greetingCard" type="checkbox" />
+                {isEnglishStore()
+                  ? " Add a greeting card to the plan"
+                  : " Include o felicitare în plan"}
+              </label>
               <label>
                 <input name="emailEnabled" type="checkbox" defaultChecked />
                 {storeText(" E-mail cu 7 și 3 zile înainte")}
@@ -410,6 +440,10 @@ export function CustomerMagicCenter({
                       {storeText(occasions[event.occasion])} ·{" "}
                       {String(event.eventDay).padStart(2, "0")}/
                       {String(event.eventMonth).padStart(2, "0")}
+                      {event.productName ? ` · ${storeText(event.productName)}` : ""}
+                      {event.greetingCard
+                        ? ` · ${isEnglishStore() ? "Greeting card" : "Felicitare"}`
+                        : ""}
                       {event.emailEnabled
                         ? isEnglishStore()
                           ? ` · reminder ${event.reminderDays.join(" and ")} days beforehand`

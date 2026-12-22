@@ -154,7 +154,15 @@ export function CustomerProfilePanel({
     const address =
       action === "remove-address" || ![line1, city.trim(), county.trim(), postalCode].some(Boolean)
         ? null
-        : { line1, city, county, postalCode, sector: Number(form.get("sector") ?? 0) };
+        : {
+            line1,
+            city,
+            county,
+            postalCode,
+            sector: Number(form.get("sector") ?? 0),
+            recipientName: profile.address?.recipientName,
+            recipientPhone: profile.address?.recipientPhone,
+          };
     setBusy("details");
     setFeedback(undefined);
     try {
