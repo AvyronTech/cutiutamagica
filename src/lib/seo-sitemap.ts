@@ -24,7 +24,7 @@ import { productPath } from "@/lib/product-url";
 const base = "https://cutiutamagica.eu";
 const PRODUCT_EXPERIENCE_UPDATED = "2026-12-21";
 const CATALOG_UPDATED = "2026-12-15";
-const HOME_UPDATED = "2026-12-21";
+const HOME_UPDATED = "2026-12-22";
 const EDITORIAL_RELEASE_UPDATED = "2026-12-21";
 const EDITORIAL_HUB_REFINEMENT_UPDATED = "2026-12-22";
 const aboutBoxImages = [
@@ -113,7 +113,8 @@ export function sitemapEntries(products: SitemapProduct[], extraArticles: Journa
     { path: "/ghid-cadouri-personalizate", lastmod: later(GUIDE_HUB_UPDATED, [catalogDate]) },
     ...Object.values(magicPaths).map(({ ro }) => ({
       path: ro,
-      lastmod: EDITORIAL_RELEASE_UPDATED,
+      lastmod:
+        ro === "/mesaje-si-urari" ? EDITORIAL_HUB_REFINEMENT_UPDATED : EDITORIAL_RELEASE_UPDATED,
       images: ["/partajare/" + ro.slice(1) + ".jpg"],
     })),
     {
@@ -139,7 +140,9 @@ export function sitemapEntries(products: SitemapProduct[], extraArticles: Journa
       },
       ...[...journalArticles, ...extraArticles].map((article) => ({
         path: journalArticlePath(article, lang),
-        lastmod: later(EDITORIAL_RELEASE_UPDATED, [date(article.modified ?? article.published)]),
+        lastmod: later(EDITORIAL_HUB_REFINEMENT_UPDATED, [
+          date(article.modified ?? article.published),
+        ]),
         alternates: [
           ["ro", journalArticlePath(article, "ro")],
           ["en", journalArticlePath(article, "en")],
@@ -174,6 +177,7 @@ export function sitemapEntries(products: SitemapProduct[], extraArticles: Journa
                   "/en/how-a-music-box-works",
                   "/en/personalised-music-box",
                   "/en/about-us",
+                  "/en/messages-and-wishes",
                 ].includes(path)
               ? EDITORIAL_HUB_REFINEMENT_UPDATED
               : path === "/en/collection-archive"

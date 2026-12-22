@@ -99,6 +99,7 @@ export function renderLlmsTxt(products: LlmsProduct[], extra: JournalArticle[] =
             "/produse": "Music box collection",
             "/melodii": "Music box melodies and listening samples",
             "/despre-cutiuta": "How a music box works",
+            "/despre-noi": "About Cutiuța Magică and the shop operator",
             "/personalizeaza": "Personalisation studio",
             "/livrare": "Delivery in Romania",
             "/retur": "Returns and warranty",
