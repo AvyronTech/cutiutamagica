@@ -53,6 +53,7 @@ describe("public storefront document cache", () => {
     "/admin",
     "/auth",
     "/cont",
+    "/en/account",
     "/cos",
     "/en/cart",
     "/comanda",

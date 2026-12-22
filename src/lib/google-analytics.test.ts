@@ -104,9 +104,11 @@ it("starts after consent, strips private URL data and disposes the tag on withdr
   googlePageView();
   expect(frame.remove).toHaveBeenCalledOnce();
   consent = true;
-  page.pathname = "/cont";
-  googlePageView();
-  expect(append).toHaveBeenCalledTimes(1);
+  for (const pathname of ["/cont", "/en/account"]) {
+    page.pathname = pathname;
+    googlePageView();
+    expect(append).toHaveBeenCalledTimes(1);
+  }
 });
 
 it("measures navigation and contact actions without collecting query data or duplicating share clicks", async () => {
@@ -163,6 +165,7 @@ it("measures navigation and contact actions without collecting query data or dup
   click("/en/music-boxes?email=private@example.test#token");
   click("https://wa.me/?text=private");
   click("/cont?email=private@example.test");
+  click("/en/account?email=private@example.test");
   click("https://wa.me/?text=private", true);
   const events = target.dataLayer
     .map((args) => Array.from(args))

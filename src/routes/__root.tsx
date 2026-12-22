@@ -1,4 +1,5 @@
 import { storeText } from "@/i18n/storefront";
+import { isCustomerAccountPath } from "@/lib/store-languages";
 import { languageBootstrap } from "@/lib/language-bootstrap";
 import { ContextualMessages } from "@/components/site/ContextualMessages";
 import { MotionConfig } from "framer-motion";
@@ -408,7 +409,7 @@ function RootComponent() {
       "/personalizeaza",
       "/en/personalised-music-box",
     ].includes(pathname);
-  const isAccountPage = pathname === "/cont";
+  const isAccountPage = isCustomerAccountPath(pathname);
   const showStoreWidgets = isChrome && !isAccountPage && !isJournalPage;
   return (
     <QueryClientProvider client={queryClient}>

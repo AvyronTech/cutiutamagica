@@ -1,3 +1,6 @@
+import { isProductPath } from "@/lib/product-url";
+import { isCustomerAccountPath } from "./store-languages";
+
 export type PageStoryScene =
   | "home"
   | "catalog"
@@ -141,7 +144,7 @@ export function isPublicStoryPath(pathname: string) {
     pathname === "/comanda" ||
     pathname === "/cos" ||
     pathname === "/en/cart" ||
-    pathname === "/cont" ||
+    isCustomerAccountPath(pathname) ||
     pathname.startsWith("/api/") ||
     pathname === "/sitemap.xml" ||
     pathname === "/sitemap.txt" ||
@@ -159,7 +162,12 @@ export function pageStoryProfile(pathname: string): PageStoryProfile {
   if (pathname === "/comanda") return profiles.checkout;
   if (pathname === "/personalizeaza") return profiles.personalize;
   if (pathname === "/livrare") return profiles.delivery;
-  if (pathname === "/despre-cutiuta" || pathname === "/despre-noi" || pathname === "/poveste")
+  if (
+    pathname === "/despre-cutiuta" ||
+    pathname === "/despre-noi" ||
+    pathname === "/en/about-us" ||
+    pathname === "/poveste"
+  )
     return profiles.workshop;
   if (
     pathname === "/cadouri" ||
@@ -169,10 +177,9 @@ export function pageStoryProfile(pathname: string): PageStoryProfile {
     return profiles.gifts;
   if (pathname === "/ghid-cadouri-personalizate") return profiles.gifts;
   if (pathname === "/magic-rewards") return profiles.rewards;
-  if (pathname === "/cont") return profiles.account;
+  if (isCustomerAccountPath(pathname)) return profiles.account;
   if (pathname === "/retur" || pathname === "/retragere") return profiles.care;
   if (pathname === "/termeni-de-utilizare" || pathname === "/politica-de-confidentialitate")
     return profiles.legal;
   return profiles.home;
 }
-import { isProductPath } from "@/lib/product-url";

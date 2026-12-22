@@ -81,7 +81,11 @@ export function sitemapEntries(products: SitemapProduct[], extraArticles: Journa
       lastmod: EDITORIAL_HUB_REFINEMENT_UPDATED,
       images: aboutBoxImages,
     },
-    { path: "/despre-noi", lastmod: "2026-10-04", images: ["/scenes/catalog-atelier.webp"] },
+    {
+      path: "/despre-noi",
+      lastmod: EDITORIAL_HUB_REFINEMENT_UPDATED,
+      images: ["/partajare/despre-noi.jpg"],
+    },
     { path: "/magic-rewards", lastmod: "2026-12-14", images: ["/icon-512.png"] },
     {
       path: "/personalizeaza",
@@ -153,6 +157,7 @@ export function sitemapEntries(products: SitemapProduct[], extraArticles: Journa
           "/en/melodies",
           "/en/collection-archive",
           "/en/corporate-gifts",
+          "/en/about-us",
           ...Object.values(magicPaths).map((p) => p.en),
         ].includes(path)
           ? { images: ["/partajare/" + path.slice(1).replaceAll("/", "-") + ".jpg"] }
@@ -168,6 +173,7 @@ export function sitemapEntries(products: SitemapProduct[], extraArticles: Journa
                   "/en/corporate-gifts",
                   "/en/how-a-music-box-works",
                   "/en/personalised-music-box",
+                  "/en/about-us",
                 ].includes(path)
               ? EDITORIAL_HUB_REFINEMENT_UPDATED
               : path === "/en/collection-archive"

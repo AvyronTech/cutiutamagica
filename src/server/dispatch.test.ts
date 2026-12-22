@@ -133,7 +133,7 @@ describe("bounded worker dispatch", () => {
     expect(handlers.ssr).not.toHaveBeenCalled();
   });
   it("never allows account or checkout responses into shared caches", async () => {
-    for (const path of ["/cont", "/comanda", "/auth"]) {
+    for (const path of ["/cont", "/en/account", "/comanda", "/auth"]) {
       const r = await worker.fetch(new Request("https://cutiutamagica.eu" + path), env, ctx);
       expect(r.headers.get("cache-control")).toBe("private, no-store");
       expect(r.headers.get("x-robots-tag")).toBe("noindex, nofollow");

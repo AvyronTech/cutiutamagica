@@ -1,4 +1,5 @@
 import { magicPair } from "@/features/magic/paths";
+import { isCustomerAccountPath } from "./store-languages";
 import { useSyncExternalStore } from "react";
 
 export type WidgetSide = "left" | "right";
@@ -80,7 +81,7 @@ export function floatingWidgetMode(pathname: string): "full" | "compact" | "cart
     path === "/en/collection-archive" ||
     path === "/cos" ||
     path === "/en/cart" ||
-    path === "/cont" ||
+    isCustomerAccountPath(path) ||
     /^\/(admin|auth|autentificare)(\/|$)/.test(path)
   )
     return "off";
@@ -108,7 +109,7 @@ export function showFloatingCart(pathname: string, _quantity: number) {
     path !== "/comanda" &&
     path !== "/cos" &&
     path !== "/en/cart" &&
-    path !== "/cont" &&
+    !isCustomerAccountPath(path) &&
     path !== "/auth" &&
     !/^\/(admin|autentificare)(\/|$)/.test(path)
   );

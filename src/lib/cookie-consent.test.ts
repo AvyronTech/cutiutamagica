@@ -141,6 +141,7 @@ describe("optional analytics consent", () => {
   it("keeps private pages, local staging, query tokens and referrer paths out of Metricool", () => {
     for (const path of [
       "/cont",
+      "/en/account",
       "/auth",
       "/admin/orders",
       "/comanda",

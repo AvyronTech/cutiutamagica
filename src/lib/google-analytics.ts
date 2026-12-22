@@ -1,4 +1,4 @@
-import { languagePair } from "./store-languages";
+import { isCustomerAccountPath, languagePair } from "./store-languages";
 import { analyticsAllowed, subscribeConsent } from "./cookie-consent";
 import type { WebsiteOrderPublicResult } from "./order-contracts";
 
@@ -17,6 +17,7 @@ function enabled() {
   return (
     typeof window !== "undefined" &&
     window.location.origin === site &&
+    !isCustomerAccountPath(location.pathname) &&
     analyticsAllowed() &&
     (publicPath.test(location.pathname) ||
       Boolean(languagePair(location.pathname)) ||
@@ -167,6 +168,7 @@ export function listenGoogleConsent() {
         : "content";
     if (
       target.origin === site &&
+      !isCustomerAccountPath(target.pathname) &&
       (publicPath.test(target.pathname) || languagePair(target.pathname)) &&
       target.pathname !== "/comanda" &&
       target.pathname !== location.pathname

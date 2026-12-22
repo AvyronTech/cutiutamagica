@@ -1,3 +1,4 @@
+import { storeText } from "@/i18n/storefront";
 import { useDisplayMoney } from "@/store/store-preferences-context";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -21,12 +22,12 @@ export function SavedWorkshop({ account }: { account: string }) {
   });
   return (
     <details className="customer-requests">
-      <summary>Configurațiile mele de atelier</summary>
-      <Link to="/personalizeaza">Deschide atelierul</Link>
+      <summary>{storeText("Configurațiile mele de atelier")}</summary>
+      <Link to="/personalizeaza">{storeText("Deschide atelierul")}</Link>
       {query.isError ? (
-        <p role="alert">Configurațiile nu au putut fi încărcate.</p>
+        <p role="alert">{storeText("Configurațiile nu au putut fi încărcate.")}</p>
       ) : query.data?.length === 0 ? (
-        <p>Nu ai configurații confirmate.</p>
+        <p>{storeText("Nu ai configurații confirmate.")}</p>
       ) : null}
       {query.data?.map((s) => (
         <div key={s.id}>
@@ -38,18 +39,18 @@ export function SavedWorkshop({ account }: { account: string }) {
             onClick={async () => {
               const r = await fetch("/api/v1/workshop/configurations/" + s.id + "/availability");
               if (!r.ok) {
-                status("Configurația nu mai este disponibilă integral.");
+                status(storeText("Configurația nu mai este disponibilă integral."));
                 return;
               }
               addWorkshop(s.id, s.slug, s.total);
-              status("Configurația a fost adăugată în coș.");
+              status(storeText("Configurația a fost adăugată în coș."));
             }}
           >
-            Adaugă din nou în coș
+            {storeText("Adaugă din nou în coș")}
           </button>
         </div>
       ))}
-      <p role="status">{message}</p>
+      <p role="status">{storeText(message)}</p>
     </details>
   );
 }

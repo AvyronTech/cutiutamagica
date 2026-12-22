@@ -1,7 +1,11 @@
 import { magicPair } from "@/features/magic/paths";
 import { storeText } from "@/i18n/storefront";
 import { isEnglishStore } from "@/i18n/storefront";
-import { automaticStoreLanguagePath, languagePair } from "@/lib/store-languages";
+import {
+  automaticStoreLanguagePath,
+  isCustomerAccountPath,
+  languagePair,
+} from "@/lib/store-languages";
 import {
   menuDestinations,
   storefrontHeaderMenuKeys,
@@ -562,7 +566,7 @@ export function Header() {
                         </span>
                         <span className="atelier-menu-label">
                           {hasAccount ? (
-                            storeText(ro ? "Contul meu" : "My account (RO)")
+                            storeText(ro ? "Contul meu" : "My account")
                           ) : (
                             <>
                               <span className="atelier-menu-account-title">
@@ -604,7 +608,7 @@ export function Header() {
           />
         </Suspense>
       )}
-      {pathname !== "/cont" && (
+      {!isCustomerAccountPath(pathname) && (
         <FloatingCartButton pathname={pathname} open={cartOpen} onOpen={openCart} music={music} />
       )}
     </header>

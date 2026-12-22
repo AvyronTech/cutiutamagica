@@ -42,7 +42,14 @@ describe("offline privacy boundary", () => {
   });
   it("never stores online navigation responses, including private pages", async () => {
     const w = worker();
-    for (const path of ["/", "/admin/orders", "/cont", "/comanda", "/en/customize"]) {
+    for (const path of [
+      "/",
+      "/admin/orders",
+      "/cont",
+      "/en/account",
+      "/comanda",
+      "/en/customize",
+    ]) {
       expect(await (await w.navigate(path)).text()).toBe("personal page");
     }
     expect(w.cache.put).not.toHaveBeenCalled();
