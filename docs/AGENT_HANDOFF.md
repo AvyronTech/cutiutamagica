@@ -1,3 +1,7 @@
+## 22 decembrie 2026 · Optimizare CPU Workers Free
+
+Ramură `codex/worker-free-cpu-optimization-20261222` din `f3ecd46`; migrarea 0160 adaugă revizii pentru snapshoturi publice și bugetul KV. Routerul API folosește încărcare la cerere, iar cache-ul public este reutilizabil între locații cu invalidare pe datele comerciale. Planul Free păstrat; aprobare explicită pentru publicare după teste. [Raport, măsurători locale, limite](qa/2026-12-22-workers-free-cpu-optimization.md).
+
 ## 22 decembrie 2026 · Publicarea cumulativă storefront și cont
 
 PR [#213](https://github.com/AvyronTech/cutiutamagica/pull/213), merge `abd8bf4`, Worker `2796093d-8ce0-43d0-9a5c-4e1410697fb9` 100%, schema D1 159. Loturile de produs, monedă și cont sunt integrate, inclusiv informarea de confidențialitate. Confirmarea explicită a administratorului a permis înregistrarea celor 24 de componente Extra Magie (două per tip și model), cu audit și păstrarea stocului produselor complete. CI final 1095/1095, audit live 84 URL-uri fără probleme obligatorii, sitemap versionat preluat în ambele proprietăți GSC. Testele, stările providerilor și răspunsurile 1102 ale planului Workers Free sunt documentate în [receipt](qa/2026-12-22-product-account-production-release.md). Această intrare actualizează starea publicării pentru loturile integrate menționate mai jos.

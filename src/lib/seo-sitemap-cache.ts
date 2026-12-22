@@ -18,7 +18,7 @@ type SitemapCache = {
 };
 type CachedSitemap = {
   generatedAt: number;
-  revision?: number;
+  revision?: number | string;
   xml: string;
   productsXml: string;
   text: string;
@@ -58,7 +58,7 @@ export async function loadSitemap(
   cache: SitemapCache,
   loadProducts: () => Promise<SitemapProduct[]>,
   now = Date.now(),
-  revision?: number,
+  revision?: number | string,
   loadArticles: () => Promise<JournalArticle[]> = async () => [],
 ): Promise<{ xml: string; productsXml: string; text: string; stale: boolean }> {
   let cached: CachedSitemap | null = null;

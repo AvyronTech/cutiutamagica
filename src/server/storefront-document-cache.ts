@@ -1,5 +1,5 @@
 import { editorialArticles, editorialArticlePath } from "@/data/editorial-articles";
-import { englishPaths } from "@/lib/store-languages";
+import { englishPaths, languagePair } from "@/lib/store-languages";
 
 const publicPaths = new Set([
   ...Object.keys(englishPaths).filter((path) => path !== "/cos" && path !== "/personalizeaza"),
@@ -13,8 +13,20 @@ const publicPaths = new Set([
 ]);
 const publicProductOrGuide =
   /^\/(?:produs-cutiuta-muzicala-|en\/music-box\/|cadouri\/)[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const cacheAge = 30;
-const attributionPages = new Set(["/en", "/cadouri"]);
+const productPath = /^\/(?:produs-cutiuta-muzicala-|en\/music-box\/)[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const journalPath = /^\/(?:jurnal|en\/journal)(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)?$/;
+const discoveryPaths = new Set([
+  "/sitemap.xml",
+  "/sitemap-products.xml",
+  "/sitemap-guides.xml",
+  "/sitemap.txt",
+  "/llms.txt",
+]);
+const shortCacheAge = 30;
+// A revisioned snapshot can be reused globally without repeating React SSR for
+// every Cloudflare location. Six hours bounds KV writes even on the Free plan.
+const snapshotAge = 6 * 60 * 60;
+const sharedPrefix = "storefront:document:v1:";
 const attributionParams = new Set([
   "utm_source",
   "utm_medium",
@@ -26,37 +38,62 @@ const attributionParams = new Set([
   "fbclid",
   "msclkid",
 ]);
-const analyticsCookie = /^_ga(?:_[A-Z0-9]+)?=[\w.$%-]*$/;
+const analyticsCookie = /^(?:_ga(?:_[A-Z0-9]+)?|_gid|_fbp|_fbc)=[\w.$%-]*$/;
 
-export function storefrontDocumentKey(request: Request, releaseId: string): Request | null {
+type SnapshotKind = "static" | "home" | "commerce" | "journal" | "discovery";
+
+/** Only routes with audited public dependencies receive the longer snapshot policy. */
+export function storefrontSnapshotKind(pathname: string): SnapshotKind | null {
+  const ro = languagePair(pathname)?.ro ?? pathname;
+  if (discoveryPaths.has(pathname)) return "discovery";
+  if (["/despre-cutiuta", "/despre-noi", "/cadouri-corporate"].includes(ro)) return "static";
+  if (ro === "/") return "home";
+  if (["/produse", "/melodii"].includes(ro) || productPath.test(pathname)) return "commerce";
+  if (journalPath.test(pathname)) return "journal";
+  return null;
+}
+
+export function storefrontDocumentKey(
+  request: Request,
+  releaseId: string,
+  revalidateSnapshot = false,
+): Request | null {
   const url = new URL(request.url);
+  const kind = storefrontSnapshotKind(url.pathname);
+  const discovery = kind === "discovery";
   if (
     url.origin !== "https://cutiutamagica.eu" ||
-    request.method !== "GET" ||
-    (!publicPaths.has(url.pathname) && !publicProductOrGuide.test(url.pathname))
+    (request.method !== "GET" && !(revalidateSnapshot && request.method === "HEAD")) ||
+    (!publicPaths.has(url.pathname) && !publicProductOrGuide.test(url.pathname) && !kind)
   )
     return null;
 
   const headers = request.headers;
-  const allowsAttribution = attributionPages.has(url.pathname);
   const cookie = headers.get("cookie");
+  // The actual browser keeps its full attribution URL; the SSR document is
+  // identical to the clean canonical route and includes no tracking cookie.
+  const allowsAttribution = Boolean(kind) || url.pathname === "/en" || url.pathname === "/cadouri";
+  const allowedParam = (key: string) =>
+    discovery ? key === "revision" : allowsAttribution && attributionParams.has(key);
   if (
-    (url.search &&
-      (!allowsAttribution ||
-        [...url.searchParams.keys()].some((key) => !attributionParams.has(key)))) ||
+    [...url.searchParams.keys()].some((key) => !allowedParam(key)) ||
     (cookie !== null &&
       (!allowsAttribution || !cookie.split(";").every((part) => analyticsCookie.test(part.trim()))))
   )
     return null;
+
   const destination = headers.get("sec-fetch-dest");
   const accept = headers.get("accept");
+  const cacheControl = headers.get("cache-control") ?? "";
   if (
-    (destination && destination !== "document") ||
-    (accept && !accept.includes("text/html") && !accept.includes("*/*")) ||
+    (!discovery &&
+      ((destination && destination !== "document") ||
+        (accept && !accept.includes("text/html") && !accept.includes("*/*")))) ||
     ["authorization", "cf-access-jwt-assertion", "range", "x-tsr", "x-tss-serverfn"].some((key) =>
       headers.has(key),
     ) ||
-    /\b(?:no-cache|no-store|max-age=0)\b/i.test(headers.get("cache-control") ?? "")
+    /\bno-store\b/i.test(cacheControl) ||
+    (!revalidateSnapshot && /\b(?:no-cache|max-age=0)\b/i.test(cacheControl))
   )
     return null;
 
@@ -65,11 +102,15 @@ export function storefrontDocumentKey(request: Request, releaseId: string): Requ
   return new Request(url);
 }
 
-export function cacheableStorefrontDocument(response: Response): boolean {
+export function cacheableStorefrontDocument(response: Response, discovery = false): boolean {
   const headers = response.headers;
+  const contentType = headers.get("content-type") ?? "";
   return (
     response.status === 200 &&
-    (headers.get("content-type") ?? "").startsWith("text/html") &&
+    (discovery
+      ? /^(?:application\/xml|text\/plain)\b/.test(contentType)
+      : contentType.startsWith("text/html")) &&
+    headers.get("x-sitemap-source") !== "stale-cache" &&
     !headers.has("set-cookie") &&
     !headers.has("location") &&
     !headers.has("x-robots-tag") &&
@@ -80,18 +121,76 @@ export function cacheableStorefrontDocument(response: Response): boolean {
   );
 }
 
+type SnapshotMetadata = { headers: [string, string][] };
+type SnapshotStore = Pick<KVNamespace, "getWithMetadata" | "put">;
+
+function outgoingResponse(response: Response, source: string, discovery: boolean) {
+  const outgoing = new Response(response.body, response);
+  outgoing.headers.set(
+    "cache-control",
+    discovery ? "public, max-age=60, must-revalidate" : "private, max-age=0",
+  );
+  outgoing.headers.set("x-storefront-cache", source);
+  return outgoing;
+}
+
+function storeAtEdge(
+  cache: Cache | undefined,
+  key: Request,
+  response: Response,
+  maxAge: number,
+  ctx: ExecutionContext,
+) {
+  if (!cache) return;
+  const stored = new Response(response.clone().body, response);
+  stored.headers.set("cache-control", `public, max-age=${maxAge}`);
+  ctx.waitUntil(cache.put(key, stored).catch(() => undefined));
+}
+
+async function persistSnapshot(
+  shared: SnapshotStore,
+  key: string,
+  response: Response,
+  revision: () => Promise<string>,
+  expected: string,
+  claimWrite: () => Promise<boolean>,
+) {
+  const metadata: SnapshotMetadata = { headers: [...response.headers.entries()] };
+  // KV permits at most 1024 bytes of metadata. Skip a document with unusually
+  // large headers instead of silently dropping a header or spending CPU on JSON bodies.
+  if (!response.body || new TextEncoder().encode(JSON.stringify(metadata)).byteLength > 1000)
+    return;
+  try {
+    // Avoid publishing a snapshot when catalog data changed during SSR.
+    if ((await revision()) !== expected || !(await claimWrite())) return;
+    await shared.put(key, response.body, { expirationTtl: snapshotAge, metadata });
+  } catch {
+    // Edge caching and the authoritative renderer still work when KV is unavailable.
+  }
+}
+
 export async function renderStorefrontDocument(
   request: Request,
   releaseId: string | undefined,
-  render: (request: Request) => Promise<Response>,
+  render: (request: Request, revision?: string) => Promise<Response>,
   ctx: ExecutionContext,
   revision?: (pathname: string) => Promise<string>,
+  shared?: SnapshotStore,
+  canCache: () => boolean = () => true,
+  claimWrite: () => Promise<boolean> = async () => true,
 ): Promise<Response> {
-  let key = releaseId && storefrontDocumentKey(request, releaseId);
+  const pathname = new URL(request.url).pathname;
+  const kind = storefrontSnapshotKind(pathname);
+  const snapshot = Boolean(shared && kind && revision);
+  const discovery = kind === "discovery";
+  let key = releaseId && storefrontDocumentKey(request, releaseId, snapshot);
+  let revisionValue: string | undefined;
+  const readRevision = () => revision!(pathname);
   if (key && revision) {
     try {
+      revisionValue = await readRevision();
       const url = new URL(key.url);
-      url.searchParams.set("__cm_revision", await revision(url.pathname));
+      url.searchParams.set("__cm_revision", revisionValue);
       key = new Request(url);
     } catch {
       // A revision lookup failure must never reuse potentially stale commercial HTML.
@@ -99,31 +198,50 @@ export async function renderStorefrontDocument(
     }
   }
   if (!key) return render(request);
-
+  const sharedKey = snapshot ? sharedPrefix + key.url : undefined;
+  const persist = sharedKey && new TextEncoder().encode(sharedKey).byteLength <= 512;
+  const maxAge = persist ? snapshotAge : shortCacheAge;
   let cache: Cache | undefined;
   try {
     cache = await caches.open("cm-storefront-documents");
     const stored = await cache.match(key);
-    if (stored) {
-      const response = new Response(stored.body, stored);
-      response.headers.set("cache-control", "private, max-age=0");
-      response.headers.set("x-storefront-cache", "HIT");
-      return response;
-    }
+    if (stored) return outgoingResponse(stored, "HIT", discovery);
   } catch {
     // The local edge cache is optional for availability.
   }
 
+  if (persist && shared) {
+    try {
+      const { value, metadata } = await shared.getWithMetadata<SnapshotMetadata>(
+        sharedKey,
+        "stream",
+      );
+      if (value && metadata && Array.isArray(metadata.headers)) {
+        const response = new Response(value, { headers: metadata.headers });
+        if (cacheableStorefrontDocument(response, discovery)) {
+          storeAtEdge(cache, key, response, maxAge, ctx);
+          return outgoingResponse(response, "SHARED", discovery);
+        }
+      }
+    } catch {
+      // A missing/unavailable shared snapshot must not turn a valid page into an error.
+    }
+  }
+  if (request.method === "HEAD") return render(request);
+
   // Only a fixed anonymous document request can populate the shared entry.
   const anonymousUrl = new URL(key.url);
   anonymousUrl.search = "";
-  const response = await render(new Request(anonymousUrl, { headers: { accept: "text/html" } }));
-  if (!cache || !cacheableStorefrontDocument(response)) return response;
-
-  const stored = new Response(response.clone().body, response);
-  stored.headers.set("cache-control", `public, max-age=${cacheAge}`);
-  ctx.waitUntil(cache.put(key, stored).catch(() => undefined));
-  const outgoing = new Response(response.body, response);
-  outgoing.headers.set("x-storefront-cache", "MISS");
-  return outgoing;
+  const response = await render(
+    new Request(anonymousUrl, { headers: { accept: discovery ? "*/*" : "text/html" } }),
+    revisionValue,
+  );
+  if (!canCache() || !cacheableStorefrontDocument(response, discovery)) return response;
+  storeAtEdge(cache, key, response, maxAge, ctx);
+  if (persist && shared && revisionValue !== undefined) {
+    ctx.waitUntil(
+      persistSnapshot(shared, sharedKey, response.clone(), readRevision, revisionValue, claimWrite),
+    );
+  }
+  return outgoingResponse(response, "MISS", discovery);
 }

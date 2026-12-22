@@ -1,238 +1,243 @@
-import { CART_WITH_ARTWORK_MAX_BYTES } from "@/lib/magic-card-order";
-import { deliverOrderConfirmation } from "../queue/order-email";
-import { handleOrderTracking } from "./order-tracking";
-import { handleAdminManifest } from "./admin-pwa";
-import { handleGiftMode } from "./gift-mode";
-import { handleMagicVote } from "./magic-vote";
-import { handleRecoveryWebhook } from "../services/cart-recovery-webhook";
-import { handleCartRecovery } from "./cart-recovery";
-import { handleCartSession, convertCartSession } from "./cart-session";
-import { safeErrorMetadata } from "@/server/security/logging";
-import { handleReviews } from "./reviews";
-import { handleSecurityCenter } from "./security-center";
-import { handleWorkshopProduction } from "./workshop-production";
-import { handleWorkshopFiles } from "./workshop-configurations";
-import { handleWorkshop } from "./workshop";
-import { handlePersonalization } from "./personalization";
-import { currentReviewer, handleReviewAccount } from "../review-accounts";
-import { handleCustomerBilling } from "./customer-billing";
-import { handleCustomerProfile } from "./customer-profile";
-import { localMediaPreview } from "@/server/media-policy";
-import { handleCheckoutAdmin } from "./checkout-admin";
-import { handleStoryScene } from "./story-scene";
-import { handleLandingMusic } from "./landing-music";
-import { handleShippingCheckout } from "./shipping-checkout";
-import { handlePayments } from "./payments";
-import { checkoutReadiness } from "../services/checkout-readiness";
-import { boundedJson } from "./bounded-json";
-import { handleSalesWorkbench } from "./sales-workbench";
-import { handleTrendyol } from "./trendyol";
-import { handleDropshipping } from "./dropshipping";
-import { handleStorefrontDesign } from "./storefront-design";
-import { handleAdminInventory } from "./admin-inventory";
-import { handleProductInterest } from "./product-interest";
-import { listPublicCatalog } from "@/server/db/catalog.repository";
-import { websiteOrderInputSchema, type WebsiteOrderInput } from "@/lib/order-contracts";
-import {
-  CheckoutError,
-  createWebsiteOrder,
-  markOrderNotificationQueued,
-} from "@/server/db/order.repository";
-import { handleAdminMediaApi } from "@/server/api/admin-media";
-import { handleAdminProductExperienceApi } from "@/server/api/admin-product-experience";
-import { handleAdminProductApi } from "@/server/api/admin-product";
-import { handleProductTechnicalSheet } from "@/server/api/product-technical-sheet";
-import { handleProductIdentification } from "@/server/api/product-identification";
-import { handleAdminAvyronSyncApi } from "@/server/api/admin-avyron-sync";
-import { handleAdminMarketingAgentApi } from "@/server/api/admin-marketing-agent";
-import { handleAdminAiStudioApi } from "@/server/api/admin-ai-studio";
-import { handleAdminShippingLabel } from "@/server/api/admin-shipping-label";
-import { handlePromotionCodes } from "@/server/api/promotions";
-import { getPublicProductExperience } from "@/server/api/product-experience";
-import { handleCommerceApi } from "@/server/api/commerce";
-import { handleChatApi } from "@/server/api/chat";
-import { sendOrderOwnerNotification } from "@/server/integrations/resend";
 import type { CommerceEnv } from "@/server/integrations/provider-runtime";
-import { handleGrowthEvents, recordPurchaseGrowthEvent } from "./growth-events";
-import { handleCustomerLoyalty } from "./customer-loyalty";
+import { json, methodNotAllowed } from "./router-response";
 
 const API_PREFIX = "/api/v1/";
+type Handler = (request: Request, env: Env, ctx: ExecutionContext) => Promise<Response | null>;
+type Route = { matches: (pathname: string) => boolean; handle: Handler };
+const prefix =
+  (...paths: string[]) =>
+  (pathname: string) =>
+    paths.some((p) => pathname.startsWith(API_PREFIX + p.slice(1)));
+const adminProductAction = (pathname: string, action: string) =>
+  pathname.startsWith("/api/v1/admin/products/") && pathname.endsWith("/" + action);
 
-function json(data: unknown, init: ResponseInit = {}): Response {
-  const headers = new Headers(init.headers);
-  headers.set("content-type", "application/json; charset=utf-8");
-  headers.set("cache-control", "no-store");
-  return Response.json(data, { ...init, headers });
-}
-
-function methodNotAllowed(allow: string): Response {
-  return json(
-    { error: { code: "METHOD_NOT_ALLOWED", message: "Metoda nu este permisa." } },
-    { status: 405, headers: { allow } },
-  );
-}
-
-function recordOrderMetric(
-  env: Env,
-  result: Awaited<ReturnType<typeof createWebsiteOrder>>,
-  input: WebsiteOrderInput,
-): void {
-  if (result.replayed) return;
-  try {
-    env.ANALYTICS.writeDataPoint({
-      indexes: ["commerce_order"],
-      blobs: [
-        env.APP_ENV,
-        result.orderNumber,
-        input.paymentMethod,
-        input.shippingOption,
-        result.currency,
-      ],
-      doubles: [result.total, input.items.reduce((sum, item) => sum + item.quantity, 0)],
-    });
-  } catch (error) {
-    console.warn("order.analytics_write_failed", {
-      orderId: result.orderId,
-      error: safeErrorMetadata(error),
-    });
-  }
-}
-
-async function createOrder(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-  const origin = request.headers.get("origin");
-  if (origin && origin !== new URL(request.url).origin) {
-    return json(
-      { error: { code: "ORIGIN_NOT_ALLOWED", message: "Originea cererii nu este permisă." } },
-      { status: 403 },
-    );
-  }
-
-  const contentLength = Number(request.headers.get("content-length") ?? 0);
-  if (contentLength > CART_WITH_ARTWORK_MAX_BYTES) {
-    return json(
-      { error: { code: "PAYLOAD_TOO_LARGE", message: "Cererea este prea mare." } },
-      { status: 413 },
-    );
-  }
-  if (!request.headers.get("content-type")?.toLowerCase().includes("application/json")) {
-    return json(
-      { error: { code: "UNSUPPORTED_MEDIA_TYPE", message: "Conținutul trebuie trimis ca JSON." } },
-      { status: 415 },
-    );
-  }
-
-  let body: unknown;
-  try {
-    body = await boundedJson(request, CART_WITH_ARTWORK_MAX_BYTES);
-  } catch {
-    return json(
-      { error: { code: "INVALID_JSON", message: "Cererea JSON nu este validă." } },
-      { status: 400 },
-    );
-  }
-
-  const parsed = websiteOrderInputSchema.safeParse(body);
-  if (!parsed.success || parsed.data.website) {
-    return json(
-      {
-        error: { code: "INVALID_ORDER", message: "Verifică datele comenzii și încearcă din nou." },
-      },
-      { status: 400 },
-    );
-  }
-
-  try {
-    const customerAccount = await currentReviewer(request, env);
-    const result = await createWebsiteOrder(
-      env.DB,
-      parsed.data,
-      async () => {
-        if (parsed.data.paymentMethod === "bank_transfer")
-          throw new CheckoutError("Alege o metodă de plată disponibilă.", 409);
-        if (parsed.data.paymentMethod === "card") {
-          const ready = await checkoutReadiness(env as CommerceEnv);
-          if (!ready.options.some((o) => o.id === (parsed.data.paymentProvider ?? "stripe")))
-            throw new CheckoutError(
-              "Metoda de plată nu mai este disponibilă. Alege o altă opțiune.",
-              409,
-            );
-        }
-      },
-      { customerAccountId: customerAccount?.id, giftEnv: env as CommerceEnv },
-    );
-    if (!parsed.data.purchaseSource) {
-      await convertCartSession(request, env as CommerceEnv, result.orderId).catch(() =>
-        console.warn("cart.convert_failed"),
-      );
-    }
-    // Card checkout creates a provisional record. Only a signed, captured
-    // payment event may turn it into an accepted order.
-    if (parsed.data.paymentMethod !== "card" && result.outboxId) {
-      try {
-        await env.COMMERCE_EVENTS.send({ version: 1, outboxId: result.outboxId });
-        await markOrderNotificationQueued(env.DB, result.outboxId);
-      } catch (error) {
-        console.warn("order.notification_queue_failed", {
-          orderId: result.orderId,
-          outboxId: result.outboxId,
-          error: safeErrorMetadata(error),
-        });
-      }
-    }
-    const commerceEnv = env as CommerceEnv;
-    if (parsed.data.paymentMethod !== "card") recordOrderMetric(env, result, parsed.data);
-    if (!result.replayed && parsed.data.paymentMethod !== "card") {
-      recordPurchaseGrowthEvent(env, ctx, {
-        orderId: result.orderId,
-        total: result.total,
-        quantity: parsed.data.items.reduce((sum, item) => sum + item.quantity, 0),
-        shippingOption: parsed.data.shippingOption,
-      });
-    }
-    if (!result.replayed && parsed.data.paymentMethod !== "card") {
-      try {
-        await env.COMMERCE_EVENTS.send({
-          version: 2,
-          type: "order.email",
-          orderId: result.orderId,
-        });
-      } catch (error) {
-        console.warn("order.email_queue_failed", {
-          orderId: result.orderId,
-          error: safeErrorMetadata(error),
-        });
-        ctx.waitUntil(
-          Promise.all([
-            deliverOrderConfirmation(commerceEnv, result.orderId),
-            sendOrderOwnerNotification(commerceEnv, result.orderId),
-          ])
-            .then(() => undefined)
-            .catch((sendError) => {
-              console.error("order.email_fallback_failed", {
-                orderId: result.orderId,
-                error: safeErrorMetadata(sendError),
-              });
-            }),
-        );
-      }
-    }
-
-    const { outboxId: _outboxId, replayed: _replayed, ...publicResult } = result;
-    return json({ data: publicResult }, { status: result.replayed ? 200 : 201 });
-  } catch (error) {
-    if (error instanceof CheckoutError) {
-      return json(
-        { error: { code: error.code, message: error.message } },
-        { status: error.status },
-      );
-    }
-    console.error("api.order_create_failed", safeErrorMetadata(error));
-    return json(
-      { error: { code: "ORDER_CREATE_FAILED", message: "Comanda nu a putut fi înregistrată." } },
-      { status: 500 },
-    );
-  }
-}
+// A route gate is intentionally broader than its handler's exact matcher. The handler
+// continues to enforce method, route shape, authorization and request validation.
+// This keeps large unrelated admin, payment and marketplace modules out of public requests.
+const routes: Route[] = [
+  {
+    matches: prefix("/admin/security"),
+    handle: async (request, env) =>
+      (await import("./security-center")).handleSecurityCenter(request, env),
+  },
+  {
+    matches: prefix("/reviewer"),
+    handle: async (request, env) =>
+      (await import("../review-accounts")).handleReviewAccount(request, env),
+  },
+  {
+    matches: prefix("/customer/profile"),
+    handle: async (request, env) =>
+      (await import("./customer-profile")).handleCustomerProfile(request, env),
+  },
+  {
+    matches: prefix("/customer/billing"),
+    handle: async (request, env) =>
+      (await import("./customer-billing")).handleCustomerBilling(request, env),
+  },
+  {
+    matches: prefix("/customer/"),
+    handle: async (request, env) =>
+      (await import("./customer-loyalty")).handleCustomerLoyalty(request, env),
+  },
+  {
+    matches: prefix("/reviews", "/review-media/", "/admin/reviews"),
+    handle: async (request, env) => (await import("./reviews")).handleReviews(request, env),
+  },
+  {
+    matches: prefix("/admin/workshop/orders/"),
+    handle: async (request, env) =>
+      (await import("./admin-workshop-order-photo")).handleAdminWorkshopOrderPhoto(request, env),
+  },
+  {
+    matches: prefix("/admin/workshop/", "/magic-id/"),
+    handle: async (request, env) =>
+      (await import("./workshop-production")).handleWorkshopProduction(request, env),
+  },
+  {
+    matches: prefix("/workshop/"),
+    handle: async (request, env) =>
+      (await import("./workshop-configurations")).handleWorkshopFiles(request, env),
+  },
+  {
+    matches: prefix("/workshop", "/admin/workshop"),
+    handle: async (request, env) => (await import("./workshop")).handleWorkshop(request, env),
+  },
+  {
+    matches: prefix("/personalization/"),
+    handle: async (request, env) =>
+      (await import("./personalization")).handlePersonalization(request, env),
+  },
+  {
+    matches: prefix("/growth/"),
+    handle: async (request, env, ctx) =>
+      (await import("./growth-events")).handleGrowthEvents(request, env, ctx),
+  },
+  {
+    matches: prefix("/story/", "/admin/story-scene"),
+    handle: async (request, env) => (await import("./story-scene")).handleStoryScene(request, env),
+  },
+  {
+    matches: prefix("/landing/music/", "/admin/landing-music"),
+    handle: async (request, env) =>
+      (await import("./landing-music")).handleLandingMusic(request, env),
+  },
+  {
+    matches: prefix("/admin/checkout-settings"),
+    handle: async (request, env) =>
+      (await import("./checkout-admin")).handleCheckoutAdmin(request, env as CommerceEnv),
+  },
+  {
+    matches: (path) => path.toLowerCase().startsWith("/api/v1/admin/shipping/"),
+    handle: async (request, env) =>
+      (await import("./admin-shipping-label")).handleAdminShippingLabel(
+        request,
+        env as CommerceEnv,
+      ),
+  },
+  {
+    matches: (path) =>
+      path === "/api/v1/catalog/google.xml" ||
+      path === "/api/v1/admin/sales-channels" ||
+      adminProductAction(path, "sales-channels"),
+    handle: async (request, env) =>
+      (await import("./sales-workbench")).handleSalesWorkbench(request, env),
+  },
+  {
+    matches: prefix("/admin/marketplace-fiscal"),
+    handle: async (request, env) =>
+      (await import("./marketplace-fiscal")).handleMarketplaceFiscal(request, env as CommerceEnv),
+  },
+  {
+    matches: prefix("/admin/trendyol"),
+    handle: async (request, env) =>
+      (await import("./trendyol")).handleTrendyol(request, env as CommerceEnv),
+  },
+  {
+    matches: prefix("/admin/dropshipping"),
+    handle: async (request, env) =>
+      (await import("./dropshipping")).handleDropshipping(request, env),
+  },
+  {
+    matches: (path) =>
+      prefix("/storefront/messages", "/admin/storefront/messages")(path) ||
+      adminProductAction(path, "scene"),
+    handle: async (request, env) =>
+      (await import("./storefront-design")).handleStorefrontDesign(request, env),
+  },
+  {
+    matches: (path) => adminProductAction(path, "inventory"),
+    handle: async (request, env) =>
+      (await import("./admin-inventory")).handleAdminInventory(request, env),
+  },
+  {
+    matches: prefix("/admin/pwa/"),
+    handle: async (request, env) => (await import("./admin-pwa")).handleAdminManifest(request, env),
+  },
+  {
+    matches: prefix("/order-tracking/"),
+    handle: async (request, env) =>
+      (await import("./order-tracking")).handleOrderTracking(request, env as CommerceEnv),
+  },
+  {
+    matches: prefix("/gift/", "/admin/orders/"),
+    handle: async (request, env) =>
+      (await import("./gift-mode")).handleGiftMode(request, env as CommerceEnv),
+  },
+  {
+    matches: prefix("/magic-vote", "/admin/magic-vote"),
+    handle: async (request, env) =>
+      (await import("./magic-vote")).handleMagicVote(request, env as CommerceEnv),
+  },
+  {
+    matches: (path) => path === "/api/v1/product-interest" || adminProductAction(path, "interest"),
+    handle: async (request, env) =>
+      (await import("./product-interest")).handleProductInterest(request, env),
+  },
+  {
+    matches: (path) =>
+      prefix("/admin/media/", "/admin/documents/")(path) || adminProductAction(path, "media"),
+    handle: async (request, env) =>
+      (await import("./admin-media")).handleAdminMediaApi(request, env),
+  },
+  {
+    matches: (path) => adminProductAction(path, "experience"),
+    handle: async (request, env) =>
+      (await import("./admin-product-experience")).handleAdminProductExperienceApi(request, env),
+  },
+  {
+    matches: (path) => /^\/api\/v1\/admin\/products\/[a-zA-Z0-9_-]+$/.test(path),
+    handle: async (request, env) =>
+      (await import("./admin-product")).handleAdminProductApi(request, env),
+  },
+  {
+    matches: (path) => adminProductAction(path, "technical-sheet"),
+    handle: async (request, env) =>
+      (await import("./product-technical-sheet")).handleProductTechnicalSheet(request, env),
+  },
+  {
+    matches: prefix("/admin/product-identification"),
+    handle: async (request, env) =>
+      (await import("./product-identification")).handleProductIdentification(request, env),
+  },
+  {
+    matches: (path) => prefix("/admin/media/")(path) || adminProductAction(path, "avyron-sync"),
+    handle: async (request, env) =>
+      (await import("./admin-avyron-sync")).handleAdminAvyronSyncApi(request, env),
+  },
+  {
+    matches: prefix("/admin/marketing-agent", "/integrations/avyron/marketing-agent/"),
+    handle: async (request, env) =>
+      (await import("./admin-marketing-agent")).handleAdminMarketingAgentApi(request, env),
+  },
+  {
+    matches: prefix("/admin/ai-studio", "/integrations/ai-studio/runner"),
+    handle: async (request, env) =>
+      (await import("./admin-ai-studio")).handleAdminAiStudioApi(request, env),
+  },
+  {
+    matches: prefix("/webhooks/resend"),
+    handle: async (request, env) =>
+      (await import("../services/cart-recovery-webhook")).handleRecoveryWebhook(
+        request,
+        env as CommerceEnv,
+      ),
+  },
+  {
+    matches: prefix("/cart/recovery/", "/admin/cart-recovery"),
+    handle: async (request, env) =>
+      (await import("./cart-recovery")).handleCartRecovery(request, env as CommerceEnv),
+  },
+  {
+    matches: prefix("/cart/session"),
+    handle: async (request, env) =>
+      (await import("./cart-session")).handleCartSession(request, env as CommerceEnv),
+  },
+  {
+    matches: prefix("/shipping/"),
+    handle: async (request, env) =>
+      (await import("./shipping-checkout")).handleShippingCheckout(request, env as CommerceEnv),
+  },
+  {
+    matches: prefix("/payments/", "/webhooks/stripe", "/webhooks/revolut", "/webhooks/netopia"),
+    handle: async (request, env, ctx) =>
+      (await import("./payments")).handlePayments(request, env as CommerceEnv, ctx),
+  },
+  {
+    matches: prefix("/promotions/"),
+    handle: async (request, env) =>
+      (await import("./promotions")).handlePromotionCodes(request, env as CommerceEnv),
+  },
+  {
+    matches: prefix("/commerce/", "/returns"),
+    handle: async (request, env, ctx) =>
+      (await import("./commerce")).handleCommerceApi(request, env as CommerceEnv, ctx),
+  },
+  {
+    matches: prefix("/chat"),
+    handle: async (request, env, ctx) => (await import("./chat")).handleChatApi(request, env, ctx),
+  },
+];
 
 export async function handleApiRequest(
   request: Request,
@@ -261,122 +266,15 @@ export async function handleApiRequest(
     return (await import("./corporate")).handleCorporate(request, env);
   if (url.pathname === "/api/v1/admin/journal")
     return (await import("./journal-editorial")).handleJournalEditorial(request, env, ctx);
-  const securityResponse = await handleSecurityCenter(request, env);
-  if (securityResponse) return securityResponse;
-
-  const reviewAccountResponse = await handleReviewAccount(request, env);
-  if (reviewAccountResponse) return reviewAccountResponse;
-  const customerProfileResponse = await handleCustomerProfile(request, env);
-  if (customerProfileResponse) return customerProfileResponse;
-  const customerBillingResponse = await handleCustomerBilling(request, env);
-  if (customerBillingResponse) return customerBillingResponse;
-  const loyaltyResponse = await handleCustomerLoyalty(request, env);
-  if (loyaltyResponse) return loyaltyResponse;
-  const reviewsResponse = await handleReviews(request, env);
-  if (reviewsResponse) return reviewsResponse;
-
-  if (url.pathname.startsWith("/api/v1/admin/workshop/orders/")) {
-    const { handleAdminWorkshopOrderPhoto } = await import("./admin-workshop-order-photo");
-    const orderPhotoResponse = await handleAdminWorkshopOrderPhoto(request, env);
-    if (orderPhotoResponse) return orderPhotoResponse;
+  for (const route of routes) {
+    if (!route.matches(url.pathname)) continue;
+    const response = await route.handle(request, env, ctx);
+    if (response) return response;
   }
-  const productionResponse = await handleWorkshopProduction(request, env);
-  if (productionResponse) return productionResponse;
-  const fileResponse = await handleWorkshopFiles(request, env);
-  if (fileResponse) return fileResponse;
-  const workshopResponse = await handleWorkshop(request, env);
-  if (workshopResponse) return workshopResponse;
-
-  const personalizationResponse = await handlePersonalization(request, env);
-  if (personalizationResponse) return personalizationResponse;
-
-  const growthResponse = await handleGrowthEvents(request, env, ctx);
-  if (growthResponse) return growthResponse;
-
-  const storyResponse = await handleStoryScene(request, env);
-  if (storyResponse) return storyResponse;
-
-  const landingMusicResponse = await handleLandingMusic(request, env);
-  if (landingMusicResponse) return landingMusicResponse;
-
-  const checkoutAdminResponse = await handleCheckoutAdmin(request, env as CommerceEnv);
-  if (checkoutAdminResponse) return checkoutAdminResponse;
-  const shippingLabelResponse = await handleAdminShippingLabel(request, env as CommerceEnv);
-  if (shippingLabelResponse) return shippingLabelResponse;
-  const salesResponse = await handleSalesWorkbench(request, env);
-  if (salesResponse) return salesResponse;
-  if (url.pathname.startsWith("/api/v1/admin/marketplace-fiscal")) {
-    const { handleMarketplaceFiscal } = await import("./marketplace-fiscal");
-    const fiscalResponse = await handleMarketplaceFiscal(request, env as CommerceEnv);
-    if (fiscalResponse) return fiscalResponse;
-  }
-  const trendyolResponse = await handleTrendyol(request, env as CommerceEnv);
-  if (trendyolResponse) return trendyolResponse;
-  const dropshippingResponse = await handleDropshipping(request, env);
-  if (dropshippingResponse) return dropshippingResponse;
-  const designResponse = await handleStorefrontDesign(request, env);
-  if (designResponse) return designResponse;
-  const inventoryResponse = await handleAdminInventory(request, env);
-  if (inventoryResponse) return inventoryResponse;
-  const pwaResponse = await handleAdminManifest(request, env);
-  if (pwaResponse) return pwaResponse;
-  const trackingResponse = await handleOrderTracking(request, env as CommerceEnv);
-  if (trackingResponse) return trackingResponse;
-  const giftResponse = await handleGiftMode(request, env as CommerceEnv);
-  if (giftResponse) return giftResponse;
-  const voteResponse = await handleMagicVote(request, env as CommerceEnv);
-  if (voteResponse) return voteResponse;
-  const interestResponse = await handleProductInterest(request, env);
-  if (interestResponse) return interestResponse;
-
-  const adminMediaResponse = await handleAdminMediaApi(request, env);
-  if (adminMediaResponse) return adminMediaResponse;
-
-  const adminExperienceResponse = await handleAdminProductExperienceApi(request, env);
-  if (adminExperienceResponse) return adminExperienceResponse;
-
-  const adminProductResponse = await handleAdminProductApi(request, env);
-  if (adminProductResponse) return adminProductResponse;
-
-  const technicalSheetResponse = await handleProductTechnicalSheet(request, env);
-  if (technicalSheetResponse) return technicalSheetResponse;
-
-  const identificationResponse = await handleProductIdentification(request, env);
-  if (identificationResponse) return identificationResponse;
-
-  const adminAvyronResponse = await handleAdminAvyronSyncApi(request, env);
-  if (adminAvyronResponse) return adminAvyronResponse;
-
-  const adminMarketingAgentResponse = await handleAdminMarketingAgentApi(request, env);
-  if (adminMarketingAgentResponse) return adminMarketingAgentResponse;
-
-  const adminAiStudioResponse = await handleAdminAiStudioApi(request, env);
-  if (adminAiStudioResponse) return adminAiStudioResponse;
-
-  const recoveryWebhook = await handleRecoveryWebhook(request, env as CommerceEnv);
-  if (recoveryWebhook) return recoveryWebhook;
-  const cartRecoveryResponse = await handleCartRecovery(request, env as CommerceEnv);
-  if (cartRecoveryResponse) return cartRecoveryResponse;
-  const cartSessionResponse = await handleCartSession(request, env as CommerceEnv);
-  if (cartSessionResponse) return cartSessionResponse;
-
-  const shippingResponse = await handleShippingCheckout(request, env as CommerceEnv);
-  if (shippingResponse) return shippingResponse;
-  const paymentResponse = await handlePayments(request, env as CommerceEnv, ctx);
-  if (paymentResponse) return paymentResponse;
-
-  const promotionResponse = await handlePromotionCodes(request, env as CommerceEnv);
-  if (promotionResponse) return promotionResponse;
-
-  const commerceResponse = await handleCommerceApi(request, env as CommerceEnv, ctx);
-  if (commerceResponse) return commerceResponse;
-
-  const chatResponse = await handleChatApi(request, env, ctx);
-  if (chatResponse) return chatResponse;
 
   if (url.pathname === "/api/v1/orders") {
     if (request.method !== "POST") return methodNotAllowed("POST");
-    return createOrder(request, env, ctx);
+    return (await import("./website-order")).createOrder(request, env, ctx);
   }
 
   if (request.method !== "GET") return methodNotAllowed("GET");
@@ -398,6 +296,10 @@ export async function handleApiRequest(
   }
 
   if (url.pathname === "/api/v1/catalog/products") {
+    const [{ listPublicCatalog }, { localMediaPreview }] = await Promise.all([
+      import("../db/catalog.repository"),
+      import("../media-policy"),
+    ]);
     const products = await listPublicCatalog(env.DB, localMediaPreview(env));
     return json({ data: products, meta: { count: products.length, productType: "music_box" } });
   }
@@ -406,7 +308,10 @@ export async function handleApiRequest(
     /^\/api\/v1\/catalog\/products\/([a-zA-Z0-9-]+)\/experience$/,
   );
   if (experienceMatch) {
-    return getPublicProductExperience(env, experienceMatch[1]);
+    return (await import("./product-experience")).getPublicProductExperience(
+      env,
+      experienceMatch[1],
+    );
   }
 
   return json({ error: { code: "NOT_FOUND", message: "Resursa API nu exista." } }, { status: 404 });

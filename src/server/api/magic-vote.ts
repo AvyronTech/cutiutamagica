@@ -1,3 +1,5 @@
+import { readPublicVoteCandidates } from "../services/public-vote-candidates";
+export { readPublicVoteCandidates } from "../services/public-vote-candidates";
 import {
   subscribeVoteNotification,
   cancelVoteNotification,
@@ -8,11 +10,7 @@ import {
   deliverVoteNotifications,
 } from "../services/vote-notifications";
 import { authenticateAdminRequest } from "@/lib/admin-auth";
-import {
-  voteCandidateSchema,
-  type PublicVoteCandidate,
-  type AdminVoteCandidate,
-} from "@/lib/magic-vote";
+import { voteCandidateSchema, type AdminVoteCandidate } from "@/lib/magic-vote";
 import { hmacHex, digestHex, type CommerceEnv } from "../integrations/provider-runtime";
 import { rateLimit } from "../security/events";
 import { boundedJson } from "./bounded-json";
@@ -41,15 +39,6 @@ async function voter(request: Request, env: CommerceEnv) {
   for (let i = 0; i < 64; i++) mismatch |= signature.charCodeAt(i) ^ parts[1].charCodeAt(i);
   return mismatch ? null : parts[0];
 }
-export async function readPublicVoteCandidates(db: D1Database): Promise<PublicVoteCandidate[]> {
-  const rows = await db
-    .prepare(
-      "SELECT c.id,c.title_ro,c.title_en,c.description_ro,c.description_en,c.image_url,c.status,c.position,c.archived_votes+(SELECT COUNT(*) FROM magic_vote_ballots b WHERE b.candidate_id=c.id) AS votes FROM magic_vote_candidates c ORDER BY position,id",
-    )
-    .all<PublicVoteCandidate>();
-  return rows.results;
-}
-
 async function voterChoices(db: D1Database, voterHash: string): Promise<string[]> {
   const result = await db
     .prepare("SELECT candidate_id FROM magic_vote_ballots WHERE voter_hash=?1")

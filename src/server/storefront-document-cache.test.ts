@@ -141,3 +141,172 @@ describe("public storefront document cache", () => {
     expect(render).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("revisioned shared storefront snapshots", () => {
+  const product = "/produs-cutiuta-muzicala-pisicuta-si-luna";
+  function bindings() {
+    const pending: Promise<unknown>[] = [];
+    const local = new Map<string, Response>();
+    const global = new Map<string, { data: string; metadata: unknown }>();
+    vi.stubGlobal("caches", {
+      open: async () => ({
+        match: async (req: Request) => local.get(req.url)?.clone(),
+        put: async (req: Request, response: Response) => local.set(req.url, response),
+      }),
+    });
+    const ctx = {
+      waitUntil: (p: Promise<unknown>) => pending.push(p),
+    } as unknown as ExecutionContext;
+    const shared = {
+      getWithMetadata: vi.fn(async (key: string) => {
+        const item = global.get(key);
+        return item
+          ? { value: new Response(item.data).body, metadata: item.metadata }
+          : { value: null, metadata: null };
+      }),
+      put: vi.fn(async (key: string, value: ReadableStream, options: { metadata: unknown }) => {
+        global.set(key, { data: await new Response(value).text(), metadata: options.metadata });
+      }),
+    };
+    return { local, global, ctx, shared, finish: () => Promise.all(pending.splice(0)) };
+  }
+  it("reuses one public document across edge locations and validates the current revision on reload", async () => {
+    const { local, shared, ctx, finish } = bindings();
+    let rev = "1";
+    const readRevision = vi.fn(async () => rev);
+    const render = vi.fn(async (request: Request) => {
+      expect(request.url).toBe(origin + product);
+      expect(request.headers.has("cookie")).toBe(false);
+      return new Response(`offer-${rev}`, { headers: { "content-type": "text/html" } });
+    });
+    const read = (request = page(product)) =>
+      renderStorefrontDocument(
+        request,
+        "release",
+        render,
+        ctx,
+        readRevision,
+        shared as unknown as KVNamespace,
+      );
+    expect((await read()).headers.get("x-storefront-cache")).toBe("MISS");
+    await finish();
+    expect(shared.put).toHaveBeenCalledTimes(1);
+    expect((await read()).headers.get("x-storefront-cache")).toBe("HIT");
+    local.clear(); // a different Cloudflare location
+    const sharedResponse = await read(
+      page(product + "?utm_source=facebook", {
+        headers: { cookie: "_ga=ok; _fbp=fb.1.2", "cache-control": "max-age=0" },
+      }),
+    );
+    expect(sharedResponse.headers.get("x-storefront-cache")).toBe("SHARED");
+    expect(await sharedResponse.text()).toBe("offer-1");
+    expect(render).toHaveBeenCalledTimes(1);
+    rev = "2"; // a sale, stock change or price revision
+    const fresh = await read();
+    expect(fresh.headers.get("x-storefront-cache")).toBe("MISS");
+    expect(await fresh.text()).toBe("offer-2");
+    await finish();
+    expect(render).toHaveBeenCalledTimes(2);
+  });
+  it("never reuses or populates snapshots for private cookies, arbitrary queries, no-store or private routes", async () => {
+    const { global, shared, ctx, finish } = bindings();
+    const render = vi.fn(async () => html());
+    const revision = vi.fn(async () => "1");
+    for (const request of [
+      page(product, { headers: { cookie: "__Host-cm_reviewer=secret" } }),
+      page(product, { headers: { cookie: "_ga=ok; session=secret" } }),
+      page(product + "?resume=sensitive"),
+      page(product, { headers: { "cache-control": "no-store" } }),
+      page("/cont"),
+      page("/cos"),
+      page("/comanda"),
+      page("/admin"),
+    ]) {
+      await renderStorefrontDocument(
+        request,
+        "release",
+        render,
+        ctx,
+        revision,
+        shared as unknown as KVNamespace,
+      );
+    }
+    await finish();
+    expect(global.size).toBe(0);
+    expect(shared.getWithMetadata).not.toHaveBeenCalled();
+    expect(revision).not.toHaveBeenCalled();
+  });
+  it("keeps valid local rendering when the global budget is exhausted or a render used a degraded fallback", async () => {
+    const { shared, ctx, local, finish } = bindings();
+    const render = vi.fn(async () => html());
+    const revision = vi.fn(async () => "1");
+    const quota = vi.fn(async () => false);
+    await renderStorefrontDocument(
+      page(product),
+      "release",
+      render,
+      ctx,
+      revision,
+      shared as unknown as KVNamespace,
+      () => true,
+      quota,
+    );
+    await finish();
+    expect(quota).toHaveBeenCalledTimes(1);
+    expect(shared.put).not.toHaveBeenCalled();
+    expect(
+      (
+        await renderStorefrontDocument(
+          page(product),
+          "release",
+          render,
+          ctx,
+          revision,
+          shared as unknown as KVNamespace,
+        )
+      ).headers.get("x-storefront-cache"),
+    ).toBe("HIT");
+    local.clear();
+    await renderStorefrontDocument(
+      page(product),
+      "release",
+      render,
+      ctx,
+      revision,
+      shared as unknown as KVNamespace,
+      () => false,
+    );
+    await finish();
+    expect(shared.put).not.toHaveBeenCalled();
+    expect(local.size).toBe(0);
+  });
+  it("does not persist a stale XML fallback or write a snapshot during a revision race", async () => {
+    const { ctx, shared, local, finish } = bindings();
+    const xml = () =>
+      new Response("<urlset/>", {
+        headers: { "content-type": "application/xml", "x-sitemap-source": "stale-cache" },
+      });
+    await renderStorefrontDocument(
+      page("/sitemap.xml?revision=release"),
+      "release",
+      async () => xml(),
+      ctx,
+      async () => "1",
+      shared as unknown as KVNamespace,
+    );
+    await finish();
+    expect(local.size).toBe(0);
+    expect(shared.put).not.toHaveBeenCalled();
+    const revision = vi.fn().mockResolvedValueOnce("1").mockResolvedValueOnce("2");
+    await renderStorefrontDocument(
+      page(product),
+      "release",
+      async () => html(),
+      ctx,
+      revision,
+      shared as unknown as KVNamespace,
+    );
+    await finish();
+    expect(shared.put).not.toHaveBeenCalled();
+  });
+});

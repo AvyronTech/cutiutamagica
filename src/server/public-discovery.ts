@@ -2,7 +2,11 @@ import { publishedJournal } from "./services/journal-editorial";
 import { renderGuideSitemap } from "@/lib/seo-sitemap";
 import { renderLlmsTxt } from "@/lib/seo-llms";
 import { loadSitemap } from "@/lib/seo-sitemap-cache";
-import { catalogRevision, listSeoCatalog } from "./seo-document-revisions";
+import {
+  catalogRevision,
+  listSeoCatalog,
+  storefrontSnapshotRevision,
+} from "./seo-document-revisions";
 import { safeErrorMetadata } from "./security/logging";
 
 type DiscoveryBindings = Pick<Env, "CACHE" | "DB">;
@@ -11,6 +15,7 @@ export async function servePublicDiscovery(
   pathname: string,
   method: string,
   { CACHE, DB }: DiscoveryBindings,
+  knownRevision?: string,
 ): Promise<Response> {
   const loadCatalog = () => listSeoCatalog(DB);
   const contentType = pathname.endsWith(".xml")
@@ -39,7 +44,11 @@ export async function servePublicDiscovery(
           },
         },
       );
-    const revision = await catalogRevision(DB).catch(() => undefined);
+    const revision =
+      knownRevision ??
+      (await storefrontSnapshotRevision(DB, pathname, "discovery").catch(() =>
+        catalogRevision(DB).catch(() => undefined),
+      ));
     const sitemap = await loadSitemap(CACHE, loadCatalog, Date.now(), revision, () =>
       publishedJournal(DB),
     );
