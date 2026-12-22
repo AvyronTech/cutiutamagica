@@ -1,4 +1,5 @@
 import { BrandMark } from "@/components/site/BrandMark";
+import googleSignInMark from "@/assets/auth/google-sign-in-g.png?no-inline";
 import { StorefrontHomeLink } from "@/components/site/StorefrontHomeLink";
 import { PreviousPageLink } from "@/components/site/PreviousPageLink";
 import { seoHead } from "@/lib/seo-head";
@@ -19,6 +20,8 @@ import {
   Mail,
   Gift,
   CalendarDays,
+  UserRound,
+  UserRoundPlus,
 } from "lucide-react";
 import { z } from "zod";
 import { loginAdminAccount } from "@/lib/admin-auth.functions";
@@ -239,7 +242,7 @@ function CustomerAuth({
     queryFn: () => reviewApi<CustomerAuthProviders>("/api/v1/reviewer/providers"),
     retry: false,
   });
-  const [mode, setMode] = useState<"password" | "email" | "forgot">("password");
+  const [mode, setMode] = useState<"password" | "email" | "forgot" | "register">("password");
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -350,7 +353,9 @@ function CustomerAuth({
         ? "Recuperează accesul"
         : mode === "email"
           ? "Conectare prin e-mail"
-          : "Intră în cont";
+          : mode === "register"
+            ? "Creează-ți contul"
+            : "Intră în cont";
   const primaryText =
     link || challengeId
       ? "Deschide contul"
@@ -362,8 +367,13 @@ function CustomerAuth({
 
   return (
     <main className="customer-login">
-      <picture aria-hidden="true">
-        <source media="(max-width: 599px)" srcSet="/scenes/atelier-cinema/workroom-768.avif" />
+      <picture className="customer-login__picture" aria-hidden="true">
+        <source
+          media="(max-width: 820px)"
+          srcSet="/scenes/landing-hero-atelier-mobile-v2.avif"
+          width={720}
+          height={1279}
+        />
         <img
           className="customer-login__scene"
           src="/scenes/atelier-cinema/workroom-1672.avif"
@@ -377,13 +387,16 @@ function CustomerAuth({
       </picture>
       <div className="customer-login__shade" aria-hidden="true" />
       <div className="customer-login__layout">
+        <nav className="customer-login__navigation" aria-label="Navigare autentificare">
+          <StorefrontHomeLink className="customer-login__home">
+            <BrandMark className="h-10 w-10" sizes="40px" />
+            <span>
+              Cutiuța <em>Magică</em>
+            </span>
+          </StorefrontHomeLink>
+          <PreviousPageLink fallbackTo="/" fallbackLabel="Înapoi la magazin" />
+        </nav>
         <section className="customer-login__story" aria-labelledby="customer-login-story">
-          <div className="customer-login__navigation">
-            <StorefrontHomeLink className="customer-login__home">
-              <BrandMark aria-hidden className="h-9 w-9" />
-            </StorefrontHomeLink>
-            <PreviousPageLink fallbackTo="/" fallbackLabel="Înapoi la magazin" />
-          </div>
           <p id="customer-login-story" className="customer-login__story-title">
             Toate poveștile tale, <em>într-un singur loc.</em>
           </p>
@@ -421,7 +434,9 @@ function CustomerAuth({
                   ? `Ți-am trimis un link și un cod la ${email}. Le poți folosi o singură dată, în 10 minute.`
                   : mode === "forgot"
                     ? "După ce te conectezi prin e-mail, poți seta o parolă nouă în cont."
-                    : "Primești un link și un cod de rezervă. Dacă ești la prima vizită, contul se creează când confirmi adresa."}
+                    : mode === "register"
+                      ? "Introdu adresa de e-mail. După confirmare, contul gratuit se creează automat dacă ești la prima vizită."
+                      : "Primești un link și un cod de rezervă. Dacă ești la prima vizită, contul se creează când confirmi adresa."}
             </p>
           )}
 
@@ -436,20 +451,24 @@ function CustomerAuth({
                 <label htmlFor="customer-login-identifier">
                   E-mail, telefon sau nume de utilizator
                 </label>
-                <input
-                  id="customer-login-identifier"
-                  name="username"
-                  value={identifier}
-                  onChange={(event) => setIdentifier(event.target.value)}
-                  autoComplete="username"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  minLength={3}
-                  maxLength={254}
-                  required
-                />
+                <span className="customer-login__field">
+                  <UserRound size={19} aria-hidden />
+                  <input
+                    id="customer-login-identifier"
+                    name="username"
+                    value={identifier}
+                    onChange={(event) => setIdentifier(event.target.value)}
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    minLength={3}
+                    maxLength={254}
+                    required
+                  />
+                </span>
                 <label htmlFor="customer-login-password">Parolă</label>
-                <span className="customer-login__password-field">
+                <span className="customer-login__field customer-login__password-field">
+                  <LockKeyhole size={19} aria-hidden />
                   <input
                     id="customer-login-password"
                     name="password"
@@ -479,6 +498,7 @@ function CustomerAuth({
                 <label htmlFor="customer-login-code">Codul de acces</label>
                 <input
                   id="customer-login-code"
+                  className="customer-login__code"
                   value={code}
                   onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 8))}
                   inputMode="numeric"
@@ -492,17 +512,20 @@ function CustomerAuth({
             ) : !link || confirmLinkEmail ? (
               <>
                 <label htmlFor="customer-login-email">Adresa ta de e-mail</label>
-                <input
-                  id="customer-login-email"
-                  type="email"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  autoComplete="email"
-                  inputMode="email"
-                  maxLength={254}
-                  required
-                  autoFocus
-                />
+                <span className="customer-login__field">
+                  <Mail size={19} aria-hidden />
+                  <input
+                    id="customer-login-email"
+                    type="email"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    autoComplete="email"
+                    inputMode="email"
+                    maxLength={254}
+                    required
+                    autoFocus
+                  />
+                </span>
               </>
             ) : null}
             <div className="customer-login__form-options">
@@ -551,20 +574,43 @@ function CustomerAuth({
             <div className="customer-login__alternate">
               <p className="customer-login__divider">sau continuă cu</p>
               <div className="customer-login__providers">
-                {available?.email.enabled !== false && (
-                  <button type="button" disabled={busy} onClick={() => changeMode("email")}>
-                    <Mail size={17} aria-hidden /> Link prin e-mail
-                  </button>
-                )}
                 {oauthProviders.map((provider) => (
                   <a
                     key={provider}
+                    className={`customer-login__provider customer-login__provider--${provider}`}
                     href={`/api/v1/reviewer/oauth/${provider}${remember ? "?remember=1" : ""}`}
                   >
-                    {provider === "google" ? "Google" : provider === "apple" ? "Apple" : "Facebook"}
-                    <ArrowRight size={16} aria-hidden />
+                    {provider === "google" ? (
+                      <>
+                        <img
+                          src={googleSignInMark}
+                          alt=""
+                          width={200}
+                          height={204}
+                          decoding="async"
+                        />
+                        <span>Conectează-te cu Google</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Conectează-te cu {provider === "apple" ? "Apple" : "Facebook"}</span>
+                        <ArrowRight size={16} aria-hidden />
+                      </>
+                    )}
                   </a>
                 ))}
+                {available?.email.enabled !== false && (
+                  <button
+                    className="customer-login__provider customer-login__provider--email"
+                    type="button"
+                    disabled={busy}
+                    onClick={() => changeMode("email")}
+                  >
+                    <Mail size={20} aria-hidden />
+                    <span>Primește link prin e-mail</span>
+                    <ArrowRight size={16} aria-hidden />
+                  </button>
+                )}
               </div>
             </div>
           ) : !passwordMode ? (
@@ -576,7 +622,7 @@ function CustomerAuth({
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => changeMode(mode === "forgot" ? "forgot" : "email")}
+                  onClick={() => changeMode(mode === "password" ? "email" : mode)}
                 >
                   Cere un link nou
                 </button>
@@ -586,13 +632,21 @@ function CustomerAuth({
 
           <div className="customer-login__footer">
             {passwordMode && available?.email.enabled !== false && (
-              <button type="button" disabled={busy} onClick={() => changeMode("email")}>
-                Creează cont
-              </button>
+              <div className="customer-login__registration">
+                <button
+                  className="customer-login__create"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => changeMode("register")}
+                >
+                  <UserRoundPlus size={20} aria-hidden />
+                  Creează cont
+                  <ArrowRight size={17} aria-hidden />
+                </button>
+              </div>
             )}
-            <Link to="/politica-de-confidentialitate">Confidențialitate</Link>
-            <Link to="/comanda">
-              Cumpără fără cont <ArrowRight size={14} aria-hidden />
+            <Link to="/politica-de-confidentialitate" className="customer-login__privacy">
+              <ShieldCheck size={15} aria-hidden /> Politica de confidențialitate
             </Link>
           </div>
         </section>
