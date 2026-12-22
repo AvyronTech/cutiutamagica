@@ -1,6 +1,6 @@
-## 22 decembrie 2026 · Optimizare CPU Workers Free
+## 22 decembrie 2026 · Optimizare CPU Workers Free, publicată
 
-Ramură `codex/worker-free-cpu-optimization-20261222` din `f3ecd46`; migrarea 0160 adaugă revizii pentru snapshoturi publice și bugetul KV. Routerul API folosește încărcare la cerere, iar cache-ul public este reutilizabil între locații cu invalidare pe datele comerciale. Planul Free păstrat; aprobare explicită pentru publicare după teste. [Raport, măsurători locale, limite](qa/2026-12-22-workers-free-cpu-optimization.md).
+[PR #215](https://github.com/AvyronTech/cutiutamagica/pull/215), runtime `c614960`, Worker `7f044220-8f50-4866-bdad-685fe2ca7fa3` la 100%, D1 160. Plan Free păstrat. 1.102 teste și CI final au trecut, 43 snapshoturi publice încălzite, 30 probe HTTP browser 200. Reîncărcările principalelor pagini au raportat 1–2 ms CPU; rutele reci/private rămân susceptibile la limita Free. [Raport tehnic](qa/2026-12-22-workers-free-cpu-optimization.md) și [verificarea producției](qa/2026-12-22-workers-free-cpu-production-release.md).
 
 ## 22 decembrie 2026 · Publicarea cumulativă storefront și cont
 
