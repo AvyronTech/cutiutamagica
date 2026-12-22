@@ -73,25 +73,6 @@
   color: #f5e8ce;
   overflow: hidden;
 }
-.magic-vote__art,
-.magic-vote::before {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.magic-vote__art {
-  z-index: -2;
-}
-.magic-vote__art img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.magic-vote::before {
-  content: "";
-  z-index: -1;
-  background: linear-gradient(90deg, #1b160ee6, #302619d9);
-}
 .magic-vote header {
   text-align: center;
   margin: 0 auto 1rem;
@@ -127,8 +108,8 @@
   grid-template-columns: minmax(90px, 42%) minmax(0, 1fr);
   gap: 0.65rem;
   padding: 0.7rem;
-  border: 1px solid #ddbd7755;
-  background: #18150fcc;
+  border: 1px solid rgb(214 179 123 / 0.34);
+  background: #1e1b1b;
   border-radius: 1rem;
   align-items: center;
 }
@@ -149,11 +130,12 @@
   text-align: center;
 }
 .magic-vote__card h3 {
-  font-size: 1.05rem;
-  line-height: 1.15;
+  font-size: clamp(0.98rem, 1.4vw, 1.05rem);
+  line-height: 1.2;
   font-family: var(--font-display, serif);
   margin: 0;
-  overflow-wrap: anywhere;
+  text-wrap: balance;
+  overflow-wrap: break-word;
 }
 .magic-vote__card p {
   font-size: 0.75rem;
@@ -268,9 +250,6 @@
   .magic-vote {
     padding: 1.5rem 1rem;
     --vote-card-width: min(var(--chapter-card-width, 300px), calc(100% - 28px));
-  }
-  .magic-vote::before {
-    background: linear-gradient(#1b160ee6, #302619df);
   }
   .magic-vote__viewport,
   .magic-vote__controls {

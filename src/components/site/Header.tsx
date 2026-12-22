@@ -2,7 +2,11 @@ import { magicPair } from "@/features/magic/paths";
 import { storeText } from "@/i18n/storefront";
 import { isEnglishStore } from "@/i18n/storefront";
 import { automaticStoreLanguagePath, languagePair } from "@/lib/store-languages";
-import { menuDestinations, storefrontMenuKeys, type MenuKey } from "@/lib/storefront-navigation";
+import {
+  menuDestinations,
+  storefrontHeaderMenuKeys,
+  type MenuKey,
+} from "@/lib/storefront-navigation";
 import { Link, useMatch, useRouterState } from "@tanstack/react-router";
 import {
   Menu,
@@ -18,6 +22,7 @@ import {
   LogOut,
   Archive,
   Send,
+  ChevronRight,
 } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -284,6 +289,37 @@ export function Header() {
   }, [cartOpen]);
 
   const ro = menuLanguage === "ro";
+  const hasAccount = Boolean(account.data || adminAccount.data);
+  const menuKeys = storefrontHeaderMenuKeys(pathname);
+  const hasPersonalization = menuKeys.includes("personalize");
+  const menuLink = (key: MenuKey) => {
+    const item = menuDestinations[key];
+    const Icon = menuIcons[key];
+    const special = key === "journal" || key === "personalize";
+    return (
+      <a
+        key={key}
+        href={ro ? item.to : (languagePair(item.to)?.en ?? item.to)}
+        className={
+          key === "journal"
+            ? "atelier-menu-journal"
+            : key === "personalize"
+              ? "atelier-menu-personalize"
+              : undefined
+        }
+      >
+        {special ? (
+          <span className="atelier-menu-emblem">
+            <Icon aria-hidden />
+          </span>
+        ) : (
+          <Icon aria-hidden />
+        )}
+        <span className="atelier-menu-label">{ro ? item.label : item.en}</span>
+        {special && <ChevronRight className="atelier-menu-chevron" aria-hidden />}
+      </a>
+    );
+  };
   function togglePanel(next: "menu", button: HTMLButtonElement) {
     const bounds = button.getBoundingClientRect();
     setProfilePosition({
@@ -478,35 +514,36 @@ export function Header() {
                       )}
                     </div>
                     <div className="atelier-menu-links" onClick={() => setPanel(null)}>
-                      {storefrontMenuKeys(pathname).flatMap((key) => {
-                        const item = menuDestinations[key];
-                        const Icon = menuIcons[key];
-                        const link = (
-                          <a key={key} href={ro ? item.to : (languagePair(item.to)?.en ?? item.to)}>
-                            <Icon aria-hidden />
-                            {ro ? item.label : item.en}
-                          </a>
-                        );
-                        const cartAfter = pathname === "/" ? "personalize" : "catalog";
-                        if (key !== cartAfter) return [link];
-                        return [
-                          link,
-                          <button
-                            key="cart"
-                            data-growth-target="/cos"
-                            onClick={() => {
-                              if (headerCartTrigger.current)
-                                openCart(headerCartTrigger.current, "right");
-                            }}
-                          >
-                            <ShoppingBag />
-                            {storeText(ro ? "Coșul meu" : "My cart")}
-                            {totalQty > 0 && <small>{storeText(totalQty)}</small>}
-                          </button>,
-                        ];
-                      })}
+                      {menuKeys
+                        .filter((key) => key !== "personalize")
+                        .flatMap((key) => {
+                          const link = menuLink(key);
+                          if (key !== "catalog") return [link];
+                          return [
+                            link,
+                            <button
+                              key="cart"
+                              data-growth-target="/cos"
+                              onClick={() => {
+                                if (headerCartTrigger.current)
+                                  openCart(headerCartTrigger.current, "right");
+                              }}
+                            >
+                              <ShoppingBag />
+                              {storeText(ro ? "Coșul meu" : "My cart")}
+                              {totalQty > 0 && <small>{storeText(totalQty)}</small>}
+                            </button>,
+                          ];
+                        })}
                       <Link
-                        className="atelier-menu-account"
+                        className={`atelier-menu-account${hasAccount ? "" : " atelier-menu-account--guest"}`}
+                        aria-label={
+                          hasAccount
+                            ? undefined
+                            : ro
+                              ? "Conectează-te / Înregistrează-te"
+                              : "Sign in / Register (RO)"
+                        }
                         disabled={
                           !account.data &&
                           !adminAccount.data &&
@@ -520,19 +557,35 @@ export function Header() {
                               : "/auth"
                         }
                       >
-                        <UserRound />
-                        {storeText(
-                          account.data || adminAccount.data
-                            ? ro
-                              ? "Contul meu"
-                              : "My account (RO)"
-                            : ro
-                              ? "Conectează-te / Înregistrează-te"
-                              : "Sign in / Register (RO)",
-                        )}
+                        <span className="atelier-menu-emblem">
+                          <UserRound aria-hidden />
+                        </span>
+                        <span className="atelier-menu-label">
+                          {hasAccount ? (
+                            storeText(ro ? "Contul meu" : "My account (RO)")
+                          ) : (
+                            <>
+                              <span className="atelier-menu-account-title">
+                                {ro ? "Conectează-te" : "Sign in"}
+                              </span>
+                              <span className="atelier-menu-account-secondary">
+                                {ro ? "Înregistrează-te" : "Register (RO)"}
+                              </span>
+                            </>
+                          )}
+                        </span>
+                        <ChevronRight className="atelier-menu-chevron" aria-hidden />
                       </Link>
                     </div>
                     <MenuPreferences pathname={pathname} ro={ro} />
+                    {hasPersonalization && (
+                      <div
+                        className="atelier-menu-links atelier-menu-final"
+                        onClick={() => setPanel(null)}
+                      >
+                        {menuLink("personalize")}
+                      </div>
+                    )}
                   </>
                 </nav>,
                 document.body,

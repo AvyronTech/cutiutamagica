@@ -2,8 +2,6 @@ import { useCarouselResize } from "./useCarouselResize";
 import { useNearbyCarousel } from "./useNearbyCarousel";
 import { LANDING_CHAPTER } from "@/lib/landing-chapters";
 import { isEnglishStore, storeText } from "@/i18n/storefront";
-import { ChapterBackdrop } from "./ChapterBackdrop";
-import { chapterMobileAvif } from "@/lib/chapter-artwork";
 import { useCallback, useEffect, useRef, useState } from "react";
 import useEmblaCarousel from "embla-carousel-react";
 import { useReducedMotion } from "framer-motion";
@@ -153,13 +151,6 @@ export function UpcomingCollection() {
       className="upcoming-scene"
       aria-labelledby="upcoming-title"
     >
-      <ChapterBackdrop
-        source="/scenes/catalog-atelier.webp"
-        mobile="/scenes/catalog-atelier-mobile.webp"
-        mobileAvif={chapterMobileAvif["/scenes/catalog-atelier-mobile.webp"]}
-        width={1672}
-        height={941}
-      />
       <header className="scene-heading" data-reveal>
         <p className="scene-eyebrow">
           {LANDING_CHAPTER.upcoming} <span>{storeText("Următorul capitol")}</span>

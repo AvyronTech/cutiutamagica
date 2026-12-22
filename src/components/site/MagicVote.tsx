@@ -12,7 +12,6 @@ import { googleShopEvent } from "@/lib/google-analytics";
 import { LANDING_CHAPTER } from "@/lib/landing-chapters";
 import { currentVisualEffectsTier } from "@/lib/visual-performance";
 import { ProductImage } from "./ProductImage";
-import mobileAtelier from "@/assets/performance/catalog-atelier-mobile.avif?no-inline";
 import "@/styles/gift-vote.css";
 
 const endpoint = "/api/v1/magic-vote";
@@ -199,19 +198,6 @@ export function MagicVote({ initialCandidates }: { initialCandidates?: PublicVot
       data-world="future"
       aria-labelledby="vote-title"
     >
-      <picture className="magic-vote__art" aria-hidden="true">
-        <source type="image/avif" media="(max-width: 640px)" srcSet={mobileAtelier} />
-        <source media="(max-width: 640px)" srcSet="/scenes/catalog-atelier-mobile.webp" />
-        <img
-          src="/scenes/catalog-atelier.webp"
-          alt=""
-          width={1672}
-          height={941}
-          loading="lazy"
-          decoding="async"
-          fetchPriority="low"
-        />
-      </picture>
       <header>
         <p className="scene-eyebrow">
           {LANDING_CHAPTER.vote} · {t("Vot Magic", "Magic Vote")}

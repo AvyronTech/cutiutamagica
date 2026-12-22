@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { storefrontMenuKeys, isNavigationPath } from "./storefront-navigation";
+import {
+  storefrontMenuKeys,
+  storefrontHeaderMenuKeys,
+  isNavigationPath,
+} from "./storefront-navigation";
 import { customerAccountSection } from "./customer-account";
 import { canOpenAdminPath } from "./admin-access-policy";
 
@@ -29,6 +33,25 @@ describe("storefront experience routing and tracking", () => {
     expect(customerAccountSection("#cadouri")).toBe("cadouri");
     expect(canOpenAdminPath("/admin/experiences", ["reports.read"])).toBe(true);
     expect(canOpenAdminPath("/admin/experiences", ["catalog.read"])).toBe(false);
+  });
+  it("orders the guest menu consistently in both languages and keeps contextual links", () => {
+    const expected = [
+      "catalog",
+      "about",
+      "delivery",
+      "archive",
+      "returns",
+      "guides",
+      "gift",
+      "journal",
+      "personalize",
+    ];
+    expect(storefrontHeaderMenuKeys("/")).toEqual(expected);
+    expect(storefrontHeaderMenuKeys("/en")).toEqual(expected);
+    expect(storefrontHeaderMenuKeys("/comanda")).toEqual(["catalog", "delivery", "returns"]);
+    expect(new Set(storefrontHeaderMenuKeys("/en/music-box/pisicuta-si-luna"))).toEqual(
+      new Set(storefrontMenuKeys("/en/music-box/pisicuta-si-luna")),
+    );
   });
   it("preserves historic aggregates and accepts consented navigation increments", () => {
     const db = new DatabaseSync(":memory:");

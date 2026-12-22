@@ -17,6 +17,8 @@ import { ProductCarouselSection } from "@/components/site/ProductCarouselSection
 import { ConnectSection } from "@/components/site/ConnectSection";
 import { RotatingSpotlight } from "@/components/site/RotatingSpotlight";
 import { UpcomingCollection } from "@/components/site/UpcomingCollection";
+import { ChapterBackdrop } from "@/components/site/ChapterBackdrop";
+import { chapterMobileAvif } from "@/lib/chapter-artwork";
 import { PersonalizationSpotlight } from "@/components/site/PersonalizationSpotlight";
 import { HeroProductRotator } from "@/components/site/HeroProductRotator";
 import { GiftCalendarSpotlight } from "@/components/site/GiftCalendarSpotlight";
@@ -221,8 +223,17 @@ function Index() {
             />
           }
         />
-        <UpcomingCollection />
-        <MagicVote initialCandidates={voteCandidates} />
+        <div className="landing-future-chapters">
+          <ChapterBackdrop
+            source="/scenes/catalog-atelier.webp"
+            mobile="/scenes/catalog-atelier-mobile.webp"
+            mobileAvif={chapterMobileAvif["/scenes/catalog-atelier-mobile.webp"]}
+            width={1672}
+            height={941}
+          />
+          <UpcomingCollection />
+          <MagicVote initialCandidates={voteCandidates} />
+        </div>
         <PersonalizationSpotlight />
         <section className="story-invitation" data-world="future">
           <p className="scene-eyebrow">{storeText("Dincolo de capac")}</p>
