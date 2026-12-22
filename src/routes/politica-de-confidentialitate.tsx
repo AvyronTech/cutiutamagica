@@ -34,7 +34,7 @@ const processing = [
   },
   {
     title: "Contul și beneficiile alese",
-    data: "Nume afișat, e-mail, date de autentificare, telefon dacă îl adaugi, comenzi asociate și opțiunile salvate. Magic Rewards folosește activitățile eligibile, stelele și beneficiile; pentru aniversare, doar ziua și luna.",
+    data: "Nume afișat, e-mail, date de autentificare, telefon dacă îl adaugi, comenzi asociate și opțiunile salvate. Magic Rewards folosește activitățile eligibile, codurile de recomandare, stelele și beneficiile; pentru aniversare, doar ziua și luna. În calendar poți salva persoana, momentul anual, cutiuța planificată și opțiunea de felicitare.",
     basis:
       "Furnizarea contului și a programului solicitat — art. 6 alin. (1) lit. b); prevenirea folosirii abuzive a beneficiilor — lit. f).",
   },
@@ -83,7 +83,7 @@ function Privacy() {
       theme="confidentialitate"
       title="Confidențialitate & GDPR"
       intro="Aici afli ce date folosim când vizitezi Cutiuța Magică, faci o comandă sau ne scrii, de ce avem nevoie de ele și cum îți exerciți drepturile."
-      updatedAt="16 decembrie 2026"
+      updatedAt="22 decembrie 2026"
       contents={contents}
       quickLinks={[
         { id: "gdpr", title: "GDPR pe înțelesul tău" },
@@ -127,6 +127,14 @@ function Privacy() {
           contului tău Google. Pentru parola creată direct în magazin păstrăm o reprezentare
           criptografică, nu parola în clar.
         </p>
+        <p>
+          Pentru recompensa de colecție poți trimite fotografii ale cutiuțelor și o observație.
+          Dovezile sunt păstrate privat și sunt accesibile operatorilor autorizați care verifică
+          solicitarea; rezultatul și eventualele observații apar în cont. Încarcă imagini cu
+          produsele, evitând fețe, documente, adrese sau alte date care nu sunt necesare. Portofelul
+          permite salvarea opțională a adresei destinatarului, a telefonului și a punctelor
+          preferate de ridicare. Poți elimina sau modifica aceste preferințe din cont.
+        </p>
       </LegalSection>
 
       <LegalSection id="cadouri-si-voturi" title="Cadouri, dedicații și voturi">
@@ -155,6 +163,14 @@ function Privacy() {
           multor dispozitive de pe aceeași rețea. Poți retrage propriul vot din carusel cât timp
           identificatorul individual este disponibil. După 90 de zile eliminăm identificatorii
           individuali și păstrăm numai totalurile agregate, fără identitatea votanților.
+        </p>
+        <p>
+          După vot poți solicita separat o notificare prin e-mail pentru modelul ales, pe baza
+          acordului tău. Adresa și identificatorul modelului sunt folosite pentru acea notificare
+          unică, atunci când produsul asociat devine disponibil și trimiterea este activată.
+          Înscrierea nu te abonează la newsletter. Poți renunța la notificare folosind mecanismul de
+          dezabonare. Datele necesare gestionării și deduplicării cererii se păstrează cât timp este
+          necesar pentru acest scop.
         </p>
       </LegalSection>
 
@@ -190,6 +206,8 @@ function Privacy() {
           <li>
             <strong>Livrare:</strong> curierul, operatorul punctului de ridicare și intermediarul de
             transport, precum SmartShip, primesc datele necesare expedierii și urmăririi coletului.
+            Pentru căutarea punctelor de ridicare folosim directoarele SAMEDAY și FANbox. Caută după
+            localitate sau denumirea punctului, fără date de contact personale.
           </li>
           <li>
             <strong>E-mail și autentificare:</strong> furnizorul folosit pentru livrarea mesajelor,
@@ -274,7 +292,8 @@ function Privacy() {
           <li>
             <strong>Cont și beneficii:</strong> pe durata utilizării contului și a administrării
             beneficiilor; închiderea contului nu elimină documentele sau evidențele care trebuie
-            păstrate pe alt temei legal.
+            păstrate pe alt temei legal. Dovezile private ale colecției sunt evaluate potrivit
+            necesității verificării recompensei și soluționării eventualelor contestații.
           </li>
           <li>
             <strong>Recenzii:</strong> cât timp sunt publicate și relevante, cu posibilitatea de a

@@ -253,6 +253,12 @@ export function CustomerRewardExtras({
                 "1–3 JPEG or PNG photos, up to 5 MB each (12 MB total).",
               )}
             </small>
+            <small>
+              {t(
+                "Fotografiile sunt private. Încarcă doar imagini cu cutiuțele, fără fețe sau documente personale.",
+                "Photos are private. Upload only images of the music boxes, without faces or personal documents.",
+              )}
+            </small>
           </label>
           <label>
             {t("Detalii suplimentare (opțional)", "Additional details (optional)")}
