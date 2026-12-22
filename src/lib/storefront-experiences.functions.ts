@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
 import { assertPermission, requireAdminAuth } from "@/lib/admin-auth";
-import { experiencePages } from "@/lib/storefront-navigation";
+import { monitoredExperiencePages } from "@/lib/storefront-navigation";
 import { loadJournal } from "@/server/services/journal-editorial";
 import { journalArticlePath } from "@/features/journal/logic";
 import { journalLanguagePaths } from "@/features/journal/paths";
@@ -16,7 +16,7 @@ export const getStorefrontExperiences = createServerFn({ method: "GET" })
     const articles = await loadJournal(env.DB);
     const paths = [
       ...new Set([
-        ...experiencePages.flatMap(({ ro, en }) => [ro, en]),
+        ...monitoredExperiencePages.flatMap(({ ro, en }) => [ro, en]),
         ...Object.keys(journalLanguagePaths),
         ...Object.values(journalLanguagePaths),
         ...articles.flatMap((article) => [
@@ -28,7 +28,7 @@ export const getStorefrontExperiences = createServerFn({ method: "GET" })
     const metrics = await env.DB.prepare(
       `SELECT path,event_name AS event,SUM(event_count) AS count,MAX(updated_at) AS lastActivity
       FROM growth_event_daily WHERE event_day>=? AND path IN (SELECT value FROM json_each(?))
-      AND event_name IN ('page_view','navigation_click','checkout_start','audio_play','personalization_start') GROUP BY path,event_name`,
+      GROUP BY path,event_name`,
     )
       .bind(since, JSON.stringify(paths))
       .all<{ path: string; event: string; count: number; lastActivity: string }>();

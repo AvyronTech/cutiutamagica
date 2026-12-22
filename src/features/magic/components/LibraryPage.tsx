@@ -1,3 +1,4 @@
+import { trackGrowthEvent } from "@/lib/growth-events";
 import { useNavigate } from "@tanstack/react-router";
 import {
   Check,
@@ -150,6 +151,7 @@ export function LibraryPage() {
   };
   const go = (to: "composer" | "/felicitari-personalizate", row: Row) => {
     if (to === "composer") {
+      trackGrowthEvent("message_compose");
       if (row.message)
         setFilters({
           ...emptyFilters,
@@ -162,6 +164,7 @@ export function LibraryPage() {
       scrollToLibrarySection("magic-message-composer");
       return;
     }
+    trackGrowthEvent("message_to_card");
     sendTransfer({
       text: row.text,
       productSlug,
@@ -199,6 +202,7 @@ export function LibraryPage() {
         aria-label={tr("Caută în bibliotecă", "Search the library")}
         onSubmit={(event) => {
           event.preventDefault();
+          if (activeFilters) trackGrowthEvent("message_search");
           setVisible(PAGE);
           scrollToLibrarySection("magic-message-results");
         }}
@@ -239,6 +243,7 @@ export function LibraryPage() {
             type="button"
             className="mgx-btn mgx-btn--gold mgx-library-compose"
             onClick={() => {
+              trackGrowthEvent("message_compose");
               setComposer({ key: Date.now() });
               scrollToLibrarySection("magic-message-composer");
             }}

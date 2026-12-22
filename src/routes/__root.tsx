@@ -1,5 +1,5 @@
 import { storeText } from "@/i18n/storefront";
-import { isCustomerAccountPath } from "@/lib/store-languages";
+import { isCustomerAccountPath, languagePair } from "@/lib/store-languages";
 import { languageBootstrap } from "@/lib/language-bootstrap";
 import { ContextualMessages } from "@/components/site/ContextualMessages";
 import { MotionConfig } from "framer-motion";
@@ -38,7 +38,7 @@ import { CookieConsent } from "@/components/site/CookieConsent";
 import { listenGoogleConsent } from "@/lib/google-analytics";
 import { MetricoolTracker } from "@/components/site/MetricoolTracker";
 import { loadStorefrontPricing, needsStorefrontPricing } from "@/lib/storefront-pricing";
-import { isNavigationPath } from "@/lib/storefront-navigation";
+import { isNavigationPath, isMeasuredStorefrontPath } from "@/lib/storefront-navigation";
 import { trackGrowthEvent } from "@/lib/growth-events";
 import { subscribeConsent } from "@/lib/cookie-consent";
 import { DEFAULT_SOCIAL_IMAGE } from "@/lib/seo-head";
@@ -81,7 +81,7 @@ function StoreNavigationTracking() {
         event.target instanceof Element
           ? event.target.closest("a[href],button[data-growth-target]")
           : null;
-      if (!element || !isNavigationPath(location.pathname)) return;
+      if (!element || !isMeasuredStorefrontPath(location.pathname)) return;
       const href = element.getAttribute("href") ?? element.getAttribute("data-growth-target");
       if (!href || href.startsWith("#")) return;
       let destination: URL;
@@ -116,7 +116,8 @@ function StoreNavigationTracking() {
 
 function GrowthPageView({ pathname }: { pathname: string }) {
   const { products, catalogPending } = useShop();
-  const productSlug = productIdFromPathname(pathname);
+  const canonicalPath = languagePair(pathname)?.ro ?? pathname;
+  const productSlug = productIdFromPathname(canonicalPath);
   const product = products.find((entry) => entry.id === productSlug);
   useEffect(() => {
     const track = () => {
@@ -126,11 +127,11 @@ function GrowthPageView({ pathname }: { pathname: string }) {
         properties: {
           pageType: productSlug
             ? "product"
-            : pathname === "/comanda"
+            : canonicalPath === "/comanda"
               ? "checkout"
-              : pathname === "/produse"
+              : canonicalPath === "/produse"
                 ? "catalog"
-                : pathname === "/"
+                : canonicalPath === "/"
                   ? "home"
                   : "content",
         },
@@ -156,7 +157,7 @@ function GrowthPageView({ pathname }: { pathname: string }) {
     };
     track();
     return subscribeConsent(track);
-  }, [pathname, productSlug, product, catalogPending]);
+  }, [pathname, canonicalPath, productSlug, product, catalogPending]);
   return null;
 }
 
@@ -418,7 +419,9 @@ function RootComponent() {
           <StorePreferencesProvider>
             <OfflineSupport />
             {showStoreWidgets && <FloatingWidgetsVisibility pathname={pathname} />}
-            {isChrome && !isAccountPage && <GrowthPageView pathname={pathname} />}
+            {isChrome && isMeasuredStorefrontPath(pathname) && (
+              <GrowthPageView pathname={pathname} />
+            )}
             {isChrome && <StoreNavigationTracking />}
             {showStoreWidgets && <PageStoryLoader initialPath={pathname} />}
             {isChrome && (

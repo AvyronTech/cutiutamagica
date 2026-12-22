@@ -1600,3 +1600,8 @@ Contul Merchant rămâne respins pentru „Denaturarea adevărului”; reexamina
 - Lot cumulativ local `codex/storefront-editorial-corporate-polish-20261222`, peste `b102057`. `/auth` are scenă de atelier responsive pe întreaga înălțime, variantă portret pe mobil, navigare sus, câmpuri de 52 px și acțiuni de 50–54 px. Google folosește etichetă RO, siglă și font oficiale locale. Accesul prin e-mail și înregistrarea au designuri distincte, iar Creează cont deschide starea proprie pe fluxul de e-mail existent. Eliminat linkul Cumpără fără cont din `/auth`.
 - [Raport și capturi](qa/2026-12-22-customer-auth-refinement.md). Teste Chrome/WebKit la 320, 390, 768, 844 și 1440 px, fluxuri simulat verificate, smoke autentificare administrativă/dashboard/catalog/coș trecut. Typecheck, lint, build și dry-run trecute. Autentificarea cu furnizori reali și publicarea rămân pentru lotul final. Fără migrare sau integrare externă.
 - Suite completă: 1074/1074 teste în 146 fișiere. Preview local disponibil în `http://127.0.0.1:8202/auth`; capturile afișează metode de conectare simulate pentru verificarea vizuală.
+
+## 22 decembrie 2026 — lot cumulativ storefront și măsurare
+
+- Lotul reunește rafinările descrise deasupra și corectează acoperirea RO/EN a navigării și conversiilor în GA4/raportul intern. Evenimentele noi transmit numai acțiunea confirmată, după consimțământ; schema 0157 păstrează agregatele existente. [Raport cumulativ](qa/2026-12-22-cumulative-storefront-release.md).
+- Publicarea cumulativă este autorizată de proprietar. Verifică rezultatele CI și versiunea efectiv publicată înainte de a trata schimbările ca live.

@@ -4,9 +4,24 @@ import { Link } from "@tanstack/react-router";
 import { lazy, Suspense, useState } from "react";
 import { ExternalLink, RefreshCw } from "lucide-react";
 import { getStorefrontExperiences } from "@/lib/storefront-experiences.functions";
-import { experiencePages } from "@/lib/storefront-navigation";
+import { monitoredExperiencePages } from "@/lib/storefront-navigation";
+import { eventLabels } from "@/lib/analytics-report";
+import type { GrowthEventName } from "@/lib/growth-events";
 import { journalLanguagePaths } from "@/features/journal/paths";
 import { journalArticlePath } from "@/features/journal/logic";
+
+const milestones: Partial<
+  Record<(typeof monitoredExperiencePages)[number]["id"], GrowthEventName[]>
+> = {
+  "magic-gifts": ["gift_finder_started", "gift_finder_completed", "add_to_cart"],
+  "magic-library": ["message_search", "message_compose", "message_to_card"],
+  "magic-cards": ["personalization_start", "greeting_card_export", "greeting_card_added"],
+  corporate: ["personalization_start", "corporate_quote_submitted"],
+  gift: ["checkout_start", "audio_play"],
+  home: ["magic_vote", "vote_notification_signup"],
+  melodies: ["audio_play"],
+  journal: ["journal_cta"],
+};
 
 const JournalEditor = lazy(() => import("./JournalEditor"));
 const number = new Intl.NumberFormat("ro-RO");
@@ -26,7 +41,7 @@ export default function StorefrontExperiences() {
     data?.metrics
       .filter((row) => paths.includes(row.path) && row.event === event)
       .reduce((sum, row) => sum + row.count, 0) ?? 0;
-  const pages = experiencePages.map((page) => ({
+  const pages = monitoredExperiencePages.map((page) => ({
     ...page,
     paths:
       page.id === "journal"
@@ -103,8 +118,10 @@ export default function StorefrontExperiences() {
                     {[
                       ["Afișări", count(page.paths, "page_view")],
                       ["Clickuri de navigare", count(page.paths, "navigation_click")],
-                      ["Checkout început", count(page.paths, "checkout_start")],
-                      ["Audiții", count(page.paths, "audio_play")],
+                      ...(milestones[page.id] ?? []).map((event) => [
+                        eventLabels[event],
+                        count(page.paths, event),
+                      ]),
                     ].map(([label, value]) => (
                       <div key={label} className="rounded-lg bg-slate-950/60 p-3">
                         <p className="text-xs text-slate-400">{label}</p>
@@ -189,7 +206,8 @@ export default function StorefrontExperiences() {
                     <h3 className="text-sm font-medium">{article.copy.ro.title}</h3>
                     <p className="mt-1 text-xs text-slate-400">
                       {article.published} · {count(paths, "page_view")} afișări ·{" "}
-                      {count(paths, "navigation_click")} clickuri
+                      {count(paths, "navigation_click")} clickuri · {count(paths, "journal_cta")}{" "}
+                      accesări CTA
                     </p>
                     <div className="mt-2 flex gap-3 text-xs text-cyan-200">
                       <a href={paths[0]} target="_blank" rel="noreferrer">

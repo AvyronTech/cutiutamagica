@@ -1,11 +1,9 @@
-import { isCustomerAccountPath, languagePair } from "./store-languages";
+import { isMeasuredStorefrontPath } from "./storefront-navigation";
 import { analyticsAllowed, subscribeConsent } from "./cookie-consent";
 import type { WebsiteOrderPublicResult } from "./order-contracts";
 
 const measurementId = "G-SPE00VWPQ7";
 const site = "https://cutiutamagica.eu";
-const publicPath =
-  /^\/(?:produse|articole\/[a-z0-9-]+|jurnal(?:\/[a-z0-9-]+)?|en\/journal(?:\/[a-z0-9-]+)?|cadouri(?:\/[a-z0-9-]+)?|produs-cutiuta-muzicala-[a-z0-9-]+|personalizeaza|ghid-cadouri-personalizate|despre-cutiuta|despre-noi|livrare|retur|retragere|magic-rewards|cos|comanda)?$/;
 let frame: HTMLIFrameElement | undefined;
 let pending: unknown[][] = [];
 let ready = false;
@@ -17,11 +15,8 @@ function enabled() {
   return (
     typeof window !== "undefined" &&
     window.location.origin === site &&
-    !isCustomerAccountPath(location.pathname) &&
     analyticsAllowed() &&
-    (publicPath.test(location.pathname) ||
-      Boolean(languagePair(location.pathname)) ||
-      ["/politica-de-confidentialitate", "/termeni-de-utilizare"].includes(location.pathname))
+    isMeasuredStorefrontPath(location.pathname)
   );
 }
 
@@ -168,8 +163,7 @@ export function listenGoogleConsent() {
         : "content";
     if (
       target.origin === site &&
-      !isCustomerAccountPath(target.pathname) &&
-      (publicPath.test(target.pathname) || languagePair(target.pathname)) &&
+      isMeasuredStorefrontPath(target.pathname) &&
       target.pathname !== "/comanda" &&
       target.pathname !== location.pathname
     )
@@ -215,7 +209,19 @@ export function googleShopEvent(
     | "contact_click"
     | "extra_magic_select"
     | "gift_mode_select"
-    | "magic_vote",
+    | "magic_vote"
+    | "gift_finder_started"
+    | "gift_finder_completed"
+    | "review_submitted"
+    | "waitlist_joined"
+    | "message_search"
+    | "message_compose"
+    | "message_to_card"
+    | "greeting_card_export"
+    | "greeting_card_added"
+    | "corporate_quote_submitted"
+    | "journal_cta"
+    | "vote_notification_signup",
   fields: Record<string, unknown>,
 ) {
   if (!enabled()) return;

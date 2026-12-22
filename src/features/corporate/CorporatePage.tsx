@@ -297,6 +297,7 @@ export function CorporatePage() {
       const result = (await response.json()) as { data?: { id: string } };
       if (!response.ok || !result.data?.id) throw Error();
       setSaved(result.data.id);
+      trackGrowthEvent("corporate_quote_submitted");
     } catch {
       setError(
         t(
