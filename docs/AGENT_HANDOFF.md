@@ -1,6 +1,6 @@
-## 22 decembrie 2026 · Recuperare sitemap GSC (în lucru)
+## 22 decembrie 2026 · Recuperare sitemap GSC, publicată
 
-[Diagnostic și remediere](qa/2026-12-22-gsc-sitemap-recovery.md), ramură `codex/sitemap-static-index-recovery-20261222`, bază `126a5a0`. Index XML static cu cele trei componente existente; interogarea din GSC și datele de performanță indică eroarea adresei exacte și o scădere anterioară ultimei optimizări CPU. Starea de publicare se consemnează separat.
+[PR #217](https://github.com/AvyronTech/cutiutamagica/pull/217), merge `076269a`, Worker `c03a9419-db89-4cef-bfbf-063e61b9a35c` la 100%, D1 160 pe Free. 1.103 teste și CI PR/merge trecute, index XML static cu 84 URL-uri neschimbate în trei componente, 42 snapshoturi încălzite, 20 probe HTTP 200. Ambele GSC confirmă indexul versionat nou și componentele Succes; URL exact test Google live cu preluare reușită, vechiul rând GSC încă așteaptă recalcularea. Bing 84 URL-uri, zero erori/avertismente, Processing. [Diagnostic și dovada publicării](qa/2026-12-22-gsc-sitemap-recovery.md).
 
 ## 22 decembrie 2026 · Optimizare CPU Workers Free, publicată
 
