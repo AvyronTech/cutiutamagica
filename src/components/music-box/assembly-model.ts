@@ -3,9 +3,14 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { catalogMovement, crankRod, shaft } from "./catalog-movement";
 import { createAssemblyArtwork } from "./assembly-artwork";
+import { createWoodGrain } from "./surface-textures";
 import { assemblySequence, type AssemblyProfile } from "./assembly-profiles";
 
-export function buildAssemblyModel(profile: AssemblyProfile, anisotropy: number) {
+export function buildAssemblyModel(
+  profile: AssemblyProfile,
+  anisotropy: number,
+  veneer?: HTMLImageElement,
+) {
   const [width, depth, height] = profile.dimensions;
   const wall = 0.24;
   const bottom = 0.25;
@@ -34,53 +39,17 @@ export function buildAssemblyModel(profile: AssemblyProfile, anisotropy: number)
     materials.add(material);
     return material;
   }
-  function grain() {
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = 512;
-    const context = canvas.getContext("2d");
-    if (!context) throw Error("Wood texture unavailable");
-    const pixels = context.createImageData(512, 512);
-    function noise(value: number, salt: number) {
-      function sample(row: number) {
-        const bits = Math.imul(row ^ salt, 0x45d9f3b);
-        return (Math.imul(bits ^ (bits >>> 16), 0x45d9f3b) >>> 0) / 0xffffffff;
-      }
-      const row = Math.floor(value);
-      const f = value - row;
-      const smooth = f * f * (3 - 2 * f);
-      return T.MathUtils.lerp(sample(row), sample(row + 1), smooth) - 0.5;
-    }
-    for (let y = 0; y < 512; y++) {
-      for (let x = 0; x < 512; x++) {
-        const fiber = y + Math.sin(x / 113 + y / 71) * 5 + Math.sin(x / 43 + y / 117) * 1.7;
-        const tone = noise(fiber / 28 + x / 340, 23) * 14;
-        const bands = noise(fiber / 7, 61) * 12 + noise(fiber / 2.4, 97) * 8;
-        const pores = noise(fiber + x / 95, 173) * 5;
-        const variation = tone + bands + pores;
-        const pixel = (y * 512 + x) * 4;
-        pixels.data[pixel] = 220 + variation;
-        pixels.data[pixel + 1] = 209 + variation;
-        pixels.data[pixel + 2] = 193 + variation;
-        pixels.data[pixel + 3] = 255;
-      }
-    }
-    context.putImageData(pixels, 0, 0);
-    const map = new T.CanvasTexture(canvas);
-    map.colorSpace = T.SRGBColorSpace;
-    map.anisotropy = anisotropy;
-    textures.add(map);
-    return map;
-  }
-  const grainMap = grain();
+  const grainMap = createWoodGrain(anisotropy, veneer);
+  textures.add(grainMap);
   const wood = finish({
     map: grainMap,
     bumpMap: grainMap,
-    bumpScale: 0.025,
+    bumpScale: 0.032,
     color: profile.finish,
-    roughness: 0.66,
+    roughness: 0.57,
   });
-  const edge = finish({ map: grainMap, color: profile.ply, roughness: 0.76 });
-  const steel = finish({ color: 0xcdc6b7, metalness: 0.83, roughness: 0.3 });
+  const edge = finish({ map: grainMap, color: profile.ply, roughness: 0.72 });
+  const steel = finish({ color: 0xcdc6b7, metalness: 0.91, roughness: 0.23 });
   const pin = finish({ color: 0x615347, metalness: 0.72, roughness: 0.41 });
 
   function piece(
@@ -119,7 +88,7 @@ export function buildAssemblyModel(profile: AssemblyProfile, anisotropy: number)
     return solid(
       group,
       radius > 0
-        ? new RoundedBoxGeometry(...size, 1, Math.min(radius, ...size.map((v) => v * 0.24)))
+        ? new RoundedBoxGeometry(...size, 2, Math.min(radius, ...size.map((v) => v * 0.24)))
         : new T.BoxGeometry(...size),
       material,
       ...position,
@@ -134,7 +103,7 @@ export function buildAssemblyModel(profile: AssemblyProfile, anisotropy: number)
   ) {
     return solid(
       group,
-      new T.CylinderGeometry(radius, radius, length, 18).rotateZ(Math.PI / 2),
+      new T.CylinderGeometry(radius, radius, length, 32).rotateZ(Math.PI / 2),
       material,
       ...position,
     );
@@ -301,7 +270,7 @@ export function buildAssemblyModel(profile: AssemblyProfile, anisotropy: number)
       group.add(bearing);
     }
     // Keep the crank bore and hinge clear of decoration on both sides.
-    const artworkBottom = crankY + 0.23;
+    const artworkBottom = bottom + 0.22;
     const artworkTop = rim - 0.22;
     artwork(
       group,

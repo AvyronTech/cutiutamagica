@@ -397,9 +397,17 @@ function RootComponent() {
   const showBack =
     isChrome &&
     !isJournalPage &&
-    !["/", "/melodii", "/en/melodies", "/cadouri-corporate", "/en/corporate-gifts"].includes(
-      pathname,
-    );
+    ![
+      "/",
+      "/melodii",
+      "/en/melodies",
+      "/cadouri-corporate",
+      "/en/corporate-gifts",
+      "/despre-cutiuta",
+      "/en/how-a-music-box-works",
+      "/personalizeaza",
+      "/en/personalised-music-box",
+    ].includes(pathname);
   const isAccountPage = pathname === "/cont";
   const showStoreWidgets = isChrome && !isAccountPage && !isJournalPage;
   return (
@@ -419,13 +427,13 @@ function RootComponent() {
             )}
             {isChrome && <Header />}
             {showStoreWidgets && <FloatingContacts />}
-            {showBack && (
-              <div className="page-back-dock">
-                <PreviousPageLink {...storefrontBackFallback(pathname)} />
-              </div>
-            )}
             {isChrome ? (
               <main id="continut-principal" tabIndex={-1} className="min-h-[60vh]">
+                {showBack && (
+                  <div className="page-back-dock">
+                    <PreviousPageLink {...storefrontBackFallback(pathname)} />
+                  </div>
+                )}
                 <Outlet />
               </main>
             ) : (

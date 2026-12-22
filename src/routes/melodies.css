@@ -11,7 +11,9 @@
   place-items: center;
   min-height: clamp(450px, 42vw, 600px);
   overflow: hidden;
-  padding: clamp(112px, 11vw, 155px) 24px clamp(90px, 9vw, 130px);
+  padding: clamp(28px, 3vw, 40px) 24px clamp(90px, 9vw, 130px);
+  grid-template-rows: auto 1fr;
+  gap: 1.25rem;
   text-align: center;
   background: #141412;
 }
@@ -39,9 +41,9 @@
   pointer-events: none;
 }
 .melodies-hero__back {
-  position: absolute;
-  inset: 22px 0 auto;
-  width: min(100% - 40px, 1160px);
+  position: relative;
+  align-self: start;
+  width: min(100%, 1160px);
   margin-inline: auto;
   text-align: left;
 }
@@ -226,11 +228,10 @@
 @media (max-width: 760px) {
   .melodies-hero {
     min-height: 450px;
-    padding: 112px 20px 82px;
+    padding: 28px 20px 82px;
   }
   .melodies-hero__back {
-    inset-block-start: 18px;
-    width: calc(100% - 32px);
+    width: 100%;
   }
   .melodies-hero__art img {
     object-position: 70% center;

@@ -7135,8 +7135,10 @@ body::-webkit-scrollbar,
   isolation: isolate;
   display: grid;
   align-items: center;
+  grid-template-rows: auto 1fr;
+  gap: clamp(1rem, 3vw, 2rem);
   min-height: clamp(575px, 85svh, 960px);
-  padding: clamp(95px, 13svh, 156px) clamp(30px, 7vw, 132px) 72px;
+  padding: clamp(28px, 3vw, 40px) clamp(30px, 7vw, 132px) 72px;
   overflow: clip;
   background: #1a120c;
 }
@@ -7247,7 +7249,7 @@ body::-webkit-scrollbar,
     align-items: start;
     justify-items: center;
     min-height: clamp(635px, 95svh, 860px);
-    padding: clamp(81px, 11svh, 108px) 18px 30px;
+    padding: 28px 18px 30px;
     text-align: center;
   }
   .about-opening__photo img {
@@ -7576,6 +7578,21 @@ body::-webkit-scrollbar,
   margin: clamp(36px, 5vw, 65px) 0;
   text-align: left;
 }
+.about-detail-grid--models {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: calc(clamp(36px, 5vw, 65px) * -0.5);
+}
+.about-detail-card__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  margin-top: 0.65rem;
+  color: #e8c794;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
 .about-detail-card {
   --detail-accent: #d7ac73;
   --detail-surface: #241a13;
@@ -7592,6 +7609,14 @@ body::-webkit-scrollbar,
 .about-detail-card--collection {
   --detail-accent: #9dacd4;
   --detail-surface: #171d2d;
+}
+.about-detail-card--kitten {
+  --detail-accent: #d7ac73;
+  --detail-surface: #291d16;
+}
+.about-detail-card--sunshine {
+  --detail-accent: #e6c187;
+  --detail-surface: #221b17;
 }
 .about-detail-card__photo {
   position: relative;
@@ -7762,6 +7787,9 @@ body::-webkit-scrollbar,
     grid-template-columns: 1fr;
     gap: 25px;
     margin: 40px 0;
+  }
+  .about-detail-grid--models {
+    margin-top: -15px;
   }
   .about-details {
     padding: 60px 25px;
@@ -13384,7 +13412,11 @@ body:has(.personalization-page) :is(.magic-scroll-rail, .cart-recovery) {
 .page-back-dock {
   width: min(100%, 1280px);
   margin-inline: auto;
-  padding: 8px 16px 0;
+  padding: clamp(24px, 3.2vw, 36px) clamp(16px, 3vw, 32px) 12px;
+  position: relative;
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
 }
 .page-back-link {
   display: inline-flex;
@@ -22411,3 +22443,43 @@ html[data-store-contrast="true"]
 
 .magic-header-shop{display:inline-flex;align-items:center;gap:4px;justify-content:center;min-height:36px;border:1px solid color-mix(in oklab,var(--gold) 50%,transparent);border-radius:999px;padding:5px 9px;color:var(--wood-dark);font-size:11px;font-weight:600;white-space:nowrap;background:color-mix(in oklab,var(--cream) 65%,transparent)}
 @media (max-width:360px){.magic-header-shop{padding:5px 7px}.magic-header-shop svg{display:none}}
+
+/* The model close-ups keep the etched edges and mechanism visible right to the image boundary. */
+.about-detail-grid--models .about-detail-card__photo::after {
+  height: 12%;
+  background: linear-gradient(transparent, rgba(20, 15, 11, 0.18));
+}
+
+.about-detail-grid--models .about-detail-card {
+  display: flex;
+  flex-direction: column;
+}
+.about-detail-grid--models .about-detail-card__copy {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.about-detail-grid--models .about-detail-card__link {
+  align-self: flex-start;
+  margin-top: auto;
+  padding-top: 0.65rem;
+}
+
+.about-opening__back {
+  justify-self: start;
+  align-self: start;
+  text-align: left;
+}
+.page-back-link.page-back-link--dark {
+  color: #f6e5c7;
+  background: #211a15bf;
+  border-color: #e8c68b66;
+  box-shadow: none;
+}
+.page-back-link--dark .page-back-icon {
+  color: #e9c68d;
+  background: #32271b;
+}
+.page-back-link.page-back-link--dark:hover {
+  background: #35281f;
+}

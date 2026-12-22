@@ -1,4 +1,5 @@
 import { storeText } from "@/i18n/storefront";
+import { ProductImage } from "@/components/site/ProductImage";
 import { useEffect, useRef, useState } from "react";
 import type { WorkshopBody } from "@/lib/workshop";
 import type { createWorkshopModel, View } from "./model";
@@ -61,7 +62,8 @@ export default function Preview({
       return;
     }
     import("./model")
-      .then(({ createWorkshopModel }) => {
+      .then(async ({ createWorkshopModel, loadWoodVeneer }) => {
+        const veneer = await loadWoodVeneer();
         if (!active) return;
         engine.current = createWorkshopModel(
           node,
@@ -72,6 +74,7 @@ export default function Preview({
             setMode(false);
           },
           storeText("Modelează perspectiva prin glisare sau folosește butoanele de vedere."),
+          veneer,
         );
         setReady(true);
       })
@@ -124,7 +127,15 @@ export default function Preview({
         aria-label={storeText("Previzualizarea cutiuței în atelier")}
       >
         <div className="work-stage__room" aria-hidden="true" />
-        <img hidden={active} src={photo} alt={storeText(body.name)} />
+        {!active && (
+          <ProductImage
+            src={photo}
+            alt={body.name}
+            className="work-stage__photo"
+            sizes="(max-width: 760px) 74vw, 440px"
+            loading="eager"
+          />
+        )}
         {!mode && (
           <button
             className="work-start"

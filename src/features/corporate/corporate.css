@@ -44,8 +44,10 @@
 .corporate-hero {
   position: relative;
   min-height: clamp(520px, 50vw, 700px);
-  display: flex;
+  display: grid;
+  grid-template-rows: auto 1fr;
   align-items: center;
+  padding-top: clamp(28px, 3vw, 40px);
   isolation: isolate;
   border-bottom: 1px solid var(--corp-line);
 }
@@ -77,7 +79,7 @@
   z-index: 1;
   width: min(1200px, 100%);
   margin: auto;
-  padding: 80px clamp(22px, 6vw, 65px);
+  padding: 30px clamp(22px, 6vw, 65px) 70px;
 }
 .corporate-hero-content > p:not(.corporate-kicker) {
   max-width: 470px;
@@ -86,10 +88,10 @@
   color: #eee3d7;
 }
 .corporate-hero-back {
-  position: absolute;
-  inset: 20px 0 auto;
+  position: relative;
+  align-self: start;
   z-index: 2;
-  width: min(100% - 40px, 1120px);
+  width: min(100% - 40px, 1070px);
   margin-inline: auto;
 }
 .corporate-hero-back .page-back-link {
@@ -803,7 +805,7 @@
     );
   }
   .corporate-hero-content {
-    padding: 255px 20px 38px;
+    padding: 200px 20px 38px;
   }
   .corporate-hero h1 {
     font-size: clamp(2.5rem, 10vw, 3.25rem);

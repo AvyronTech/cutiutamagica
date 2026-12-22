@@ -1,5 +1,7 @@
 import { createStoryStudio } from "./story-studio";
-import { currentVisualEffectsTier } from "@/lib/visual-performance";
+import { currentVisualEffectsTier, scenePixelRatio } from "@/lib/visual-performance";
+import { createEngravedPanel, createWoodGrain } from "../music-box/surface-textures";
+export { loadWoodVeneer } from "../music-box/surface-textures";
 import { catalogMovement, crankRod, shaft } from "../music-box/catalog-movement";
 import qrcode from "qrcode-generator";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
@@ -17,34 +19,13 @@ export const views = [
 ] as const;
 export type View = (typeof views)[number];
 
-function grain() {
-  const c = document.createElement("canvas");
-  c.width = 512;
-  c.height = 256;
-  const ctx = c.getContext("2d")!;
-  ctx.fillStyle = "#f2e7d7";
-  ctx.fillRect(0, 0, c.width, c.height);
-  for (let i = 0; i < 420; i++) {
-    ctx.strokeStyle = i % 4 ? "rgba(96,56,25,.07)" : "rgba(91,45,20,.14)";
-    ctx.lineWidth = i % 6 === 0 ? 1.5 : 0.65;
-    ctx.beginPath();
-    for (let x = 0; x <= 512; x += 8) {
-      const y = ((i * 79) % 260) + Math.sin(x / 90 + i) * 1.5 + Math.sin(x / 58 + i / 3) * 1.4;
-      if (x) ctx.lineTo(x, y);
-      else ctx.moveTo(x, y);
-    }
-    ctx.stroke();
-  }
-  const map = new T.CanvasTexture(c);
-  map.colorSpace = T.SRGBColorSpace;
-  return map;
-}
 export function createWorkshopModel(
   host: HTMLElement,
   body: WorkshopBody,
   context: WebGL2RenderingContext,
   lost: () => void,
   accessibleLabel = "Modelează perspectiva prin glisare sau folosește butoanele de vedere.",
+  veneer?: HTMLImageElement,
 ) {
   const p = body.profile,
     w = p.width,
@@ -93,7 +74,8 @@ export function createWorkshopModel(
   const geos = new Set<T.BufferGeometry>(),
     mats = new Set<T.Material>(),
     textures = new Set<T.Texture>();
-  const woodMap = grain();
+  const anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
+  const woodMap = createWoodGrain(anisotropy, veneer);
   textures.add(woodMap);
   const material = (
     color: T.ColorRepresentation,
@@ -168,7 +150,13 @@ export function createWorkshopModel(
   const frontSpan = w - 2 * t;
   const sideSpan = d - 2 * t;
   const midY = t + wallHeight / 2;
-  const laserEdge = material(new T.Color(p.tone).multiplyScalar(0.66), 0.77, 0, woodMap);
+  const edgeTone =
+    body.slug === "kitten"
+      ? 0x51331f
+      : body.slug === "sunshine"
+        ? 0xaa7544
+        : new T.Color(p.tone).multiplyScalar(0.66);
+  const laserEdge = material(edgeTone, 0.77, 0, woodMap);
   laserEdge.bumpMap = woodMap;
   laserEdge.bumpScale = 0.016;
   // The bottom panel seats against the walls; each joint is flush with both outside faces.
@@ -197,40 +185,30 @@ export function createWorkshopModel(
   const loader = new T.TextureLoader();
   const catalogSlug = body.slug === "kitten" || body.slug === "sunshine" ? body.slug : null;
   if (catalogSlug) {
-    // Use the flat catalog motif at the same scale on the photographed faces. The old
-    // lateral close-up included background, perspective skew and part of the crank.
-    loader.load(`/atelier/${catalogSlug}-0.jpg`, (map) => {
-      if (disposed) {
-        map.dispose();
-        return;
-      }
-      map.colorSpace = T.SRGBColorSpace;
-      map.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
-      textures.add(map);
-      const engraved = material(0xf4eadc, catalogSlug === "sunshine" ? 0.66 : 0.76, 0, map);
-      engraved.bumpMap = map;
-      engraved.bumpScale = 0.018;
-      const patternRatio = map.image.width / map.image.height;
-      for (const { span, x, z, turn } of [
-        { span: frontSpan, x: 0, z: d / 2 + 0.012, turn: 0 },
-        { span: sideSpan, x: w / 2 + 0.012, z: 0, turn: Math.PI / 2 },
-      ]) {
-        const height = wallHeight - Math.min(0.45, wallHeight * 0.1);
-        const width = span - Math.min(0.32, span * 0.1);
-        const geo = new T.PlaneGeometry(width, height);
-        const uv = geo.getAttribute("uv");
-        const ratio = width / height / patternRatio;
-        const sx = Math.min(1, ratio);
-        const sy = Math.min(1, 1 / ratio);
-        for (let i = 0; i < uv.count; i++) {
-          uv.setXY(i, (uv.getX(i) - 0.5) * sx + 0.5, (uv.getY(i) - 0.5) * sy + 0.5);
-        }
-        const panel = mesh(base, geo, engraved, x, midY, z);
-        panel.rotation.y = turn;
-        panel.castShadow = false;
-      }
-      invalidate();
+    // The catalog's matching leaf/diamond engraving is drawn at high resolution on the
+    // real wood material so the face has sharp contours and continuous veneer lighting.
+    const map = createEngravedPanel({
+      width: 512,
+      height: 250,
+      columns: 2,
+      color: catalogSlug === "sunshine" ? "#e4c38e" : "#6e391c",
+      anisotropy,
     });
+    textures.add(map);
+    const engraved = material(0xffffff, 0.72, 0, map);
+    engraved.alphaTest = 0.035;
+    engraved.polygonOffset = true;
+    engraved.polygonOffsetFactor = -1;
+    for (const { span, x, z, turn } of [
+      { span: frontSpan, x: 0, z: d / 2 + 0.012, turn: 0 },
+      { span: sideSpan, x: w / 2 + 0.012, z: 0, turn: Math.PI / 2 },
+    ]) {
+      const height = wallHeight - Math.min(0.45, wallHeight * 0.1);
+      const width = span - Math.min(0.32, span * 0.1);
+      const panel = mesh(base, new T.PlaneGeometry(width, height), engraved, x, midY, z);
+      panel.rotation.y = turn;
+      panel.castShadow = false;
+    }
   }
   // The short axle ends sit inside the rear wooden ears visible in the catalog.
   const hingeY = h + p.lid / 2;
@@ -246,6 +224,13 @@ export function createWorkshopModel(
   lid.position.set(0, hingeY, hingeZ);
   base.add(lid);
   box(lid, wood, lidWidth, p.lid, lidDepth, 0, 0, lidDepth / 2);
+  // The actual plywood edge exposes thin darker veneer lines without changing the printable face.
+  for (const y of [-p.lid / 3, 0, p.lid / 3]) {
+    box(lid, laserEdge, lidWidth - 0.04, 0.13, 0.08, 0, y, lidDepth + 0.025);
+    for (const side of [-1, 1]) {
+      box(lid, laserEdge, 0.08, 0.13, lidDepth - 0.1, (side * lidWidth) / 2, y, lidDepth / 2);
+    }
+  }
   const art = (outer: boolean) => {
     const m = new T.MeshBasicMaterial({ color: 0xf6f3ef, toneMapped: false });
     mats.add(m);
@@ -511,11 +496,13 @@ export function createWorkshopModel(
     const r = host.getBoundingClientRect();
     if (!r.width || !r.height) return;
     // Bound GPU buffers in fullscreen; preserve detail without allocating 8K on small devices.
-    const pixelBudget = detailedStudio ? 8_294_400 : 2_073_600;
-    const ratio = Math.min(
-      window.devicePixelRatio || 1,
-      software ? 1 : innerWidth < 700 ? 1.45 : 2,
-      Math.sqrt(pixelBudget / (r.width * r.height)),
+    const pixelBudget = detailedStudio ? 6_000_000 : 3_000_000;
+    const ratio = scenePixelRatio(
+      r.width,
+      r.height,
+      Math.max(1.5, window.devicePixelRatio || 1),
+      software ? 2 : 2.5,
+      pixelBudget,
     );
     if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
     renderer.setSize(r.width, r.height, false);
@@ -580,7 +567,7 @@ export function createWorkshopModel(
         map.repeat.set(Math.min(1, panelRatio / imageRatio), Math.min(1, imageRatio / panelRatio));
         map.offset.set((1 - map.repeat.x) / 2, (1 - map.repeat.y) / 2);
         map.colorSpace = T.SRGBColorSpace;
-        map.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+        map.anisotropy = anisotropy;
         textures.add(map);
         m.map = map;
         m.needsUpdate = true;

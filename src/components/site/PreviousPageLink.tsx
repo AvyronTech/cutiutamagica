@@ -26,8 +26,8 @@ export function PreviousPageLink({
     className: ["page-back-link", iconOnly && "page-back-link--icon", className]
       .filter(Boolean)
       .join(" "),
-    "aria-label": iconOnly ? label : undefined,
-    title: iconOnly ? label : undefined,
+    "aria-label": label,
+    title: label,
     "data-page-back": "",
   };
   const content = (
@@ -35,7 +35,7 @@ export function PreviousPageLink({
       <span className="page-back-icon" aria-hidden>
         <ArrowLeft size={15} />
       </span>
-      {!iconOnly && <span>{label}</span>}
+      {!iconOnly && <span>{storeText("Înapoi")}</span>}
     </>
   );
 
