@@ -101,6 +101,24 @@ export function storefrontMenuKeys(pathname: string): MenuKey[] {
   return ["catalog", "personalize", "guides", "journal", "gift", "about", "archive"];
 }
 
+/** The popover has a consistent order, retaining the contextual destination set. */
+const headerMenuOrder: MenuKey[] = [
+  "catalog",
+  "about",
+  "delivery",
+  "archive",
+  "returns",
+  "guides",
+  "gift",
+  "journal",
+  "personalize",
+];
+
+export function storefrontHeaderMenuKeys(pathname: string): MenuKey[] {
+  const allowed = new Set(storefrontMenuKeys(pathname));
+  return headerMenuOrder.filter((key) => allowed.has(key));
+}
+
 const trackable = new Set([
   ...Object.values(magicPaths).flatMap(({ ro, en }) => [ro, en]),
   "/cadouri-corporate",

@@ -5033,14 +5033,51 @@ describe("Magic Gift Mode and anonymous Magic Vote", () => {
       )
       .all();
     expect(rows.map((row) => row.title_ro)).toEqual([
-      "Zodia Leu",
-      "Pirații Caraibilor",
-      "La mulți ani",
+      "Cutiuța Regelui Leu",
+      "Jack și Pirații din Caraibe",
+      "Cutiuța La Mulți Ani",
+    ]);
+    expect(rows.map((row) => row.title_en)).toEqual([
+      "The Lion King Music Box",
+      "Jack and the Pirates of the Caribbean",
+      "Happy Birthday Music Box",
     ]);
     expect(rows.every((row) => row.status === "active" && row.archived_votes === 0)).toBe(true);
     expect(new Set(rows.map((row) => row.image_url)).size).toBe(3);
     for (const row of rows)
       expect(readFileSync(`public${row.image_url}`).length).toBeGreaterThan(1000);
+  });
+  it("renames the original proposal without changing its ballots, notification or image", () => {
+    sqlite.exec(`UPDATE magic_vote_candidates SET title_ro='Zodia Leu',title_en='Leo Zodiac',archived_votes=2 WHERE id='magic-vote-1';
+      INSERT INTO magic_vote_ballots(candidate_id,voter_hash,network_hash) VALUES('magic-vote-1','fixture-voter','fixture-network');
+      INSERT INTO magic_vote_notification_subscriptions(id,candidate_id,email_hash,email_ciphertext,locale,voter_hash) VALUES('fixture-notification','magic-vote-1','fixture-email','cipher-fixture','ro','fixture-voter');`);
+    const ballots = sqlite.prepare("SELECT * FROM magic_vote_ballots").all();
+    const subscriptions = sqlite
+      .prepare("SELECT * FROM magic_vote_notification_subscriptions")
+      .all();
+    const migration = readFileSync(
+      "cloudflare/d1/migrations/0156_magic_vote_candidate_titles.sql",
+      "utf8",
+    );
+    sqlite.exec(migration);
+    expect(
+      sqlite
+        .prepare(
+          "SELECT id,title_ro,title_en,image_url,status,archived_votes FROM magic_vote_candidates WHERE id='magic-vote-1'",
+        )
+        .get(),
+    ).toMatchObject({
+      id: "magic-vote-1",
+      title_ro: "Cutiuța Regelui Leu",
+      title_en: "The Lion King Music Box",
+      image_url: "/produse/vot/zodia-leu.webp",
+      status: "active",
+      archived_votes: 2,
+    });
+    expect(sqlite.prepare("SELECT * FROM magic_vote_ballots").all()).toEqual(ballots);
+    expect(sqlite.prepare("SELECT * FROM magic_vote_notification_subscriptions").all()).toEqual(
+      subscriptions,
+    );
   });
   it("requires a signed cookie, same origin and a concrete active proposal", async () => {
     sqlite.exec("UPDATE magic_vote_candidates SET status='draft' WHERE id='magic-vote-1'");
@@ -5151,6 +5188,10 @@ describe("Magic Gift Mode and anonymous Magic Vote", () => {
   });
   it("blocks activating generic images, protects admin access and freezes voted model identities", async () => {
     const { handleMagicVote } = await import("./api/magic-vote");
+    const version = Number(
+      sqlite.prepare("SELECT version FROM magic_vote_candidates WHERE id='magic-vote-1'").get()
+        ?.version,
+    );
     const candidate = {
       id: "magic-vote-1",
       title_ro: "Model nou",
@@ -5160,7 +5201,7 @@ describe("Magic Gift Mode and anonymous Magic Vote", () => {
       image_url: "/brand/music-box-universal-320.webp",
       status: "active",
       position: 1,
-      version: 2,
+      version,
     };
     expect(
       (await handleMagicVote(request("/api/v1/admin/magic-vote", candidate, "PATCH"), env))!.status,
@@ -5178,7 +5219,7 @@ describe("Magic Gift Mode and anonymous Magic Vote", () => {
       (await handleMagicVote(
         request(
           "/api/v1/admin/magic-vote",
-          { ...candidate, version: 3, title_ro: "Alt model" },
+          { ...candidate, version: version + 1, title_ro: "Alt model" },
           "PATCH",
         ),
         env,
