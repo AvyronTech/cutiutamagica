@@ -1,6 +1,6 @@
 # Continuitatea proiectului Cutiuța Magică
 
-22 decembrie 2026, [recuperare sitemap GSC](qa/2026-12-22-gsc-sitemap-recovery.md) în lucru: indexul XML static este independent de CPU SSR; cele 84 URL-uri prin trei componente rămân aceleași. Datele GSC până la 20 decembrie nu pot reflecta optimizarea CPU lansată pe 22 decembrie.
+22 decembrie 2026, **recuperare sitemap GSC publicată**: PR [#217](https://github.com/AvyronTech/cutiutamagica/pull/217), runtime `076269a`, Worker `c03a9419-db89-4cef-bfbf-063e61b9a35c` la 100%, D1 160, Free. Index XML static cu aceleași 84 URL-uri în trei componente. CI 1.103 teste, 42 snapshoturi pregătite, 20 probe HTTP 200. Index nou procesat în ambele GSC, URL exact cu preluare reușită în testul real Google, rând istoric în așteptarea actualizării. Bing 84 URL-uri, zero erori și avertismente. [Dovezi](qa/2026-12-22-gsc-sitemap-recovery.md).
 
 22 decembrie 2026, **optimizare CPU Workers Free publicată**: PR [#215](https://github.com/AvyronTech/cutiutamagica/pull/215), runtime `c614960`, Worker `7f044220-8f50-4866-bdad-685fe2ca7fa3` la 100%, D1 160. 1.102 teste, 43 snapshoturi publice încălzite și 30 probe HTTP browser 200. Limita Free rămâne aplicabilă la randările reci și fluxurile private. [Raport tehnic](qa/2026-12-22-workers-free-cpu-optimization.md) și [verificare producție](qa/2026-12-22-workers-free-cpu-production-release.md).
 
