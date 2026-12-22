@@ -48,6 +48,22 @@ export function displayMinorUnits(
   return currency === "EUR" && rate ? Math.round(bani / rate.ronPerEuro) : Math.round(bani);
 }
 
+const moneyFormatters = new Map<string, Intl.NumberFormat>();
+
+function displayNumberFormatter(english: boolean, eur: boolean) {
+  const locale = english ? "en-GB" : "ro-RO";
+  const key = `${locale}:${eur ? "EUR" : "RON"}`;
+  let formatter = moneyFormatters.get(key);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(locale, {
+      minimumFractionDigits: eur ? 2 : 0,
+      maximumFractionDigits: 2,
+    });
+    moneyFormatters.set(key, formatter);
+  }
+  return formatter;
+}
+
 export function formatDisplayMoney(
   bani: number,
   currency: DisplayCurrency,
@@ -55,12 +71,8 @@ export function formatDisplayMoney(
   english: boolean,
 ) {
   const eur = currency === "EUR" && rate !== null;
-  const amount = (displayMinorUnits(bani, currency, rate) / 100).toLocaleString(
-    english ? "en-GB" : "ro-RO",
-    {
-      minimumFractionDigits: eur ? 2 : 0,
-      maximumFractionDigits: 2,
-    },
+  const amount = displayNumberFormatter(english, eur).format(
+    displayMinorUnits(bani, currency, rate) / 100,
   );
   return eur
     ? english

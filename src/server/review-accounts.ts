@@ -1,3 +1,4 @@
+import { reviewFailure } from "./review-error";
 import { safeErrorMetadata } from "./security/logging";
 import { z } from "zod";
 import type { Reviewer } from "@/lib/reviews";
@@ -24,8 +25,7 @@ type CustomerOAuthEnv = Env & {
   CUSTOMER_FACEBOOK_APP_ID?: string;
   CUSTOMER_FACEBOOK_APP_SECRET?: string;
 };
-export const reviewFailure = (message: string, statusCode = 400) =>
-  Object.assign(new Error(message), { statusCode });
+export { reviewFailure } from "./review-error";
 export const reviewJson = (data: unknown, status = 200, headers: HeadersInit = {}) => {
   const safeHeaders = new Headers(headers);
   safeHeaders.set("cache-control", "private, no-store");

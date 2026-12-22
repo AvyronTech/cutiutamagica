@@ -1,3 +1,4 @@
+import { guardPublicSnapshot } from "./error-capture";
 import { createServerFn } from "@tanstack/react-start";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
@@ -13,11 +14,13 @@ export const getPublicReviews = createServerFn({ method: "GET" })
     }),
   )
   .handler(async ({ data }) => {
-    const { listReviews } = await import("@/server/api/reviews");
+    const { listReviews } = await import("@/server/services/public-reviews");
     return listReviews(env, data.slug, 0, 20, data.scope);
   });
 
-export const getPublicReviewRatings = createServerFn({ method: "GET" }).handler(async () => {
-  const { listPublicReviewRatings } = await import("@/server/api/reviews");
-  return listPublicReviewRatings(env);
-});
+export const getPublicReviewRatings = createServerFn({ method: "GET" }).handler(() =>
+  guardPublicSnapshot(async () => {
+    const { listPublicReviewRatings } = await import("@/server/services/public-reviews");
+    return listPublicReviewRatings(env);
+  }),
+);

@@ -7,7 +7,11 @@ import {
   scheduleSeoHealth,
   probeSeoTarget,
 } from "./services/seo-health-monitor";
-import { storefrontRevision } from "./seo-document-revisions";
+import {
+  storefrontRevision,
+  storefrontSnapshotRevision,
+  claimStorefrontSnapshotWrite,
+} from "./seo-document-revisions";
 import { listPublicCatalog } from "./db/catalog.repository";
 import { checkoutSubtotal } from "./db/order.repository";
 import { catalogProducts } from "@/lib/catalog-products";
@@ -92,6 +96,63 @@ const html = (canonical: string) =>
     { headers: { "content-type": "text/html" } },
   );
 describe("SEO monitor and revision integration", () => {
+  it("invalidates shared snapshots for public commerce, vote, media and scheduled offer changes", async () => {
+    const db = env().DB;
+    const read = (kind: "home" | "commerce" | "discovery") =>
+      storefrontSnapshotRevision(db, "/", kind);
+    const before = await Promise.all([read("home"), read("commerce"), read("discovery")]);
+    sqlite.exec(
+      "UPDATE studio_materials SET on_hand=on_hand+1 WHERE id='extra-body-falling-in-love'",
+    );
+    const afterStock = await Promise.all([read("home"), read("commerce"), read("discovery")]);
+    expect(afterStock.every((v, i) => v !== before[i])).toBe(true);
+    sqlite.exec(
+      "UPDATE magic_vote_candidates SET archived_votes=archived_votes+1 WHERE id=(SELECT id FROM magic_vote_candidates LIMIT 1)",
+    );
+    expect(await read("home")).not.toBe(afterStock[0]);
+    expect(await read("commerce")).toBe(afterStock[1]);
+    sqlite.exec(
+      "UPDATE product_media SET marketing_approved=1-marketing_approved WHERE id=(SELECT id FROM product_media LIMIT 1)",
+    );
+    expect(await read("commerce")).not.toBe(afterStock[1]);
+  });
+  it("changes the snapshot key at a scheduled website price transition without a database write", async () => {
+    const db = env().DB;
+    sqlite.exec(
+      "UPDATE price_lists SET starts_at='2030-01-02T00:00:00.000Z',ends_at=NULL WHERE channel_id='channel_website' AND status='active'",
+    );
+    const revision = () =>
+      sqlite
+        .prepare("SELECT revision FROM seo_document_revisions WHERE key='snapshot:commerce'")
+        .get();
+    const initial = revision();
+    const before = await storefrontSnapshotRevision(
+      db,
+      "/produse",
+      "commerce",
+      "2030-01-01T23:59:59.999Z",
+    );
+    const after = await storefrontSnapshotRevision(
+      db,
+      "/produse",
+      "commerce",
+      "2030-01-02T00:00:00.000Z",
+    );
+    expect(after).not.toBe(before);
+    expect(revision()).toEqual(initial);
+  });
+  it("limits shared KV snapshot writes atomically and resets the allowance by UTC day", async () => {
+    const db = env().DB;
+    expect(await claimStorefrontSnapshotWrite(db)).toBe(true);
+    sqlite.exec("UPDATE storefront_snapshot_budget SET writes=199 WHERE id=1");
+    expect(await claimStorefrontSnapshotWrite(db)).toBe(true);
+    expect(await claimStorefrontSnapshotWrite(db)).toBe(false);
+    sqlite.exec("UPDATE storefront_snapshot_budget SET utc_day='2000-01-01' WHERE id=1");
+    expect(await claimStorefrontSnapshotWrite(db)).toBe(true);
+    expect(
+      sqlite.prepare("SELECT writes FROM storefront_snapshot_budget WHERE id=1").get(),
+    ).toMatchObject({ writes: 1 });
+  });
   it("tracks only genuine commercial mutations, with per-product isolation", async () => {
     const bindings = env();
     const path = "/produs-cutiuta-muzicala-pisicuta-si-luna",

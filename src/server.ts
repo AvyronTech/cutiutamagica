@@ -1,13 +1,16 @@
 import "./lib/error-capture";
 import { languagePair, retiredEnglishPaths } from "./lib/store-languages";
-import { isParameterizedSearchPage } from "./lib/seo-visibility";
+import { isParameterizedSearchPage } from "./lib/seo-search-visibility";
 import { isKnownProductId, productPublicSlug } from "./lib/product-url";
 
 import { safeErrorMetadata } from "./server/security/logging";
-import { consumeLastCapturedError, withRequestErrorCapture } from "./lib/error-capture";
+import {
+  consumeLastCapturedError,
+  publicSnapshotComplete,
+  withRequestErrorCapture,
+} from "./lib/error-capture";
 import { normalizeDocumentError } from "./server/document-errors";
 import { API_HOSTNAME, APP_HOSTNAME, resolveHostRoute } from "./server/host-routing";
-import { renderStorefrontDocument } from "./server/storefront-document-cache";
 import type { CommerceQueueMessage } from "./server/queue/commerce-consumer";
 import { guardSecurityEdge, addSecurityHeaders } from "./server/security/edge";
 import {
@@ -351,21 +354,34 @@ export default {
             pathname === "/sitemap-guides.xml" ||
             pathname === "/sitemap.txt" ||
             pathname === "/llms.txt");
-        const normalized = discoveryDocument
-          ? await (
-              await import("./server/public-discovery")
-            ).servePublicDiscovery(pathname, request.method, env)
-          : await renderStorefrontDocument(
-              request,
-              env.APP_ENV === "production" ? env.RELEASE_VERSION?.id : undefined,
-              async (documentRequest) =>
-                normalizeCatastrophicSsrResponse(
+        const { renderStorefrontDocument, storefrontSnapshotKind } =
+          await import("./server/storefront-document-cache");
+        const normalized = await renderStorefrontDocument(
+          request,
+          env.APP_ENV === "production" ? env.RELEASE_VERSION?.id : undefined,
+          async (documentRequest, revision) =>
+            discoveryDocument
+              ? (await import("./server/public-discovery")).servePublicDiscovery(
+                  pathname,
+                  documentRequest.method,
+                  env,
+                  revision,
+                )
+              : normalizeCatastrophicSsrResponse(
                   await (await getServerEntry()).fetch(documentRequest, env, ctx),
                 ),
-              ctx,
-              async (path) =>
-                (await import("./server/seo-document-revisions")).storefrontRevision(env.DB, path),
-            );
+          ctx,
+          async (path) =>
+            (await import("./server/seo-document-revisions")).storefrontSnapshotRevision(
+              env.DB,
+              path,
+              storefrontSnapshotKind(path),
+            ),
+          env.CACHE,
+          publicSnapshotComplete,
+          async () =>
+            (await import("./server/seo-document-revisions")).claimStorefrontSnapshotWrite(env.DB),
+        );
         const response = withOperationalHeaders(request, normalized, requestId, env);
         recordRequestMetric(env, request, response, startedAt);
         return response;

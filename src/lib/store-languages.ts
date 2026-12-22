@@ -25,12 +25,22 @@ export function isCustomerAccountPath(path: string) {
   const clean = path.replace(/\/+$/, "");
   return clean === "/cont" || clean === privateEnglishPaths["/cont"];
 }
-const pairs = Object.entries({ ...englishPaths, ...privateEnglishPaths, ...journalLanguagePaths });
+const pairs = new Map(
+  Object.entries({ ...englishPaths, ...privateEnglishPaths, ...journalLanguagePaths }).flatMap(
+    ([ro, en]) => {
+      const pair = { ro, en };
+      return [
+        [ro, pair],
+        [en, pair],
+      ] as const;
+    },
+  ),
+);
 const productRoutes = { ro: "/produs-cutiuta-muzicala-", en: "/en/music-box/" };
 export function languagePair(path: string) {
   const clean = path.replace(/\/+$/, "") || "/";
-  const match = pairs.find(([ro, en]) => ro === clean || en === clean);
-  if (match) return { ro: match[0], en: match[1] };
+  const match = pairs.get(clean);
+  if (match) return match;
   const prefix = Object.values(productRoutes).find((candidate) => clean.startsWith(candidate));
   const slug = prefix && clean.slice(prefix.length);
   return slug && /^[a-z0-9-]+$/.test(slug)

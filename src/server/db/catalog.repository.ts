@@ -74,7 +74,11 @@ export async function listPublicCatalog(
 ): Promise<CatalogProduct[]> {
   const result = await db
     .prepare(
-      `SELECT p.*,(SELECT json_object('scene',scene,'accent',accent,'occasion',occasion) FROM product_scenes WHERE product_id=p.id) AS scene_json,pv.sku,
+      `SELECT p.id,p.slug,p.name,p.short_name,p.tagline,p.description,p.story,p.editorial_json,
+       p.dimensions_text,p.short_description,p.category,p.brand,p.mechanism_type,p.material,
+       p.storefront_state,p.updated_at,p.landing_collection,p.landing_order,p.is_featured,
+       p.preorder_enabled,p.release_note,p.details_json,p.discovery_json,p.search_terms,p.seo_title,p.seo_description,
+       (SELECT json_object('scene',scene,'accent',accent,'occasion',occasion) FROM product_scenes WHERE product_id=p.id) AS scene_json,pv.sku,
        CASE WHEN EXISTS(SELECT 1 FROM product_identifier_sources pis
          WHERE pis.variant_id=pv.id AND pis.identifier_type IN ('EAN','GTIN')
            AND pis.identifier_value=pv.ean_gtin AND pis.verification_status='verified')

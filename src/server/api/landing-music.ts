@@ -1,3 +1,5 @@
+import { readLandingMusic } from "../services/public-landing-music";
+export { readLandingMusic } from "../services/public-landing-music";
 import { z } from "zod";
 import { authenticateAdminRequest } from "@/lib/admin-auth";
 import { pcmWavDuration } from "@/lib/audio-clip";
@@ -7,7 +9,6 @@ import {
   LANDING_MUSIC_MAX_BYTES,
   LANDING_MUSIC_MAX_SECONDS,
   LANDING_MUSIC_PUBLIC,
-  type LandingMusicTrack,
   type LandingMusicAdminTrack,
 } from "@/lib/landing-music";
 import { servePrivateWav } from "../media-public";
@@ -40,26 +41,6 @@ const actionSchema = z.discriminatedUnion("active", [
   }),
 ]);
 const audioId = /^[a-f0-9-]{36}$/;
-
-export async function readLandingMusic(db: D1Database): Promise<LandingMusicTrack | null> {
-  const track = await db
-    .prepare(
-      `SELECT t.id,t.title,t.duration_seconds,s.fallback_enabled
-       FROM landing_music_settings s LEFT JOIN landing_music_tracks t
-         ON t.active=1 AND t.rights_confirmed=1 AND t.removed_at IS NULL WHERE s.id=1`,
-    )
-    .first<Pick<Track, "id" | "title" | "duration_seconds"> & { fallback_enabled: number }>();
-  return track?.id
-    ? {
-        id: track.id,
-        title: track.title,
-        duration: track.duration_seconds,
-        url: `${LANDING_MUSIC_PUBLIC}/${track.id}`,
-      }
-    : track?.fallback_enabled === 1
-      ? DEFAULT_LANDING_MUSIC
-      : null;
-}
 
 async function upload(request: Request, env: Env, actor: string, title: string) {
   const size = Number(request.headers.get("content-length"));
