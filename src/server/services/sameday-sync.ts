@@ -158,6 +158,77 @@ export async function syncSamedayStatuses(env: CommerceEnv, maxPages = 4) {
   }
 }
 
+// A label can be registered after the account cursor has already passed its events.
+// Replay only that shipment, newest windows first, without rewinding the account cursor.
+async function recoverLateShipment(
+  env: CommerceEnv,
+  shipment: {
+    id: string;
+    awb: string;
+    parcel_count: number;
+    created_at: string;
+    placed_at: string;
+  },
+) {
+  const end = Math.floor(Date.parse(shipment.created_at) / 1000);
+  const placed = Math.floor(Date.parse(shipment.placed_at) / 1000);
+  if (!Number.isSafeInteger(end) || !Number.isSafeInteger(placed) || placed >= end) return;
+  // Seven days bound the history search; older shipments remain a portal reconciliation.
+  const floor = Math.max(placed, end - 7 * 86400);
+  const key = `sameday.backfill/${shipment.id}`;
+  await env.DB.prepare(
+    "INSERT OR IGNORE INTO operational_settings(key,value_json,updated_at) VALUES(?1,?2,?3)",
+  )
+    .bind(key, JSON.stringify({ end, page: 1, matchedParcels: [] }), new Date().toISOString())
+    .run();
+  const saved = await env.DB.prepare(
+    "SELECT value_json,version FROM operational_settings WHERE key=?1",
+  )
+    .bind(key)
+    .first<{ value_json: string; version: number }>();
+  if (!saved) return;
+  const state = JSON.parse(saved.value_json) as {
+    end: number;
+    page: number;
+    matchedParcels: number[];
+    done?: boolean;
+  };
+  if (state.done || state.end <= floor) return;
+  const token = await authenticateSameday(env);
+  let version = saved.version;
+  for (let i = 0; i < 2 && !state.done && state.end > floor; i++) {
+    const start = Math.max(floor, state.end - SAMEDAY_WINDOW_SECONDS);
+    const page = await getSamedayStatusPage(token, start, state.end, state.page);
+    const matched = [];
+    for (const event of page) {
+      const parcel = samedayParcelIndex(shipment.awb, event.parcelAwbNumber);
+      if (parcel === null || parcel > shipment.parcel_count) continue;
+      const id = `sameday-api:${await digestHex("SHA-256", JSON.stringify([shipment.id, event.parcelAwbNumber, event.statusId, event.statusDate, event.statusLabel, event.inReturn]))}`;
+      matched.push({ id, event: { ...event, source: "sameday.status-sync" } });
+      if (!state.matchedParcels.includes(parcel)) state.matchedParcels.push(parcel);
+    }
+    if (page.length === SAMEDAY_PAGE_SIZE) state.page++;
+    else if (state.matchedParcels.length === shipment.parcel_count || start === floor)
+      state.done = true;
+    else {
+      state.end = start;
+      state.page = 1;
+    }
+    const result = await env.DB.batch([
+      env.DB.prepare(
+        `INSERT OR IGNORE INTO shipment_events(id,shipment_id,provider_event_id,status,description,location,occurred_at,metadata_json)
+        SELECT json_extract(j.value,'$.id'),?2,json_extract(j.value,'$.id'),'sameday_api_status',json_extract(j.value,'$.event.statusLabel'),json_extract(j.value,'$.event.transitLocation'),json_extract(j.value,'$.event.statusDate'),json_extract(j.value,'$.event') FROM json_each(?1) j
+        WHERE EXISTS(SELECT 1 FROM operational_settings WHERE key=?3 AND version=?4)`,
+      ).bind(JSON.stringify(matched), shipment.id, key, version),
+      env.DB.prepare(
+        `UPDATE operational_settings SET value_json=?2,version=version+1,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE key=?1 AND version=?3 RETURNING key`,
+      ).bind(key, JSON.stringify(state), version),
+    ]);
+    if (!result[1].results.length) return;
+    version++;
+  }
+}
+
 export async function getSamedayTracking(env: CommerceEnv, awb: string) {
   if (!samedayCredentials(env))
     throw new ProviderError(
@@ -166,10 +237,16 @@ export async function getSamedayTracking(env: CommerceEnv, awb: string) {
       409,
     );
   const shipment = await env.DB.prepare(
-    `SELECT id,parcel_count FROM shipments WHERE provider=?1 AND awb=?2`,
+    `SELECT s.id,s.parcel_count,s.awb,s.created_at,o.placed_at FROM shipments s JOIN orders o ON o.id=s.order_id WHERE s.provider=?1 AND s.awb=?2`,
   )
     .bind(SAMEDAY_EAWB_PROVIDER, awb)
-    .first<{ id: string; parcel_count: number }>();
+    .first<{
+      id: string;
+      parcel_count: number;
+      awb: string;
+      created_at: string;
+      placed_at: string;
+    }>();
   if (!shipment)
     throw new ProviderError(
       "AWB-ul SAMEDAY nu este asociat magazinului.",
@@ -177,11 +254,23 @@ export async function getSamedayTracking(env: CommerceEnv, awb: string) {
       400,
     );
   await syncSamedayStatuses(env);
-  const rows = await env.DB.prepare(
-    `SELECT metadata_json FROM shipment_events WHERE shipment_id=?1 AND status='sameday_api_status' ORDER BY occurred_at DESC LIMIT 1000`,
-  )
-    .bind(shipment.id)
-    .all<{ metadata_json: string }>();
+  const stored = () =>
+    env.DB.prepare(
+      `SELECT metadata_json,EXISTS(SELECT 1 FROM operational_settings WHERE key=?2 AND COALESCE(json_extract(value_json,'$.done'),0)=0) AS recovery_pending FROM shipment_events WHERE shipment_id=?1 AND status='sameday_api_status' ORDER BY occurred_at DESC LIMIT 1000`,
+    )
+      .bind(shipment.id, `sameday.backfill/${shipment.id}`)
+      .all<{ metadata_json: string; recovery_pending: number }>();
+  let rows = await stored();
+  if (!rows.results.length || rows.results[0].recovery_pending) {
+    await recoverLateShipment(env, shipment);
+    rows = await stored();
+  }
+  if (rows.results[0]?.recovery_pending)
+    throw new ProviderError(
+      "Istoricul AWB-ului este în curs de recuperare.",
+      "SAMEDAY_BACKFILL_PENDING",
+      409,
+    );
   const events = rows.results.map((row) => JSON.parse(row.metadata_json) as SamedayStatusEvent);
   return parseSamedaySyncTracking(events, awb, shipment.parcel_count);
 }

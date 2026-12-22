@@ -1,3 +1,4 @@
+import { carrierDeliverySql } from "./invoice-eligibility";
 import { enqueueOrderEmails } from "../queue/order-email";
 import { z } from "zod";
 import { bani } from "../integrations/trendyol";
@@ -465,8 +466,9 @@ export async function importEmagOrder(
           ? "unfulfilled"
           : "reserved";
   add(
-    `UPDATE orders SET order_status=?,fulfillment_status=?,payment_status=CASE WHEN payment_status IN('unpaid','authorized') THEN ? ELSE payment_status END,version=version+1,updated_at=? WHERE id=? AND ${sourceGate}`,
+    `UPDATE orders SET order_status=?,fulfillment_status=CASE WHEN ?=4 AND ${carrierDeliverySql("orders")} THEN 'delivered' ELSE ? END,payment_status=CASE WHEN payment_status IN('unpaid','authorized') THEN ? ELSE payment_status END,version=version+1,updated_at=? WHERE id=? AND ${sourceGate}`,
     status,
+    o.status,
     fulfillment,
     o.payment_status ? "authorized" : "unpaid",
     now,

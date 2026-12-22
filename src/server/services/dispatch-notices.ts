@@ -1,3 +1,4 @@
+import { oblioProductIdentity } from "./oblio-product-identity";
 import { checkoutSettingsSchema } from "@/lib/checkout-settings";
 import {
   emitOblioNotice,
@@ -79,7 +80,7 @@ export async function processDispatchNotice(env: CommerceEnv, orderId: string) {
         .bind(orderId)
         .first<Record<string, string | number | null>>(),
       env.DB.prepare(
-        `SELECT product_name,sku,quantity,line_total_bani,tax_rate_bps,
+        `SELECT product_name,sku,quantity,line_total_bani,tax_rate_bps,item_type,studio_configuration_id,personalization_json,
         (item_type='product' OR json_extract(personalization_json,'$.extraMagic.physical')=1) AS physical
         FROM order_items WHERE order_id=?1 ORDER BY created_at`,
       )
@@ -91,6 +92,9 @@ export async function processDispatchNotice(env: CommerceEnv, orderId: string) {
           line_total_bani: number;
           tax_rate_bps: number;
           physical: number;
+          item_type: string;
+          studio_configuration_id: string | null;
+          personalization_json: string | null;
         }>(),
       providerSettings(env.DB),
     ]);
@@ -120,8 +124,7 @@ export async function processDispatchNotice(env: CommerceEnv, orderId: string) {
     const lines: OblioNoticeInput["lines"] = physical.flatMap((line) => {
       const split = line.line_total_bani % line.quantity;
       const base = {
-        name: line.product_name,
-        sku: line.sku,
+        ...oblioProductIdentity(line),
         vatRate: line.tax_rate_bps / 100,
         itemType: "product" as const,
       };

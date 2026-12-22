@@ -5587,6 +5587,16 @@ describe("operational order margin and attention", () => {
     const site = await readOrderMargin(env.DB, "site");
     expect(site).toMatchObject({ complete: true, partial: 5300 });
     expect(site?.rows[1]).toMatchObject({ amount: 1000, state: "confirmed" });
+    sqlite.exec(
+      `INSERT INTO financial_entries(id,order_id,entry_type,direction,amount_bani,currency,occurred_at,external_id,metadata_json) VALUES('qa-cod-variance','site','adjustment','credit',1457,'RON',CURRENT_TIMESTAMP,'QA-COD','{"source":"courier_cod_variance","status":"unreconciled"}')`,
+    );
+    const pending = await readOrderMargin(env.DB, "site");
+    expect(pending).toMatchObject({ partial: 5300, complete: false });
+    expect(pending?.rows.at(-1)).toMatchObject({ amount: 1457, state: "estimated" });
+    sqlite.exec(
+      "UPDATE financial_entries SET metadata_json=json_set(metadata_json,'$.status','resolved') WHERE id='qa-cod-variance'",
+    );
+    expect(await readOrderMargin(env.DB, "site")).toMatchObject({ partial: 5300, complete: true });
     order("market", "trendyol");
     line("market", 3000);
     ledger("market-pack", "market", "cost", 0, { category: "packaging_consumables" });
