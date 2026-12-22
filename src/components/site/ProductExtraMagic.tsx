@@ -1,10 +1,12 @@
 import { MAGIC_CARD_ID, MAGIC_CARD_PRICE_BANI } from "@/lib/magic-card-order";
 import { googleShopEvent } from "@/lib/google-analytics";
-import { Gift } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { sendTransfer } from "@/features/magic/local-store";
+import { Gift, ArrowRight } from "lucide-react";
 import { isEnglishStore } from "@/i18n/storefront";
 import { useDisplayMoney } from "@/store/store-preferences-context";
 import { useShop, type CartItem } from "@/store/shop";
-import { EXTRA_MAGIC_IDS, type ExtraMagicId } from "@/lib/magic-cart";
+import { type ExtraMagicId } from "@/lib/magic-cart";
 import "./product-extra-magic.css";
 
 const labels = {
@@ -13,6 +15,28 @@ const labels = {
   "extra-body": ["Cutiuță din lemn fără mecanism", "Wooden box without mechanism"],
   "extra-mechanism": ["Mecanism muzical suplimentar", "Additional musical mechanism"],
   [MAGIC_CARD_ID]: ["Felicitare personalizată", "Personalised greeting card"],
+} as const;
+const descriptions = {
+  "studio-fragrance": [
+    "O notă parfumată de atelier pentru momentul deschiderii.",
+    "A delicate atelier fragrance for the moment you open the box.",
+  ],
+  "studio-wrap": [
+    "Ambalaj elegant, pregătit pentru a fi oferit cadou.",
+    "Elegant packaging, ready to give as a gift.",
+  ],
+  "extra-priority": [
+    "Comanda intră cu prioritate în pregătire. Transportul are un termen separat.",
+    "Your order receives priority in the atelier. Carrier transit time is separate.",
+  ],
+  "extra-body": [
+    "Același model din lemn, fără mecanismul muzical.",
+    "The same wooden model, without the musical mechanism.",
+  ],
+  "extra-mechanism": [
+    "Un mecanism separat, cu aceeași melodie ca modelul ales, fără cutiuță.",
+    "A separate mechanism, playing the chosen model’s melody, without the wooden box.",
+  ],
 } as const;
 const initialPrices = {
   "studio-wrap": 2000,
@@ -40,9 +64,13 @@ export function ProductExtraMagic({
   onFragrance: (v: boolean) => void;
   onChange: (id: ExtraMagicId, v: boolean) => void;
 }) {
-  const { extraMagicOptions, fragranceAvailable } = useShop();
+  const { extraMagicOptions, fragranceAvailable, itemsDetailed } = useShop();
   const en = isEnglishStore(),
     money = useDisplayMoney();
+  const card = extraMagicOptions.find((option) => option.id === MAGIC_CARD_ID);
+  const cardAvailable =
+    card?.available && (!card.bodies?.length || card.bodies.includes(productId));
+  const existing = itemsDetailed.find((item) => item.id === productId);
   return (
     <details className="product-share extra-magic">
       <summary className="product-share__heading">
@@ -67,19 +95,46 @@ export function ProductExtraMagic({
             }}
           />
           <span>
-            {en ? "Atelier fragrance" : "Parfum de Atelier"}
+            <span className="extra-magic__title">
+              {en ? "Atelier fragrance" : "Parfum de Atelier"}
+            </span>
+            <small>{descriptions["studio-fragrance"][en ? 1 : 0]}</small>
             {!fragranceAvailable && (
               <small>{en ? "Currently unavailable" : "Momentan indisponibil"}</small>
             )}
           </span>
           <b>+{money(1500)}</b>
         </label>
-        {EXTRA_MAGIC_IDS.filter((id) => id !== MAGIC_CARD_ID).map((id) => {
+        {(
+          ["studio-wrap", "extra-priority", MAGIC_CARD_ID, "extra-body", "extra-mechanism"] as const
+        ).map((id) => {
+          if (id === MAGIC_CARD_ID)
+            return cardAvailable ? (
+              <Link
+                key={id}
+                className="extra-magic__card"
+                to="/felicitari-personalizate"
+                onClick={() => sendTransfer({ productSlug: productId })}
+              >
+                <ArrowRight size={16} aria-hidden />
+                <span>
+                  <span className="extra-magic__title">{labels[MAGIC_CARD_ID][en ? 1 : 0]}</span>
+                  <small>
+                    {en
+                      ? "Create your card and add it to the selected music box."
+                      : "Creează felicitarea și atașeaz-o cutiuței alese."}
+                  </small>
+                </span>
+                <b>+{money(card.price)}</b>
+              </Link>
+            ) : null;
           const option = extraMagicOptions.find((o) => o.id === id);
           const available =
             option?.available &&
             (!option.bodies?.length || option.bodies.includes(productId)) &&
-            (!option.physical || (option.stock[productId] ?? 0) >= quantity);
+            (!option.physical ||
+              (option.stock[productId] ?? 0) >=
+                quantity + (existing?.extras?.find((extra) => extra.id === id)?.units.length ?? 0));
           return (
             <label key={id}>
               <input
@@ -96,28 +151,8 @@ export function ProductExtraMagic({
                 }}
               />
               <span>
-                {extraMagicLabel(id, en, option?.name)}
-                {id === "extra-priority" && (
-                  <small>
-                    {en
-                      ? "Your order receives priority in the atelier. Carrier transit time is separate."
-                      : "Comanda intră cu prioritate în pregătire. Transportul are un termen separat."}
-                  </small>
-                )}
-                {id === "extra-mechanism" && (
-                  <small>
-                    {en
-                      ? "The same melody as your chosen model."
-                      : "Aceeași melodie ca modelul ales."}
-                  </small>
-                )}
-                {id === "extra-body" && (
-                  <small>
-                    {en
-                      ? "The same wooden model, without the musical mechanism."
-                      : "Același model din lemn, fără mecanismul muzical."}
-                  </small>
-                )}
+                <span className="extra-magic__title">{extraMagicLabel(id, en, option?.name)}</span>
+                <small>{descriptions[id][en ? 1 : 0]}</small>
                 {!available && (
                   <small>{en ? "Currently unavailable" : "Momentan indisponibil"}</small>
                 )}

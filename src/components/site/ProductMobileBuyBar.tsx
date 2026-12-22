@@ -1,4 +1,4 @@
-import { storeText } from "@/i18n/storefront";
+import { isEnglishStore, storeText } from "@/i18n/storefront";
 import { Minus, Plus, ShoppingBag } from "lucide-react";
 import { useEffect, useState, type CSSProperties, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
@@ -85,7 +85,8 @@ export function ProductMobileBuyBar({
           <Minus aria-hidden />
         </button>
         <output aria-live="polite">
-          {quantity} {storeText("buc.")}
+          {quantity}
+          <small>{isEnglishStore() ? "Boxes" : "Cutiuțe"}</small>
         </output>
         <button
           type="button"

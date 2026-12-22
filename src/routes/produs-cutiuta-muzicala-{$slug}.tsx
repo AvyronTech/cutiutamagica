@@ -20,7 +20,7 @@ import { createFileRoute, Link, notFound, redirect, useNavigate } from "@tanstac
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ProductLightbox } from "@/components/site/ProductLightbox";
 import { FeatureBoundary } from "@/components/FeatureBoundary";
-import { ShoppingBag, Music, Gift, Sparkles, Minus, Plus, Rotate3D, Hourglass } from "lucide-react";
+import { ShoppingBag, Gift, Sparkles, Minus, Plus, Rotate3D, Hourglass } from "lucide-react";
 import { isAvailable, MAX_QTY } from "@/data/products";
 import { loadStorefrontPricing } from "@/lib/storefront-pricing";
 import { catalogProducts } from "@/lib/catalog-products";
@@ -276,12 +276,6 @@ function ProductPage() {
   const available = isAvailable(product);
   const offer = publicProductOffer(product);
   const mechanism = productMechanismLabel(product.mechanismType);
-  const activeOptions = productExtraProperties(
-    product.id,
-    available,
-    fragranceAvailable,
-    extraMagicOptions,
-  );
   const kitten = product.id === "kitten";
   const isInCart = itemsDetailed.some((item) => item.product.id === product.id);
   const [zoomOpen, setZoomOpen] = useState(false);
@@ -505,11 +499,6 @@ function ProductPage() {
                 className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-inset ring-[color:var(--gold)]/25"
               />
               <LimitedEditionBadge edition={product.limitedEdition} surface="detail" />
-              {product.melody ? (
-                <div className="product-gallery-melody absolute top-4 left-4 flex items-center gap-1.5 rounded-full border border-[#694523]/25 bg-[#fffaf0]/95 px-3 py-1.5 text-xs font-semibold text-[#322317] shadow-[0_4px_18px_#1f150f33] backdrop-blur">
-                  <Music className="w-3 h-3" /> {storeText(product.melody)}
-                </div>
-              ) : null}
             </div>
           )}
           <p className="mt-3 text-center text-xs text-muted-foreground flex items-center justify-center gap-1">
@@ -647,7 +636,7 @@ function ProductPage() {
                   className="product-quantity-control"
                   aria-label={storeText("Selectează numărul de cutiuțe")}
                 >
-                  <span className="product-quantity-control__label">{storeText("Bucăți")}</span>
+                  <span className="product-quantity-control__label">{storeText("Cutiuțe")}</span>
                   <button
                     type="button"
                     disabled={!hydrated || qty <= 1}
@@ -712,14 +701,6 @@ function ProductPage() {
               <div>
                 <dt className="inline font-medium">{storeText("Dimensiuni")}: </dt>
                 <dd className="inline">{storeText(product.dimensions)}</dd>
-              </div>
-            )}
-            {activeOptions.length > 0 && (
-              <div>
-                <dt className="inline font-medium">{storeText("Opțiuni suplimentare")}: </dt>
-                <dd className="inline">
-                  {activeOptions.map((option) => storeText(option.name)).join(", ")}
-                </dd>
               </div>
             )}
           </dl>

@@ -153,6 +153,13 @@ export function OrderAmounts({
               <span className="min-w-0 text-slate-200">
                 {item.name}{" "}
                 <span className="whitespace-nowrap text-slate-400">× {item.quantity}</span>
+                {item.serviceId === "extra-priority" ? (
+                  <small className="block text-slate-400">O dată pe comandă</small>
+                ) : item.extraUnits?.length ? (
+                  <small className="block text-slate-400">
+                    Cutiuțele {item.extraUnits.map((unit) => unit + 1).join(", ")}
+                  </small>
+                ) : null}
               </span>
               <span className="shrink-0 tabular-nums text-slate-100">{money(item.total)}</span>
             </li>

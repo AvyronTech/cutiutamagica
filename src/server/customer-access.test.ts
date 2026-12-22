@@ -173,6 +173,32 @@ describe("customer account access boundaries", () => {
     expect(history).not.toContain("private/personalizations");
   });
 
+  it("returns only saved Extra Magie unit selections and prices for the customer's order", async () => {
+    sql.exec(readFileSync("cloudflare/d1/seed/0004_extra_magic.sql", "utf8"));
+    sql
+      .prepare(
+        `INSERT INTO order_items(id,order_id,item_type,service_offering_id,billing_price_id,sku,product_name,quantity,unit_price_bani,tax_rate_bps,line_subtotal_bani,line_total_bani,personalization_json) VALUES('extra-qa','order-a','service','extra-body','extra-body-ron','CM-EX-BODY','Cutiuță din lemn fără mecanism · model QA',2,4500,0,9000,9000,?)`,
+      )
+      .run(
+        JSON.stringify({
+          parentLine: "private-parent",
+          extraMagic: { id: "extra-body", units: [0, 2], instruction: "STAFF-ONLY-PRODUCTION" },
+        }),
+      );
+    const response = await handleCustomerBilling(request("/api/v1/customer/billing"), env);
+    expect(response?.status).toBe(200);
+    const payload = (await response!.json()) as { data: { orders: { items: unknown[] }[] } };
+    expect(payload.data.orders[0].items).toContainEqual({
+      name: "Cutiuță din lemn fără mecanism · model QA",
+      quantity: 2,
+      totalBani: 9000,
+      serviceId: "extra-body",
+      extraUnits: [0, 2],
+    });
+    expect(JSON.stringify(payload)).not.toContain("STAFF-ONLY-PRODUCTION");
+    expect(JSON.stringify(payload)).not.toContain("private-parent");
+  });
+
   it("keeps the customer's calendar private and does not serialize staff adjustment notes", async () => {
     sql
       .prepare(

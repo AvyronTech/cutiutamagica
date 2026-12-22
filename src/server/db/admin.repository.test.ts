@@ -230,6 +230,43 @@ describe("admin creation flows", () => {
     expect(audit.action).toBe("order.manual.create");
   });
 
+  it("shows the saved component selection, unit numbers and price in the order detail", async () => {
+    sqlite.exec(readFileSync(resolve("cloudflare/d1/seed/0004_extra_magic.sql"), "utf8"));
+    const order = await createAdminOrder(database(), {
+      requestId: crypto.randomUUID(),
+      channelCode: "vinted",
+      actorId: "admin-test",
+      productId: "product_hp_keeper",
+      quantity: 2,
+      customerName: "Client QA",
+      customerPhone: "0740000000",
+      customerEmail: "qa@example.test",
+      shippingBani: 0,
+      internalNote: "",
+      externalOrderId: "",
+    });
+    sqlite
+      .prepare(
+        `INSERT INTO order_items(id,order_id,item_type,service_offering_id,billing_price_id,sku,product_name,quantity,unit_price_bani,tax_rate_bps,line_subtotal_bani,line_total_bani,personalization_json) VALUES('extra-qa',?,'service','extra-mechanism','extra-mechanism-ron','CM-EX-MECH','Mecanism muzical suplimentar · model QA',1,5900,0,5900,5900,?)`,
+      )
+      .run(
+        order.id,
+        JSON.stringify({
+          extraMagic: { id: "extra-mechanism", units: [1], instruction: "PRIVATE-INSTRUCTION" },
+        }),
+      );
+    const detail = await findAdminOrder(database(), order.id);
+    expect(detail?.itemAmounts).toContainEqual({
+      id: "extra-qa",
+      name: "Mecanism muzical suplimentar · model QA",
+      quantity: 1,
+      total: 59,
+      serviceId: "extra-mechanism",
+      extraUnits: [1],
+    });
+    expect(JSON.stringify(detail?.itemAmounts)).not.toContain("PRIVATE-INSTRUCTION");
+  });
+
   it("returns persisted product and shipping amounts without using current tariffs", async () => {
     const order = await createAdminOrder(database(), {
       requestId: crypto.randomUUID(),

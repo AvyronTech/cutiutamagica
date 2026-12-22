@@ -1,3 +1,4 @@
+import { orderExtraDetailsFields } from "./order-extra-details";
 import { getAdminShippingSummary } from "@/server/services/shipping-insights";
 import { registeredOrderSql, saleOrderSql } from "../services/commerce-scope";
 import { SAMEDAY_EAWB_PROVIDER, SAMEDAY_TRACKING_URL } from "@/lib/sameday-eawb";
@@ -63,7 +64,7 @@ const orderSelect = (details = false) => `
     o.discount_bani AS order_discount_bani,
     ${
       details
-        ? `(SELECT json_group_array(json_object('id',i.id,'name',i.product_name,'quantity',i.quantity,'total',i.line_total_bani/100.0)) FROM order_items i WHERE i.order_id=o.id) AS item_amounts_json,
+        ? `(SELECT json_group_array(json_object('id',i.id,'name',i.product_name,'quantity',i.quantity,'total',i.line_total_bani/100.0,${orderExtraDetailsFields})) FROM order_items i WHERE i.order_id=o.id) AS item_amounts_json,
       (SELECT json_group_array(json_object('parentName',p.product_name,'unit',json_extract(d.value,'$.unit'),'card',json_extract(d.value,'$.card'))) FROM order_items i JOIN order_items p ON p.id=json_extract(i.personalization_json,'$.parentLine') AND p.order_id=i.order_id JOIN json_each(i.personalization_json,'$.extraMagic.designs') d WHERE i.order_id=o.id AND i.service_offering_id='magic-personalised-card') AS magic_cards_json,`
         : ""
     }

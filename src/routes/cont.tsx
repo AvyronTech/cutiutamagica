@@ -91,7 +91,13 @@ type CustomerBilling = {
     currency: string;
     placedAt: string;
     fulfillmentStatus: string;
-    items: Array<{ name: string; quantity: number; totalBani: number }>;
+    items: Array<{
+      name: string;
+      quantity: number;
+      totalBani: number;
+      serviceId?: string | null;
+      extraUnits?: number[] | null;
+    }>;
   }>;
   paymentMethods: Array<{
     id: string;
@@ -839,8 +845,33 @@ function CustomerAccount() {
                       {order.items.length > 0 && (
                         <ul className="mt-3 border-t border-slate-100 pt-2 text-xs text-slate-600">
                           {order.items.map((item, index) => (
-                            <li key={`${index}-${item.name}`}>
-                              {item.quantity} × {item.name}
+                            <li
+                              key={`${index}-${item.name}`}
+                              className="flex items-start justify-between gap-2 py-1"
+                            >
+                              <span className="min-w-0">
+                                {item.quantity} ×{" "}
+                                {item.name
+                                  .split(" · ")
+                                  .map((part) => storeText(part))
+                                  .join(" · ")}
+                                {item.serviceId === "extra-priority" ? (
+                                  <small className="block text-slate-500">
+                                    {isEnglishStore() ? "Once per order" : "O dată pe comandă"}
+                                  </small>
+                                ) : item.extraUnits?.length ? (
+                                  <small className="block text-slate-500">
+                                    {isEnglishStore() ? "Music boxes" : "Cutiuțele"}{" "}
+                                    {item.extraUnits.map((unit) => unit + 1).join(", ")}
+                                  </small>
+                                ) : null}
+                              </span>
+                              <span className="shrink-0 tabular-nums">
+                                {(item.totalBani / 100).toLocaleString(
+                                  isEnglishStore() ? "en-GB" : "ro-RO",
+                                  { style: "currency", currency: order.currency },
+                                )}
+                              </span>
                             </li>
                           ))}
                         </ul>
