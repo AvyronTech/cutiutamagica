@@ -16,7 +16,7 @@ export const catDeMicaEOCutiuta: JournalArticle = {
     ro: {
       slug: "cat-de-mica-e-de-fapt-o-cutiuta-muzicala",
       title: "Cât de mică e, de fapt, o cutiuță muzicală?",
-      seoTitle: "Cât de mică e o cutiuță muzicală? Dimensiuni reale | Jurnalul Cutiuței",
+      seoTitle: "Dimensiunile unei cutiuțe muzicale cu manivelă | Jurnal",
       description:
         "Dimensiunile reale ale unei cutiuțe muzicale cu manivelă, pe exemplul modelului Halloween: 6,4 × 3,8 × 5 cm, comparate cu un card bancar.",
       summary: "Trei cifre, o comparație cu un card bancar și locurile în care încape.",
@@ -86,7 +86,7 @@ export const catDeMicaEOCutiuta: JournalArticle = {
     en: {
       slug: "how-small-is-a-music-box-really",
       title: "How small is a music box, really?",
-      seoTitle: "How small is a hand-cranked music box? Real dimensions | The Cutiuța Journal",
+      seoTitle: "Hand-cranked music box: actual dimensions | Journal",
       description:
         "The real size of a hand-cranked music box, using the Halloween model as the example: 6.4 × 3.8 × 5 cm, compared with a bank card.",
       summary: "Three numbers, a comparison with a bank card and the places it fits.",

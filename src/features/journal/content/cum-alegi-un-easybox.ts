@@ -17,7 +17,7 @@ export const cumAlegiUnEasybox: JournalArticle = {
     ro: {
       slug: "cum-alegi-un-easybox-si-unde-vezi-termenul",
       title: "Cum alegi un easybox și unde vezi termenul",
-      seoTitle: "Cum alegi un easybox la comandă și unde vezi termenul | Jurnalul Cutiuței",
+      seoTitle: "Livrare easybox: cum alegi și verifici termenul | Jurnal",
       description:
         "Pașii prin care alegi un SAMEDAY easybox la finalizarea comenzii, unde apar tariful și termenul estimat și ce înseamnă, de fapt, o estimare de transport.",
       summary: "Pașii de pe hartă, tariful punctului ales și locul în care apare termenul estimat.",
@@ -91,8 +91,7 @@ export const cumAlegiUnEasybox: JournalArticle = {
     en: {
       slug: "how-to-choose-an-easybox-and-where-to-see-the-delivery-estimate",
       title: "How to choose an easybox and where to see the delivery estimate",
-      seoTitle:
-        "Choosing an easybox locker and reading the delivery estimate | The Cutiuța Journal",
+      seoTitle: "Easybox delivery: choose a locker and estimate | Journal",
       description:
         "The steps for choosing a SAMEDAY easybox locker at checkout, where the rate and the estimated date appear, and what a transport estimate really means.",
       summary: "The steps on the map, the rate for your locker and where the estimate is shown.",

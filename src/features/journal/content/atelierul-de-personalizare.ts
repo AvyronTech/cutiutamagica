@@ -17,7 +17,7 @@ export const atelierulDePersonalizare: JournalArticle = {
     ro: {
       slug: "ce-poti-alege-in-atelierul-de-personalizare",
       title: "Ce poți alege în Atelierul de personalizare",
-      seoTitle: "Atelierul de personalizare: ce poți alege, pas cu pas | Jurnalul Cutiuței",
+      seoTitle: "Atelierul de personalizare: ce poți alege | Jurnal",
       description:
         "Un tur al Atelierului de personalizare: culoarea lemnului, melodia, imaginea de pe capac, descrierea pentru atelier, previzualizarea 3D și rezumatul configurației.",
       summary: "Cum transformi o fotografie și o melodie preferată într-un dar cu poveste proprie.",
@@ -99,7 +99,7 @@ export const atelierulDePersonalizare: JournalArticle = {
     en: {
       slug: "what-you-can-choose-in-the-personalisation-workshop",
       title: "What you can choose in the Personalisation Workshop",
-      seoTitle: "The Personalisation Workshop: your choices, step by step | The Cutiuța Journal",
+      seoTitle: "Personalisation workshop: music box options | Journal",
       description:
         "A tour of the Personalisation Workshop: wood colour, tune, the picture on the lid, a written brief for the workshop, the 3D preview and the summary of your design.",
       summary:

@@ -35,7 +35,7 @@ export const winterIsComing: JournalArticle = {
     ro: {
       slug: "winter-is-coming-lupul-si-lemnul-negru",
       title: "Winter Is Coming: Casa Stark, lupul Nordului și melodia unei lumi",
-      seoTitle: "Winter Is Coming: semnificația Casei Stark | Jurnalul Cutiuței",
+      seoTitle: "Winter Is Coming: semnificația Casei Stark | Jurnal",
       description:
         "Descoperă simbolurile Casei Stark din Game of Thrones, semnificația devizei Winter Is Coming și povestea cutiuței muzicale care poartă ecoul Nordului.",
       summary:
@@ -155,7 +155,7 @@ export const winterIsComing: JournalArticle = {
     en: {
       slug: "winter-is-coming-the-wolf-and-the-black-wood",
       title: "Winter Is Coming: House Stark, the wolf of the North and a familiar melody",
-      seoTitle: "Winter Is Coming: the meaning of House Stark | The Cutiuța Journal",
+      seoTitle: "Winter Is Coming: the meaning of House Stark | Journal",
       description:
         "Discover the symbolism of House Stark in Game of Thrones, the meaning behind Winter Is Coming and the wooden music box that recalls the world of the North.",
       summary:
