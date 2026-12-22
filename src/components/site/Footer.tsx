@@ -5,6 +5,7 @@ import { isJournalPath, JOURNAL_ARCHIVE_STORY_PATH } from "@/features/journal/pa
 import { useSyncExternalStore } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { BrandMark } from "./BrandMark";
+import { CurrencyPreference, CurrencyRateNotice } from "./CurrencyPreference";
 import { FooterScene } from "./FooterScene";
 import avyronLogo from "@/assets/avyron-footer.webp";
 import { messageForPath, PHONE_TEL, waLink } from "@/lib/whatsapp";
@@ -219,27 +220,31 @@ export function Footer({ pathname }: { pathname: string }) {
 
         <div className="magic-footer-bottom">
           <FooterTrustBadges />
-          {pair && (
-            <a
-              href={pair[otherLanguage] + search + hash}
-              hrefLang={otherLanguage}
-              lang={otherLanguage}
-              onClick={() => {
-                try {
-                  localStorage.setItem("cutiuta:menu-language", otherLanguage);
-                } catch {
-                  /* optional storage */
-                }
-              }}
-            >
-              {storeText(otherLanguage === "en" ? "English" : "Română")}
-            </a>
-          )}
+          <div className="magic-footer-preferences">
+            <CurrencyPreference english={english} footer />
+            {pair && (
+              <a
+                href={pair[otherLanguage] + search + hash}
+                hrefLang={otherLanguage}
+                lang={otherLanguage}
+                onClick={() => {
+                  try {
+                    localStorage.setItem("cutiuta:menu-language", otherLanguage);
+                  } catch {
+                    /* optional storage */
+                  }
+                }}
+              >
+                {storeText(otherLanguage === "en" ? "English" : "Română")}
+              </a>
+            )}
+          </div>
           <p>
             © {storeText(year)}
             {storeText(" Cutiuța Magică")}
           </p>
         </div>
+        <CurrencyRateNotice english={english} footer />
       </div>
     </footer>
   );
@@ -384,8 +389,10 @@ function JournalFooter({ english, year }: { english: boolean; year: number }) {
         </div>
         <div className="journal-footer-end">
           <FooterAvyron />
+          <CurrencyPreference english={english} footer />
           <p>© {year} Cutiuța Magică</p>
         </div>
+        <CurrencyRateNotice english={english} footer />
       </div>
     </footer>
   );

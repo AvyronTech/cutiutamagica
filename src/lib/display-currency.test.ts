@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  currencyForCountry,
   displayMinorUnits,
   formatDisplayMoney,
   parseEcbRate,
@@ -48,13 +49,27 @@ describe("indicative storefront currency", () => {
     expect(formatDisplayMoney(11900, "EUR", rate, true)).toBe("€22.25");
     expect(formatDisplayMoney(11900, "EUR", null, false)).toBe("119 lei");
   });
-  it("ignores saved currencies and sanitizes accessibility preferences", () => {
+  it.each([
+    ["RO", "RON"],
+    ["DE", "EUR"],
+    ["US", "EUR"],
+    ["GB", "EUR"],
+    ["XX", "RON"],
+    ["T1", "RON"],
+    [null, "RON"],
+    ["invalid", "RON"],
+  ])("maps country %s to %s", (country, expected) => {
+    expect(currencyForCountry(country)).toBe(expected);
+  });
+  it("keeps explicit currency overrides and sanitizes accessibility preferences", () => {
     expect(
       readStorePreferences({ currency: "USD", text: 900, contrast: "true", links: "<script>" }),
     ).toEqual(defaultStorePreferences);
     expect(readStorePreferences({ currency: "EUR", text: 2, contrast: true, links: true })).toEqual(
-      { text: 2, contrast: true, links: true },
+      { currency: "EUR", text: 2, contrast: true, links: true },
     );
+    expect(readStorePreferences({ currency: "RON" }).currency).toBe("RON");
+    expect(readStorePreferences({ text: 1 }).currency).toBeNull();
     expect(readStorePreferences(null)).toEqual(defaultStorePreferences);
   });
 });

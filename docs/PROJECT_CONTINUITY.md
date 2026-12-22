@@ -1,5 +1,7 @@
 # Continuitatea proiectului Cutiuța Magică
 
+22 decembrie 2026, lot local [Capitolul 04 și moneda afișată](qa/2026-12-22-currency-geolocation-and-chapter.md), peste `16e8207`. RON/EUR după preferință și țara Cloudflare, curs BCE; checkoutul și datele comerciale în RON. Fără migrare nouă sau publicare.
+
 22 decembrie 2026, lot local [Rafinare Extra Magie](qa/2026-12-22-product-extra-magic-refinement.md), ramură `codex/product-extra-magic-refinement-20261222`, bază `f545805`, migrare aditivă 0158. Disponibilitatea fizică a componentelor separate așteaptă cantități confirmate. Fără publicare.
 
 21 decembrie 2026, patch local [Catalog și SEO/GEO/AEO tehnic](handoff/2026-12-21-catalog-seo-integrity.md), `codex/catalog-seo-integrity-20261221`, bază `83aef78`. Migrare 0152 numai în staging; producția rămâne la ultima versiune documentată.

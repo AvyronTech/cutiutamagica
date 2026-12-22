@@ -18,6 +18,7 @@ import {
   Wind,
 } from "lucide-react";
 import { useShop } from "@/store/shop";
+import { IndicativePriceNote } from "@/components/site/CurrencyPreference";
 import { useDisplayMoney } from "@/store/store-preferences-context";
 import { ProductImage } from "@/components/site/ProductImage";
 import { isAvailable } from "@/data/products";
@@ -714,6 +715,7 @@ export default function MagicCart() {
                 {t("Economisești în total", "Total savings")} <strong>{money(savings)}</strong>
               </p>
             )}
+            <IndicativePriceNote english={en} />
             <Link to="/comanda" onClick={checkout} className="magic-cart-primary">
               {t("Finalizează comanda", "Checkout")}
               <ArrowRight size={17} aria-hidden />

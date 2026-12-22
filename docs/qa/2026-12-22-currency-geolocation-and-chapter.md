@@ -1,0 +1,16 @@
+# Capitolul 04 și afișarea valutară automată
+
+22 decembrie 2026. Lotul cumulativ `codex/product-extra-magic-refinement-20261222`, peste `16e8207`, păstrează baza de publicare `f545805`. Configurație locală, fără migrare suplimentară și fără publicare.
+
+## Comportament
+
+- În capitolul 04, numărul, subtitlul, titlul și paragraful introductiv sunt centrate pe axa caruselului, atât la 390 px, cât și la 1440 px. Cardurile își păstrează dimensiunile, imaginile și structura caruselului.
+- Selectorul compact RON/EUR din meniul utilizatorului și subsolul comun, inclusiv subsolul Jurnalului, folosesc aceeași preferință de afișare. Alegerea explicită este păstrată local și trece între paginile RO/EN. Fără o alegere explicită, țara din metadatele Cloudflare decide implicit RON în România și EUR în celelalte țări identificate. Țara necunoscută și Tor folosesc RON. Țara este evaluată de o funcție GET `private, no-store`, iar HTML-ul inițial partajat rămâne independent de vizitator. Nu sunt înregistrate IP-ul sau țara în preferință.
+- Refolosit adaptorul oficial [BCE](https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml), cu cache orar, deduplicarea cererilor simultane, validarea datei și a valorii, respectiv revenirea la RON dacă lipsește un curs valid. Data efectivă a cursului apare în meniul și subsolul utilizatorului. Cursurile BCE sunt informative, iar estimarea în EUR este indicată lângă prețuri și totaluri.
+- Catalog, fișele produselor, Extra Magie, ofertele, coșul, Atelierul și experiențele digitale folosesc formatarea comună. Estimarea Corporate și pașii de configurare Cadou de departe folosesc aceeași monedă de afișare. Checkoutul standard și pasul de plată al cadoului afișează totalul contractual în RON. Datele de catalog, plățile, facturile, calculele comerciale, istoricul comenzilor, analytics și ofertele indexabile rămân pe baza de date existentă în RON.
+
+## Dovezi
+
+- Endpointul oficial BCE a răspuns în citire cu data 2026-12-21 și rata 5,3488 RON/EUR. Workerul compilat a fost verificat cu metadate Cloudflare simulate RO, DE, US, XX și T1. Răspunsurile corecte RON/EUR au purtat `private, no-store`. Adaptorul ratei a fost testat prin transport simulat folosind XML-ul oficial descărcat și a deduplicat cererile. Runtime-ul local workerd a răspuns cu eroare internă la conexiunea externă directă; verificarea locală a disponibilității serviciului live după publicare rămâne distinctă.
+- Browser, cu răspunsurile Workerului compilat și XML-ul BCE capturat: RON implicit RO, EUR implicit DE pe WebKit mobil EN, actualizare menu/subsol, păstrarea preferinței după schimbarea limbii și reîncărcare, conversie pentru produs, coș, oferte Corporate și Cadou de departe, HTML SSR și checkout în RON. Cazurile țară necunoscută și răspuns indisponibil de la furnizor au păstrat corect afișarea RON. Testele de interfață ale meniului pe 320/768/1440 px verifică accesibilitatea și fluxul coșului. Capturile sunt în `.local-artifacts/currency-refinement/`.
+- 1090/1090 teste, 146 fișiere. Typecheck, lint (un avertisment existent în `CarrierMark.tsx`), scanarea sursei de securitate cu zero constatări și build/dry-run de producție trecute. Smoke desktop și mobil pentru autentificare, dashboard, catalog și coș trecut. Preview local `http://127.0.0.1:8202/`.

@@ -421,7 +421,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <MotionConfig reducedMotion="user">
         <ShopProvider pricing={pricing}>
-          <StorePreferencesProvider>
+          <StorePreferencesProvider enabled={isChrome} forceRon={pathname === "/comanda"}>
             <OfflineSupport />
             {showStoreWidgets && <FloatingWidgetsVisibility pathname={pathname} />}
             {isChrome && isMeasuredStorefrontPath(publicPathname) && (

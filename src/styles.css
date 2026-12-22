@@ -22714,3 +22714,74 @@ html[data-store-contrast="true"]
 .page-back-link.page-back-link--dark:hover {
   background: #35281f;
 }
+
+/* Chapter 04: keep the complete introduction aligned with the carousel. */
+.upcoming-scene > .scene-heading {
+  text-align: center;
+  margin-inline: auto;
+}
+.upcoming-scene > .scene-heading .scene-eyebrow {
+  justify-content: center;
+}
+.upcoming-scene > .scene-heading > :is(h2, p) {
+  margin-inline: auto;
+  text-align: center;
+}
+.atelier-menu-currency [data-active="false"],
+.magic-footer-currency [data-active="false"] {
+  opacity: 0.62;
+}
+.atelier-menu-currency [data-active="true"],
+.magic-footer-currency [data-active="true"] {
+  font-weight: 700;
+}
+.atelier-menu-rate {
+  margin: 6px auto 0;
+  text-align: center;
+  font-size: 10px;
+  line-height: 1.4;
+  color: #694d35;
+}
+.magic-footer-preferences {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.magic-footer-currency {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 3px 7px;
+  border: 1px solid #d5b17b42;
+  border-radius: 6px;
+  color: #e6d3b5;
+  font-size: 10px;
+  white-space: nowrap;
+  cursor: pointer;
+  background: transparent;
+}
+.magic-footer-currency:focus-visible {
+  outline: 2px solid #e8c99a;
+  outline-offset: 3px;
+}
+.magic-footer-rate {
+  margin: 3px auto 0;
+  text-align: center;
+  color: #b7a996;
+  font-size: 10px;
+  line-height: 1.5;
+}
+.indicative-price-note {
+  display: block;
+  margin-top: 3px;
+  font-size: 10px;
+  line-height: 1.4;
+  opacity: 0.85;
+}
+.product-price--purchase .indicative-price-note {
+  grid-column: 1 / -1;
+}
