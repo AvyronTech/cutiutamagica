@@ -49,3 +49,18 @@ export function currentVisualEffectsTier(): VisualEffectsTier {
     compactTouch: matchMedia("(max-width: 767px) and (pointer: coarse)").matches,
   });
 }
+
+/** Retain readable detail while bounding the actual drawing buffer, not the viewport. */
+export function scenePixelRatio(
+  width: number,
+  height: number,
+  deviceRatio: number,
+  limit: number,
+  pixelBudget: number,
+) {
+  return Math.min(
+    Math.max(1, deviceRatio),
+    limit,
+    Math.sqrt(pixelBudget / Math.max(1, width * height)),
+  );
+}

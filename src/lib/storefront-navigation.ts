@@ -1,5 +1,5 @@
 import { magicPaths, magicPair } from "@/features/magic/paths";
-import { languagePair } from "./store-languages";
+import { englishPaths, isCustomerAccountPath, languagePair } from "./store-languages";
 import { isJournalPath, journalLanguagePaths } from "@/features/journal/paths";
 import { isProductPath, isKnownProductId, productIdFromPathname } from "./product-url";
 
@@ -119,25 +119,34 @@ export function storefrontHeaderMenuKeys(pathname: string): MenuKey[] {
   return headerMenuOrder.filter((key) => allowed.has(key));
 }
 
+export const monitoredExperiencePages = [
+  ...experiencePages,
+  { id: "home", ro: "/", en: "/en", label: "Pagina principală", english: "Home" },
+  { id: "melodies", ro: "/melodii", en: "/en/melodies", label: "Melodii", english: "Melodies" },
+  { id: "about", ro: "/despre-noi", en: "/en/about-us", label: "Despre noi", english: "About us" },
+  {
+    id: "guides",
+    ro: "/ghid-cadouri-personalizate",
+    en: "/en/gift-guides",
+    label: "Ghiduri",
+    english: "Guides",
+  },
+] as const;
+
 const trackable = new Set([
-  ...Object.values(magicPaths).flatMap(({ ro, en }) => [ro, en]),
-  "/cadouri-corporate",
-  "/en/corporate-gifts",
-  "/",
-  "/en",
+  ...Object.keys(englishPaths),
+  ...Object.values(englishPaths),
   "/cont",
+  "/en/account",
   "/auth",
-  "/cos",
-  "/en/cart",
   "/comanda",
   "/cadouri",
-  "/despre-noi",
   "/magic-rewards",
   "/termeni-de-utilizare",
   "/politica-de-confidentialitate",
+  "/retragere",
   ...Object.keys(journalLanguagePaths),
   ...Object.values(journalLanguagePaths),
-  ...Object.values(menuDestinations).flatMap(({ to }) => [to, languagePair(to)?.en ?? to]),
 ]);
 
 /** A bounded list of public paths; never record a customer token, query or fragment. */
@@ -149,4 +158,9 @@ export function isNavigationPath(path: string) {
     (/^\/produs-cutiuta-muzicala-[a-z0-9-]+$/.test(canonical) &&
       isKnownProductId(productIdFromPathname(canonical) ?? ""))
   );
+}
+
+/** Private account/authentication screens may be destinations but never measurement sources. */
+export function isMeasuredStorefrontPath(path: string) {
+  return isNavigationPath(path) && !isCustomerAccountPath(path) && path !== "/auth";
 }

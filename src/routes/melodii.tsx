@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowDown, ArrowRight, Music2 } from "lucide-react";
 import { MelodySample } from "@/components/site/MelodySample";
 import { ProductImage } from "@/components/site/ProductImage";
+import { PreviousPageLink } from "@/components/site/PreviousPageLink";
 import { catalogProducts } from "@/lib/catalog-products";
 import { productLink } from "@/lib/product-url";
 import { seoHead } from "@/lib/seo-head";
@@ -69,15 +70,26 @@ function MelodiesPage() {
   const { groups, audio } = Route.useLoaderData();
   const en = isEnglishStore();
   const text = (ro: string, english: string) => (en ? english : ro);
-  const models = groups.flatMap((group) => group.products);
-  const hero = models.find((p) => p.id === "sunshine") ?? models[0];
+  const orderedGroups = [...groups].sort((a, b) => b.products.length - a.products.length);
   return (
     <div className="melodies-page">
       <header className="melodies-hero">
+        <picture className="melodies-hero__art" aria-hidden="true">
+          <source media="(max-width: 760px)" srcSet="/scenes/music-box-world-mobile.webp" />
+          <img
+            src="/scenes/music-box-world.webp"
+            width={1600}
+            height={800}
+            alt=""
+            fetchPriority="high"
+            decoding="async"
+          />
+        </picture>
+        <div className="melodies-hero__back">
+          <PreviousPageLink fallbackTo="/produse" fallbackLabel="Înapoi la cutiuțe" />
+        </div>
         <div className="melodies-hero__copy">
-          <Link to="/produse" className="melodies-back">
-            {text("Înapoi la cutiuțe", "Back to music boxes")}
-          </Link>
+          <Music2 className="melodies-hero__mark" aria-hidden />
           <h1>{text("Melodiile Cutiuței Magice", "The melodies of Cutiuța Magică")}</h1>
           <p>
             {text(
@@ -86,20 +98,10 @@ function MelodiesPage() {
             )}
           </p>
           <a className="magic-button melodies-explore" href="#colectie-melodii">
-            {text("Explorează melodiile", "Explore the melodies")} <ArrowDown size={18} />
+            {text("Explorează melodiile", "Explore the melodies")}{" "}
+            <ArrowDown size={18} aria-hidden />
           </a>
         </div>
-        {hero && (
-          <figure className="melodies-hero__photo">
-            <ProductImage
-              src={hero.image}
-              alt={storeText(hero.name)}
-              loading="eager"
-              fetchPriority="high"
-              sizes="(max-width: 760px) 90vw, 520px"
-            />
-          </figure>
-        )}
       </header>
       <section
         id="colectie-melodii"
@@ -107,10 +109,11 @@ function MelodiesPage() {
         aria-labelledby="melodies-collection-title"
       >
         <h2 id="melodies-collection-title">{text("Alege o melodie", "Find your melody")}</h2>
-        {groups.map((group) => (
+        {orderedGroups.map((group) => (
           <section
             key={group.key}
             className="melody-group"
+            data-multiple={group.products.length > 1}
             aria-labelledby={`melody-${encodeURIComponent(group.key)}`}
           >
             <div className="melody-group__heading">

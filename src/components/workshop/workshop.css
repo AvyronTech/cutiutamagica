@@ -50,7 +50,7 @@
   position: relative;
   aspect-ratio: 1.27;
 }
-.work-stage > img,
+.work-stage__photo,
 .work-canvas,
 .work-canvas canvas {
   width: 100%;
@@ -397,7 +397,7 @@
     linear-gradient(0deg, #1d141766, transparent 34%),
     var(--workroom) 49% 62% / cover no-repeat;
 }
-.work-stage > img {
+.work-stage__photo {
   position: absolute;
   top: 44%;
   left: 50%;
@@ -1133,4 +1133,14 @@ body:has(.work-checkout-dialog) :is(.magic-scroll-rail, .store-widget-trigger, .
     max-height: calc(100dvh - 14px);
     border-radius: 16px;
   }
+}
+
+.workshop.workshop--page {
+  padding-top: clamp(28px, 3vw, 40px);
+}
+.work-intro__back {
+  display: flex;
+  justify-content: flex-start;
+  text-align: left;
+  margin-bottom: clamp(12px, 2vw, 24px);
 }

@@ -13,6 +13,7 @@ describe("page story loading profiles", () => {
     ["/cadouri/craciun", "gifts"],
     ["/magic-rewards", "rewards"],
     ["/cont", "account"],
+    ["/en/account", "account"],
     ["/retur", "care"],
     ["/politica-de-confidentialitate", "legal"],
     ["/despre-noi", "workshop"],

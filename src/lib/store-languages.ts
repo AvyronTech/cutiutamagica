@@ -7,6 +7,7 @@ export const englishPaths: Record<string, string> = {
   "/produse": "/en/music-boxes",
   "/melodii": "/en/melodies",
   "/despre-cutiuta": "/en/how-a-music-box-works",
+  "/despre-noi": "/en/about-us",
   "/personalizeaza": "/en/personalised-music-box",
   "/livrare": "/en/delivery",
   "/retur": "/en/returns",
@@ -17,7 +18,14 @@ export const englishPaths: Record<string, string> = {
   "/cadouri-din-strainatate": "/en/send-a-gift-to-romania",
   "/arhiva-colectiilor": "/en/collection-archive",
 };
-const pairs = Object.entries({ ...englishPaths, ...journalLanguagePaths });
+// Account language paths share the existing private route and must never be
+// enumerated as public storefront documents or sitemap entries.
+export const privateEnglishPaths = { "/cont": "/en/account" } as const;
+export function isCustomerAccountPath(path: string) {
+  const clean = path.replace(/\/+$/, "");
+  return clean === "/cont" || clean === privateEnglishPaths["/cont"];
+}
+const pairs = Object.entries({ ...englishPaths, ...privateEnglishPaths, ...journalLanguagePaths });
 const productRoutes = { ro: "/produs-cutiuta-muzicala-", en: "/en/music-box/" };
 export function languagePair(path: string) {
   const clean = path.replace(/\/+$/, "") || "/";
@@ -42,7 +50,6 @@ export const retiredEnglishPaths: Readonly<Record<string, string>> = {
   "/biblioteca-mesaje": "/mesaje-si-urari",
   "/generator-mesaje": "/mesaje-si-urari",
   "/en/music-box": "/en/music-boxes",
-  "/en/about-us": "/despre-noi",
   "/en/gift-ideas": "/cadouri",
   "/en/magic-rewards": "/magic-rewards",
 };

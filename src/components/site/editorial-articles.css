@@ -259,3 +259,18 @@
     transition: none;
   }
 }
+
+.editorial-page[data-journal-archive] .editorial-article__body > section > p {
+  text-align: start;
+  text-indent: 1.5em;
+}
+.editorial-archive-share {
+  margin-top: 2rem;
+  background: transparent;
+}
+.editorial-archive-share .journal-share {
+  margin-top: 0;
+}
+.editorial-archive-share .journal-share__status {
+  margin-bottom: 0;
+}

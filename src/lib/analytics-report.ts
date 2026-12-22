@@ -48,6 +48,15 @@ export const eventLabels: Record<GrowthEventName, string> = {
   purchase: "Confirmări de comandă urmărite",
   review_submitted: "Recenzii trimise",
   waitlist_joined: "Înscrieri pentru disponibilitate",
+  message_search: "Căutări de mesaje",
+  message_compose: "Deschideri editor mesaje",
+  message_to_card: "Mesaje transferate la felicitări",
+  greeting_card_export: "Felicitări exportate",
+  greeting_card_added: "Felicitări adăugate în coș",
+  corporate_quote_submitted: "Solicitări Corporate salvate",
+  journal_cta: "Accesări produse și servicii din articole",
+  magic_vote: "Voturi confirmate",
+  vote_notification_signup: "Cereri de notificare confirmate",
 };
 export function eventRatio(part: number, total: number): number | null {
   return total > 0 ? (part / total) * 100 : null;

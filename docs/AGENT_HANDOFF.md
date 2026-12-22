@@ -1560,3 +1560,48 @@ Contul Merchant rămâne respins pentru „Denaturarea adevărului”; reexamina
 
 - Meniul din Header are ordine proprie în `storefrontHeaderMenuKeys`: Arhiva între Livrare și Retur, Jurnalul imediat deasupra contului, Personalizează-ți cutiuța ultima după preferințe. Destinațiile contextuale și ordinea Footer rămân independente.
 - Capitolele 04/05 folosesc un singur `ChapterBackdrop` în `landing-future-chapters`. Migrarea 0156 redenumește candidații activi Vot Magic cu păstrarea ID-urilor și a relațiilor. [Verificări și capturi](qa/2026-12-22-mobile-menu-vote-polish.md).
+
+## 22 decembrie 2026 — rafinări storefront în lucru, nepublicate
+
+- Ramura `codex/storefront-editorial-corporate-polish-20261222` pornește din merge-ul PR #210 (`8149ee5`). Include subsolul, hero-ul și navigarea Melodii, separarea Ghiduri/Jurnal și compactarea Atelierului pentru echipe Corporate. Fără migrare. Proprietarul a cerut publicare cumulativă după următoarele modificări; lotul rămâne local. [Raport](qa/2026-12-22-editorial-corporate-polish.md).
+
+## 22 decembrie 2026 — rafinare Jurnal și navigare Corporate, lot local
+
+- Același lot de design cumulativ în `codex/storefront-editorial-corporate-polish-20261222`. Corporate și paginile Jurnalului au butonul Înapoi integrat în hero. Jurnalul are scene editoriale distincte, carduri în paletă caldă, titluri de articol centrate, proză cu alineat, carusel manual de teme și subsol contextual. Articolul arhivat RO păstrează ruta sa și folosește partajarea și subsolul editorial.
+- Partajarea utilizează URL-ul canonic localizat, linkuri de partajare Facebook/Threads/LinkedIn și opțiuni asistate de imagine/link pentru Instagram/TikTok. Nu se trimit postări și nu se schimbă conturi externe. Sitemapul, metadata și datele structurate folosesc imaginile editoriale noi; URL-urile sunt păstrate.
+- Fără migrare D1. [Raportul și capturile de verificare](qa/2026-12-22-journal-editorial-refinement.md). Publicarea este amânată până la finalizarea lotului, conform cererii proprietarului.
+
+## 22 decembrie 2026 — navigare și model universal cu detalii de înaltă rezoluție
+
+- Lot cumulativ local `codex/storefront-editorial-corporate-polish-20261222`, peste `b2cc468`. Controlul comun Înapoi ocupă spațiu în fluxul conținutului, iar Jurnal, Corporate, Melodii, Despre cutiuță și Atelier folosesc rânduri integrate în hero. Verificări desktop și mobil, inclusiv 85 de adrese per profil.
+- Scena universală și previzualizarea Atelier folosesc furnir fotografic, gravuri la rezoluție crescută, materiale și îmbinări rafinate și randare adaptivă a canvasului. Cinci etape și imaginile de rezervă sunt sincronizate cu modelul universal. Două carduri editoriale noi Pisicuță și Lună / You Are My Sunshine, cu imagini responsive, texte RO/EN și legături canonice. Sitemapul core actualizat. Fără modificări de stoc, preț, comandă, migrare sau configurare externă.
+- [Raportul, lista verificărilor și capturile](qa/2026-12-22-back-navigation-assembly-detail.md). 1070 teste trecute; typecheck, lint, build și dry-run trecute. Publicarea rămâne pentru finalizarea lotului conform cererii proprietarului.
+
+## 22 decembrie 2026 — Termeni și condiții
+
+- Lot cumulativ local `codex/storefront-editorial-corporate-polish-20261222`, peste `0e6e06e`. Pagina oficială de termeni are cuprinsul la final, fără acțiunea rapidă de retur în hero. Actualizate condițiile pentru eMAG, Trendyol și Okazii, Atelier, cadouri, procesare și livrare, plată/facturare, experiențe digitale, felicitări și Vot Magic. Drepturile de retur și conformitate sunt păstrate, iar legătura către formular rămâne disponibilă în text.
+- Ruta RO, noindex/follow și canonicalul existente se păstrează. Confidențialitatea nu își schimbă structura. Fără migrare, modificări ale tarifelor sau configurări externe. [Raport, referințe juridice și capturi](qa/2026-12-22-terms-and-conditions.md). Adresa geografică necesară informării juridice rămâne de validat conform handoffului anterior. Publicarea rămâne pentru lotul final.
+
+## 22 decembrie 2026 — Magic Message Studio
+
+- Lot cumulativ local `codex/storefront-editorial-corporate-polish-20261222`, peste `8fa8682`. Biblioteca RO/EN are căutare explicită, cu acțiuni Favorite/Creează/Filtre pe un singur rând, filtre pliate și grid de 2/3/6 coloane. Carduri calde nuc/auriu, rând utilitar și două CTA distincte pentru personalizare/felicitare. Transferul exact al mesajului, favoritele locale și corpusul existent sunt verificate.
+- Fără migrare, modificări de catalog, SEO, furnizori sau publicare. [Raport și capturi](qa/2026-12-22-magic-message-studio.md). Build de producție, dry-run, typecheck, lint și cele 52 de teste țintite trecute; preview-ul și rutele au fost verificate pe Chrome/WebKit RO/EN, inclusiv 320, 390, 768, 1024 și 1440 px.
+- Verificări finale: 1070/1070 teste în 146 fișiere. Smoke autentificare/dashboard/catalog/coș trecut pe desktop și WebKit mobil. Publicarea rămâne pentru lotul final.
+
+## 22 decembrie 2026 — Despre noi și Cont
+
+- Lot cumulativ local `codex/storefront-editorial-corporate-polish-20261222`, peste `82b3942`. Povestea atelierului are ierarhie centrată, cardurile valorilor sunt compactate, iar hero-ul contului și cardul de autentificare sunt centrați, cu beneficiile dedesubt.
+- Rute EN reale pentru cele două pagini. `/en/about-us` are canonical independent, hreflang reciproc, preview social și includere în sitemapul core. `/en/account` folosește ruta privată existentă, cu aceleași reguli de autentificare, noindex, no-store și excluderi din cache/analytics. Pagina separată `/auth` rămâne în română; destinația EN este transmisă în fluxurile locale de logare. Fără migrare, integrare sau publicare externă.
+- [Raport și capturi](qa/2026-12-22-about-account-refinement.md). Testele UI Chrome/WebKit RO/EN au verificat 320, 390, 768 și 1440 px, plus contul simulat. Publicarea rămâne pentru lotul final.
+- Verificări: smoke Chrome/WebKit pentru autentificare/dashboard/catalog/coș trecut; build de producție și dry-run Cloudflare trecute. Suite completă 1073/1074, cu regresia GA4 remediată și verificată prin 108/108 teste țintite în revizia finală. Raportul detaliază rezultatele și limitele măsurătorilor de performanță.
+
+## 22 decembrie 2026 — autentificare clienți
+
+- Lot cumulativ local `codex/storefront-editorial-corporate-polish-20261222`, peste `b102057`. `/auth` are scenă de atelier responsive pe întreaga înălțime, variantă portret pe mobil, navigare sus, câmpuri de 52 px și acțiuni de 50–54 px. Google folosește etichetă RO, siglă și font oficiale locale. Accesul prin e-mail și înregistrarea au designuri distincte, iar Creează cont deschide starea proprie pe fluxul de e-mail existent. Eliminat linkul Cumpără fără cont din `/auth`.
+- [Raport și capturi](qa/2026-12-22-customer-auth-refinement.md). Teste Chrome/WebKit la 320, 390, 768, 844 și 1440 px, fluxuri simulat verificate, smoke autentificare administrativă/dashboard/catalog/coș trecut. Typecheck, lint, build și dry-run trecute. Autentificarea cu furnizori reali și publicarea rămân pentru lotul final. Fără migrare sau integrare externă.
+- Suite completă: 1074/1074 teste în 146 fișiere. Preview local disponibil în `http://127.0.0.1:8202/auth`; capturile afișează metode de conectare simulate pentru verificarea vizuală.
+
+## 22 decembrie 2026 — lot cumulativ storefront și măsurare
+
+- Lotul reunește rafinările descrise deasupra și corectează acoperirea RO/EN a navigării și conversiilor în GA4/raportul intern. Evenimentele noi transmit numai acțiunea confirmată, după consimțământ; schema 0157 păstrează agregatele existente. [Raport cumulativ](qa/2026-12-22-cumulative-storefront-release.md).
+- Publicarea cumulativă este autorizată de proprietar. Verifică rezultatele CI și versiunea efectiv publicată înainte de a trata schimbările ca live.

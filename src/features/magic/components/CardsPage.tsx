@@ -1,3 +1,4 @@
+import { trackGrowthEvent } from "@/lib/growth-events";
 import { Link } from "@tanstack/react-router";
 import { useShop } from "@/store/shop";
 import { useDisplayMoney } from "@/store/store-preferences-context";
@@ -218,6 +219,7 @@ export function CardsPage() {
   );
 
   const set = (patch: Partial<CardState>) => {
+    trackGrowthEvent("personalization_start", { once: "card-personalization-start" });
     setOrderStatus("idle");
     setCard((current) => ({ ...current, ...patch }));
   };
@@ -232,6 +234,7 @@ export function CardsPage() {
       downloadBlob(blob, name);
       // Kept as a visible link too: some mobile browsers ignore a download started after waiting.
       setFile({ url: URL.createObjectURL(blob), name });
+      trackGrowthEvent("greeting_card_export");
     } catch {
       setError(true);
     } finally {
@@ -698,12 +701,14 @@ export function CardsPage() {
                     ? addToCart(target, 1, { card: parsed.data }) === 1
                     : attachMagicCard(target, Number(choice), parsed.data);
                 setOrderStatus(ok ? "added" : "failed");
-                if (ok)
+                if (ok) {
+                  trackGrowthEvent("greeting_card_added");
                   googleShopEvent("extra_magic_select", {
                     item_id: target,
                     extra_id: MAGIC_CARD_ID,
                     selected: true,
                   });
+                }
                 setTargetUnit("");
               }}
             >

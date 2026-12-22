@@ -1,3 +1,4 @@
+import { trackGrowthEvent } from "@/lib/growth-events";
 import { VoteNotification } from "./VoteNotification";
 import { useCarouselResize } from "./useCarouselResize";
 import { useNearbyCarousel } from "./useNearbyCarousel";
@@ -137,6 +138,7 @@ export function MagicVote({ initialCandidates }: { initialCandidates?: PublicVot
           ),
         );
         googleShopEvent("magic_vote", { candidate_id: id });
+        trackGrowthEvent("magic_vote");
       } else if (result.choices.length) {
         setMessage(
           t(

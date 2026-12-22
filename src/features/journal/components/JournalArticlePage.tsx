@@ -2,12 +2,15 @@ import { ArrowRight, ChevronRight } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { type Product, isAvailable } from "@/data/products";
 import { ProductPrice } from "@/components/site/ProductPrice";
+import { PreviousPageLink } from "@/components/site/PreviousPageLink";
+import { SITE_ORIGIN } from "@/lib/seo-head";
 import { journalCtaCopy, journalCtaHref } from "../cta";
 import { journalUi } from "../content";
 import { journalAuthorName } from "../seo";
 import {
   formatJournalDate,
   journalHeadings,
+  journalArticlePath,
   journalReadingMinutes,
   journalTheme,
   relatedJournalArticles,
@@ -119,6 +122,9 @@ export function JournalArticlePage({
       <article id="journal-article" className="journal-article">
         <header className="journal-article__hero" data-shape={portrait ? "portrait" : "wide"}>
           <div className="journal-hero__light" aria-hidden />
+          <div className="journal-article__back">
+            <PreviousPageLink fallbackTo="/jurnal" fallbackLabel="Înapoi la jurnal" />
+          </div>
           <div className="journal-article__head">
             <nav className="journal-crumbs" aria-label={ui.breadcrumb}>
               <ol>
@@ -151,7 +157,7 @@ export function JournalArticlePage({
             <JournalPicture
               image={article.hero}
               alt={copy.heroAlt}
-              sizes="(max-width: 899px) 92vw, 520px"
+              sizes="(max-width: 899px) 92vw, 860px"
               priority
             />
             <figcaption>{copy.heroCaption}</figcaption>
@@ -193,7 +199,7 @@ export function JournalArticlePage({
               </ul>
             </section>
           ) : null}
-          <div className="journal-share">
+          <div className="journal-article__links">
             <a
               href={
                 lang === "ro"
@@ -209,7 +215,14 @@ export function JournalArticlePage({
               </a>
             )}
           </div>
-          <JournalShare lang={lang} title={copy.title} text={copy.shareText} />
+          <JournalShare
+            key={`${article.id}:${lang}`}
+            lang={lang}
+            title={copy.title}
+            text={copy.shareText}
+            url={`${SITE_ORIGIN}${journalArticlePath(article, lang)}`}
+            image={article.shareImage}
+          />
         </div>
       </article>
 

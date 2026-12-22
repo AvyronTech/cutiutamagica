@@ -1,3 +1,5 @@
+import { isCustomerAccountPath } from "./store-languages";
+
 // Existing Metricool account and public pixel contract used by its be.js tracker.
 const METRICOOL_HASH = "dd3885823b08fbd97f71cd91273fc504";
 export function metricoolPageviewUrl(
@@ -17,7 +19,8 @@ export function metricoolPageviewUrl(
     page.pathname.startsWith("/urmareste-comanda/") ||
     page.pathname.startsWith("/magic-id/") ||
     page.pathname.startsWith("/admin") ||
-    ["/auth", "/cont", "/comanda"].includes(page.pathname)
+    isCustomerAccountPath(page.pathname) ||
+    ["/auth", "/comanda"].includes(page.pathname)
   )
     return null;
   // Never forward checkout tokens, search parameters, fragments or full referrer URLs.

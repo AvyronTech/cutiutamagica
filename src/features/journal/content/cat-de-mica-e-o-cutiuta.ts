@@ -1,4 +1,4 @@
-import { productCard, productPhoto } from "../media";
+import { productPhoto, journalEditorialPhoto } from "../media";
 import type { JournalArticle } from "../types";
 
 export const catDeMicaEOCutiuta: JournalArticle = {
@@ -6,9 +6,10 @@ export const catDeMicaEOCutiuta: JournalArticle = {
   theme: "atelier",
   tone: "pumpkin",
   published: "2026-12-21",
+  modified: "2026-12-22",
   order: 6,
-  hero: productCard("halloween", "50% 60%"),
-  shareImage: "/jurnal/partajare/dimensiuni.jpg",
+  hero: journalEditorialPhoto("dimensiuni"),
+  shareImage: "/jurnal/partajare/dimensiuni-editorial-v2.jpg",
   cta: { kind: "product", productId: "halloween" },
   related: ["winter-is-coming", "cum-alegi-un-easybox"],
   copy: {
@@ -22,8 +23,9 @@ export const catDeMicaEOCutiuta: JournalArticle = {
       intro:
         "În fotografii, o cutiuță muzicală pare adesea mai mare decât este. Pe scurt: modelul Halloween măsoară 6,4 × 3,8 × 5 cm. Pe masă ocupă mai puțin loc decât un card bancar. Mai jos, cifrele pe rând și ce înseamnă ele când o ții în mână.",
       heroAlt:
-        "Cutiuța muzicală Halloween deschisă, din lemn închis, cu o ilustrație colorată pe capac, între dovleci și lumânări",
-      heroCaption: "Modelul Halloween, folosit aici ca exemplu. Fotografie din galeria modelului.",
+        "Cutiuța muzicală Halloween deschisă, lângă o ceașcă și un creion, pe un birou din lemn",
+      heroCaption:
+        "Modelul Halloween, alături de obiecte de zi cu zi pentru orientare vizuală. Scenă editorială ilustrativă.",
       shareText: "6,4 × 3,8 × 5 cm: cât de mică e, de fapt, o cutiuță muzicală cu manivelă.",
       body: [
         { type: "h2", id: "cifrele", text: "Cele trei cifre" },
@@ -90,10 +92,9 @@ export const catDeMicaEOCutiuta: JournalArticle = {
       summary: "Three numbers, a comparison with a bank card and the places it fits.",
       intro:
         "In photographs a music box often looks bigger than it is. The short answer: the Halloween model measures 6.4 × 3.8 × 5 cm. On a table it takes up less room than a bank card. Below are the numbers one by one, and what they mean in the hand.",
-      heroAlt:
-        "The Halloween music box open, in dark wood, with colourful artwork on the lid, among pumpkins and candles",
+      heroAlt: "The Halloween music box open beside a teacup and pencil on a wooden desk",
       heroCaption:
-        "The Halloween model, used here as the example. Photograph from the model's gallery.",
+        "The Halloween model beside everyday objects for visual context. Illustrative editorial scene.",
       shareText: "6.4 × 3.8 × 5 cm: how small a hand-cranked music box really is.",
       body: [
         { type: "h2", id: "numbers", text: "The three numbers" },

@@ -41,6 +41,7 @@ import { seoHead } from "@/lib/seo-head";
 import { customerAccountSection, customerAccountSections } from "@/lib/customer-account";
 import { customerLaunch } from "@/lib/customer-launch";
 import { useShop } from "@/store/shop";
+import { isEnglishStore, storeText } from "@/i18n/storefront";
 
 export const Route = createFileRoute("/cont")({
   validateSearch: (
@@ -65,7 +66,7 @@ export const Route = createFileRoute("/cont")({
       description:
         "Spațiul tău Cutiuța Magică pentru comenzi, Magic Stars, calendarul cadourilor, recenzii și preferințe.",
       path: "/cont",
-      image: "/partajare/cont.jpg",
+      image: isEnglishStore() ? "/partajare/en-account.jpg" : "/partajare/cont.jpg",
       imageAlt: "Contul Cutiuța Magică pentru comenzi și beneficii",
       robots: "noindex, nofollow",
     }),
@@ -231,7 +232,9 @@ function CustomerAccount() {
       setAccountPassword("");
       setSecuritySaved(true);
     } catch (caught) {
-      setSecurityError(caught instanceof Error ? caught.message : "Parola nu a putut fi salvată.");
+      setSecurityError(
+        caught instanceof Error ? caught.message : storeText("Parola nu a putut fi salvată."),
+      );
     } finally {
       setSecurityBusy(false);
     }
@@ -240,7 +243,7 @@ function CustomerAccount() {
   async function addCard() {
     const accountId = account.data?.id;
     if (!cardConsent) {
-      setCardFeedback("Confirmă acordul pentru salvarea cardului, apoi continuă.");
+      setCardFeedback(storeText("Confirmă acordul pentru salvarea cardului, apoi continuă."));
       document.getElementById("wallet-card-consent")?.focus();
       return;
     }
@@ -255,7 +258,9 @@ function CustomerAccount() {
         window.location.assign(result.url);
     } catch (caught) {
       setCardFeedback(
-        caught instanceof Error ? caught.message : "Salvarea cardului nu poate fi pornită.",
+        caught instanceof Error
+          ? caught.message
+          : storeText("Salvarea cardului nu poate fi pornită."),
       );
       setCardBusy(false);
     }
@@ -268,7 +273,9 @@ function CustomerAccount() {
       await reviewApi(`/api/v1/customer/billing/cards/${id}`, { method: "DELETE" });
       await queryClient.invalidateQueries({ queryKey: ["customer-billing"] });
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Cardul nu poate fi eliminat acum.");
+      setError(
+        caught instanceof Error ? caught.message : storeText("Cardul nu poate fi eliminat acum."),
+      );
     } finally {
       setCardBusy(false);
     }
@@ -285,7 +292,7 @@ function CustomerAccount() {
       setAccountPhone("");
       setSecurityOpen(false);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Deconectarea nu a reușit.");
+      setError(caught instanceof Error ? caught.message : storeText("Deconectarea nu a reușit."));
     } finally {
       setBusy(false);
     }
@@ -293,21 +300,23 @@ function CustomerAccount() {
 
   if (account.isLoading) {
     return (
-      <div className="customer-account-page customer-account-loading">Se deschide contul tău…</div>
+      <div className="customer-account-page customer-account-loading">
+        {storeText("Se deschide contul tău…")}
+      </div>
     );
   }
 
   if (account.isError) {
     return (
       <section className="customer-account-page" role="alert">
-        <h1>Contul nu poate fi încărcat acum.</h1>
-        <p>Reîncearcă pentru a-ți regăsi datele și comenzile.</p>
+        <h1>{storeText("Contul nu poate fi încărcat acum.")}</h1>
+        <p>{storeText("Reîncearcă pentru a-ți regăsi datele și comenzile.")}</p>
         <button
           className="magic-button"
           onClick={() => void account.refetch()}
           disabled={account.isFetching}
         >
-          {account.isFetching ? "Se reîncearcă…" : "Reîncearcă"}
+          {account.isFetching ? storeText("Se reîncearcă…") : storeText("Reîncearcă")}
         </button>
       </section>
     );
@@ -316,9 +325,9 @@ function CustomerAccount() {
   if (!account.data) {
     const customerAuthMessage =
       auth === "neconfigurat"
-        ? "Această opțiune de conectare nu este disponibilă. Încearcă o altă metodă."
+        ? storeText("Această opțiune de conectare nu este disponibilă. Încearcă o altă metodă.")
         : auth === "eroare"
-          ? "Autentificarea externă nu a putut fi finalizată. Încearcă din nou."
+          ? storeText("Autentificarea externă nu a putut fi finalizată. Încearcă din nou.")
           : "";
     return (
       <div className="customer-account-page customer-account-page--guest">
@@ -329,53 +338,21 @@ function CustomerAccount() {
           <span className="customer-account-orbit customer-account-orbit--one" />
           <span className="customer-account-orbit customer-account-orbit--two" />
         </div>
-        <section className="customer-account-story">
+        <header className="customer-account-story">
           <p className="catalog-eyebrow">
-            <Sparkles size={14} /> Poveștile tale, într-un singur loc
+            <Sparkles size={14} />
+            {storeText(" Poveștile tale, într-un singur loc")}
           </p>
           <h1>
-            Mai simplu să dăruiești. <em>Mai ușor să-ți amintești.</em>
+            {storeText("Mai simplu să dăruiești. ")}
+            <em>{storeText("Mai ușor să-ți amintești.")}</em>
           </h1>
           <p>
-            Un cont gratuit îți păstrează comenzile, preferințele și momentele importante aproape —
-            într-un singur loc.
+            {storeText(
+              "Un cont gratuit îți păstrează comenzile, preferințele și momentele importante aproape — într-un singur loc.",
+            )}
           </p>
-          <div className="customer-account-benefits">
-            <article>
-              <span>
-                <Star />
-              </span>
-              <div>
-                <strong>Magic Stars ✦</strong>
-                <small>Contul, comenzile, recenziile aprobate și distribuirile adună stele.</small>
-              </div>
-            </article>
-            <article>
-              <span>
-                <CalendarDays />
-              </span>
-              <div>
-                <strong>Momente importante</strong>
-                <small>Păstrezi ideile și ocaziile care merită un cadou memorabil.</small>
-              </div>
-            </article>
-            <article>
-              <span>
-                <Camera />
-              </span>
-              <div>
-                <strong>Recenzii și preferințe</strong>
-                <small>Publici recenzii și păstrezi preferințele pentru următorul cadou.</small>
-              </div>
-            </article>
-          </div>
-          <div className="customer-account-story__actions">
-            <Link className="magic-button magic-button--outline" to="/magic-rewards">
-              Descoperă Magic Rewards <ArrowRight size={17} />
-            </Link>
-            <Link to="/produse">Descoperă cutiuțele</Link>
-          </div>
-        </section>
+        </header>
 
         <section
           className="customer-auth-card customer-auth-card--dimensional"
@@ -385,28 +362,90 @@ function CustomerAccount() {
             <div className="customer-auth-icon" aria-hidden>
               <UserRound />
             </div>
-            <p className="customer-auth-kicker">Logare și înregistrare</p>
-            <h2 id="customer-auth-title">Intră în contul tău</h2>
-            <p>Regăsește comenzile, momentele importante și beneficiile tale.</p>
-            <Link className="customer-google-button" to="/auth">
-              <span aria-hidden>✦</span> Intră în cont <ArrowRight size={16} />
+            <p className="customer-auth-kicker">{storeText("Logare și înregistrare")}</p>
+            <h2 id="customer-auth-title">{storeText("Intră în contul tău")}</h2>
+            <p>{storeText("Regăsește comenzile, momentele importante și beneficiile tale.")}</p>
+            <Link
+              className="customer-google-button"
+              to="/auth"
+              search={isEnglishStore() ? { redirect: "/en/account" } : {}}
+            >
+              <span aria-hidden>✦</span>
+              {storeText(" Intră în cont")}
+              {isEnglishStore() ? " (RO)" : ""}
+              <ArrowRight size={16} />
             </Link>
             {customerAuthMessage && (
               <p className="personalization-error" role="alert">
-                {customerAuthMessage}
+                {storeText(customerAuthMessage)}
               </p>
             )}
             <div className="customer-auth-assurance">
               <ShieldCheck aria-hidden />
               <span>
-                Folosește parola contului sau opțiunile disponibile pe pagina de conectare.
+                {storeText(
+                  "Folosește parola contului sau opțiunile disponibile pe pagina de conectare.",
+                )}
               </span>
             </div>
             <p className="customer-auth-legal">
-              Consultă{" "}
-              <Link to="/politica-de-confidentialitate">Politica de confidențialitate</Link> pentru
-              detalii despre datele tale.
+              {storeText("Consultă")}{" "}
+              <Link to="/politica-de-confidentialitate">
+                {storeText("Politica de confidențialitate")}
+                {isEnglishStore() ? " (RO)" : ""}
+              </Link>
+              {storeText(" pentru detalii despre datele tale.")}
             </p>
+          </div>
+        </section>
+
+        <section
+          className="customer-account-overview"
+          aria-label={storeText("Beneficiile contului")}
+        >
+          <div className="customer-account-benefits">
+            <article>
+              <span aria-hidden>
+                <Star />
+              </span>
+              <div>
+                <strong>Magic Stars ✦</strong>
+                <small>
+                  {storeText(
+                    "Contul, comenzile, recenziile aprobate și distribuirile adună stele.",
+                  )}
+                </small>
+              </div>
+            </article>
+            <article>
+              <span aria-hidden>
+                <CalendarDays />
+              </span>
+              <div>
+                <strong>{storeText("Momente importante")}</strong>
+                <small>
+                  {storeText("Păstrezi ideile și ocaziile care merită un cadou memorabil.")}
+                </small>
+              </div>
+            </article>
+            <article>
+              <span aria-hidden>
+                <Camera />
+              </span>
+              <div>
+                <strong>{storeText("Recenzii și preferințe")}</strong>
+                <small>
+                  {storeText("Publici recenzii și păstrezi preferințele pentru următorul cadou.")}
+                </small>
+              </div>
+            </article>
+          </div>
+          <div className="customer-account-story__actions">
+            <Link className="magic-button magic-button--outline" to="/magic-rewards">
+              {storeText("Descoperă Magic Rewards")}
+              {isEnglishStore() ? " (RO)" : ""} <ArrowRight size={17} />
+            </Link>
+            <Link to="/produse">{storeText("Descoperă cutiuțele")}</Link>
           </div>
         </section>
       </div>
@@ -417,23 +456,33 @@ function CustomerAccount() {
     <div className="customer-account-page customer-dashboard" data-account-section={section}>
       <header className="customer-dashboard-header">
         <div className="customer-dashboard-identity">
-          <Link to="/cont" hash="profil" hashScrollIntoView={false} aria-label="Editează profilul">
+          <Link
+            to="/cont"
+            hash="profil"
+            hashScrollIntoView={false}
+            aria-label={storeText("Editează profilul")}
+          >
             <CustomerProfileAvatar avatar={profile.data?.avatar} name={account.data.displayName} />
           </Link>
           <div>
-            <p className="catalog-eyebrow">Contul meu</p>
-            <h1>Bun venit, {account.data.displayName}.</h1>
+            <p className="catalog-eyebrow">{storeText("Contul meu")}</p>
+            <h1>
+              {storeText("Bun venit, ")}
+              {account.data.displayName}.
+            </h1>
             <p>{account.data.email}</p>
           </div>
         </div>
         <div className="customer-dashboard-header__actions">
           {totalQty > 0 && (
             <Link to="/cos" className="customer-dashboard-cart">
-              <ShoppingBag size={16} aria-hidden /> Coșul meu ({totalQty})
+              <ShoppingBag size={16} aria-hidden />
+              {storeText(" Coșul meu (")}
+              {totalQty})
             </Link>
           )}
           <Link to={totalQty > 0 ? "/comanda" : "/produse"} className="magic-button">
-            {totalQty > 0 ? "Continuă comanda" : "Vezi cutiuțele"}
+            {totalQty > 0 ? storeText("Continuă comanda") : storeText("Vezi cutiuțele")}
             <ArrowRight size={16} aria-hidden />
           </Link>
           <button
@@ -442,30 +491,32 @@ function CustomerAccount() {
             onClick={() => void logout()}
             disabled={busy}
           >
-            <LogOut size={16} aria-hidden /> {busy ? "Se închide…" : "Deconectare"}
+            <LogOut size={16} aria-hidden />{" "}
+            {busy ? storeText("Se închide…") : storeText("Deconectare")}
           </button>
         </div>
       </header>
 
       {error && (
         <p className="personalization-error" role="alert">
-          {error}
+          {storeText(error)}
         </p>
       )}
 
       {card === "return" && (
         <p className="customer-account-notice" role="status">
-          Configurarea s-a încheiat. Cardul va apărea în Portofel după confirmare; reîncarcă pagina
-          dacă încă nu îl vezi.
+          {storeText(
+            "Configurarea s-a încheiat. Cardul va apărea în Portofel după confirmare; reîncarcă pagina dacă încă nu îl vezi.",
+          )}
         </p>
       )}
       {card === "cancelled" && (
         <p className="customer-account-notice" role="status">
-          Salvarea cardului a fost anulată. Nu s-a făcut nicio plată.
+          {storeText("Salvarea cardului a fost anulată. Nu s-a făcut nicio plată.")}
         </p>
       )}
 
-      <nav className="customer-account-nav" aria-label="Secțiunile contului">
+      <nav className="customer-account-nav" aria-label={storeText("Secțiunile contului")}>
         {customerAccountSections.map((item) => {
           const Icon = sectionIcons[item.id];
           return (
@@ -479,7 +530,7 @@ function CustomerAccount() {
               aria-current={section === item.id ? "page" : undefined}
             >
               <Icon size={17} aria-hidden />
-              {item.label}
+              {storeText(item.label)}
             </Link>
           );
         })}
@@ -493,7 +544,7 @@ function CustomerAccount() {
             aria-current={section === "cereri" ? "page" : undefined}
           >
             <Box size={17} aria-hidden />
-            Cererile mele
+            {storeText("Cererile mele")}
           </Link>
         ) : null}
       </nav>
@@ -502,7 +553,7 @@ function CustomerAccount() {
         id="profil"
         className="customer-profile-panel"
         hidden={section !== "profil"}
-        aria-label="Profil și acces"
+        aria-label={storeText("Profil și acces")}
       >
         {profile.data ? (
           <CustomerProfilePanel
@@ -513,19 +564,19 @@ function CustomerAccount() {
           />
         ) : profile.isError ? (
           <div className="customer-profile-identity" role="alert">
-            <p>Datele profilului nu au putut fi încărcate.</p>
+            <p>{storeText("Datele profilului nu au putut fi încărcate.")}</p>
             <button
               type="button"
               className="customer-account-control"
               disabled={profile.isFetching}
               onClick={() => void profile.refetch()}
             >
-              Reîncearcă
+              {storeText("Reîncearcă")}
             </button>
           </div>
         ) : (
           <p className="customer-account-notice" role="status">
-            Se încarcă profilul…
+            {storeText("Se încarcă profilul…")}
           </p>
         )}
 
@@ -537,15 +588,17 @@ function CustomerAccount() {
         >
           <summary>
             <span>
-              <h2 id="customer-security-title">Date de conectare</h2>
-              <small>Schimbi datele de acces numai când ai nevoie</small>
+              <h2 id="customer-security-title">{storeText("Date de conectare")}</h2>
+              <small>{storeText("Schimbi datele de acces numai când ai nevoie")}</small>
             </span>
             <ChevronDown size={18} aria-hidden />
           </summary>
           <form onSubmit={(event) => void saveCustomerPassword(event)}>
-            <p>Setează parola și alege cum vrei să te conectezi la următoarea vizită.</p>
+            <p>
+              {storeText("Setează parola și alege cum vrei să te conectezi la următoarea vizită.")}
+            </p>
             <label>
-              E-mail pentru conectare
+              {storeText("E-mail pentru conectare")}
               <input
                 type="email"
                 name="username"
@@ -555,7 +608,7 @@ function CustomerAccount() {
               />
             </label>
             <label>
-              Parolă nouă (minimum 12 caractere)
+              {storeText("Parolă nouă (minimum 12 caractere)")}
               <span className="customer-security__password">
                 <input
                   type={showAccountPassword ? "text" : "password"}
@@ -569,14 +622,16 @@ function CustomerAccount() {
                 <button
                   type="button"
                   onClick={() => setShowAccountPassword(!showAccountPassword)}
-                  aria-label={showAccountPassword ? "Ascunde parola" : "Arată parola"}
+                  aria-label={
+                    showAccountPassword ? storeText("Ascunde parola") : storeText("Arată parola")
+                  }
                 >
-                  {showAccountPassword ? "Ascunde" : "Arată"}
+                  {showAccountPassword ? storeText("Ascunde") : storeText("Arată")}
                 </button>
               </span>
             </label>
             <label>
-              Nume de utilizator (opțional)
+              {storeText("Nume de utilizator (opțional)")}
               <input
                 type="text"
                 name="loginUsername"
@@ -590,41 +645,48 @@ function CustomerAccount() {
                 aria-describedby="customer-username-hint"
               />
               <small id="customer-username-hint">
-                3–32 de caractere, începând cu o literă. Poți folosi litere fără diacritice, cifre,
-                punct, cratimă și linie de subliniere.
+                {storeText(
+                  "3–32 de caractere, începând cu o literă. Poți folosi litere fără diacritice, cifre, punct, cratimă și linie de subliniere.",
+                )}
               </small>
             </label>
             <label>
-              Telefon pentru conectare
+              {storeText("Telefon pentru conectare")}
               <input
                 type="tel"
                 value={accountPhone}
                 onChange={(event) => setAccountPhone(event.target.value)}
                 autoComplete="tel"
-                placeholder="07… sau +40…"
+                placeholder={storeText("07… sau +40…")}
                 maxLength={32}
               />
             </label>
             <button type="submit" disabled={securityBusy || accountPassword.length < 12}>
-              {securityBusy ? "Se salvează…" : "Salvează parola"}
+              {securityBusy ? storeText("Se salvează…") : storeText("Salvează parola")}
             </button>
             {securityError && (
               <p className="personalization-error" role="alert">
-                {securityError}
+                {storeText(securityError)}
               </p>
             )}
             {securitySaved && (
-              <p role="status">Parola a fost salvată. O poți folosi la următoarea conectare.</p>
+              <p role="status">
+                {storeText("Parola a fost salvată. O poți folosi la următoarea conectare.")}
+              </p>
             )}
           </form>
           {authProviders.data?.facebook?.enabled && (
             <form method="post" action="/api/v1/reviewer/oauth/facebook/link">
-              <p>Asociază Facebook pentru a-l folosi la următoarele conectări.</p>
-              <button type="submit">Asociază contul Facebook</button>
-              {facebook === "conectat" && <p role="status">Contul Facebook a fost asociat.</p>}
+              <p>{storeText("Asociază Facebook pentru a-l folosi la următoarele conectări.")}</p>
+              <button type="submit">{storeText("Asociază contul Facebook")}</button>
+              {facebook === "conectat" && (
+                <p role="status">{storeText("Contul Facebook a fost asociat.")}</p>
+              )}
               {facebook === "eroare" && (
                 <p className="personalization-error" role="alert">
-                  Asocierea cu Facebook nu a reușit. Verifică dacă l-ai asociat deja unui cont.
+                  {storeText(
+                    "Asocierea cu Facebook nu a reușit. Verifică dacă l-ai asociat deja unui cont.",
+                  )}
                 </p>
               )}
             </form>
@@ -634,8 +696,8 @@ function CustomerAccount() {
         <details className="customer-security customer-security--compact">
           <summary>
             <span>
-              <h2>Dispozitive conectate</h2>
-              <small>Închide sesiunile contului de pe toate dispozitivele.</small>
+              <h2>{storeText("Dispozitive conectate")}</h2>
+              <small>{storeText("Închide sesiunile contului de pe toate dispozitivele.")}</small>
             </span>
             <ChevronDown size={18} aria-hidden />
           </summary>
@@ -645,15 +707,22 @@ function CustomerAccount() {
             disabled={busy}
             onClick={() => void logout(true)}
           >
-            Deconectare de pe toate dispozitivele
+            {storeText("Deconectare de pe toate dispozitivele")}
           </button>
         </details>
       </section>
 
       {section === "cadouri" && (
-        <section className="customer-profile-panel space-y-4" aria-label="Cadouri și povești">
-          <h2 className="text-xl font-semibold">Cadouri și povești</h2>
-          <p>Pregătește o surpriză pentru cineva drag sau descoperă semnificația unei melodii.</p>
+        <section
+          className="customer-profile-panel space-y-4"
+          aria-label={storeText("Cadouri și povești")}
+        >
+          <h2 className="text-xl font-semibold">{storeText("Cadouri și povești")}</h2>
+          <p>
+            {storeText(
+              "Pregătește o surpriză pentru cineva drag sau descoperă semnificația unei melodii.",
+            )}
+          </p>
           <div className="grid gap-3 sm:grid-cols-2">
             {[
               {
@@ -682,13 +751,13 @@ function CustomerAccount() {
                 to={item.to}
                 className="rounded-xl border border-amber-900/20 bg-white/70 p-4 text-slate-800"
               >
-                <strong>{item.title} ↗</strong>
-                <p className="mt-1 text-sm text-slate-600">{item.detail}</p>
+                <strong>{storeText(item.title)} ↗</strong>
+                <p className="mt-1 text-sm text-slate-600">{storeText(item.detail)}</p>
               </Link>
             ))}
           </div>
           <Link to="/cont" hash="comenzi" className="magic-button">
-            Vezi comenzile tale
+            {storeText("Vezi comenzile tale")}
           </Link>
         </section>
       )}
@@ -702,21 +771,21 @@ function CustomerAccount() {
       >
         <div className="customer-requests-heading">
           <div>
-            <p className="catalog-eyebrow">Activitatea ta</p>
-            <h2 id="customer-orders-title">Comenzi</h2>
+            <p className="catalog-eyebrow">{storeText("Activitatea ta")}</p>
+            <h2 id="customer-orders-title">{storeText("Comenzi")}</h2>
           </div>
         </div>
         {billing.isLoading ? (
-          <p>Se încarcă situația contului…</p>
+          <p>{storeText("Se încarcă situația contului…")}</p>
         ) : billing.isError ? (
           <div className="personalization-error" role="alert">
-            <p>Situația comenzilor nu poate fi încărcată acum.</p>
+            <p>{storeText("Situația comenzilor nu poate fi încărcată acum.")}</p>
             <button
               className="magic-button magic-button--outline"
               onClick={() => void billing.refetch()}
               disabled={billing.isFetching}
             >
-              {billing.isFetching ? "Se reîncearcă…" : "Reîncearcă"}
+              {billing.isFetching ? storeText("Se reîncearcă…") : storeText("Reîncearcă")}
             </button>
           </div>
         ) : (
@@ -733,31 +802,37 @@ function CustomerAccount() {
                         <strong>{order.orderNumber}</strong>
                         {Boolean(order.directGift) && (
                           <span className="ml-2 text-xs font-medium text-amber-800">
-                            Cadou de departe
+                            {storeText("Cadou de departe")}
                           </span>
                         )}
                         <time dateTime={order.placedAt} className="text-xs text-slate-500">
-                          {new Intl.DateTimeFormat("ro-RO", { dateStyle: "medium" }).format(
-                            new Date(order.placedAt),
-                          )}
+                          {new Intl.DateTimeFormat(isEnglishStore() ? "en-GB" : "ro-RO", {
+                            dateStyle: "medium",
+                          }).format(new Date(order.placedAt))}
                         </time>
                       </div>
                       <strong className="mt-2 block text-slate-800">
-                        {(order.totalBani / 100).toLocaleString("ro-RO", {
-                          style: "currency",
-                          currency: order.currency,
-                        })}
+                        {(order.totalBani / 100).toLocaleString(
+                          isEnglishStore() ? "en-GB" : "ro-RO",
+                          {
+                            style: "currency",
+                            currency: order.currency,
+                          },
+                        )}
                       </strong>
                       <p className="mt-1 text-xs text-slate-600">
-                        {orderLabels[order.orderStatus] ?? order.orderStatus} · plată{" "}
-                        {orderLabels[order.paymentStatus] ?? order.paymentStatus}
+                        {storeText(orderLabels[order.orderStatus] ?? order.orderStatus)}
+                        {storeText(" · plată")}{" "}
+                        {storeText(orderLabels[order.paymentStatus] ?? order.paymentStatus)}
                         {(order.orderStatus !== "cancelled" ||
                           ["shipped", "delivered", "returned"].includes(
                             order.fulfillmentStatus,
                           )) && (
                           <>
-                            {" · livrare "}
-                            {orderLabels[order.fulfillmentStatus] ?? order.fulfillmentStatus}
+                            {storeText(" · livrare ")}
+                            {storeText(
+                              orderLabels[order.fulfillmentStatus] ?? order.fulfillmentStatus,
+                            )}
                           </>
                         )}
                       </p>
@@ -775,9 +850,10 @@ function CustomerAccount() {
                 </ul>
               ) : (
                 <div className="customer-orders-empty">
-                  <p>Aici urmărești comenzile tale, plata și livrarea.</p>
+                  <p>{storeText("Aici urmărești comenzile tale, plata și livrarea.")}</p>
                   <Link to="/produse" className="magic-button">
-                    Alege prima cutiuță <ArrowRight size={16} />
+                    {storeText("Alege prima cutiuță ")}
+                    <ArrowRight size={16} />
                   </Link>
                 </div>
               )}
@@ -789,16 +865,19 @@ function CustomerAccount() {
                     disabled={orderPage === 0 || billing.isFetching}
                     onClick={() => setOrderPage((page) => page - 1)}
                   >
-                    Mai noi
+                    {storeText("Mai noi")}
                   </button>
-                  <span>Pagina {orderPage + 1}</span>
+                  <span>
+                    {storeText("Pagina ")}
+                    {orderPage + 1}
+                  </span>
                   <button
                     type="button"
                     className="customer-account-control"
                     disabled={!billing.data?.hasMoreOrders || billing.isFetching}
                     onClick={() => setOrderPage((page) => page + 1)}
                   >
-                    Mai vechi
+                    {storeText("Mai vechi")}
                   </button>
                 </div>
               )}
@@ -817,37 +896,39 @@ function CustomerAccount() {
       >
         <div className="customer-requests-heading">
           <div>
-            <p className="catalog-eyebrow">Plăți rapide și sigure</p>
-            <h2 id="customer-wallet-title">Portofel</h2>
+            <p className="catalog-eyebrow">{storeText("Plăți rapide și sigure")}</p>
+            <h2 id="customer-wallet-title">{storeText("Portofel")}</h2>
           </div>
           <Link
             className="magic-button magic-button--outline"
             to={totalQty ? "/comanda" : "/produse"}
           >
-            {totalQty ? "Continuă comanda" : "Vezi colecția"} <ArrowRight size={16} />
+            {totalQty ? storeText("Continuă comanda") : storeText("Vezi colecția")}{" "}
+            <ArrowRight size={16} />
           </Link>
         </div>
         <p className="mb-4 inline-flex items-center gap-2 text-sm text-slate-500">
-          <ShieldCheck size={16} /> Datele complete ale cardului nu sunt stocate aici.
+          <ShieldCheck size={16} />
+          {storeText(" Datele complete ale cardului nu sunt stocate aici.")}
         </p>
         {billing.isLoading ? (
-          <p>Se încarcă portofelul…</p>
+          <p>{storeText("Se încarcă portofelul…")}</p>
         ) : billing.isError ? (
           <div className="personalization-error" role="alert">
-            <p>Portofelul nu poate fi încărcat acum.</p>
+            <p>{storeText("Portofelul nu poate fi încărcat acum.")}</p>
             <button
               className="magic-button magic-button--outline"
               onClick={() => void billing.refetch()}
               disabled={billing.isFetching}
             >
-              {billing.isFetching ? "Se reîncearcă…" : "Reîncearcă"}
+              {billing.isFetching ? storeText("Se reîncearcă…") : storeText("Reîncearcă")}
             </button>
           </div>
         ) : (
           <div className="customer-billing-grid grid gap-4 lg:grid-cols-2">
             <article className="rounded-2xl border border-slate-200/70 bg-white/70 p-5">
               <CreditCard aria-hidden />
-              <h3 className="mt-3 font-semibold">Metode salvate</h3>
+              <h3 className="mt-3 font-semibold">{storeText("Metode salvate")}</h3>
               {billing.data?.paymentMethods.length ? (
                 <ul className="mt-3 space-y-3 text-sm">
                   {billing.data.paymentMethods.map((method) => (
@@ -859,8 +940,8 @@ function CustomerAccount() {
                         <strong>{method.displayLabel}</strong>
                         <span className="block text-slate-600">
                           {method.expiryMonth && method.expiryYear
-                            ? `Expiră ${String(method.expiryMonth).padStart(2, "0")}/${method.expiryYear}`
-                            : "Card salvat securizat"}
+                            ? `${storeText("Expiră")} ${String(method.expiryMonth).padStart(2, "0")}/${method.expiryYear}`
+                            : storeText("Card salvat securizat")}
                         </span>
                       </span>
                       <button
@@ -869,13 +950,15 @@ function CustomerAccount() {
                         onClick={() => void removeCard(method.id)}
                         className="customer-profile-text-button"
                       >
-                        Elimină
+                        {storeText("Elimină")}
                       </button>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="mt-3 text-sm text-slate-600">Nu ai încă un card salvat.</p>
+                <p className="mt-3 text-sm text-slate-600">
+                  {storeText("Nu ai încă un card salvat.")}
+                </p>
               )}
               {billing.data?.cardSavingEnabled && (
                 <div className="mt-4 border-t border-slate-200 pt-4">
@@ -890,8 +973,9 @@ function CustomerAccount() {
                       }}
                       className="mt-1"
                     />
-                    Sunt de acord să salvez acest card pentru plăți viitoare inițiate de mine.
-                    Datele complete sunt păstrate securizat de procesatorul de plăți.
+                    {storeText(
+                      "Sunt de acord să salvez acest card pentru plăți viitoare inițiate de mine. Datele complete sunt păstrate securizat de procesatorul de plăți.",
+                    )}
                   </label>
                   <button
                     type="button"
@@ -899,48 +983,53 @@ function CustomerAccount() {
                     onClick={() => void addCard()}
                     className="magic-button mt-3 disabled:opacity-50"
                   >
-                    {cardBusy ? "Se deschide pagina securizată…" : "Adaugă card"}
+                    {storeText(cardBusy ? "Se deschide pagina securizată…" : "Adaugă card")}
                   </button>
                   {cardFeedback && (
                     <p className="mt-2 text-xs text-rose-700" role="alert">
-                      {cardFeedback}
+                      {storeText(cardFeedback)}
                     </p>
                   )}
                 </div>
               )}
               {!billing.data?.cardSavingEnabled && (
                 <p className="mt-3 text-xs text-slate-600" role="status">
-                  Adăugarea unui card nu este disponibilă momentan. Poți folosi metodele afișate la
-                  finalizarea comenzii.
+                  {storeText(
+                    "Adăugarea unui card nu este disponibilă momentan. Poți folosi metodele afișate la finalizarea comenzii.",
+                  )}
                 </p>
               )}
             </article>
             {!!billing.data?.subscriptions.length && (
               <article className="rounded-2xl border border-slate-200/70 bg-white/70 p-5">
                 <Repeat2 aria-hidden />
-                <h3 className="mt-3 font-semibold">Plăți recurente</h3>
+                <h3 className="mt-3 font-semibold">{storeText("Plăți recurente")}</h3>
                 {billing.data?.subscriptions.length ? (
                   <ul className="mt-3 space-y-3 text-sm">
                     {billing.data.subscriptions.map((subscription) => (
                       <li key={subscription.id}>
                         <strong>{subscription.serviceName || subscription.label}</strong>
                         <span className="block text-slate-600">
-                          {(
-                            {
-                              active: "Activ",
-                              trialing: "Perioadă de probă",
-                              past_due: "Plată în așteptare",
-                              unpaid: "Neachitat",
-                              paused: "În pauză",
-                              incomplete: "În curs de activare",
-                            } as Record<string, string>
-                          )[subscription.status] ?? "În actualizare"}
+                          {storeText(
+                            (
+                              {
+                                active: "Activ",
+                                trialing: "Perioadă de probă",
+                                past_due: "Plată în așteptare",
+                                unpaid: "Neachitat",
+                                paused: "În pauză",
+                                incomplete: "În curs de activare",
+                              } as Record<string, string>
+                            )[subscription.status] ?? "În actualizare",
+                          )}
                         </span>
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <p className="mt-3 text-sm text-slate-600">Nu ai abonamente active.</p>
+                  <p className="mt-3 text-sm text-slate-600">
+                    {storeText("Nu ai abonamente active.")}
+                  </p>
                 )}
               </article>
             )}
@@ -956,26 +1045,27 @@ function CustomerAccount() {
       >
         <div className="customer-requests-heading">
           <div>
-            <p className="catalog-eyebrow">Atelierul tău</p>
-            <h2 id="customer-requests-title">Cereri de personalizare</h2>
+            <p className="catalog-eyebrow">{storeText("Atelierul tău")}</p>
+            <h2 id="customer-requests-title">{storeText("Cereri de personalizare")}</h2>
           </div>
           {customerLaunch.personalizationRequests && (
             <Link className="magic-button" to="/personalizeaza">
-              Personalizează Cutiuța <ArrowRight size={16} />
+              {storeText("Personalizează Cutiuța ")}
+              <ArrowRight size={16} />
             </Link>
           )}
         </div>
         {requests.isLoading ? (
-          <p>Se încarcă cererile…</p>
+          <p>{storeText("Se încarcă cererile…")}</p>
         ) : requests.isError ? (
           <div className="personalization-error" role="alert">
-            <p>Cererile nu pot fi încărcate acum.</p>
+            <p>{storeText("Cererile nu pot fi încărcate acum.")}</p>
             <button
               className="magic-button magic-button--outline"
               onClick={() => void requests.refetch()}
               disabled={requests.isFetching}
             >
-              {requests.isFetching ? "Se reîncearcă…" : "Reîncearcă"}
+              {requests.isFetching ? storeText("Se reîncearcă…") : storeText("Reîncearcă")}
             </button>
           </div>
         ) : requests.data?.length ? (
@@ -990,18 +1080,22 @@ function CustomerAccount() {
                   <div>
                     <p>{personalizationReference(request.id)}</p>
                     <h3>
-                      Cutiuță {request.boxColor === "black" ? "neagră" : "galbenă"} ·{" "}
-                      {melody?.label}
+                      {storeText("Cutiuță ")}
+                      {request.boxColor === "black"
+                        ? storeText("neagră")
+                        : storeText("galbenă")} · {melody?.label}
                     </h3>
                     <small>
-                      {new Intl.DateTimeFormat("ro-RO", { dateStyle: "long" }).format(
-                        new Date(request.createdAt),
-                      )}
-                      {request.giftWrap ? " · ambalare specială" : ""}
+                      {new Intl.DateTimeFormat(isEnglishStore() ? "en-GB" : "ro-RO", {
+                        dateStyle: "long",
+                      }).format(new Date(request.createdAt))}
+                      {request.giftWrap ? storeText(" · ambalare specială") : ""}
                     </small>
                   </div>
                   <div className="customer-request-state">
-                    <span data-status={request.status}>{statusLabels[request.status]}</span>
+                    <span data-status={request.status}>
+                      {storeText(statusLabels[request.status])}
+                    </span>
                     <strong>{formatPersonalizationPrice(request.totalBani)}</strong>
                   </div>
                 </article>
@@ -1011,12 +1105,13 @@ function CustomerAccount() {
         ) : (
           <div className="customer-requests-empty">
             <Sparkles aria-hidden />
-            <h3>Nu ai cereri înregistrate.</h3>
+            <h3>{storeText("Nu ai cereri înregistrate.")}</h3>
             <p>
-              Atelierul de personalizare este în pregătire. Între timp, descoperă colecția
-              disponibilă.
+              {storeText(
+                "Atelierul de personalizare este în pregătire. Între timp, descoperă colecția disponibilă.",
+              )}
             </p>
-            <Link to="/produse">Vezi cutiuțele</Link>
+            <Link to="/produse">{storeText("Vezi cutiuțele")}</Link>
           </div>
         )}
       </section>

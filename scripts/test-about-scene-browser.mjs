@@ -83,7 +83,7 @@ for (const [width, engine, reduced] of [
   if (reduced) {
     const photo = p.locator(".assembly-photo");
     await photo.waitFor();
-    assert.ok((await photo.getAttribute("src")).endsWith("universal-stage-5.webp"));
+    assert.ok((await photo.getAttribute("src")).endsWith("universal-stage-v2-5.webp"));
     await p.waitForFunction(() => document.querySelector(".assembly-photo")?.naturalWidth > 0);
   } else if (await p.locator(".assembly-canvas canvas").count()) {
     const lid = p.locator(".assembly-lid-button");

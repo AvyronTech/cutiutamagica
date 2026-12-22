@@ -2,9 +2,11 @@ import { storeSchema } from "@/i18n/store-schema";
 import { isEnglishStore, storeText } from "@/i18n/storefront";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import AssemblyStory from "@/components/site/AssemblyStory";
+import { PreviousPageLink } from "@/components/site/PreviousPageLink";
 import { ArrowDown, ArrowUpRight } from "lucide-react";
 
 import { seoHead } from "@/lib/seo-head";
+import { productLink } from "@/lib/product-url";
 import { FeatureBoundary } from "@/components/FeatureBoundary";
 export const Route = createFileRoute("/despre-cutiuta")({
   component: AboutBox,
@@ -39,7 +41,8 @@ export const Route = createFileRoute("/despre-cutiuta")({
   },
 });
 function AboutBox() {
-  const title = isEnglishStore()
+  const en = isEnglishStore();
+  const title = en
     ? ["How a music box ", "comes to life"]
     : ["Cum prinde viață ", "o cutiuță muzicală"];
   return (
@@ -73,6 +76,13 @@ function AboutBox() {
             fetchPriority="high"
           />
         </picture>
+        <div className="about-opening__back">
+          <PreviousPageLink
+            fallbackTo="/"
+            fallbackLabel="Înapoi acasă"
+            className="page-back-link--dark"
+          />
+        </div>
         <div className="about-opening__copy">
           <p className="scene-eyebrow">{storeText("Despre cutiuță")}</p>
           <h1>
@@ -151,6 +161,64 @@ function AboutBox() {
               <div className="about-detail-card__copy">
                 <h3>{title}</h3>
                 <p>{text}</p>
+              </div>
+            </article>
+          ))}
+        </div>
+        <div className="about-detail-grid about-detail-grid--models">
+          {[
+            {
+              id: "kitten",
+              title: en
+                ? "Kitten and Moon — an illustration in wood"
+                : "Pisicuță și Lună — o ilustrație în lemn",
+              text: en
+                ? "The honey-toned wood, dark finger joints and engraved leaves frame the kitten beneath the stars. A turn of the silver crank brings You Are My Sunshine to life."
+                : "Lemnul în nuanțe de miere, îmbinările închise și frunzele gravate încadrează pisicuța dintre stele. O rotire a manivelei argintii aduce la viață melodia You Are My Sunshine.",
+              alt: en
+                ? "Editorial view of the Kitten and Moon music box with engraved wood and hand crank"
+                : "Cadru editorial cu modelul Pisicuță și Lună, lemn gravat și manivelă",
+            },
+            {
+              id: "sunshine",
+              title: en
+                ? "You Are My Sunshine — the contrast of black and gold"
+                : "You Are My Sunshine — contrastul negru și auriu",
+              text: en
+                ? "The message beneath the lid and the warm engraved ornaments stand out against the black finish. The open lid reveals the metal comb, pinned cylinder and hand-cranked mechanism."
+                : "Mesajul de sub capac și ornamentele gravate, în tonuri calde, se desprind de finisajul negru. Capacul deschis lasă la vedere pieptenele metalic, cilindrul cu pini și mecanismul acționat manual.",
+              alt: en
+                ? "Editorial view of the black You Are My Sunshine music box with its golden message and ornaments"
+                : "Cadru editorial cu modelul negru You Are My Sunshine, mesaj și ornamente aurii",
+            },
+          ].map(({ id, title, text, alt }) => (
+            <article key={id} className={`about-detail-card about-detail-card--${id}`}>
+              <picture className="about-detail-card__photo">
+                <source
+                  type="image/avif"
+                  srcSet={[420, 840, 1600]
+                    .map((width) => `/atelier/details/${id}-editorial-v2-${width}.avif ${width}w`)
+                    .join(", ")}
+                  sizes="(max-width: 767px) calc(100vw - 50px), (max-width: 1200px) 46vw, 560px"
+                />
+                <img
+                  src={`/atelier/details/${id}-editorial-v2-840.webp`}
+                  srcSet={`/atelier/details/${id}-editorial-v2-840.webp 840w, /atelier/details/${id}-editorial-v2-1600.webp 1600w`}
+                  sizes="(max-width: 767px) calc(100vw - 50px), (max-width: 1200px) 46vw, 560px"
+                  width={840}
+                  height={504}
+                  alt={alt}
+                  loading="lazy"
+                  decoding="async"
+                />
+              </picture>
+              <div className="about-detail-card__copy">
+                <h3>{title}</h3>
+                <p>{text}</p>
+                <Link {...productLink(id)} className="about-detail-card__link">
+                  {en ? "Discover the model" : "Descoperă modelul"}
+                  <ArrowUpRight size={16} aria-hidden />
+                </Link>
               </div>
             </article>
           ))}

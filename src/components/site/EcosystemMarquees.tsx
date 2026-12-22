@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { storeText } from "@/i18n/storefront";
 import {
   BadgeCheck,
   Banknote,
@@ -65,8 +66,8 @@ function EcosystemCard({ item }: { item: EcosystemItem }) {
         {item.mark}
       </div>
       <div>
-        <h3>{item.name}</h3>
-        <p>{item.note}</p>
+        <h3>{storeText(item.name)}</h3>
+        <p>{storeText(item.note)}</p>
       </div>
       <span className="ecosystem-card__glint" aria-hidden />
     </article>
@@ -133,17 +134,18 @@ export function EcosystemMarquees() {
       <div className="ecosystem__heading">
         <div>
           <p className="scene-eyebrow">
-            <PackageCheck size={14} aria-hidden /> Cumpărare Simplă
+            <PackageCheck size={14} aria-hidden /> {storeText("Cumpărare Simplă")}
           </p>
           <h2 id="ecosystem-title">
-            Detalii clare.
+            {storeText("Detalii clare.")}
             <br />
-            <em>O experiență fără surprize.</em>
+            <em>{storeText("O experiență fără surprize.")}</em>
           </h2>
         </div>
         <p>
-          De la preț până la livrare și retur, păstrăm la vedere lucrurile care te ajută să alegi
-          simplu și să comanzi în siguranță.
+          {storeText(
+            "De la preț până la livrare și retur, păstrăm la vedere lucrurile care te ajută să alegi simplu și să comanzi în siguranță.",
+          )}
         </p>
       </div>
 
@@ -151,17 +153,18 @@ export function EcosystemMarquees() {
         items={shoppingExperience}
         duration={38}
         visible={visible}
-        label="Avantajele experienței de cumpărare"
+        label={storeText("Avantajele experienței de cumpărare")}
       />
 
       <div className="ecosystem__tech-heading">
         <p className="scene-eyebrow">
-          <Gauge size={14} aria-hidden /> Atelier Digital
+          <Gauge size={14} aria-hidden /> {storeText("Atelier Digital")}
         </p>
-        <h2>Tehnologii care pun povestea în mișcare</h2>
+        <h2>{storeText("Tehnologii care pun povestea în mișcare")}</h2>
         <p>
-          Tehnologii folosite efectiv pentru design, animație, interacțiuni tactile, infrastructură
-          și o experiență rapidă pe mobil și desktop.
+          {storeText(
+            "Tehnologii folosite efectiv pentru design, animație, interacțiuni tactile, infrastructură și o experiență rapidă pe mobil și desktop.",
+          )}
         </p>
       </div>
 
@@ -170,7 +173,7 @@ export function EcosystemMarquees() {
         duration={58}
         visible={visible}
         reverse
-        label="Tehnologii și instrumente digitale"
+        label={storeText("Tehnologii și instrumente digitale")}
       />
     </section>
   );

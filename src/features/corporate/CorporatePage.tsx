@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { isEnglishStore, storeHref } from "@/i18n/storefront";
+import { PreviousPageLink } from "@/components/site/PreviousPageLink";
 import { GiftAudio } from "@/features/gift-abroad/GiftAudio";
 import { trackGrowthEvent } from "@/lib/growth-events";
 import { productPath } from "@/lib/product-url";
@@ -155,6 +156,7 @@ export function CorporatePage() {
   const [finish, setFinish] = useState<CorporateRequest["finish"]>("beige"),
     [melody, setMelody] = useState<CorporateRequest["melody"]>("kitten");
   const [qty, setQty] = useState(20),
+    [qtyInput, setQtyInput] = useState("20"),
     [page, setPage] = useState(0),
     [editing, setEditing] = useState<number | null>(null),
     [names, setNames] = useState<Record<string, CorporateNames>>({});
@@ -190,10 +192,22 @@ export function CorporatePage() {
   function updateQty(value: number) {
     const next = Math.max(1, Math.min(CORPORATE_MAX_QUANTITY, Math.trunc(value) || 1));
     setQty(next);
-    setPage(Math.min(page, Math.floor((next - 1) / 5)));
-    setNames((previous) =>
-      Object.fromEntries(Object.entries(previous).filter(([n]) => Number(n) <= next)),
-    );
+    setPage((previous) => Math.min(previous, Math.floor((next - 1) / 5)));
+  }
+  function changeQty(value: string) {
+    setQtyInput(value);
+    const number = Number(value);
+    if (Number.isInteger(number) && number >= 1 && number <= CORPORATE_MAX_QUANTITY) {
+      updateQty(number);
+    }
+  }
+  function commitQty() {
+    const next =
+      qtyInput === ""
+        ? qty
+        : Math.max(1, Math.min(CORPORATE_MAX_QUANTITY, Math.trunc(Number(qtyInput)) || 1));
+    updateQty(next);
+    setQtyInput(String(next));
   }
   async function acceptImage(file?: File) {
     if (!file) return;
@@ -258,7 +272,10 @@ export function CorporatePage() {
       melody,
       quantity: qty,
       frame,
-      names: model === "corporate" ? names : {},
+      names:
+        model === "corporate"
+          ? Object.fromEntries(Object.entries(names).filter(([n]) => Number(n) <= qty))
+          : {},
       authorizedArtwork: true,
       company: read("company"),
       taxId: read("taxId"),
@@ -280,6 +297,7 @@ export function CorporatePage() {
       const result = (await response.json()) as { data?: { id: string } };
       if (!response.ok || !result.data?.id) throw Error();
       setSaved(result.data.id);
+      trackGrowthEvent("corporate_quote_submitted");
     } catch {
       setError(
         t(
@@ -342,6 +360,9 @@ export function CorporatePage() {
             )}
           />
         </picture>
+        <div className="corporate-hero-back">
+          <PreviousPageLink fallbackTo="/" fallbackLabel="Înapoi acasă" />
+        </div>
         <div className="corporate-hero-content">
           <p className="corporate-kicker">
             {t("Pentru echipe, parteneri și evenimente", "For teams, partners and events")}
@@ -555,29 +576,40 @@ export function CorporatePage() {
               )}
             </div>
             <div className="corporate-controls">
-              <label>
-                {t("Model", "Model")}
-                <select
-                  value={model}
-                  onChange={(e) => setModel(e.target.value as CorporateRequest["model"])}
-                >
-                  {choices.map((choice) => (
-                    <option key={choice.id} value={choice.id}>
-                      {choice.title}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                {t("Cantitate", "Quantity")}
-                <input
-                  type="number"
-                  min="1"
-                  max={CORPORATE_MAX_QUANTITY}
-                  value={qty}
-                  onChange={(e) => updateQty(Number(e.target.value))}
-                />
-              </label>
+              <div className="corporate-model-quantity">
+                <label>
+                  {t("Model", "Model")}
+                  <select
+                    value={model}
+                    onChange={(e) => setModel(e.target.value as CorporateRequest["model"])}
+                  >
+                    {choices.map((choice) => (
+                      <option key={choice.id} value={choice.id}>
+                        {choice.title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="corporate-quantity">
+                  {t("Cantitate", "Quantity")}
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min="1"
+                    max={CORPORATE_MAX_QUANTITY}
+                    step="1"
+                    value={qtyInput}
+                    onChange={(e) => changeQty(e.target.value)}
+                    onBlur={commitQty}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        commitQty();
+                      }
+                    }}
+                  />
+                </label>
+              </div>
               {model === "corporate" && (
                 <>
                   <fieldset>
@@ -610,8 +642,8 @@ export function CorporatePage() {
                       <option value="sunshine">You Are My Sunshine</option>
                       <option value="kitten">
                         {t(
-                          "You Are My Sunshine · varianta Pisicuța și Luna",
-                          "You Are My Sunshine · Kitten and Moon version",
+                          "You Are My Sunshine · Pisicuță și Lună",
+                          "You Are My Sunshine · Kitten & Moon",
                         )}
                       </option>
                     </select>
@@ -687,26 +719,26 @@ export function CorporatePage() {
                 </>
               )}
             </div>
-          </div>
-          <div className="corporate-quote">
-            <div>
-              <p className="corporate-kicker">
-                {t("Valoarea estimată a proiectului", "Estimated project value")}
-              </p>
-              <strong>{money(quote.merchandise, en)}</strong>
-              <small>
-                {qty} × {money(14900, en)}
-                {quote.discount > 0
-                  ? ` · ${t("Economie", "Savings")} ${money(quote.discount, en)}`
-                  : ""}
-              </small>
+            <div className="corporate-quote">
+              <div>
+                <p className="corporate-kicker">
+                  {t("Valoarea estimată a proiectului", "Estimated project value")}
+                </p>
+                <strong>{money(quote.merchandise, en)}</strong>
+                <small>
+                  {qty} × {money(14900, en)}
+                  {quote.discount > 0
+                    ? ` · ${t("Economie", "Savings")} ${money(quote.discount, en)}`
+                    : ""}
+                </small>
+              </div>
+              <span className="corporate-delivery">
+                <Truck size={19} />
+                {quote.freeShipping
+                  ? t("Transport gratuit în România", "Free delivery in Romania")
+                  : t("Transportul se confirmă în ofertă", "Delivery confirmed in the quote")}
+              </span>
             </div>
-            <span className="corporate-delivery">
-              <Truck size={19} />
-              {quote.freeShipping
-                ? t("Transport gratuit în România", "Free delivery in Romania")
-                : t("Transportul se confirmă în ofertă", "Delivery confirmed in the quote")}
-            </span>
           </div>
           <div className="corporate-brief">
             <h3>{t("Pentru ofertă", "Request a quote")}</h3>
@@ -720,22 +752,22 @@ export function CorporatePage() {
               {(
                 [
                   ["company", t("Companie", "Company"), "organization", true],
-                  ["taxId", t("CUI / cod fiscal (opțional)", "Tax ID (optional)"), "off", false],
                   ["contact", t("Persoana de contact", "Contact name"), "name", true],
                   ["email", t("E-mail", "Email"), "email", true],
                   ["phone", t("Telefon", "Phone"), "tel", true],
+                  ["taxId", t("CUI / cod fiscal (opțional)", "Tax ID (optional)"), "off", false],
                   ["county", t("Județ", "County"), "address-level1", true],
                   ["town", t("Localitate în România", "Town in Romania"), "address-level2", true],
+                  ["date", t("Data dorită (opțional)", "Preferred date (optional)"), "off", false],
                   [
                     "address",
                     t("Adresa de livrare (opțional)", "Delivery address (optional)"),
                     "street-address",
                     false,
                   ],
-                  ["date", t("Data dorită (opțional)", "Preferred date (optional)"), "off", false],
                 ] as const
               ).map(([key, label, auto, required]) => (
-                <label key={key}>
+                <label key={key} className={`corporate-field corporate-field--${key}`}>
                   {label}
                   <input
                     name={key}

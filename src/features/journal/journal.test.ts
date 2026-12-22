@@ -19,7 +19,7 @@ import {
 } from "./logic";
 import { journalLanguagePaths } from "./paths";
 import { JOURNAL_ROBOTS, journalArticleHead, journalIndexHead } from "./seo";
-import { journalShareUrl } from "./logic";
+import { journalShareUrl, journalSocialShareLinks } from "./logic";
 import { isJournalPath } from "./paths";
 
 const words = (count: number) => Array.from({ length: count }, () => "cuvânt").join(" ");
@@ -196,6 +196,9 @@ describe("conținut și teme", () => {
       expect(new Set(texts).size).toBe(texts.length);
     }
     const images = journalArticles.map((article) => article.shareImage);
+    expect(new Set(journalArticles.map((article) => article.hero.src)).size).toBe(
+      journalArticles.length,
+    );
     expect(new Set(images).size).toBe(images.length);
     for (const article of journalArticles) {
       expect(existsSync(`public${article.shareImage}`)).toBe(true);
@@ -248,4 +251,15 @@ describe("SEO pregătit pentru lansare", () => {
       "https://exemplu.ro/jurnal/un-articol",
     );
   });
+});
+
+it("shares the localized canonical link without campaign parameters or fragments", () => {
+  const url = "https://cutiutamagica.eu/en/journal/music-box?utm_source=facebook#story";
+  const canonical = "https://cutiutamagica.eu/en/journal/music-box";
+  const links = journalSocialShareLinks(url, "A music box & a story");
+  expect(new URL(links.facebook).searchParams.get("u")).toBe(canonical);
+  expect(new URL(links.linkedin).searchParams.get("url")).toBe(canonical);
+  expect(new URL(links.threads).searchParams.get("text")).toBe(
+    `A music box & a story\n${canonical}`,
+  );
 });

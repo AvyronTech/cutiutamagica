@@ -1,3 +1,4 @@
+import { trackGrowthEvent } from "@/lib/growth-events";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import type { JournalArticle, JournalLang } from "../types";
@@ -23,5 +24,5 @@ export function JournalArticleLink({
 
 /** The resolved href already uses the article language and has been validated. */
 export function JournalCtaLink({ href, ...rest }: { href: string } & LinkBits) {
-  return <Link to={href} href={href} {...rest} />;
+  return <Link to={href} href={href} onClick={() => trackGrowthEvent("journal_cta")} {...rest} />;
 }

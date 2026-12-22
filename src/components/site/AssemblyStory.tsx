@@ -2,7 +2,7 @@ import { isEnglishStore, storeText, storeFormat } from "@/i18n/storefront";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, Pause, Play, RotateCw, Loader2 } from "lucide-react";
-import { currentVisualEffectsTier } from "@/lib/visual-performance";
+import { currentVisualEffectsTier, scenePixelRatio } from "@/lib/visual-performance";
 import { useStoryPlayback } from "./useStoryPlayback";
 import { AtelierRoom } from "./AtelierRoom";
 import {
@@ -128,14 +128,16 @@ export default function AssemblyStory() {
     observer.observe(section);
     async function start() {
       try {
-        const [T, { buildAssemblyModel }] = await Promise.all([
+        const [T, { buildAssemblyModel }, { loadWoodVeneer }] = await Promise.all([
           import("three"),
           import("../music-box/assembly-model"),
+          import("../music-box/surface-textures"),
         ]);
+        const veneer = await loadWoodVeneer();
         if (disposed || !holder || !section) return;
         const renderer = new T.WebGLRenderer({
           alpha: true,
-          antialias: tier === "full",
+          antialias: true,
           powerPreference: "default",
         });
         const gl = renderer.getContext();
@@ -145,17 +147,26 @@ export default function AssemblyStory() {
           /swiftshader|llvmpipe|software rasterizer/i.test(
             String(gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL)),
           );
-        const preferredDpr = Math.min(
-          devicePixelRatio,
-          softwareRenderer ? 0.65 : tier === "balanced" ? 1 : 2,
-          (tier === "full" ? 7680 : 2048) / Math.max(innerWidth, innerHeight),
-        );
-        const stillDpr = softwareRenderer ? Math.min(devicePixelRatio, 1) : preferredDpr;
-        renderer.setPixelRatio(preferredDpr);
+        function resolution(settled: boolean) {
+          return scenePixelRatio(
+            holder!.clientWidth,
+            holder!.clientHeight,
+            Math.max(settled ? 1.6 : 1.1, devicePixelRatio),
+            settled ? (softwareRenderer ? 2 : 2.5) : softwareRenderer ? 1.5 : 2,
+            settled
+              ? softwareRenderer || tier === "balanced"
+                ? 3_000_000
+                : 6_000_000
+              : softwareRenderer || tier === "balanced"
+                ? 1_800_000
+                : 3_500_000,
+          );
+        }
+        renderer.setPixelRatio(resolution(false));
         renderer.setClearColor(0x17120f, 0);
         renderer.outputColorSpace = T.SRGBColorSpace;
         renderer.toneMapping = T.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = softwareRenderer ? 0.98 : 0.85;
+        renderer.toneMappingExposure = softwareRenderer ? 1.02 : 0.92;
         holder.appendChild(renderer.domElement);
         cleanup = () => {
           renderer.dispose();
@@ -164,8 +175,8 @@ export default function AssemblyStory() {
         };
         const scene = new T.Scene();
         const camera = new T.PerspectiveCamera(33, 1, 0.1, 100);
-        scene.add(new T.HemisphereLight(0xf3ebdf, 0x594637, softwareRenderer ? 1.8 : 0.88));
-        const key = new T.DirectionalLight(0xffeddb, 1.65);
+        scene.add(new T.HemisphereLight(0xf3ebdf, 0x594637, softwareRenderer ? 1.35 : 0.83));
+        const key = new T.DirectionalLight(0xffeddb, 2.05);
         key.position.set(-6, 7, 3);
         scene.add(key);
         const rim = new T.DirectionalLight(0xf5e2c8, 0.9);
@@ -175,15 +186,15 @@ export default function AssemblyStory() {
         warmFill.position.set(5, 4, 3);
         scene.add(warmFill);
         if (softwareRenderer) {
-          // Software WebGL skips the reflection environment. Compensate with an inexpensive
-          // frontal studio fill so the walnut grain and gold engraving remain visible.
-          const softFill = new T.DirectionalLight(0xffe6cc, 1.35);
+          // Keep the engraved surfaces visible while the compact reflection map loads.
+          const softFill = new T.DirectionalLight(0xffe6cc, 0.82);
           softFill.position.set(1, 4, 8);
           scene.add(softFill);
         }
         const frame = buildAssemblyModel(
           profile,
-          Math.min(8, renderer.capabilities.getMaxAnisotropy()),
+          Math.min(16, renderer.capabilities.getMaxAnisotropy()),
+          veneer,
         );
         const { root: model, tabletop, parts, lid, crank, grip, textures } = frame;
         scene.add(model, tabletop);
@@ -245,7 +256,7 @@ export default function AssemblyStory() {
             gap > 0.001 &&
             frameTime > 180 &&
             frameTime < 1000 &&
-            renderer.getPixelRatio() <= 0.55
+            renderer.getPixelRatio() <= 1.05
           ) {
             if (++overloadedFrames >= 14) {
               setFailed(true);
@@ -254,7 +265,9 @@ export default function AssemblyStory() {
           } else overloadedFrames = 0;
           if (gap > 0.001 && frameTime > 40 && frameTime < 2500) {
             if (++slowFrames >= 3) {
-              renderer.setPixelRatio(Math.max(0.5, renderer.getPixelRatio() * 0.75));
+              renderer.setPixelRatio(
+                Math.max(Math.min(1, resolution(false)), renderer.getPixelRatio() * 0.85),
+              );
               slowFrames = 0;
             }
           } else slowFrames = 0;
@@ -319,7 +332,9 @@ export default function AssemblyStory() {
             Math.abs(currentPointerY - pointerY) > 0.006;
           // Recover crisp details on a settled scene after the adaptive scroll render.
           const idle = progress === target && !moving.current && !lidMoving && !cameraMoving;
-          if (idle && renderer.getPixelRatio() !== stillDpr) renderer.setPixelRatio(stillDpr);
+          const preferredDpr = resolution(idle);
+          if (idle && renderer.getPixelRatio() !== preferredDpr)
+            renderer.setPixelRatio(preferredDpr);
           else if (!idle && renderer.getPixelRatio() > preferredDpr)
             renderer.setPixelRatio(preferredDpr);
           const w = holder!.clientWidth,
@@ -338,7 +353,7 @@ export default function AssemblyStory() {
             assemblyProgress(p, 0.44, 0.59) * (1 - assemblyProgress(p, 0.67, 0.84));
           const portrait = assemblyProgress(p, assemblyCompleteAt, 0.99);
           const distance = Math.max(
-            26.8 - 1.5 * mechanismDetail - 3.2 * portrait,
+            25.8 - 2.0 * mechanismDetail - 2.8 * portrait,
             10.1 / (0.58 * camera.aspect),
           );
           const azimuth =
@@ -349,7 +364,7 @@ export default function AssemblyStory() {
             currentPointerX * 0.06;
           const elevation =
             0.62 + 0.25 * mechanismDetail + 0.1 * portrait - currentPointerY * 0.025;
-          const centerY = 2.55 + 0.55 * mechanismDetail + 0.9 * portrait;
+          const centerY = 2.55 + 0.55 * mechanismDetail + 1.25 * portrait;
           const flatDistance = distance * Math.cos(elevation);
           camera.position.set(
             Math.sin(azimuth) * flatDistance,
@@ -421,10 +436,9 @@ export default function AssemblyStory() {
           scene.environmentIntensity = 0.75;
           request();
         }
-        if (!softwareRenderer)
-          void loadLighting().catch(() => {
-            /* Direct studio lights remain available. */
-          });
+        void loadLighting().catch(() => {
+          /* Direct studio lights remain available. */
+        });
         wake.current = request;
         const ro = new ResizeObserver(() => {
           range = scrollRange(section!, dock!);
@@ -542,10 +556,12 @@ export default function AssemblyStory() {
             {(!ready || fallback) && (
               <img
                 className="assembly-photo"
-                src={`/atelier/construction/universal-stage-${stage + 1}.webp`}
+                src={`/atelier/construction/universal-stage-v2-${stage + 1}.webp`}
+                srcSet={`/atelier/construction/universal-stage-v2-${stage + 1}-800.webp 800w, /atelier/construction/universal-stage-v2-${stage + 1}.webp 1600w`}
+                sizes="(max-width: 767px) 100vw, 65vw"
                 alt={storeText("Model universal Cutiuța Magică")}
-                width={1200}
-                height={1080}
+                width={1600}
+                height={1440}
                 decoding="async"
               />
             )}

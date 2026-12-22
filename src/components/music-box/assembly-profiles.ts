@@ -2,8 +2,8 @@
 // This profile is independent of every catalog SKU and finish.
 export const universalAssemblyProfile = {
   dimensions: [6.5, 5, 3.6],
-  finish: 0x503322,
-  ply: 0x55351f,
+  finish: 0x9b6940,
+  ply: 0x392215,
   lid: 0.3,
   inset: 0.24,
   opening: 105,

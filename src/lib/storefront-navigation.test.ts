@@ -5,6 +5,7 @@ import {
   storefrontMenuKeys,
   storefrontHeaderMenuKeys,
   isNavigationPath,
+  isMeasuredStorefrontPath,
 } from "./storefront-navigation";
 import { customerAccountSection } from "./customer-account";
 import { canOpenAdminPath } from "./admin-access-policy";
@@ -30,6 +31,11 @@ describe("storefront experience routing and tracking", () => {
       "/produse?q=private",
     ])
       expect(isNavigationPath(path)).toBe(false);
+    for (const path of ["/melodii", "/en/melodies", "/despre-noi", "/en/about-us", "/retragere"])
+      expect(isMeasuredStorefrontPath(path)).toBe(true);
+    for (const path of ["/cont", "/en/account", "/auth", "/magic-id/token"])
+      expect(isMeasuredStorefrontPath(path)).toBe(false);
+    expect(isNavigationPath("/en/account")).toBe(true);
     expect(customerAccountSection("#cadouri")).toBe("cadouri");
     expect(canOpenAdminPath("/admin/experiences", ["reports.read"])).toBe(true);
     expect(canOpenAdminPath("/admin/experiences", ["catalog.read"])).toBe(false);
@@ -70,12 +76,18 @@ describe("storefront experience routing and tracking", () => {
       db.exec(
         "INSERT INTO growth_event_daily(event_day,event_name,path,event_count) VALUES ('2026-12-21','navigation_click','/jurnal',4)",
       );
+      db.exec(
+        readFileSync("cloudflare/d1/migrations/0157_storefront_engagement_events.sql", "utf8"),
+      );
+      db.exec(
+        "INSERT INTO growth_event_daily(event_day,event_name,path,event_count) VALUES ('2026-12-22','corporate_quote_submitted','/en/corporate-gifts',2)",
+      );
       expect(
         db.prepare("SELECT SUM(event_count) AS total FROM growth_event_daily").get()?.total,
-      ).toBe(27);
+      ).toBe(29);
       expect(
         db.prepare("SELECT value FROM schema_metadata WHERE key='schema_version'").get()?.value,
-      ).toBe("146");
+      ).toBe("157");
     } finally {
       db.close();
     }

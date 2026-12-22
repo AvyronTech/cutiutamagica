@@ -26,6 +26,7 @@ export function LegalPage({
   updatedAt = "15 septembrie 2026",
   contents,
   quickLinks,
+  contentsAtEnd = false,
 }: {
   theme: "termeni" | "confidentialitate";
   title: string;
@@ -34,6 +35,7 @@ export function LegalPage({
   updatedAt?: string;
   contents: readonly LegalLink[];
   quickLinks: readonly LegalLink[];
+  contentsAtEnd?: boolean;
 }) {
   const scene = `/scenes/legal/${theme}`;
   return (
@@ -69,20 +71,30 @@ export function LegalPage({
           </a>
         ))}
       </nav>
-      <div className="legal-page__layout">
-        <nav className="legal-page__contents-desktop" aria-label="Cuprins">
-          <p>Cuprins</p>
-          <LegalContents links={contents} />
-        </nav>
-        <details className="legal-page__contents-mobile">
-          <summary>
-            Cuprins <ChevronDown size={18} aria-hidden />
-          </summary>
-          <nav aria-label="Cuprins">
+      <div className={`legal-page__layout${contentsAtEnd ? " legal-page__layout--stacked" : ""}`}>
+        {!contentsAtEnd && (
+          <>
+            <nav className="legal-page__contents-desktop" aria-label="Cuprins">
+              <p>Cuprins</p>
+              <LegalContents links={contents} />
+            </nav>
+            <details className="legal-page__contents-mobile">
+              <summary>
+                Cuprins <ChevronDown size={18} aria-hidden />
+              </summary>
+              <nav aria-label="Cuprins">
+                <LegalContents links={contents} />
+              </nav>
+            </details>
+          </>
+        )}
+        <div className="legal-page__body">{children}</div>
+        {contentsAtEnd && (
+          <nav className="legal-page__contents-end" aria-labelledby="legal-contents-title">
+            <h2 id="legal-contents-title">Cuprins</h2>
             <LegalContents links={contents} />
           </nav>
-        </details>
-        <div className="legal-page__body">{children}</div>
+        )}
       </div>
     </article>
   );

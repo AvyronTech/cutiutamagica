@@ -73,21 +73,24 @@ describe("growth event ingestion", () => {
     ).toBe(400);
     expect(h.run).toHaveBeenCalledTimes(2);
   });
-  it.each(["/dar/private-capability", "/urmareste-comanda/private-capability"])(
-    "does not ingest private page %s",
-    async (path) => {
-      const h = setup();
-      const r = await handleGrowthEvents(
-        request({ name: "page_view", sessionId: crypto.randomUUID(), path }),
-        h.env,
-        h.ctx,
-      );
-      expect(r?.status).toBe(204);
-      await Promise.all(h.pending);
-      expect(h.prepare).not.toHaveBeenCalled();
-      expect(h.writeDataPoint).not.toHaveBeenCalled();
-    },
-  );
+  it.each([
+    "/dar/private-capability",
+    "/urmareste-comanda/private-capability",
+    "/magic-id/private-capability",
+    "/en/account",
+    "/auth",
+  ])("does not ingest private page %s", async (path) => {
+    const h = setup();
+    const r = await handleGrowthEvents(
+      request({ name: "page_view", sessionId: crypto.randomUUID(), path }),
+      h.env,
+      h.ctx,
+    );
+    expect(r?.status).toBe(204);
+    await Promise.all(h.pending);
+    expect(h.prepare).not.toHaveBeenCalled();
+    expect(h.writeDataPoint).not.toHaveBeenCalled();
+  });
   it("accepts an allowlisted event and writes anonymized detail plus daily aggregation", async () => {
     const harness = setup();
     const response = await handleGrowthEvents(
@@ -130,6 +133,48 @@ describe("growth event ingestion", () => {
       1,
     );
     expect(harness.run).toHaveBeenCalledOnce();
+  });
+
+  it("accepts bilingual experience milestones without collecting visitor content", async () => {
+    const h = setup();
+    const sessionId = crypto.randomUUID();
+    for (const path of ["/mesaje-si-urari", "/en/messages-and-wishes"]) {
+      expect(
+        (
+          await handleGrowthEvents(
+            request({ name: "message_search", sessionId, path }),
+            h.env,
+            h.ctx,
+          )
+        )?.status,
+      ).toBe(204);
+    }
+    expect(
+      (
+        await handleGrowthEvents(
+          request({
+            name: "message_search",
+            sessionId,
+            path: "/en/messages-and-wishes",
+            properties: { query: "private@example.test" },
+          }),
+          h.env,
+          h.ctx,
+        )
+      )?.status,
+    ).toBe(400);
+    expect(
+      (
+        await handleGrowthEvents(
+          request({ name: "corporate_quote_submitted", sessionId, path: "/" }),
+          h.env,
+          h.ctx,
+        )
+      )?.status,
+    ).toBe(400);
+    await Promise.all(h.pending);
+    expect(h.writeDataPoint).toHaveBeenCalledTimes(2);
+    expect(h.bind).toHaveBeenCalledWith("message_search", "", "/en/messages-and-wishes", 0, 0);
   });
 
   it("still records an order confirmation through the trusted server path", async () => {

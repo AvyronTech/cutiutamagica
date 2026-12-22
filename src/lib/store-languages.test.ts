@@ -57,7 +57,6 @@ it("maps a product both ways and keeps pages outside the bilingual storefront in
   for (const page of [
     "/comanda",
     "/auth",
-    "/cont",
     "/cadouri",
     "/termeni-de-utilizare",
     "/admin",
@@ -124,4 +123,19 @@ describe("language detection and crawlers", () => {
       ),
     ).toBe(false);
   });
+});
+
+it("keeps the bilingual account private", () => {
+  const pair = { ro: "/cont", en: "/en/account" };
+  expect(languagePair(pair.ro)).toEqual(pair);
+  expect(languagePair(pair.en)).toEqual(pair);
+  expect(Object.values(englishPaths)).not.toContain(pair.en);
+  const head = seoHead({
+    path: pair.en,
+    title: "Account",
+    description: "Account",
+    robots: "noindex, nofollow",
+  });
+  expect(head.links).toEqual([{ rel: "canonical", href: "https://cutiutamagica.eu/en/account" }]);
+  expect(head.meta).toContainEqual({ name: "robots", content: "noindex, nofollow" });
 });

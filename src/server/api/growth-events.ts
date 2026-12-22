@@ -1,9 +1,14 @@
 import { safeErrorMetadata } from "@/server/security/logging";
 import { z } from "zod";
-import { GROWTH_EVENT_NAMES, type GrowthEventName } from "@/lib/growth-events";
+import {
+  GROWTH_EVENT_NAMES,
+  isExperienceEvent,
+  validExperienceEventPath,
+  type GrowthEventName,
+} from "@/lib/growth-events";
 import { giftGuide } from "@/data/gift-guides";
 import { findEditorialArticle } from "@/data/editorial-articles";
-import { isNavigationPath } from "@/lib/storefront-navigation";
+import { isMeasuredStorefrontPath, isNavigationPath } from "@/lib/storefront-navigation";
 import { boundedJson } from "./bounded-json";
 import { DEFAULT_LANDING_MUSIC, isLandingMusicId } from "@/lib/landing-music";
 
@@ -36,7 +41,7 @@ export function recordGrowthEvent(
   ctx: ExecutionContext,
   event: Omit<RecordedGrowthEvent, "sessionId"> & { sessionId: string },
 ): void {
-  if (event.path.startsWith("/dar/") || event.path.startsWith("/urmareste-comanda/")) return;
+  if (!isMeasuredStorefrontPath(event.path)) return;
   ctx.waitUntil(
     (async () => {
       const sessionHash = await shortHash(`${env.APP_ENV}:${event.sessionId}`);
@@ -107,6 +112,17 @@ export async function handleGrowthEvents(
     const parsed = eventSchema.safeParse(await boundedJson(request, 8_192));
     if (!parsed.success)
       return Response.json({ error: { message: "Eveniment invalid." } }, { status: 400 });
+    const { name, path, properties, productSlug, value, quantity } = parsed.data;
+    if (
+      isExperienceEvent(name) &&
+      (!validExperienceEventPath(name, path) ||
+        properties !== undefined ||
+        productSlug !== undefined ||
+        value !== undefined ||
+        quantity !== undefined)
+    ) {
+      return Response.json({ error: { message: "Eveniment invalid." } }, { status: 400 });
+    }
     if (parsed.data.name === "navigation_click") {
       const knownPath = (path: string) =>
         isNavigationPath(path) &&

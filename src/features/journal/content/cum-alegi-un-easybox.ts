@@ -1,3 +1,4 @@
+import { journalEditorialPhoto } from "../media";
 import type { JournalArticle } from "../types";
 
 export const cumAlegiUnEasybox: JournalArticle = {
@@ -5,14 +6,10 @@ export const cumAlegiUnEasybox: JournalArticle = {
   theme: "magazin",
   tone: "delivery",
   published: "2026-12-21",
+  modified: "2026-12-22",
   order: 5,
-  hero: {
-    src: "/jurnal/partajare/alege-easybox.jpg",
-    width: 1200,
-    height: 630,
-    focus: "50% 50%",
-  },
-  shareImage: "/jurnal/partajare/alege-easybox.jpg",
+  hero: journalEditorialPhoto("alege-easybox"),
+  shareImage: "/jurnal/partajare/alege-easybox-editorial-v2.jpg",
   toc: true,
   cta: { kind: "delivery" },
   related: ["atelierul-de-personalizare", "cat-de-mica-e-o-cutiuta"],
@@ -26,8 +23,8 @@ export const cumAlegiUnEasybox: JournalArticle = {
       summary: "Pașii de pe hartă, tariful punctului ales și locul în care apare termenul estimat.",
       intro:
         "Uneori surpriza trebuie să rămână secretă până în ultimul moment, iar ridicarea de la locker poate fi cea mai comodă alegere. Poți alege SAMEDAY easybox în localitatea ta, verifica tariful disponibil și decide dacă ridici coletul în drum spre casă sau birou.",
-      heroAlt: "Colet pregătit pentru livrare, cu hârtie kraft, sfoară și etichetă",
-      heroCaption: "Imagine ilustrativă din pagina de livrare a magazinului.",
+      heroAlt: "Un colet mic în hârtie kraft, ridicat din compartimentul unui locker",
+      heroCaption: "Ridicarea unui colet de la locker. Scenă editorială ilustrativă.",
       shareText:
         "Harta, punctul, tariful și termenul estimat: cum alegi un easybox pentru cutiuța ta muzicală.",
       body: [
@@ -101,8 +98,8 @@ export const cumAlegiUnEasybox: JournalArticle = {
       summary: "The steps on the map, the rate for your locker and where the estimate is shown.",
       intro:
         "Sometimes a gift needs to remain a surprise until the last moment, and collecting it from a locker may be the most convenient choice. Pick an available SAMEDAY easybox in Romania, review the delivery rate and decide whether to collect the gift on your way home or from work.",
-      heroAlt: "A parcel prepared for delivery, wrapped in kraft paper with twine and a tag",
-      heroCaption: "Illustrative image from the shop's delivery page.",
+      heroAlt: "A small kraft-wrapped parcel being collected from a locker compartment",
+      heroCaption: "Collecting a parcel from a locker. Illustrative editorial scene.",
       shareText:
         "The map, the locker, the rate and the estimate: how to choose an easybox for your music box.",
       body: [

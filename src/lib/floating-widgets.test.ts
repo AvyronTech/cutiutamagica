@@ -26,7 +26,15 @@ describe("floating chat placement", () => {
       expect(floatingWidgetMode(path)).toBe("compact");
     for (const path of ["/produse", "/produse/", "/en/music-boxes", "/en/music-boxes/"])
       expect(floatingWidgetMode(path)).toBe("cart");
-    for (const path of ["/cos", "/en/cart", "/cont", "/auth", "/admin/orders", "/autentificare"])
+    for (const path of [
+      "/cos",
+      "/en/cart",
+      "/cont",
+      "/en/account",
+      "/auth",
+      "/admin/orders",
+      "/autentificare",
+    ])
       expect(floatingWidgetMode(path)).toBe("off");
   });
   it("lets the footer override the hero-cart exception and never requires a cart to reveal chapter 01", () => {

@@ -20,6 +20,7 @@ import {
   workshopMelodyTitle,
 } from "@/lib/workshop";
 import Preview from "@/components/workshop/Preview";
+import { PreviousPageLink } from "@/components/site/PreviousPageLink";
 import type { WorkshopCheckout } from "@/components/checkout/CheckoutPage";
 import { DesignPicker } from "@/components/workshop/DesignPicker";
 import PhotoEditor from "@/components/workshop/PhotoEditor";
@@ -196,8 +197,15 @@ function WorkshopPage() {
     ),
   );
   return (
-    <div className="workshop">
+    <div className="workshop workshop--page">
       <header className="work-intro">
+        <div className="work-intro__back">
+          <PreviousPageLink
+            fallbackTo="/produse"
+            fallbackLabel="Înapoi la cutiuțe"
+            className="page-back-link--dark"
+          />
+        </div>
         <Link to="/produse">{storeText("Colecția de cutiuțe")}</Link>
         <h1>
           {storeText("Cutiuța muzicală ")}

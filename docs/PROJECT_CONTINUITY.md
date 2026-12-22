@@ -158,3 +158,7 @@ Lot dedicat `codex/magic-gift-vote`, bază `08df887`. Migrare aditivă 119 local
 ## Lot de rafinare editorială și comercială · 21 decembrie 2026
 
 Ramura locală `codex/lovable-refinement-20261220` integrează Jurnalul Cutiuței, Cadou de departe, Arhiva colecțiilor, Can’t Help Falling in Love și scena universală. Registrul public de rute, sitemapurile, `llms.txt`, SEO Health Monitor și secțiunea administrativă Pagini și experiențe citesc aceleași date verificate. Migrațiile 144–147 sunt incrementale. [Raportul și pașii de publicare](qa/2026-12-21-cumulative-release-readiness.md).
+
+## Lot cumulativ storefront · 22 decembrie 2026
+
+Rafinările din ramura `codex/storefront-editorial-corporate-polish-20261222` reunesc Jurnalul, Melodii, Corporate, Atelier, Message Studio, Termeni, Despre noi, Cont și autentificarea. Măsurarea și indicatorii de conversie reutilizează registrul public RO/EN, GA4 cu consimțământ și agregarea internă (migrarea 0157). [Raport și handoff](qa/2026-12-22-cumulative-storefront-release.md).

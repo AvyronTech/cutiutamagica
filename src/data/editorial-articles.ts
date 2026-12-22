@@ -1,5 +1,6 @@
 /** Editorial content is intentionally independent of the live catalog and its mutable prices. */
 export const EDITORIAL_PUBLISHED = "2026-12-17";
+export const GUIDE_HUB_UPDATED = "2026-12-22";
 export const EDITORIAL_AUTHOR = "Redacția Cutiuța Magică";
 
 export type EditorialArticle = {

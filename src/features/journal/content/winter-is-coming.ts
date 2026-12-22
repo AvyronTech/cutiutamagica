@@ -1,4 +1,4 @@
-import { productPhoto } from "../media";
+import { productPhoto, journalEditorialPhoto } from "../media";
 import type { JournalArticle } from "../types";
 
 const bottom = { focus: "50% 100%", aspect: "16 / 15" };
@@ -9,11 +9,11 @@ export const winterIsComing: JournalArticle = {
   theme: "povesti",
   tone: "winter",
   published: "2026-12-21",
+  modified: "2026-12-22",
   order: 1,
   productId: "got-winter",
-  // Decupaj fără ornamentul de sus al fotografiei din magazin.
-  hero: { src: "/jurnal/hero-desktop.webp", width: 1120, height: 1050, focus: "50% 60%" },
-  shareImage: "/jurnal/partajare/winter-is-coming.jpg",
+  hero: journalEditorialPhoto("winter-is-coming"),
+  shareImage: "/jurnal/partajare/winter-is-coming-editorial-v2.jpg",
   toc: true,
   sources: [
     {
@@ -43,8 +43,9 @@ export const winterIsComing: JournalArticle = {
       intro:
         "Există lumi în care trei cuvinte sunt suficiente ca să-ți aduci aminte de tot. Pentru generații de spectatori ai serialului Game of Thrones, Winter Is Coming înseamnă Nordul, zidurile din Winterfell și familia Stark. Povestea acestei cutiuțe începe cu simbolurile din Westeros și continuă cu o melodie pe care o aduci la viață cu mâna ta.",
       heroAlt:
-        "Cutiuța muzicală Winter Is Coming deschisă, din lemn negru, cu lupul pe panoul din față, lângă o lumânare și cărți vechi",
-      heroCaption: "Winter Is Coming, cu capacul ridicat. Fotografie din galeria modelului.",
+        "Cutiuța Winter Is Coming deschisă, lângă o lanternă, la fereastra unui alcov de piatră cu pădure înzăpezită",
+      heroCaption:
+        "Winter Is Coming, într-un decor inspirat de Nord. Scenă editorială ilustrativă.",
       shareText:
         "Un lup, trei cuvinte și o manivelă: cutiuța muzicală Winter Is Coming, privită de aproape.",
       body: [
@@ -162,8 +163,8 @@ export const winterIsComing: JournalArticle = {
       intro:
         "Some fictional worlds come back to us in just three words. For generations of Game of Thrones viewers, Winter Is Coming evokes the North, the walls of Winterfell and the Stark family. The story of this music box begins with the symbols of Westeros and continues with a melody you bring to life by hand.",
       heroAlt:
-        "The Winter Is Coming music box in black wood, lid open, with the wolf on the front panel, beside a candle and old books",
-      heroCaption: "Winter Is Coming with the lid raised. Photograph from the model's gallery.",
+        "Winter Is Coming music box open beside a lantern in a stone window alcove overlooking a snowy forest",
+      heroCaption: "Winter Is Coming in a Northern-inspired setting. Illustrative editorial scene.",
       shareText:
         "A wolf, three words and a hand crank: the Winter Is Coming music box, seen up close.",
       body: [

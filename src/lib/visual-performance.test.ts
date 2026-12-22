@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { visualEffectsTier } from "./visual-performance";
+import { scenePixelRatio, visualEffectsTier } from "./visual-performance";
 
 describe("adaptive visual effects", () => {
   it("keeps the complete visual experience on capable devices", () => {
@@ -23,4 +23,11 @@ describe("adaptive visual effects", () => {
     expect(visualEffectsTier({ deviceMemory: 2 })).toBe("minimal");
     expect(visualEffectsTier({ reducedMotion: true })).toBe("minimal");
   });
+});
+
+it("keeps high-resolution render buffers within the selected pixel budget", () => {
+  expect(scenePixelRatio(390, 400, 3, 2, 1_800_000)).toBe(2);
+  expect(scenePixelRatio(900, 750, 2, 2, 3_000_000)).toBe(2);
+  const ratio = scenePixelRatio(2560, 1440, 2, 2.5, 6_000_000);
+  expect(ratio * ratio * 2560 * 1440).toBeCloseTo(6_000_000);
 });

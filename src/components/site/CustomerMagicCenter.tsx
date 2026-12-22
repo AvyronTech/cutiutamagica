@@ -1,3 +1,4 @@
+import { isEnglishStore, storeText } from "@/i18n/storefront";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, BellOff, Cake, CalendarDays, Gift, Sparkles, Star, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
@@ -114,7 +115,11 @@ export function CustomerMagicCenter({
     onSuccess: async (result) => {
       if (!isCurrentCustomer(client, accountId)) return;
       await refresh();
-      toast.success(`Codul ${result.code} este pregătit în cont.`);
+      toast.success(
+        isEnglishStore()
+          ? `Code ${result.code} is ready in your account.`
+          : `Codul ${result.code} este pregătit în cont.`,
+      );
     },
     onError: (error) => toast.error(error.message),
   });
@@ -123,7 +128,7 @@ export function CustomerMagicCenter({
   if (query.isLoading)
     return (
       <section className="customer-magic-center customer-account-status">
-        Se încarcă secțiunea…
+        {storeText("Se încarcă secțiunea…")}
       </section>
     );
   if (!query.data || query.isError)
@@ -133,13 +138,13 @@ export function CustomerMagicCenter({
         role="alert"
         hidden={!active}
       >
-        <p>Magic Stars și Calendarul cadourilor nu pot fi încărcate acum.</p>
+        <p>{storeText("Magic Stars și Calendarul cadourilor nu pot fi încărcate acum.")}</p>
         <button
           className="magic-button"
           onClick={() => void query.refetch()}
           disabled={query.isFetching}
         >
-          {query.isFetching ? "Se reîncearcă…" : "Reîncearcă"}
+          {query.isFetching ? storeText("Se reîncearcă…") : storeText("Reîncearcă")}
         </button>
       </section>
     );
@@ -172,9 +177,13 @@ export function CustomerMagicCenter({
       });
       await refresh();
       setProfileOpen(false);
-      toast.success("Profilul de cadouri a fost salvat.");
+      toast.success(storeText("Profilul de cadouri a fost salvat."));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Profilul nu a putut fi salvat.");
+      toast.error(
+        error instanceof Error
+          ? storeText(error.message)
+          : storeText("Profilul nu a putut fi salvat."),
+      );
     } finally {
       setProfileSaving(false);
     }
@@ -203,9 +212,13 @@ export function CustomerMagicCenter({
       target.reset();
       await refresh();
       setCalendarOpen(false);
-      toast.success("Momentul a fost adăugat în calendar.");
+      toast.success(storeText("Momentul a fost adăugat în calendar."));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Momentul nu a putut fi salvat.");
+      toast.error(
+        error instanceof Error
+          ? storeText(error.message)
+          : storeText("Momentul nu a putut fi salvat."),
+      );
     } finally {
       setCalendarSaving(false);
     }
@@ -221,9 +234,13 @@ export function CustomerMagicCenter({
         body: JSON.stringify({ month: Number(form.get("month")), day: Number(form.get("day")) }),
       });
       await refresh();
-      toast.success("Ziua ta magică a fost salvată.");
+      toast.success(storeText("Ziua ta magică a fost salvată."));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Data nu a putut fi salvată.");
+      toast.error(
+        error instanceof Error
+          ? storeText(error.message)
+          : storeText("Data nu a putut fi salvată."),
+      );
     } finally {
       setBirthdaySaving(false);
     }
@@ -237,9 +254,9 @@ export function CustomerMagicCenter({
       data-account-view={section}
       aria-label={
         section === "calendar"
-          ? "Calendarul cadourilor"
+          ? storeText("Calendarul cadourilor")
           : section === "profil"
-            ? "Preferințe pentru cadouri"
+            ? storeText("Preferințe pentru cadouri")
             : undefined
       }
       aria-labelledby={section === "beneficii" ? "magic-center-title" : undefined}
@@ -250,13 +267,19 @@ export function CustomerMagicCenter({
         </div>
         <div>
           <p className="catalog-eyebrow">
-            {data.program.enabled ? "Magic Rewards" : "Magic Rewards · momentan indisponibil"}
+            {data.program.enabled
+              ? "Magic Rewards"
+              : storeText("Magic Rewards · momentan indisponibil")}
           </p>
           <h2 id="magic-center-title">{data.account.availableStars} Magic Stars ✦</h2>
           <p>
             {remaining
-              ? `Încă ${remaining} ${remaining === 1 ? "stea" : "stele"} până la beneficiul de ${(data.program.rewardBani / 100).toLocaleString("ro-RO")} lei.`
-              : `Poți activa acum beneficiul de ${(data.program.rewardBani / 100).toLocaleString("ro-RO")} lei.`}
+              ? isEnglishStore()
+                ? `${remaining} more ${remaining === 1 ? "star" : "stars"} to unlock the ${data.program.rewardBani / 100} lei reward.`
+                : `Încă ${remaining} ${remaining === 1 ? "stea" : "stele"} până la beneficiul de ${(data.program.rewardBani / 100).toLocaleString("ro-RO")} lei.`
+              : isEnglishStore()
+                ? `You can now activate the ${data.program.rewardBani / 100} lei reward.`
+                : `Poți activa acum beneficiul de ${(data.program.rewardBani / 100).toLocaleString("ro-RO")} lei.`}
           </p>
         </div>
         <button
@@ -264,7 +287,8 @@ export function CustomerMagicCenter({
           disabled={remaining > 0 || redeem.isPending || !data.program.enabled}
           onClick={() => redeem.mutate()}
         >
-          <Gift size={16} /> Activează beneficiul
+          <Gift size={16} />
+          {storeText(" Activează beneficiul")}
         </button>
       </div>
 
@@ -273,27 +297,28 @@ export function CustomerMagicCenter({
           {usableRewards.map((reward) => (
             <article key={reward.id}>
               <strong>
-                {(reward.value_bani / 100).toLocaleString("ro-RO")} lei pentru următoarea comandă
+                {(reward.value_bani / 100).toLocaleString(isEnglishStore() ? "en-GB" : "ro-RO")}
+                {storeText(" lei pentru următoarea comandă")}
               </strong>
               <code>{reward.code}</code>
               <small>
-                Valabil până la{" "}
-                {new Intl.DateTimeFormat("ro-RO", { dateStyle: "medium" }).format(
-                  new Date(reward.expires_at),
-                )}
+                {storeText("Valabil până la")}{" "}
+                {new Intl.DateTimeFormat(isEnglishStore() ? "en-GB" : "ro-RO", {
+                  dateStyle: "medium",
+                }).format(new Date(reward.expires_at))}
               </small>
               <button
                 type="button"
                 onClick={async () => {
                   try {
                     await navigator.clipboard.writeText(reward.code);
-                    toast.success("Codul a fost copiat.");
+                    toast.success(storeText("Codul a fost copiat."));
                   } catch {
-                    toast.error("Copiază codul afișat pentru a-l folosi la comandă.");
+                    toast.error(storeText("Copiază codul afișat pentru a-l folosi la comandă."));
                   }
                 }}
               >
-                Copiază codul
+                {storeText("Copiază codul")}
               </button>
             </article>
           ))}
@@ -301,13 +326,15 @@ export function CustomerMagicCenter({
       )}
 
       <details className="customer-star-history" hidden={section !== "beneficii"}>
-        <summary>Ultimele activități Magic Stars</summary>
+        <summary>{storeText("Ultimele activități Magic Stars")}</summary>
         {data.ledger.slice(0, 5).map((item) => (
           <div key={item.id}>
             <span>
-              {item.source_type === "reward_activity"
-                ? (item.note ?? "Activitate Magic Rewards")
-                : (reasonLabels[item.reason] ?? item.note ?? "Magic Stars")}
+              {storeText(
+                item.source_type === "reward_activity"
+                  ? (item.note ?? "Activitate Magic Rewards")
+                  : (reasonLabels[item.reason] ?? item.note ?? "Magic Stars"),
+              )}
             </span>
             <strong>
               {item.delta > 0 ? "+" : ""}
@@ -315,15 +342,17 @@ export function CustomerMagicCenter({
             </strong>
           </div>
         ))}
-        {!data.ledger.length && <p>Prima stea apare după un moment eligibil confirmat.</p>}
+        {!data.ledger.length && (
+          <p>{storeText("Prima stea apare după un moment eligibil confirmat.")}</p>
+        )}
       </details>
 
       <div className="customer-magic-center__grid">
         <article id="calendar" hidden={section !== "calendar"}>
           <div className="customer-magic-center__heading">
             <div>
-              <p className="catalog-eyebrow">Calendarul cadourilor</p>
-              <h2>Momentele care merită păstrate</h2>
+              <p className="catalog-eyebrow">{storeText("Calendarul cadourilor")}</p>
+              <h2>{storeText("Momentele care merită păstrate")}</h2>
             </div>
             <button
               type="button"
@@ -331,7 +360,7 @@ export function CustomerMagicCenter({
               aria-controls="customer-calendar-form"
               onClick={() => setCalendarOpen((value) => !value)}
             >
-              <CalendarDays size={16} /> {calendarOpen ? "Închide" : "Adaugă"}
+              <CalendarDays size={16} /> {calendarOpen ? storeText("Închide") : storeText("Adaugă")}
             </button>
           </div>
           {calendarOpen && (
@@ -341,33 +370,33 @@ export function CustomerMagicCenter({
               onSubmit={(event) => void addEvent(event)}
             >
               <label className="customer-field">
-                Pentru cine
+                {storeText("Pentru cine")}
                 <input
                   name="personName"
-                  aria-label="Persoana căreia îi dăruiești"
+                  aria-label={storeText("Persoana căreia îi dăruiești")}
                   required
                   maxLength={80}
                   placeholder="Maria"
                 />
               </label>
-              <select name="occasion" aria-label="Ocazia" defaultValue="birthday">
+              <select name="occasion" aria-label={storeText("Ocazia")} defaultValue="birthday">
                 {Object.entries(occasions).map(([value, label]) => (
                   <option value={value} key={value}>
-                    {label}
+                    {storeText(label)}
                   </option>
                 ))}
               </select>
               <label className="customer-field">
-                Data momentului
-                <input name="date" type="date" aria-label="Data momentului" required />
+                {storeText("Data momentului")}
+                <input name="date" type="date" aria-label={storeText("Data momentului")} required />
               </label>
-              <small>Moment anual: păstrăm ziua și luna, fără an.</small>
+              <small>{storeText("Moment anual: păstrăm ziua și luna, fără an.")}</small>
               <label>
-                <input name="emailEnabled" type="checkbox" defaultChecked /> E-mail cu 7 și 3 zile
-                înainte
+                <input name="emailEnabled" type="checkbox" defaultChecked />
+                {storeText(" E-mail cu 7 și 3 zile înainte")}
               </label>
               <button className="magic-button" disabled={calendarSaving}>
-                {calendarSaving ? "Se salvează…" : "Salvează momentul"}
+                {storeText(calendarSaving ? "Se salvează…" : "Salvează momentul")}
               </button>
             </form>
           )}
@@ -378,11 +407,14 @@ export function CustomerMagicCenter({
                   <span>
                     <strong>{event.personName}</strong>
                     <small>
-                      {occasions[event.occasion]} · {String(event.eventDay).padStart(2, "0")}/
+                      {storeText(occasions[event.occasion])} ·{" "}
+                      {String(event.eventDay).padStart(2, "0")}/
                       {String(event.eventMonth).padStart(2, "0")}
                       {event.emailEnabled
-                        ? ` · memento cu ${event.reminderDays.join(" și ")} zile înainte`
-                        : " · mementouri oprite"}
+                        ? isEnglishStore()
+                          ? ` · reminder ${event.reminderDays.join(" and ")} days beforehand`
+                          : ` · memento cu ${event.reminderDays.join(" și ")} zile înainte`
+                        : storeText(" · mementouri oprite")}
                     </small>
                   </span>
                   <span className="customer-calendar-actions">
@@ -390,8 +422,8 @@ export function CustomerMagicCenter({
                       type="button"
                       aria-label={
                         event.emailEnabled
-                          ? `Oprește mementourile pentru ${event.personName}`
-                          : `Activează mementourile pentru ${event.personName}`
+                          ? `${storeText("Oprește mementourile pentru")} ${event.personName}`
+                          : `${storeText("Activează mementourile pentru")} ${event.personName}`
                       }
                       disabled={calendarActionPending}
                       onClick={async () => {
@@ -404,14 +436,14 @@ export function CustomerMagicCenter({
                           await refresh();
                           toast.success(
                             event.emailEnabled
-                              ? "Mementourile au fost oprite."
-                              : "Mementourile au fost activate.",
+                              ? storeText("Mementourile au fost oprite.")
+                              : storeText("Mementourile au fost activate."),
                           );
                         } catch (error) {
                           toast.error(
                             error instanceof Error
-                              ? error.message
-                              : "Preferința nu a putut fi salvată.",
+                              ? storeText(error.message)
+                              : storeText("Preferința nu a putut fi salvată."),
                           );
                         } finally {
                           setCalendarActionPending(false);
@@ -422,7 +454,7 @@ export function CustomerMagicCenter({
                     </button>
                     <button
                       type="button"
-                      aria-label={`Șterge momentul pentru ${event.personName}`}
+                      aria-label={`${storeText("Șterge momentul pentru")} ${event.personName}`}
                       disabled={calendarActionPending}
                       onClick={async () => {
                         setCalendarActionPending(true);
@@ -431,12 +463,12 @@ export function CustomerMagicCenter({
                             method: "DELETE",
                           });
                           await refresh();
-                          toast.success("Momentul a fost șters.");
+                          toast.success(storeText("Momentul a fost șters."));
                         } catch (error) {
                           toast.error(
                             error instanceof Error
-                              ? error.message
-                              : "Momentul nu a putut fi șters.",
+                              ? storeText(error.message)
+                              : storeText("Momentul nu a putut fi șters."),
                           );
                         } finally {
                           setCalendarActionPending(false);
@@ -449,7 +481,7 @@ export function CustomerMagicCenter({
                 </div>
               ))
             ) : (
-              <p>Adaugă primul moment și îți amintim discret, la timp.</p>
+              <p>{storeText("Adaugă primul moment și îți amintim discret, la timp.")}</p>
             )}
           </div>
         </article>
@@ -457,8 +489,8 @@ export function CustomerMagicCenter({
         <article hidden={section !== "profil"}>
           <div className="customer-magic-center__heading">
             <div>
-              <p className="catalog-eyebrow">Profil de cadouri</p>
-              <h2>Preferințele tale</h2>
+              <p className="catalog-eyebrow">{storeText("Profil de cadouri")}</p>
+              <h2>{storeText("Preferințele tale")}</h2>
             </div>
             <button
               type="button"
@@ -467,7 +499,11 @@ export function CustomerMagicCenter({
               onClick={() => setProfileOpen((value) => !value)}
             >
               <Sparkles size={16} />{" "}
-              {profileOpen ? "Închide" : data.profile?.completed ? "Actualizează" : "Completează"}
+              {profileOpen
+                ? storeText("Închide")
+                : data.profile?.completed
+                  ? storeText("Actualizează")
+                  : storeText("Completează")}
             </button>
           </div>
           {profileOpen && (
@@ -477,11 +513,11 @@ export function CustomerMagicCenter({
               onSubmit={(event) => void saveProfile(event)}
             >
               <label className="customer-field">
-                Pentru cine dăruiești
+                {storeText("Pentru cine dăruiești")}
                 <input
                   name="recipients"
-                  aria-label="Pentru cine dăruiești"
-                  placeholder="Pentru cine: iubită, mamă, colegă"
+                  aria-label={storeText("Pentru cine dăruiești")}
+                  placeholder={storeText("Pentru cine: iubită, mamă, colegă")}
                   defaultValue={
                     Array.isArray(data.profile?.preferences.recipients)
                       ? data.profile?.preferences.recipients.join(", ")
@@ -490,11 +526,11 @@ export function CustomerMagicCenter({
                 />
               </label>
               <label className="customer-field">
-                Ocazii preferate
+                {storeText("Ocazii preferate")}
                 <input
                   name="occasions"
-                  aria-label="Ocazii preferate"
-                  placeholder="Ocazii: aniversare, Crăciun"
+                  aria-label={storeText("Ocazii preferate")}
+                  placeholder={storeText("Ocazii: aniversare, Crăciun")}
                   defaultValue={
                     Array.isArray(data.profile?.preferences.occasions)
                       ? data.profile.preferences.occasions.join(", ")
@@ -503,11 +539,11 @@ export function CustomerMagicCenter({
                 />
               </label>
               <label className="customer-field">
-                Teme preferate
+                {storeText("Teme preferate")}
                 <input
                   name="themes"
-                  aria-label="Teme preferate"
-                  placeholder="Teme preferate: fantasy, pisici"
+                  aria-label={storeText("Teme preferate")}
+                  placeholder={storeText("Teme preferate: fantasy, pisici")}
                   defaultValue={
                     Array.isArray(data.profile?.preferences.themes)
                       ? data.profile.preferences.themes.join(", ")
@@ -515,9 +551,9 @@ export function CustomerMagicCenter({
                   }
                 />
               </label>
-              <small>Separă opțiunile prin virgulă.</small>
+              <small>{storeText("Separă opțiunile prin virgulă.")}</small>
               <button className="magic-button" disabled={profileSaving}>
-                {profileSaving ? "Se salvează…" : "Salvează profilul"}
+                {storeText(profileSaving ? "Se salvează…" : "Salvează profilul")}
               </button>
             </form>
           )}
@@ -525,22 +561,22 @@ export function CustomerMagicCenter({
             <span>
               <Cake size={15} aria-hidden />
               <span>
-                <strong>Ziua ta magică</strong>
+                <strong>{storeText("Ziua ta magică")}</strong>
                 <small>
                   {birthdayActivity
-                    ? `+${birthdayActivity.stars} ✦ o dată pe an · zi și lună`
-                    : "Păstrăm numai ziua și luna"}
+                    ? `+${birthdayActivity.stars} ✦ ${storeText("o dată pe an · zi și lună")}`
+                    : storeText("Păstrăm numai ziua și luna")}
                 </small>
               </span>
             </span>
             <select
               name="day"
-              aria-label="Ziua nașterii"
+              aria-label={storeText("Ziua nașterii")}
               defaultValue={data.birthday?.day ?? ""}
               required
             >
               <option value="" disabled>
-                Zi
+                {storeText("Zi")}
               </option>
               {Array.from({ length: 31 }, (_, index) => index + 1).map((day) => (
                 <option key={day} value={day}>
@@ -550,21 +586,21 @@ export function CustomerMagicCenter({
             </select>
             <select
               name="month"
-              aria-label="Luna nașterii"
+              aria-label={storeText("Luna nașterii")}
               defaultValue={data.birthday?.month ?? ""}
               required
             >
               <option value="" disabled>
-                Lună
+                {storeText("Lună")}
               </option>
               {monthNames.map((month, index) => (
-                <option key={month} value={index + 1}>
-                  {month}
+                <option key={storeText(month)} value={index + 1}>
+                  {storeText(month)}
                 </option>
               ))}
             </select>
             <button disabled={birthdaySaving}>
-              {birthdaySaving ? "Se salvează…" : "Salvează"}
+              {birthdaySaving ? storeText("Se salvează…") : storeText("Salvează")}
             </button>
           </form>
 
@@ -584,12 +620,14 @@ export function CustomerMagicCenter({
                   await refresh();
                   toast.success(
                     enabled
-                      ? "Noutățile despre stelele tale sunt active."
-                      : "Noutățile despre stele au fost oprite.",
+                      ? storeText("Noutățile despre stelele tale sunt active.")
+                      : storeText("Noutățile despre stele au fost oprite."),
                   );
                 } catch (error) {
                   toast.error(
-                    error instanceof Error ? error.message : "Preferința nu a putut fi salvată.",
+                    error instanceof Error
+                      ? storeText(error.message)
+                      : storeText("Preferința nu a putut fi salvată."),
                   );
                 } finally {
                   setEmailSaving(false);
@@ -597,16 +635,17 @@ export function CustomerMagicCenter({
               }}
             />
             <span>
-              Primește un singur e-mail despre stelele câștigate într-o zi. Poți opri oricând
-              mesajele.
+              {storeText(
+                "Primește un singur e-mail despre stelele câștigate într-o zi. Poți opri oricând mesajele.",
+              )}
             </span>
           </label>
         </article>
       </div>
       <div className="customer-reward-activities" hidden={section !== "beneficii"}>
         <div>
-          <p className="catalog-eyebrow">Activități disponibile</p>
-          <h3>Fiecare gest are o valoare clară.</h3>
+          <p className="catalog-eyebrow">{storeText("Activități disponibile")}</p>
+          <h3>{storeText("Fiecare gest are o valoare clară.")}</h3>
         </div>
         <div>
           {data.activities
@@ -614,9 +653,12 @@ export function CustomerMagicCenter({
             .map((activity) => (
               <span key={activity.code}>
                 <strong>+{activity.stars} ✦</strong>
-                <span>{activity.name}</span>
+                <span>{storeText(activity.name)}</span>
                 {activity.code === "social_share" && activity.periodLimit > 0 ? (
-                  <small>max. {activity.periodLimit}/zi</small>
+                  <small>
+                    max. {activity.periodLimit}
+                    {storeText("/zi")}
+                  </small>
                 ) : null}
               </span>
             ))}

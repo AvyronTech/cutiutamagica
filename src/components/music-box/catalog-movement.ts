@@ -1,4 +1,5 @@
 import * as T from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 // Reference orientation: lid hinges behind the drum (-Z), handle on the right (+X).
@@ -8,9 +9,11 @@ export function catalogMovement() {
   const buckets = new Map<T.Material, T.BufferGeometry[]>();
   const finish = (color: number, metalness: number, roughness: number) =>
     new T.MeshStandardMaterial({ color, metalness, roughness });
-  const casting = finish(0x696963, 0.65, 0.48);
+  const casting = finish(0x54514d, 0.64, 0.48);
   const nickel = finish(0xe4ddd2, 0.87, 0.27);
-  const steel = finish(0x67696b, 0.77, 0.36);
+  const steel = finish(0x737779, 0.83, 0.31);
+  const combSteel = finish(0xa6a7a5, 0.88, 0.32);
+  const drumMetal = finish(0xd8c9af, 0.91, 0.24);
   const black = finish(0x363533, 0.52, 0.45);
   function add(g: T.BufferGeometry, mat: T.Material, x: number, y: number, z: number) {
     const geometry = g.index ? g.toNonIndexed() : g;
@@ -104,7 +107,7 @@ export function catalogMovement() {
   const cx = 9,
     cy = 7.6,
     r = 5.45;
-  rod(nickel, r, 22, cx, cy, 1.7, "z");
+  rod(drumMetal, r, 22, cx, cy, 1.7, "z");
   for (const z of [-9.6, 13]) rod(steel, r + 0.12, 1, cx, cy, z, "z");
   for (const z of [-14.6, 15.2]) {
     block(casting, 5.3, 5.8, 2.4, cx, 4.6, z);
@@ -126,7 +129,7 @@ export function catalogMovement() {
     for (let beat = 0; beat < 4; beat++) {
       const a = track * 2.39 + beat * (1.46 + (track % 3) * 0.065);
       add(
-        new T.CylinderGeometry(0.21, 0.32, 0.78, 6).rotateZ(-a),
+        new T.CylinderGeometry(0.21, 0.32, 0.78, 12).rotateZ(-a),
         nickel,
         cx + (r + 0.26) * Math.sin(a),
         cy + (r + 0.26) * Math.cos(a),
@@ -139,7 +142,13 @@ export function catalogMovement() {
   for (let i = 0; i < 18; i++) {
     const z = -8.9 + i * 1.24,
       length = 17.8 + i * 0.055;
-    add(new T.BoxGeometry(length, 0.48, 1.05).rotateZ(0.071), steel, -14 + length / 2, 6.93, z);
+    add(
+      new RoundedBoxGeometry(length, 0.48, 1.05, 1, 0.09).rotateZ(0.071),
+      combSteel,
+      -14 + length / 2,
+      6.93,
+      z,
+    );
   }
   for (const z of [-5.3, 9]) screw(-17.7, 6.5, z, 2.65);
   for (const [x, z] of [

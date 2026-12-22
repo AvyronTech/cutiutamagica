@@ -1,9 +1,10 @@
+import { trackGrowthEvent } from "@/lib/growth-events";
 import { useNavigate } from "@tanstack/react-router";
 import {
   Check,
   Copy,
   Heart,
-  PenLine,
+  Mail,
   Search,
   Share2,
   SlidersHorizontal,
@@ -58,6 +59,15 @@ const emptyFilters: MessageFilters = {
 };
 
 type Row = { key: string; text: string; message?: MagicMessage };
+
+function scrollToLibrarySection(id: string) {
+  requestAnimationFrame(() => {
+    document.getElementById(id)?.scrollIntoView({
+      block: "start",
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    });
+  });
+}
 
 export function LibraryPage() {
   const { lang, tr } = useMagicLang();
@@ -132,12 +142,16 @@ export function LibraryPage() {
     setVisible(PAGE);
   };
   const activeFilters = Object.values(filters).filter(Boolean).length;
+  const activeCategories = Object.entries(filters).filter(
+    ([name, value]) => name !== "q" && value,
+  ).length;
   const updateFavorites = (next: Favorite[]) => {
     setFavorites(next);
     saveFavorites(next);
   };
   const go = (to: "composer" | "/felicitari-personalizate", row: Row) => {
     if (to === "composer") {
+      trackGrowthEvent("message_compose");
       if (row.message)
         setFilters({
           ...emptyFilters,
@@ -147,13 +161,10 @@ export function LibraryPage() {
           length: row.message.length,
         });
       setComposer({ text: row.text, key: Date.now() });
-      requestAnimationFrame(() =>
-        document
-          .getElementById("magic-message-composer")
-          ?.scrollIntoView({ block: "start", behavior: "smooth" }),
-      );
+      scrollToLibrarySection("magic-message-composer");
       return;
     }
+    trackGrowthEvent("message_to_card");
     sendTransfer({
       text: row.text,
       productSlug,
@@ -185,35 +196,76 @@ export function LibraryPage() {
 
   return (
     <MagicShell tool="library">
-      <section
-        className="mgx-glass mgx-panel"
+      <form
+        className="mgx-glass mgx-panel mgx-library-panel"
+        role="search"
         aria-label={tr("Caută în bibliotecă", "Search the library")}
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (activeFilters) trackGrowthEvent("message_search");
+          setVisible(PAGE);
+          scrollToLibrarySection("magic-message-results");
+        }}
       >
-        <div className="mgx-search">
-          <Search aria-hidden />
-          <input
-            type="search"
-            value={filters.q ?? ""}
-            maxLength={INPUT_LIMITS.search}
-            onChange={(event) => set({ q: cleanInput(event.target.value, INPUT_LIMITS.search) })}
-            placeholder={tr(
-              "Caută un cuvânt: mamă, dor, colind…",
-              "Search a word: mum, miss, carol…",
-            )}
-            aria-label={tr("Caută în mesaje", "Search messages")}
-          />
+        <div className="mgx-library-search">
+          <div className="mgx-search">
+            <Search aria-hidden />
+            <input
+              type="search"
+              value={filters.q ?? ""}
+              maxLength={INPUT_LIMITS.search}
+              onChange={(event) => set({ q: cleanInput(event.target.value, INPUT_LIMITS.search) })}
+              placeholder={tr("Mamă, dor, aniversare…", "Mum, love, birthday…")}
+              aria-label={tr("Caută în mesaje", "Search messages")}
+            />
+          </div>
+          <button type="submit" className="mgx-btn mgx-btn--small mgx-library-search__submit">
+            <Search aria-hidden />
+            {tr("Caută", "Search")}
+          </button>
         </div>
-        <div className="mgx-filters" data-open={filtersOpen}>
+        <div className="mgx-library-toolbar">
           <button
             type="button"
-            className="mgx-btn mgx-filters__toggle"
+            className="mgx-btn mgx-btn--small mgx-library-favorites"
+            aria-pressed={onlyFavorites}
+            onClick={() => {
+              setOnlyFavorites((value) => !value);
+              setVisible(PAGE);
+            }}
+          >
+            <Heart aria-hidden />
+            <span>
+              {tr("Preferatele mele", "My favourites")} ({favorites.length})
+            </span>
+          </button>
+          <button
+            type="button"
+            className="mgx-btn mgx-btn--gold mgx-library-compose"
+            onClick={() => {
+              trackGrowthEvent("message_compose");
+              setComposer({ key: Date.now() });
+              scrollToLibrarySection("magic-message-composer");
+            }}
+          >
+            <Sparkles aria-hidden />
+            <span>{tr("Creează un mesaj", "Compose a message")}</span>
+          </button>
+          <button
+            type="button"
+            className="mgx-btn mgx-btn--small mgx-filters__toggle"
             aria-expanded={filtersOpen}
+            aria-controls="magic-library-filters"
             onClick={() => setFiltersOpen((open) => !open)}
           >
             <SlidersHorizontal aria-hidden />
-            {tr("Filtre", "Filters")}
-            {activeFilters > 0 && ` (${activeFilters})`}
+            <span>
+              {tr("Filtre", "Filters")}
+              {activeCategories > 0 && ` (${activeCategories})`}
+            </span>
           </button>
+        </div>
+        <div id="magic-library-filters" className="mgx-filters" hidden={!filtersOpen}>
           <div className="mgx-grid">
             {select("occasion", tr("Ocazie", "Occasion"), OCCASIONS)}
             {select("recipient", tr("Pentru cine", "For whom"), RECIPIENTS)}
@@ -223,216 +275,210 @@ export function LibraryPage() {
             {select("season", tr("Sezon", "Season"), SEASONS)}
           </div>
         </div>
-        <div className="mgx-row" style={{ marginTop: "0.9rem" }}>
-          <button
-            type="button"
-            className="mgx-btn mgx-btn--gold"
-            onClick={() => setComposer({ key: Date.now() })}
-          >
-            <Sparkles aria-hidden />
-            {tr("Creează un mesaj", "Compose a message")}
-          </button>
-          <button
-            type="button"
-            className="mgx-btn mgx-btn--small"
-            aria-pressed={onlyFavorites}
-            onClick={() => {
-              setOnlyFavorites((value) => !value);
-              setVisible(PAGE);
-            }}
-          >
-            <Heart aria-hidden />
-            {tr("Preferatele mele", "My favourites")} ({favorites.length})
-          </button>
-          {activeFilters > 0 && (
-            <button
-              type="button"
-              className="mgx-btn mgx-btn--small"
-              onClick={() => set(emptyFilters)}
-            >
-              {tr("Șterge filtrele", "Clear filters")}
-            </button>
-          )}
-          {onlyFavorites && favorites.length > 0 && (
-            <button
-              type="button"
-              className="mgx-btn mgx-btn--small"
-              onClick={() => {
-                if (
-                  window.confirm(
-                    tr(
-                      "Ștergi toate mesajele preferate de pe acest dispozitiv?",
-                      "Delete all favourite messages from this device?",
-                    ),
-                  )
-                )
-                  updateFavorites([]);
-              }}
-            >
-              <Trash2 aria-hidden />
-              {tr("Șterge preferatele", "Delete favourites")}
-            </button>
-          )}
-        </div>
-      </section>
-
-      {(composer || (!onlyFavorites && rows.length === 0 && loadState === "ready")) && (
-        <MessageComposer
-          key={composer?.key ?? JSON.stringify(deferred)}
-          corpus={corpus}
-          filters={deferred}
-          initialText={composer?.text}
-          productSlug={productSlug}
-          onFavorite={() => setFavorites(readFavorites())}
-        />
-      )}
-      <div className="mgx-bar">
-        <p role="status">
-          <strong>{rows.length}</strong>{" "}
-          {rows.length === 1 ? tr("mesaj", "message") : tr("mesaje", "messages")}
-          {loadState === "loading" &&
-            ` · ${tr("se încarcă restul bibliotecii…", "loading the rest of the library…")}`}
-          {loadState === "failed" && (
-            <>
-              {" · "}
-              {tr(
-                "restul bibliotecii nu s-a încărcat.",
-                "the rest of the library did not load.",
-              )}{" "}
-              <button type="button" className="mgx-link" onClick={load}>
-                {tr("Reîncearcă", "Try again")}
+        {(activeFilters > 0 || (onlyFavorites && favorites.length > 0)) && (
+          <div className="mgx-library-reset">
+            {activeFilters > 0 && (
+              <button
+                type="button"
+                className="mgx-btn mgx-btn--small mgx-library-reset__button"
+                onClick={() => set(emptyFilters)}
+              >
+                {tr("Șterge filtrele", "Clear filters")}
               </button>
-            </>
-          )}
-        </p>
-        <label>
-          <span className="sr-only">{tr("Ordonează", "Sort")}</span>
-          <select value={sort} onChange={(event) => setSort(event.target.value as MessageSort)}>
-            <option value="relevance">{tr("Cele mai potrivite", "Best match")}</option>
-            <option value="short">{tr("Cele mai scurte", "Shortest first")}</option>
-            <option value="long">{tr("Cele mai lungi", "Longest first")}</option>
-            <option value="az">{tr("Alfabetic", "Alphabetical")}</option>
-          </select>
-        </label>
-      </div>
+            )}
+            {onlyFavorites && favorites.length > 0 && (
+              <button
+                type="button"
+                className="mgx-btn mgx-btn--small mgx-library-reset__button"
+                onClick={() => {
+                  if (
+                    window.confirm(
+                      tr(
+                        "Ștergi toate mesajele preferate de pe acest dispozitiv?",
+                        "Delete all favourite messages from this device?",
+                      ),
+                    )
+                  )
+                    updateFavorites([]);
+                }}
+              >
+                <Trash2 aria-hidden />
+                {tr("Șterge preferatele", "Delete favourites")}
+              </button>
+            )}
+          </div>
+        )}
+      </form>
 
-      {rows.length === 0 ? (
-        <div className="mgx-glass mgx-empty">
-          <p className="mgx-h2">
-            {onlyFavorites
-              ? tr("Nu ai încă mesaje preferate", "You have no favourite messages yet")
-              : tr("Niciun mesaj nu se potrivește", "No message matches")}
+      <div id="magic-message-results" className="mgx-library-results">
+        {(composer || (!onlyFavorites && rows.length === 0 && loadState === "ready")) && (
+          <MessageComposer
+            key={composer?.key ?? JSON.stringify(deferred)}
+            corpus={corpus}
+            filters={deferred}
+            initialText={composer?.text}
+            productSlug={productSlug}
+            onFavorite={() => setFavorites(readFavorites())}
+          />
+        )}
+        <div className="mgx-bar">
+          <p role="status">
+            <strong>{rows.length}</strong>{" "}
+            {rows.length === 1 ? tr("mesaj", "message") : tr("mesaje", "messages")}
+            {loadState === "loading" &&
+              ` · ${tr("se încarcă restul bibliotecii…", "loading the rest of the library…")}`}
+            {loadState === "failed" && (
+              <>
+                {" · "}
+                {tr(
+                  "restul bibliotecii nu s-a încărcat.",
+                  "the rest of the library did not load.",
+                )}{" "}
+                <button type="button" className="mgx-link" onClick={load}>
+                  {tr("Reîncearcă", "Try again")}
+                </button>
+              </>
+            )}
           </p>
-          <p className="mgx-muted">
-            {onlyFavorites
-              ? tr(
-                  "Apasă pe inimă la un mesaj ca să-l păstrezi aici.",
-                  "Tap the heart on a message to keep it here.",
-                )
-              : tr(
-                  "Am pregătit mai sus un mesaj pe care îl poți adapta alegerilor tale.",
-                  "We have prepared a message above that you can adapt to your preferences.",
-                )}
-          </p>
+          <label>
+            <span className="sr-only">{tr("Ordonează", "Sort")}</span>
+            <select value={sort} onChange={(event) => setSort(event.target.value as MessageSort)}>
+              <option value="relevance">{tr("Cele mai potrivite", "Best match")}</option>
+              <option value="short">{tr("Cele mai scurte", "Shortest first")}</option>
+              <option value="long">{tr("Cele mai lungi", "Longest first")}</option>
+              <option value="az">{tr("Alfabetic", "Alphabetical")}</option>
+            </select>
+          </label>
         </div>
-      ) : (
-        <ul className="mgx-notes">
-          {rows.slice(0, visible).map((row) => {
-            const favorite = favoriteKeys.has(row.key);
-            return (
-              <li key={row.key} className="mgx-note">
-                <p className="mgx-note__text">{row.text}</p>
-                {row.message && (
-                  <ul className="mgx-note__tags" aria-label={tr("Categorii", "Categories")}>
-                    <li>{label(OCCASIONS, row.message.occasion, lang)}</li>
-                    <li>{label(RECIPIENTS, row.message.recipient, lang)}</li>
-                    <li>{label(TONES, row.message.tone, lang)}</li>
-                  </ul>
-                )}
-                <div className="mgx-note__actions">
-                  <button
-                    type="button"
-                    className="mgx-btn mgx-btn--small mgx-btn--ink"
-                    onClick={async () => {
-                      if (await copyText(row.text)) flash(`copy:${row.key}`);
-                    }}
-                  >
-                    {flashed === `copy:${row.key}` ? <Check aria-hidden /> : <Copy aria-hidden />}
-                    {flashed === `copy:${row.key}` ? tr("Copiat", "Copied") : tr("Copiază", "Copy")}
-                  </button>
-                  <button
-                    type="button"
-                    className="mgx-btn mgx-btn--small mgx-btn--ink"
-                    aria-pressed={favorite}
-                    aria-label={
-                      favorite
-                        ? tr("Scoate din preferate", "Remove from favourites")
-                        : tr("Adaugă la preferate", "Add to favourites")
-                    }
-                    onClick={() =>
-                      updateFavorites(
-                        toggleFavorite(
-                          favorites,
-                          row.message ? { key: row.key } : { key: row.key, text: row.text },
-                        ),
-                      )
-                    }
-                  >
-                    <Heart aria-hidden fill={favorite ? "currentColor" : "none"} />
-                  </button>
-                  {nativeShare ? (
-                    <button
-                      type="button"
-                      className="mgx-btn mgx-btn--small mgx-btn--ink"
-                      aria-label={tr("Distribuie mesajul", "Share the message")}
-                      onClick={() => void shareText(row.text)}
-                    >
-                      <Share2 aria-hidden />
-                    </button>
-                  ) : (
-                    <a
-                      className="mgx-btn mgx-btn--small mgx-btn--ink"
-                      href={whatsappShareUrl(row.text)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={tr("Trimite pe WhatsApp", "Send on WhatsApp")}
-                    >
-                      <Share2 aria-hidden />
-                    </a>
+
+        {rows.length === 0 ? (
+          <div className="mgx-glass mgx-empty">
+            <p className="mgx-h2">
+              {onlyFavorites
+                ? tr("Nu ai încă mesaje preferate", "You have no favourite messages yet")
+                : tr("Niciun mesaj nu se potrivește", "No message matches")}
+            </p>
+            <p className="mgx-muted">
+              {onlyFavorites
+                ? tr(
+                    "Apasă pe inimă la un mesaj ca să-l păstrezi aici.",
+                    "Tap the heart on a message to keep it here.",
+                  )
+                : tr(
+                    "Am pregătit mai sus un mesaj pe care îl poți adapta alegerilor tale.",
+                    "We have prepared a message above that you can adapt to your preferences.",
                   )}
-                  <button
-                    type="button"
-                    className="mgx-btn mgx-btn--small mgx-btn--ink"
-                    onClick={() => go("composer", row)}
-                  >
-                    <Sparkles aria-hidden />
-                    {tr("Personalizează", "Personalise")}
-                  </button>
-                  <button
-                    type="button"
-                    className="mgx-btn mgx-btn--small mgx-btn--ink"
-                    onClick={() => go("/felicitari-personalizate", row)}
-                  >
-                    <PenLine aria-hidden />
-                    {tr("Pe felicitare", "On a card")}
-                  </button>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {rows.length > visible && (
-        <div className="mgx-more">
-          <button
-            type="button"
-            className="mgx-btn mgx-btn--gold"
-            onClick={() => setVisible((n) => n + PAGE)}
-          >
-            {tr("Arată mai multe mesaje", "Show more messages")}
-          </button>
-        </div>
-      )}
+            </p>
+          </div>
+        ) : (
+          <ul className="mgx-notes">
+            {rows.slice(0, visible).map((row) => {
+              const favorite = favoriteKeys.has(row.key);
+              return (
+                <li key={row.key} className="mgx-note mgx-note--library">
+                  {row.message && (
+                    <ul className="mgx-note__tags" aria-label={tr("Categorii", "Categories")}>
+                      <li>{label(OCCASIONS, row.message.occasion, lang)}</li>
+                      <li>{label(RECIPIENTS, row.message.recipient, lang)}</li>
+                      <li>{label(TONES, row.message.tone, lang)}</li>
+                    </ul>
+                  )}
+                  <p className="mgx-note__text">{row.text}</p>
+                  <div className="mgx-note__actions">
+                    <div className="mgx-note__utility">
+                      <button
+                        type="button"
+                        className="mgx-btn mgx-btn--small mgx-btn--ink"
+                        onClick={async () => {
+                          if (await copyText(row.text)) flash(`copy:${row.key}`);
+                        }}
+                      >
+                        {flashed === `copy:${row.key}` ? (
+                          <Check aria-hidden />
+                        ) : (
+                          <Copy aria-hidden />
+                        )}
+                        {flashed === `copy:${row.key}`
+                          ? tr("Copiat", "Copied")
+                          : tr("Copiază", "Copy")}
+                      </button>
+                      <button
+                        type="button"
+                        className="mgx-btn mgx-btn--small mgx-btn--ink"
+                        aria-pressed={favorite}
+                        aria-label={
+                          favorite
+                            ? tr("Scoate din preferate", "Remove from favourites")
+                            : tr("Adaugă la preferate", "Add to favourites")
+                        }
+                        onClick={() =>
+                          updateFavorites(
+                            toggleFavorite(
+                              favorites,
+                              row.message ? { key: row.key } : { key: row.key, text: row.text },
+                            ),
+                          )
+                        }
+                      >
+                        <Heart aria-hidden fill={favorite ? "currentColor" : "none"} />
+                      </button>
+                      {nativeShare ? (
+                        <button
+                          type="button"
+                          className="mgx-btn mgx-btn--small mgx-btn--ink"
+                          aria-label={tr("Distribuie mesajul", "Share the message")}
+                          onClick={() => void shareText(row.text)}
+                        >
+                          <Share2 aria-hidden />
+                        </button>
+                      ) : (
+                        <a
+                          className="mgx-btn mgx-btn--small mgx-btn--ink"
+                          href={whatsappShareUrl(row.text)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={tr("Trimite pe WhatsApp", "Send on WhatsApp")}
+                        >
+                          <Share2 aria-hidden />
+                        </a>
+                      )}
+                    </div>
+                    <div className="mgx-note__cta">
+                      <button
+                        type="button"
+                        className="mgx-btn mgx-btn--small mgx-note__personalise"
+                        onClick={() => go("composer", row)}
+                      >
+                        <Sparkles aria-hidden />
+                        {tr("Personalizează", "Personalise")}
+                      </button>
+                      <button
+                        type="button"
+                        className="mgx-btn mgx-btn--small mgx-note__card"
+                        onClick={() => go("/felicitari-personalizate", row)}
+                      >
+                        <Mail aria-hidden />
+                        {tr("Pe felicitare", "On a card")}
+                      </button>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {rows.length > visible && (
+          <div className="mgx-more">
+            <button
+              type="button"
+              className="mgx-btn mgx-btn--gold"
+              onClick={() => setVisible((n) => n + PAGE)}
+            >
+              {tr("Arată mai multe mesaje", "Show more messages")}
+            </button>
+          </div>
+        )}
+      </div>
     </MagicShell>
   );
 }

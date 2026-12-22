@@ -1,0 +1,15 @@
+PASS /jurnal/winter-is-coming-lupul-si-lemnul-negru ro winter-is-coming-editorial-v2.jpg
+PASS /jurnal ro jurnal-atelier-editorial-v2.jpg
+PASS /jurnal/pisicuta-si-luna-ilustratia-de-pe-capac ro pisicuta-si-luna-editorial-v2.jpg
+PASS /jurnal/you-are-my-sunshine-un-dar-pentru-omul-tau ro you-are-my-sunshine-editorial-v2.jpg
+PASS /jurnal/ce-poti-alege-in-atelierul-de-personalizare ro atelierul-de-personalizare-editorial-v2.jpg
+PASS /jurnal/cum-alegi-un-easybox-si-unde-vezi-termenul ro alege-easybox-editorial-v2.jpg
+PASS /jurnal/cat-de-mica-e-de-fapt-o-cutiuta-muzicala ro dimensiuni-editorial-v2.jpg
+PASS /en/journal en jurnal-atelier-editorial-v2.jpg
+PASS /en/journal/winter-is-coming-the-wolf-and-the-black-wood en winter-is-coming-editorial-v2.jpg
+PASS /en/journal/what-you-can-choose-in-the-personalisation-workshop en atelierul-de-personalizare-editorial-v2.jpg
+PASS /en/journal/you-are-my-sunshine-a-gift-for-your-person en you-are-my-sunshine-editorial-v2.jpg
+PASS /en/journal/kitten-and-moon-the-picture-under-the-lid en pisicuta-si-luna-editorial-v2.jpg
+PASS /en/journal/how-small-is-a-music-box-really en dimensiuni-editorial-v2.jpg
+PASS /en/journal/how-to-choose-an-easybox-and-where-to-see-the-delivery-estimate en alege-easybox-editorial-v2.jpg
+PASS all 14 index and article pages

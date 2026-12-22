@@ -1,4 +1,5 @@
 import { storeText } from "@/i18n/storefront";
+import { isCustomerAccountPath, languagePair } from "@/lib/store-languages";
 import { languageBootstrap } from "@/lib/language-bootstrap";
 import { ContextualMessages } from "@/components/site/ContextualMessages";
 import { MotionConfig } from "framer-motion";
@@ -27,7 +28,7 @@ import { ShopProvider, useShop } from "@/store/shop";
 import { Header } from "@/components/site/Header";
 import { PreviousPageLink } from "@/components/site/PreviousPageLink";
 import { Footer } from "@/components/site/Footer";
-import { isJournalPath } from "@/features/journal/paths";
+import { isJournalPath, JOURNAL_ARCHIVE_STORY_PATH } from "@/features/journal/paths";
 import { SideScrollMagic } from "@/components/site/SideScrollMagic";
 import { PageStoryLoader } from "@/components/site/PageStoryLoader";
 import { FloatingContacts } from "@/components/site/FloatingContacts";
@@ -37,7 +38,7 @@ import { CookieConsent } from "@/components/site/CookieConsent";
 import { listenGoogleConsent } from "@/lib/google-analytics";
 import { MetricoolTracker } from "@/components/site/MetricoolTracker";
 import { loadStorefrontPricing, needsStorefrontPricing } from "@/lib/storefront-pricing";
-import { isNavigationPath } from "@/lib/storefront-navigation";
+import { isNavigationPath, isMeasuredStorefrontPath } from "@/lib/storefront-navigation";
 import { trackGrowthEvent } from "@/lib/growth-events";
 import { subscribeConsent } from "@/lib/cookie-consent";
 import { DEFAULT_SOCIAL_IMAGE } from "@/lib/seo-head";
@@ -80,7 +81,7 @@ function StoreNavigationTracking() {
         event.target instanceof Element
           ? event.target.closest("a[href],button[data-growth-target]")
           : null;
-      if (!element || !isNavigationPath(location.pathname)) return;
+      if (!element || !isMeasuredStorefrontPath(location.pathname)) return;
       const href = element.getAttribute("href") ?? element.getAttribute("data-growth-target");
       if (!href || href.startsWith("#")) return;
       let destination: URL;
@@ -115,7 +116,8 @@ function StoreNavigationTracking() {
 
 function GrowthPageView({ pathname }: { pathname: string }) {
   const { products, catalogPending } = useShop();
-  const productSlug = productIdFromPathname(pathname);
+  const canonicalPath = languagePair(pathname)?.ro ?? pathname;
+  const productSlug = productIdFromPathname(canonicalPath);
   const product = products.find((entry) => entry.id === productSlug);
   useEffect(() => {
     const track = () => {
@@ -125,11 +127,11 @@ function GrowthPageView({ pathname }: { pathname: string }) {
         properties: {
           pageType: productSlug
             ? "product"
-            : pathname === "/comanda"
+            : canonicalPath === "/comanda"
               ? "checkout"
-              : pathname === "/produse"
+              : canonicalPath === "/produse"
                 ? "catalog"
-                : pathname === "/"
+                : canonicalPath === "/"
                   ? "home"
                   : "content",
         },
@@ -155,7 +157,7 @@ function GrowthPageView({ pathname }: { pathname: string }) {
     };
     track();
     return subscribeConsent(track);
-  }, [pathname, productSlug, product, catalogPending]);
+  }, [pathname, canonicalPath, productSlug, product, catalogPending]);
   return null;
 }
 
@@ -377,6 +379,8 @@ function storefrontBackFallback(pathname: string) {
   if (pathname === "/comanda") return { fallbackTo: "/cos", fallbackLabel: "Înapoi" };
   if (pathname === "/cos" || pathname === "/personalizeaza" || isProductPath(pathname))
     return { fallbackTo: "/produse", fallbackLabel: "Înapoi la cutiuțe" };
+  if (pathname === JOURNAL_ARCHIVE_STORY_PATH)
+    return { fallbackTo: "/jurnal", fallbackLabel: "Înapoi la jurnal" };
   if (pathname.startsWith("/articole/"))
     return { fallbackTo: "/ghid-cadouri-personalizate", fallbackLabel: "Înapoi la ghiduri" };
   if (pathname.startsWith("/cadouri/") && pathname !== "/cadouri/")
@@ -388,12 +392,30 @@ function RootComponent() {
   const { pricing } = Route.useLoaderData();
   const { queryClient } = Route.useRouteContext();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  useEffect(() => listenGoogleConsent(), [pathname]);
+  // Router input rewrites EN aliases to RO. Measurement uses the address shown
+  // to the visitor, without campaign parameters or fragments.
+  const publicPathname = useRouterState({
+    select: (s) => s.location.publicHref.split(/[?#]/, 1)[0] || "/",
+  });
+  useEffect(() => listenGoogleConsent(), [publicPathname]);
   const isChrome = !pathname.startsWith("/admin") && pathname !== "/auth";
   const english = isEnglishStore();
   const isJournalPage = isJournalPath(pathname);
-  const showBack = isChrome && pathname !== "/";
-  const isAccountPage = pathname === "/cont";
+  const showBack =
+    isChrome &&
+    !isJournalPage &&
+    ![
+      "/",
+      "/melodii",
+      "/en/melodies",
+      "/cadouri-corporate",
+      "/en/corporate-gifts",
+      "/despre-cutiuta",
+      "/en/how-a-music-box-works",
+      "/personalizeaza",
+      "/en/personalised-music-box",
+    ].includes(pathname);
+  const isAccountPage = isCustomerAccountPath(pathname);
   const showStoreWidgets = isChrome && !isAccountPage && !isJournalPage;
   return (
     <QueryClientProvider client={queryClient}>
@@ -402,7 +424,9 @@ function RootComponent() {
           <StorePreferencesProvider>
             <OfflineSupport />
             {showStoreWidgets && <FloatingWidgetsVisibility pathname={pathname} />}
-            {isChrome && !isAccountPage && <GrowthPageView pathname={pathname} />}
+            {isChrome && isMeasuredStorefrontPath(publicPathname) && (
+              <GrowthPageView pathname={publicPathname} />
+            )}
             {isChrome && <StoreNavigationTracking />}
             {showStoreWidgets && <PageStoryLoader initialPath={pathname} />}
             {isChrome && (
@@ -412,13 +436,13 @@ function RootComponent() {
             )}
             {isChrome && <Header />}
             {showStoreWidgets && <FloatingContacts />}
-            {showBack && (
-              <div className="page-back-dock">
-                <PreviousPageLink {...storefrontBackFallback(pathname)} />
-              </div>
-            )}
             {isChrome ? (
               <main id="continut-principal" tabIndex={-1} className="min-h-[60vh]">
+                {showBack && (
+                  <div className="page-back-dock">
+                    <PreviousPageLink {...storefrontBackFallback(pathname)} />
+                  </div>
+                )}
                 <Outlet />
               </main>
             ) : (

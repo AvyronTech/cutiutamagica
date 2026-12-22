@@ -80,7 +80,7 @@ describe("sitemap availability", () => {
 
   it("does not treat a corrupt cache value as a valid sitemap", async () => {
     const cache = memoryCache();
-    cache.values.set("seo:sitemap:documents:v13", '{"generatedAt":1000000,"productsXml":"broken"}');
+    cache.values.set("seo:sitemap:documents:v15", '{"generatedAt":1000000,"productsXml":"broken"}');
     const result = await loadSitemap(cache, async () => products, 1_000_001);
     expect(result.stale).toBe(false);
     expect(result.productsXml).toContain("<urlset ");
@@ -89,8 +89,10 @@ describe("sitemap availability", () => {
   it("can fall back to the previous sitemap during an outage on first request after a release", async () => {
     const cache = memoryCache();
     const previous = await loadSitemap(cache, async () => products, 1_000_000);
-    cache.values.set("seo:sitemap:documents:v12", cache.values.get("seo:sitemap:documents:v13")!);
-    cache.values.delete("seo:sitemap:documents:v13");
+    const value = cache.values.get("seo:sitemap:documents:v15");
+    expect(value).toBeDefined();
+    cache.values.set("seo:sitemap:documents:v14", value!);
+    cache.values.delete("seo:sitemap:documents:v15");
     const fallback = await loadSitemap(cache, async () => {
       throw new Error("temporary D1 outage");
     });

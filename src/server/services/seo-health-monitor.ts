@@ -108,14 +108,14 @@ export function buildSeoTargets(
       };
     }),
   });
-  for (const path of ["/cos", "/comanda", "/cont", "/auth", "/en/cart"]) add(path, "private");
+  for (const path of ["/cos", "/comanda", "/cont", "/en/account", "/auth", "/en/cart"])
+    add(path, "private");
   for (const path of ["/produse?q=seo-test", "/personalizeaza?model=kitten"])
     add(path, "private", { publicExcluded: true });
   add("/api/v1/admin/reviews", "private", { privateApi: true });
-  for (const path of ["/en/about-us", "/en/gift-ideas", "/en/magic-rewards", "/retragere"])
+  for (const path of ["/en/gift-ideas", "/en/magic-rewards", "/retragere"])
     add(path, "redirect", {
       redirect: {
-        "/en/about-us": "/despre-noi",
         "/en/gift-ideas": "/cadouri",
         "/en/magic-rewards": "/magic-rewards",
         "/retragere": "/retur",

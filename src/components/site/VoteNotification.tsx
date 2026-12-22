@@ -1,3 +1,4 @@
+import { trackGrowthEvent } from "@/lib/growth-events";
 import { useEffect, useRef, useState } from "react";
 export function VoteNotification({
   candidateId,
@@ -28,6 +29,7 @@ export function VoteNotification({
       setEmail("");
       setOpen(false);
       setStatus("saved");
+      trackGrowthEvent("vote_notification_signup", { once: `vote-notification:${candidateId}` });
     } catch {
       setStatus("error");
     }

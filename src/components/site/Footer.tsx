@@ -1,7 +1,7 @@
 import { isEnglishStore, storeText } from "@/i18n/storefront";
 import { languagePair } from "@/lib/store-languages";
 import { storefrontMenuKeys, menuDestinations } from "@/lib/storefront-navigation";
-import { isJournalPath } from "@/features/journal/paths";
+import { isJournalPath, JOURNAL_ARCHIVE_STORY_PATH } from "@/features/journal/paths";
 import { useSyncExternalStore } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { BrandMark } from "./BrandMark";
@@ -19,7 +19,6 @@ const navGroups = [
       { to: "/melodii", label: "Melodii" },
       { to: "/cadouri", label: "Idei de cadouri" },
       { to: "/ghid-cadouri-personalizate", label: "Ghid de alegere" },
-      { to: "/personalizeaza", label: "Personalizează Cutiuța" },
       { to: "/cadouri-corporate", label: "Cadouri Corporate" },
     ],
   },
@@ -45,6 +44,7 @@ const workshopLinks = [
   { to: "/cont", label: "Contul Tău" },
   { to: "/despre-noi", label: "Despre Noi" },
   { to: "/magic-rewards", label: "Magic Stars" },
+  { to: "/personalizeaza", label: "Personalizează Cutiuța" },
 ] as const;
 
 const invitations = {
@@ -113,11 +113,13 @@ export function Footer({ pathname }: { pathname: string }) {
   const otherLanguage = english ? "ro" : "en";
   const invitation = footerInvitation(pathname);
   const home = (pair?.ro ?? pathname) === "/";
-  const contextualItems = storefrontMenuKeys(pathname)
-    .filter((key) => !["delivery", "returns", "about"].includes(key))
+  const menuKeys = storefrontMenuKeys(pathname);
+  const contextualItems = menuKeys
+    .filter((key) => !["delivery", "returns", "about", "personalize"].includes(key))
     .map((key) => menuDestinations[key]);
   const year = new Date().getFullYear();
-  if (isJournalPath(pathname)) return <JournalFooter english={english} year={year} />;
+  if (isJournalPath(pathname) || pathname === JOURNAL_ARCHIVE_STORY_PATH)
+    return <JournalFooter english={english} year={year} />;
   return (
     <footer className="magic-footer text-[color:var(--cream)]">
       <FooterScene />
@@ -148,12 +150,16 @@ export function Footer({ pathname }: { pathname: string }) {
           <div className="magic-footer-shortcuts">
             <nav className="magic-footer-workshop" aria-labelledby="footer-workshop-title">
               <strong id="footer-workshop-title">{storeText("Atelierul")}</strong>
-              {workshopLinks.map(({ to, label }) => (
-                <Link key={to} to={to}>
-                  {storeText(label)}
-                  {english ? " (RO)" : ""}
-                </Link>
-              ))}
+              {workshopLinks
+                .filter(
+                  ({ to }) => to !== "/personalizeaza" || home || menuKeys.includes("personalize"),
+                )
+                .map(({ to, label }) => (
+                  <Link key={to} to={to}>
+                    {storeText(label)}
+                    {english && !languagePair(to) ? " (RO)" : ""}
+                  </Link>
+                ))}
             </nav>
             <address className="magic-footer-contact">
               <a href={`tel:${PHONE_TEL}`}>
@@ -180,23 +186,16 @@ export function Footer({ pathname }: { pathname: string }) {
               {(home || group.title !== "Alege cutiuța"
                 ? [...group.items]
                 : contextualItems.map(({ to, label }) => ({ to, label }))
-              )
-                .filter(
-                  (item) =>
-                    !(languagePair(pathname)?.ro === "/cos" && item.to === "/personalizeaza"),
-                )
-                .map((item) => (
-                  <Link
-                    key={item.label}
-                    to={item.to}
-                    className={
-                      item.to === "/termeni-de-utilizare" ? "magic-footer-terms" : undefined
-                    }
-                  >
-                    {storeText(item.label)}
-                    {english && !languagePair(item.to) ? " (RO)" : ""}
-                  </Link>
-                ))}
+              ).map((item) => (
+                <Link
+                  key={item.label}
+                  to={item.to}
+                  className={item.to === "/termeni-de-utilizare" ? "magic-footer-terms" : undefined}
+                >
+                  {storeText(item.label)}
+                  {english && !languagePair(item.to) ? " (RO)" : ""}
+                </Link>
+              ))}
               {home && group.title === "Alege cutiuța" && (
                 <a href={english ? "/en/journal" : "/jurnal"}>
                   {english ? "The Cutiuța Journal" : "Jurnalul Cutiuței"}
@@ -361,24 +360,19 @@ function JournalFooter({ english, year }: { english: boolean; year: number }) {
             <Link to="/personalizeaza">
               {english ? "Personalise your music box" : "Personalizează Cutiuța"}
             </Link>
-            <Link to="/cadouri-din-strainatate">
-              {english ? "Send a gift to Romania" : "Cadou de departe"}
-            </Link>
-            <Link to="/arhiva-colectiilor">
-              {english ? "Collection archive" : "Arhiva colecțiilor"}
-            </Link>
-            <Link to="/livrare">{english ? "Delivery" : "Livrare"}</Link>
-            <a href="mailto:contact@cutiutamagica.eu">{english ? "Contact us" : "Contact"}</a>
+            <Link to="/melodii">{english ? "Melodies" : "Melodii"}</Link>
           </nav>
-          <nav aria-label={english ? "Information" : "Informații"}>
-            <strong>{english ? "Information" : "Informații"}</strong>
+          <nav aria-label={english ? "Help & information" : "Ajutor și informații"}>
+            <strong>{english ? "Help & information" : "Ajutor și informații"}</strong>
+            <Link to="/livrare">{english ? "Delivery" : "Livrare"}</Link>
+            <Link to="/retur">{english ? "Returns" : "Retur"}</Link>
+            <a href="mailto:contact@cutiutamagica.eu">{english ? "Contact us" : "Contact"}</a>
             <Link to="/termeni-de-utilizare">
               {english ? "Terms of use (RO)" : "Termeni de utilizare"}
             </Link>
             <Link to="/politica-de-confidentialitate">
               {english ? "Privacy & GDPR (RO)" : "Confidențialitate & GDPR"}
             </Link>
-            <Link to="/retur">{english ? "Returns" : "Retur"}</Link>
             <button
               type="button"
               className="magic-footer-cookie-settings"

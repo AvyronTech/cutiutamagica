@@ -11,7 +11,12 @@ describe("seoHead", () => {
       path: "/despre-noi",
     });
 
-    expect(head.links).toEqual([{ rel: "canonical", href: "https://cutiutamagica.eu/despre-noi" }]);
+    expect(head.links).toEqual([
+      { rel: "canonical", href: "https://cutiutamagica.eu/despre-noi" },
+      { rel: "alternate", hrefLang: "ro", href: "https://cutiutamagica.eu/despre-noi" },
+      { rel: "alternate", hrefLang: "en", href: "https://cutiutamagica.eu/en/about-us" },
+      { rel: "alternate", hrefLang: "x-default", href: "https://cutiutamagica.eu/despre-noi" },
+    ]);
     expect(head.meta).toEqual(
       expect.arrayContaining([
         { property: "og:image", content: DEFAULT_SOCIAL_IMAGE },
