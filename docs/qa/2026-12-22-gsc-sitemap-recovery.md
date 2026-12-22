@@ -13,3 +13,7 @@ Transformarea `/sitemap.xml` în index static generat la build, cu referințe la
 [Google: sitemap index](https://developers.google.com/search/docs/crawling-indexing/sitemaps/large-sitemaps); [răspunsuri HTTP și crawling](https://developers.google.com/crawling/docs/troubleshooting/http-status-codes).
 
 Starea de publicare și procesarea Google/Bing se consemnează după validări și aprobare.
+
+## Validări locale
+
+57 teste concentrate au trecut, typecheck, lint (un avertisment preexistent), build de producție și Wrangler dry-run. Indexul din artefactul client este identic cu fișierul generat. Workerd local cu stocare D1 neinițializată a servit GET și HEAD 200 pentru `/sitemap.xml`, varianta `?revision=abd8bf4` și `/sitemap-core.xml`, cu tip XML și fără utilizarea cache-ului de documente SSR. Suita completă locală a fost întreruptă după două teste Trendyol care au depășit limita de timp în rularea paralelă cu buildul; cele două au trecut izolat ulterior. CI complet pentru noul commit și publicarea așteaptă aprobarea administratorului. Nu s-au modificat conturi externe.
