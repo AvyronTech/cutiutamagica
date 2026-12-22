@@ -161,7 +161,7 @@ export function calculateOrderMargin(input: MarginInput) {
   );
   if (reconciliation.length)
     rows.push({
-      label: "Alte costuri de operare · diferență de reconciliat",
+      label: "Diferență ramburs de reconciliat",
       ...evidence(
         -sum(reconciliation),
         "Diferență de ramburs față de factura comenzii (semn pozitiv = surplus). În așteptarea reconciliării; exclusă din marjă · " +
