@@ -1,6 +1,5 @@
-import editorialStyles from "@/components/site/editorial-articles.css?url";
-import { EditorialCards } from "@/components/site/EditorialCards";
-import { EDITORIAL_PUBLISHED, editorialArticles } from "@/data/editorial-articles";
+import { GUIDE_HUB_UPDATED, editorialArticles } from "@/data/editorial-articles";
+import { JOURNAL_ARCHIVE_STORY_SLUG } from "@/features/journal/paths";
 import guideStyles from "@/components/site/guide-hub.css?url";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -50,7 +49,7 @@ export const Route = createFileRoute("/ghid-cadouri-personalizate")({
           description: description(),
           url: "https://cutiutamagica.eu" + storeHref("/ghid-cadouri-personalizate"),
           inLanguage: isEnglishStore() ? "en-GB" : "ro-RO",
-          dateModified: isEnglishStore() ? "2026-12-14" : EDITORIAL_PUBLISHED,
+          dateModified: GUIDE_HUB_UPDATED,
           about: [
             copy("Cadouri după destinatar", "Gifts by recipient"),
             copy("Cadouri după buget", "Gifts by budget"),
@@ -136,9 +135,6 @@ function GuidePage() {
   return (
     <>
       <link rel="stylesheet" href={guideStyles} precedence="guide-hub" />
-      {!isEnglishStore() && (
-        <link rel="stylesheet" href={editorialStyles} precedence="editorial-articles" />
-      )}
       <article className="guide-hub">
         <header className="guide-hub__hero">
           <picture aria-hidden>
@@ -157,20 +153,16 @@ function GuidePage() {
             />
           </picture>
           <div>
-            <p className="catalog-eyebrow">
-              {copy("Ghiduri · idei · detalii de atelier", "Guides · ideas · workshop details")}
-            </p>
-            <h1>{copy("Un dar ales cu sens.", "A gift chosen with meaning.")}</h1>
+            <h1>{copy("Ghiduri de cadouri", "Gift guides")}</h1>
             <p>
               {copy(
-                "Pentru o emoție pe care vrei să o spui, un buget în care vrei să te încadrezi sau curiozitatea de a înțelege ce cântă sub capac. Începe de aici și găsește cutiuța care se potrivește poveștii voastre.",
-                "For a feeling you want to share, a budget you want to keep or the curiosity to understand what plays beneath the lid. Start here and find the music box that fits your story.",
+                "Alege cutiuța potrivită în funcție de destinatar, buget și preferințe. Află cum funcționează, cum se personalizează și cum se îngrijește.",
+                "Find the right music box for your recipient, budget and preferences. Learn how it works, how to personalise it and how to care for it.",
               )}
             </p>
           </div>
         </header>
         <nav className="guide-hub__nav" aria-label={copy("Cuprins ghiduri", "Guide contents")}>
-          {!isEnglishStore() && <a href="#articole">Articole</a>}
           <a href="#destinatar">{copy("Pentru cine", "For whom")}</a>
           <a href="#buget">
             <Gift size={16} aria-hidden />
@@ -190,17 +182,45 @@ function GuidePage() {
           </a>
         </nav>
         <div className="guide-hub__content">
-          {!isEnglishStore() && (
-            <section id="articole" aria-labelledby="editorial-title">
-              <h2 id="editorial-title">Din jurnalul Cutiuței Magice</h2>
-              <p>
-                Povești despre daruri cu însemnătate, amintiri, melodii și detaliile din atelier.
-              </p>
-              <EditorialCards articles={editorialArticles} />
-            </section>
-          )}
+          <section id="destinatar" aria-labelledby="recipient-title">
+            <h2 id="recipient-title">
+              {copy("Cui i se potrivește cadoul?", "Who would enjoy this gift?")}
+            </h2>
+            <p>
+              {copy(
+                "Pornește de la un detaliu pe care îl cunoști despre persoana dragă: un cântec, o pasiune sau un moment trăit împreună.",
+                "Start with something you know about them: a tune, an interest or a moment you have shared.",
+              )}
+            </p>
+            <div className="guide-recipients">
+              {[
+                [
+                  "Pentru partener sau cineva din familie",
+                  "For your partner or someone in the family",
+                  "You Are My Sunshine spune cald «mă bucur că ești aici»: pentru o aniversare, o mulțumire sau o zi obișnuită pe care vrei să o luminezi.",
+                  "You Are My Sunshine is a warm way to say ‘I am glad you are here’: for a birthday, a thank-you or an ordinary day you want to brighten.",
+                ],
+                [
+                  "Pentru un prieten sau un coleg",
+                  "For a friend or colleague",
+                  "Un model cu pisicuță poate însoți un gând bun pentru cineva care iubește animalele, micile obiecte de pe birou și pauzele cu o melodie.",
+                  "A cat-themed box can carry a kind thought for someone who loves animals, small desk treasures and a musical pause.",
+                ],
+                [
+                  "Pentru pasionații de cărți și lumi fantastice",
+                  "For readers and fantasy fans",
+                  "Alege după universul preferat: Harry Potter, Winter Is Coming sau atmosfera de Halloween. Ascultă melodia modelului și vezi dacă îi amintește de o poveste dragă.",
+                  "Choose their favourite world: Harry Potter, Winter Is Coming or a Halloween atmosphere. Listen to the model’s tune and see whether it recalls a story they love.",
+                ],
+              ].map(([title, english, body, englishBody]) => (
+                <div key={title}>
+                  <h3>{copy(title, english)}</h3>
+                  <p>{copy(body, englishBody)}</p>
+                </div>
+              ))}
+            </div>
+          </section>
           <section id="buget" aria-labelledby="budget-title">
-            <p className="catalog-eyebrow">01</p>
             <h2 id="budget-title">{copy("Cadouri după buget", "Gifts by budget")}</h2>
             <p>
               {copy(
@@ -278,7 +298,6 @@ function GuidePage() {
             )}
           </section>
           <section id="emotie" aria-labelledby="emotion-title">
-            <p className="catalog-eyebrow">02</p>
             <h2 id="emotion-title">{copy("Cadouri după emoție", "Gifts by feeling")}</h2>
             <p>
               {copy(
@@ -308,7 +327,6 @@ function GuidePage() {
             </div>
           </section>
           <section id="personalizate" aria-labelledby="personal-title">
-            <p className="catalog-eyebrow">03</p>
             <h2 id="personal-title">
               {copy(
                 "Cadouri personalizate: fotografii și melodii",
@@ -337,12 +355,16 @@ function GuidePage() {
                 </p>
               </div>
             </div>
-            <Link to="/personalizeaza" className="guide-hub__action">
-              {copy("Explorează Personalizează Cutiuța", "Explore the personalisation studio")} ↗
-            </Link>
+            <div className="guide-hub__links">
+              <Link to="/personalizeaza" className="guide-hub__action">
+                {copy("Personalizează cutiuța", "Personalise your music box")} ↗
+              </Link>
+              <Link to="/melodii" className="guide-hub__action">
+                {copy("Ascultă melodiile", "Listen to the melodies")} ↗
+              </Link>
+            </div>
           </section>
           <section id="tehnice" aria-labelledby="technical-title">
-            <p className="catalog-eyebrow">04</p>
             <h2 id="technical-title">{copy("Ghiduri tehnice", "Technical guides")}</h2>
             <p>
               {copy(
@@ -369,44 +391,26 @@ function GuidePage() {
               ↗
             </Link>
           </section>
-          <section id="destinatar" aria-labelledby="recipient-title">
-            <h2 id="recipient-title">
-              {copy("Cui i se potrivește cadoul?", "Who would enjoy this gift?")}
-            </h2>
-            <p>
-              {copy(
-                "Pornește de la un detaliu pe care îl cunoști despre persoana dragă: un cântec, o pasiune sau un moment trăit împreună.",
-                "Start with something you know about them: a tune, an interest or a moment you have shared.",
-              )}
-            </p>
-            <div className="guide-recipients">
-              {[
-                [
-                  "Pentru partener sau cineva din familie",
-                  "For your partner or someone in the family",
-                  "You Are My Sunshine spune cald «mă bucur că ești aici»: pentru o aniversare, o mulțumire sau o zi obișnuită pe care vrei să o luminezi.",
-                  "You Are My Sunshine is a warm way to say ‘I am glad you are here’: for a birthday, a thank-you or an ordinary day you want to brighten.",
-                ],
-                [
-                  "Pentru un prieten sau un coleg",
-                  "For a friend or colleague",
-                  "Un model cu pisicuță poate însoți un gând bun pentru cineva care iubește animalele, micile obiecte de pe birou și pauzele cu o melodie.",
-                  "A cat-themed box can carry a kind thought for someone who loves animals, small desk treasures and a musical pause.",
-                ],
-                [
-                  "Pentru pasionații de cărți și lumi fantastice",
-                  "For readers and fantasy fans",
-                  "Alege după universul preferat: Harry Potter, Winter Is Coming sau atmosfera de Halloween. Ascultă melodia modelului și vezi dacă îi amintește de o poveste dragă.",
-                  "Choose their favourite world: Harry Potter, Winter Is Coming or a Halloween atmosphere. Listen to the model’s tune and see whether it recalls a story they love.",
-                ],
-              ].map(([title, english, body, englishBody]) => (
-                <div key={title}>
-                  <h3>{copy(title, english)}</h3>
-                  <p>{copy(body, englishBody)}</p>
-                </div>
-              ))}
-            </div>
-          </section>
+          {!isEnglishStore() && (
+            <section
+              id="articole"
+              className="guide-readings"
+              aria-labelledby="guide-readings-title"
+            >
+              <h2 id="guide-readings-title">Ghiduri de aprofundare</h2>
+              <ul>
+                {editorialArticles
+                  .filter((article) => article.slug !== JOURNAL_ARCHIVE_STORY_SLUG)
+                  .map((article) => (
+                    <li key={article.slug}>
+                      <Link to="/articole/$slug" params={{ slug: article.slug }}>
+                        {article.title} <span aria-hidden>↗</span>
+                      </Link>
+                    </li>
+                  ))}
+              </ul>
+            </section>
+          )}
           <aside className="guide-hub__more">
             <Gift size={22} aria-hidden />
             <h2>
@@ -428,6 +432,21 @@ function GuidePage() {
                 {isEnglishStore() ? " (RO)" : ""} ↗
               </Link>
             </div>
+          </aside>
+          <aside
+            className="guide-journal-link"
+            aria-label={copy("Jurnalul Cutiuței", "The Cutiuța Journal")}
+          >
+            <div>
+              <h2>{copy("Jurnalul Cutiuței", "The Cutiuța Journal")}</h2>
+              <p>
+                {copy(
+                  "Povești, simboluri și lecturi despre lumea cutiuțelor muzicale.",
+                  "Stories, symbolism and essays about the world of music boxes.",
+                )}
+              </p>
+            </div>
+            <Link to="/jurnal">{copy("Răsfoiește jurnalul", "Explore the journal")} ↗</Link>
           </aside>
         </div>
       </article>

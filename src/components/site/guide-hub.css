@@ -294,6 +294,9 @@
     padding: 8px;
     font-size: 12px;
   }
+  .guide-hub__nav a:last-child {
+    grid-column: 1 / -1;
+  }
   .guide-budget-options {
     gap: 8px;
   }
@@ -344,4 +347,53 @@
   .guide-recipients {
     grid-template-columns: 1fr;
   }
+}
+
+.guide-hub__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+}
+.guide-readings ul {
+  display: grid;
+  gap: 0;
+  margin-top: 12px;
+  border-top: 1px solid #baa17d80;
+}
+.guide-readings li a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 0;
+  border-bottom: 1px solid #baa17d80;
+  font-weight: 600;
+  font-size: 15px;
+}
+.guide-readings li a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.guide-journal-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 24px;
+  padding: 22px 0 0;
+  margin-top: 26px;
+  border-top: 1px solid #baa17d80;
+}
+.guide-journal-link h2 {
+  font-size: clamp(20px, 2.5vw, 26px);
+  margin: 0 0 5px;
+}
+.guide-journal-link p {
+  font-size: 14px;
+}
+.guide-journal-link > a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  font-weight: 600;
+  padding: 8px 0;
 }

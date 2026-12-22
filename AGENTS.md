@@ -21,6 +21,7 @@ Acest repository este produsul comercial independent Cutiuța Magică. Lovable, 
 ## Livrare
 
 - Nu face push, merge, deploy, modificări DNS sau activări cu cost fără cerere explicită în conversația curentă.
+- Dacă administratorul cere mai multe modificări într-un lot, păstrează rafinările cumulativ în ramura de lucru și preview; cere aprobarea publicării doar dacă lipsește, când administratorul încheie lotul, iar verificările sunt finalizate.
 - Nu forța istoricul Git și nu elimina modificări existente. Lucrează cu schimbările Lovable/Claude deja prezente.
 - Înainte de predare rulează `npm run typecheck`, `npm test`, `npm run lint`, `npm run build` și `npm run cf:deploy:dry` când mediul permite.
 - Verifică desktop și mobil pentru autentificare, dashboard, catalog, coș și fluxurile modificate.

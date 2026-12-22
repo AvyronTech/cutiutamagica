@@ -9,6 +9,7 @@ import {
 } from "@/data/gift-guides";
 import {
   EDITORIAL_PUBLISHED,
+  GUIDE_HUB_UPDATED,
   editorialArticlePath,
   editorialArticles,
   editorialImage,
@@ -24,6 +25,7 @@ const PRODUCT_EXPERIENCE_UPDATED = "2026-12-21";
 const CATALOG_UPDATED = "2026-12-15";
 const HOME_UPDATED = "2026-12-21";
 const EDITORIAL_RELEASE_UPDATED = "2026-12-21";
+const EDITORIAL_HUB_REFINEMENT_UPDATED = "2026-12-22";
 export type SitemapProduct = Pick<CatalogProduct, "slug" | "updatedAt" | "imageUrl" | "gallery">;
 const xml = (value: string) =>
   value
@@ -65,7 +67,7 @@ export function sitemapEntries(products: SitemapProduct[], extraArticles: Journa
     },
     {
       path: "/melodii",
-      lastmod: later(EDITORIAL_RELEASE_UPDATED, [catalogDate]),
+      lastmod: later(EDITORIAL_HUB_REFINEMENT_UPDATED, [catalogDate]),
       images: ["/partajare/melodii.jpg"],
     },
     {
@@ -98,7 +100,7 @@ export function sitemapEntries(products: SitemapProduct[], extraArticles: Journa
       lastmod: EDITORIAL_PUBLISHED,
       images: [editorialImage(article)],
     })),
-    { path: "/ghid-cadouri-personalizate", lastmod: later(EDITORIAL_PUBLISHED, [catalogDate]) },
+    { path: "/ghid-cadouri-personalizate", lastmod: later(GUIDE_HUB_UPDATED, [catalogDate]) },
     ...Object.values(magicPaths).map(({ ro }) => ({
       path: ro,
       lastmod: EDITORIAL_RELEASE_UPDATED,
@@ -106,7 +108,7 @@ export function sitemapEntries(products: SitemapProduct[], extraArticles: Journa
     })),
     {
       path: "/cadouri-corporate",
-      lastmod: EDITORIAL_RELEASE_UPDATED,
+      lastmod: EDITORIAL_HUB_REFINEMENT_UPDATED,
       images: ["/partajare/cadouri-corporate.jpg"],
     },
     {
@@ -122,7 +124,7 @@ export function sitemapEntries(products: SitemapProduct[], extraArticles: Journa
     ...(["ro", "en"] as const).flatMap((lang) => [
       {
         path: JOURNAL_INDEX_PATH[lang],
-        lastmod: EDITORIAL_RELEASE_UPDATED,
+        lastmod: EDITORIAL_HUB_REFINEMENT_UPDATED,
         images: ["/jurnal/partajare/jurnal-atelier.jpg"],
       },
       ...[...journalArticles, ...extraArticles].map((article) => ({
@@ -152,32 +154,35 @@ export function sitemapEntries(products: SitemapProduct[], extraArticles: Journa
             ? { images: ["/partajare/personalizeaza-atelier.jpg"] }
             : {}),
         lastmod:
-          path === "/en/collection-archive" || path === "/en/melodies"
-            ? later(EDITORIAL_RELEASE_UPDATED, [catalogDate])
-            : path === "/en/send-a-gift-to-romania" ||
-                path === "/en/corporate-gifts" ||
-                Object.values(magicPaths).some((p) => p.en === path) ||
-                path === "/en/how-a-music-box-works" ||
-                path === "/en/personalised-music-box"
-              ? EDITORIAL_RELEASE_UPDATED
-              : path === "/en"
-                ? catalogDate && catalogDate > HOME_UPDATED
-                  ? catalogDate
-                  : HOME_UPDATED
-                : path === "/en/music-boxes"
-                  ? catalogDate && catalogDate > CATALOG_UPDATED
-                    ? catalogDate
-                    : CATALOG_UPDATED
-                  : [
-                        "/en/music-boxes",
-                        "/en/how-a-music-box-works",
-                        "/en/personalised-music-box",
-                        "/en/delivery",
-                      ].includes(path)
-                    ? "2026-12-15"
-                    : path === "/en/gift-guides"
-                      ? later("2026-12-14", [catalogDate])
-                      : "2026-12-13",
+          path === "/en/melodies"
+            ? later(EDITORIAL_HUB_REFINEMENT_UPDATED, [catalogDate])
+            : path === "/en/corporate-gifts"
+              ? EDITORIAL_HUB_REFINEMENT_UPDATED
+              : path === "/en/collection-archive"
+                ? later(EDITORIAL_RELEASE_UPDATED, [catalogDate])
+                : path === "/en/send-a-gift-to-romania" ||
+                    Object.values(magicPaths).some((p) => p.en === path) ||
+                    path === "/en/how-a-music-box-works" ||
+                    path === "/en/personalised-music-box"
+                  ? EDITORIAL_RELEASE_UPDATED
+                  : path === "/en"
+                    ? catalogDate && catalogDate > HOME_UPDATED
+                      ? catalogDate
+                      : HOME_UPDATED
+                    : path === "/en/music-boxes"
+                      ? catalogDate && catalogDate > CATALOG_UPDATED
+                        ? catalogDate
+                        : CATALOG_UPDATED
+                      : [
+                            "/en/music-boxes",
+                            "/en/how-a-music-box-works",
+                            "/en/personalised-music-box",
+                            "/en/delivery",
+                          ].includes(path)
+                        ? "2026-12-15"
+                        : path === "/en/gift-guides"
+                          ? later(GUIDE_HUB_UPDATED, [catalogDate])
+                          : "2026-12-13",
       })),
     ...products.map((p) => {
       const productDate = date(p.updatedAt);

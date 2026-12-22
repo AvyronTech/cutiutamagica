@@ -10,6 +10,7 @@ import {
   editorialImage,
   findEditorialArticle,
 } from "@/data/editorial-articles";
+import { JOURNAL_ARCHIVE_STORY_SLUG } from "@/features/journal/paths";
 import { SITE_ORIGIN, seoHead } from "@/lib/seo-head";
 import { safeJsonLd } from "@/lib/product-discovery";
 
@@ -23,6 +24,7 @@ export const Route = createFileRoute("/articole/$slug")({
     if (!article) return {};
     const path = editorialArticlePath(article.slug);
     const url = SITE_ORIGIN + path;
+    const journalStory = article.slug === JOURNAL_ARCHIVE_STORY_SLUG;
     const seo = seoHead({
       title: article.title + " | Cutiuța Magică",
       description: article.description,
@@ -81,8 +83,8 @@ export const Route = createFileRoute("/articole/$slug")({
                   {
                     "@type": "ListItem",
                     position: 2,
-                    name: "Ghiduri",
-                    item: SITE_ORIGIN + "/ghid-cadouri-personalizate",
+                    name: journalStory ? "Jurnalul Cutiuței" : "Ghiduri",
+                    item: SITE_ORIGIN + (journalStory ? "/jurnal" : "/ghid-cadouri-personalizate"),
                   },
                   { "@type": "ListItem", position: 3, name: article.title, item: url },
                 ],

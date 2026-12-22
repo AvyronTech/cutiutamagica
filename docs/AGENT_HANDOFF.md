@@ -1560,3 +1560,7 @@ Contul Merchant rămâne respins pentru „Denaturarea adevărului”; reexamina
 
 - Meniul din Header are ordine proprie în `storefrontHeaderMenuKeys`: Arhiva între Livrare și Retur, Jurnalul imediat deasupra contului, Personalizează-ți cutiuța ultima după preferințe. Destinațiile contextuale și ordinea Footer rămân independente.
 - Capitolele 04/05 folosesc un singur `ChapterBackdrop` în `landing-future-chapters`. Migrarea 0156 redenumește candidații activi Vot Magic cu păstrarea ID-urilor și a relațiilor. [Verificări și capturi](qa/2026-12-22-mobile-menu-vote-polish.md).
+
+## 22 decembrie 2026 — rafinări storefront în lucru, nepublicate
+
+- Ramura `codex/storefront-editorial-corporate-polish-20261222` pornește din merge-ul PR #210 (`8149ee5`). Include subsolul, hero-ul și navigarea Melodii, separarea Ghiduri/Jurnal și compactarea Atelierului pentru echipe Corporate. Fără migrare. Proprietarul a cerut publicare cumulativă după următoarele modificări; lotul rămâne local. [Raport](qa/2026-12-22-editorial-corporate-polish.md).

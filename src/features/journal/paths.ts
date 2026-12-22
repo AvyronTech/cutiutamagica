@@ -3,6 +3,10 @@ export function isJournalPath(pathname: string): boolean {
   return /^\/(?:jurnal|en\/journal)(?:\/|$)/.test(pathname);
 }
 
+/** A Romanian editorial archive story keeps its original public article route. */
+export const JOURNAL_ARCHIVE_STORY_SLUG = "o-melodie-pentru-o-pauza-fara-ecrane";
+export const JOURNAL_ARCHIVE_STORY_PATH = `/articole/${JOURNAL_ARCHIVE_STORY_SLUG}`;
+
 export const journalLanguagePaths = {
   "/jurnal": "/en/journal",
   "/jurnal/winter-is-coming-lupul-si-lemnul-negru":

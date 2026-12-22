@@ -19,7 +19,6 @@ const navGroups = [
       { to: "/melodii", label: "Melodii" },
       { to: "/cadouri", label: "Idei de cadouri" },
       { to: "/ghid-cadouri-personalizate", label: "Ghid de alegere" },
-      { to: "/personalizeaza", label: "Personalizează Cutiuța" },
       { to: "/cadouri-corporate", label: "Cadouri Corporate" },
     ],
   },
@@ -45,6 +44,7 @@ const workshopLinks = [
   { to: "/cont", label: "Contul Tău" },
   { to: "/despre-noi", label: "Despre Noi" },
   { to: "/magic-rewards", label: "Magic Stars" },
+  { to: "/personalizeaza", label: "Personalizează Cutiuța" },
 ] as const;
 
 const invitations = {
@@ -113,8 +113,9 @@ export function Footer({ pathname }: { pathname: string }) {
   const otherLanguage = english ? "ro" : "en";
   const invitation = footerInvitation(pathname);
   const home = (pair?.ro ?? pathname) === "/";
-  const contextualItems = storefrontMenuKeys(pathname)
-    .filter((key) => !["delivery", "returns", "about"].includes(key))
+  const menuKeys = storefrontMenuKeys(pathname);
+  const contextualItems = menuKeys
+    .filter((key) => !["delivery", "returns", "about", "personalize"].includes(key))
     .map((key) => menuDestinations[key]);
   const year = new Date().getFullYear();
   if (isJournalPath(pathname)) return <JournalFooter english={english} year={year} />;
@@ -148,12 +149,16 @@ export function Footer({ pathname }: { pathname: string }) {
           <div className="magic-footer-shortcuts">
             <nav className="magic-footer-workshop" aria-labelledby="footer-workshop-title">
               <strong id="footer-workshop-title">{storeText("Atelierul")}</strong>
-              {workshopLinks.map(({ to, label }) => (
-                <Link key={to} to={to}>
-                  {storeText(label)}
-                  {english ? " (RO)" : ""}
-                </Link>
-              ))}
+              {workshopLinks
+                .filter(
+                  ({ to }) => to !== "/personalizeaza" || home || menuKeys.includes("personalize"),
+                )
+                .map(({ to, label }) => (
+                  <Link key={to} to={to}>
+                    {storeText(label)}
+                    {english && !languagePair(to) ? " (RO)" : ""}
+                  </Link>
+                ))}
             </nav>
             <address className="magic-footer-contact">
               <a href={`tel:${PHONE_TEL}`}>
@@ -180,23 +185,16 @@ export function Footer({ pathname }: { pathname: string }) {
               {(home || group.title !== "Alege cutiuța"
                 ? [...group.items]
                 : contextualItems.map(({ to, label }) => ({ to, label }))
-              )
-                .filter(
-                  (item) =>
-                    !(languagePair(pathname)?.ro === "/cos" && item.to === "/personalizeaza"),
-                )
-                .map((item) => (
-                  <Link
-                    key={item.label}
-                    to={item.to}
-                    className={
-                      item.to === "/termeni-de-utilizare" ? "magic-footer-terms" : undefined
-                    }
-                  >
-                    {storeText(item.label)}
-                    {english && !languagePair(item.to) ? " (RO)" : ""}
-                  </Link>
-                ))}
+              ).map((item) => (
+                <Link
+                  key={item.label}
+                  to={item.to}
+                  className={item.to === "/termeni-de-utilizare" ? "magic-footer-terms" : undefined}
+                >
+                  {storeText(item.label)}
+                  {english && !languagePair(item.to) ? " (RO)" : ""}
+                </Link>
+              ))}
               {home && group.title === "Alege cutiuța" && (
                 <a href={english ? "/en/journal" : "/jurnal"}>
                   {english ? "The Cutiuța Journal" : "Jurnalul Cutiuței"}

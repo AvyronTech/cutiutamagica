@@ -27,7 +27,7 @@ import { ShopProvider, useShop } from "@/store/shop";
 import { Header } from "@/components/site/Header";
 import { PreviousPageLink } from "@/components/site/PreviousPageLink";
 import { Footer } from "@/components/site/Footer";
-import { isJournalPath } from "@/features/journal/paths";
+import { isJournalPath, JOURNAL_ARCHIVE_STORY_PATH } from "@/features/journal/paths";
 import { SideScrollMagic } from "@/components/site/SideScrollMagic";
 import { PageStoryLoader } from "@/components/site/PageStoryLoader";
 import { FloatingContacts } from "@/components/site/FloatingContacts";
@@ -377,6 +377,8 @@ function storefrontBackFallback(pathname: string) {
   if (pathname === "/comanda") return { fallbackTo: "/cos", fallbackLabel: "Înapoi" };
   if (pathname === "/cos" || pathname === "/personalizeaza" || isProductPath(pathname))
     return { fallbackTo: "/produse", fallbackLabel: "Înapoi la cutiuțe" };
+  if (pathname === JOURNAL_ARCHIVE_STORY_PATH)
+    return { fallbackTo: "/jurnal", fallbackLabel: "Înapoi la jurnal" };
   if (pathname.startsWith("/articole/"))
     return { fallbackTo: "/ghid-cadouri-personalizate", fallbackLabel: "Înapoi la ghiduri" };
   if (pathname.startsWith("/cadouri/") && pathname !== "/cadouri/")
@@ -392,7 +394,7 @@ function RootComponent() {
   const isChrome = !pathname.startsWith("/admin") && pathname !== "/auth";
   const english = isEnglishStore();
   const isJournalPage = isJournalPath(pathname);
-  const showBack = isChrome && pathname !== "/";
+  const showBack = isChrome && !["/", "/melodii", "/en/melodies"].includes(pathname);
   const isAccountPage = pathname === "/cont";
   const showStoreWidgets = isChrome && !isAccountPage && !isJournalPage;
   return (

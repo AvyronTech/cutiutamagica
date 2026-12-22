@@ -18,15 +18,15 @@ const IN_LANGUAGE: Record<JournalLang, string> = { ro: "ro-RO", en: "en-GB" };
 
 const INDEX_META: Record<JournalLang, { title: string; description: string; imageAlt: string }> = {
   ro: {
-    title: "Jurnalul Cutiuței: povești și ghiduri despre cutiuțe muzicale | Cutiuța Magică",
+    title: "Jurnalul Cutiuței: povești și melodii | Cutiuța Magică",
     description:
-      "Descoperă poveștile cutiuțelor muzicale, semnificația melodiilor și universurilor îndrăgite, idei de cadouri, personalizare și ghiduri de livrare.",
+      "Povești și articole despre cutiuțele muzicale, semnificația melodiilor, universurile cinematografice îndrăgite și amintirile din atelierul Cutiuței Magice.",
     imageAlt: "Un atelier de poveste cu o carte deschisă, lampă aurie, lemn și mecanisme muzicale",
   },
   en: {
-    title: "The Cutiuța Journal: music box stories and shop guides | Cutiuța Magică",
+    title: "The Cutiuța Journal: music box stories and melodies | Cutiuța Magică",
     description:
-      "Discover music box stories, the meaning behind melodies and beloved fictional worlds, gift inspiration, personalisation and delivery guides.",
+      "Explore music box stories, the meaning behind melodies, beloved fictional worlds and memories from the Cutiuța Magică workshop.",
     imageAlt: "A storybook workshop with an open notebook, warm lamp, wood and musical mechanisms",
   },
 };

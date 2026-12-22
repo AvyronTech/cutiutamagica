@@ -1123,3 +1123,42 @@ html:has([data-journal]) .page-story-loader {
   width: fit-content;
   min-height: 44px;
 }
+
+.journal-archive-reading,
+.journal-guide-link {
+  color: var(--j-cream);
+}
+.journal-archive-reading h2,
+.journal-guide-link h2 {
+  font-size: clamp(1.45rem, 3vw, 2rem);
+  margin-bottom: 0.4rem;
+}
+.journal-archive-reading a,
+.journal-guide-link__action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #f0d7a5;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  min-height: 44px;
+}
+.journal-guide-link {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem 1.5rem;
+  padding-bottom: clamp(2.75rem, 5vw, 4.25rem);
+}
+.journal-guide-link p {
+  color: #eadcc5;
+}
+
+.journal-index-content .journal-section.journal-archive-reading {
+  padding-top: clamp(1.7rem, 3vw, 2.4rem);
+  padding-bottom: 0;
+}
+.journal-index-content .journal-guide-link {
+  padding-block: clamp(1.5rem, 3vw, 2.25rem) clamp(2.2rem, 4vw, 3rem);
+}

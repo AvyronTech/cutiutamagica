@@ -1,5 +1,7 @@
 import { lazy, Suspense, useState } from "react";
-import { useRouter } from "@tanstack/react-router";
+import { Link, useRouter } from "@tanstack/react-router";
+import { findEditorialArticle } from "@/data/editorial-articles";
+import { JOURNAL_ARCHIVE_STORY_SLUG } from "../paths";
 import { ArrowDown, ArrowRight } from "lucide-react";
 import { journalUi, journalArticles } from "../content";
 import {
@@ -28,6 +30,7 @@ export function JournalIndexPage({
   canEdit?: boolean;
 }) {
   const ui = journalUi[lang];
+  const archiveStory = lang === "ro" ? findEditorialArticle(JOURNAL_ARCHIVE_STORY_SLUG) : undefined;
   const [editor, setEditor] = useState(false);
   const router = useRouter();
   const featured = featuredJournalArticle(articles);
@@ -174,6 +177,34 @@ export function JournalIndexPage({
             })}
           </div>
         </section>
+        {archiveStory && (
+          <section
+            className="journal-section journal-archive-reading"
+            aria-labelledby="journal-archive-reading-title"
+          >
+            <h2 id="journal-archive-reading-title">Din arhiva editorială</h2>
+            <Link to="/articole/$slug" params={{ slug: archiveStory.slug }}>
+              {archiveStory.title} <ArrowRight size={16} aria-hidden />
+            </Link>
+          </section>
+        )}
+        <aside
+          className="journal-section journal-guide-link"
+          aria-label={lang === "ro" ? "Ghiduri de cadouri" : "Gift guides"}
+        >
+          <div>
+            <h2>{lang === "ro" ? "Ghiduri de cadouri" : "Gift guides"}</h2>
+            <p>
+              {lang === "ro"
+                ? "Alege o cutiuță după destinatar, buget și preferințe."
+                : "Choose a music box by recipient, budget and preferences."}
+            </p>
+          </div>
+          <Link className="journal-guide-link__action" to="/ghid-cadouri-personalizate">
+            {lang === "ro" ? "Consultă ghidurile" : "Browse the guides"}{" "}
+            <ArrowRight size={16} aria-hidden />
+          </Link>
+        </aside>
       </div>
     </JournalShell>
   );
