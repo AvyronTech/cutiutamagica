@@ -26,7 +26,14 @@ export interface AdminOrder {
   shippingTotal?: number;
   itemsTotal?: number;
   discountTotal?: number;
-  itemAmounts?: Array<{ id: string; name: string; quantity: number; total: number }>;
+  itemAmounts?: Array<{
+    id: string;
+    name: string;
+    quantity: number;
+    total: number;
+    serviceId?: string | null;
+    extraUnits?: number[] | null;
+  }>;
   magicCards?: Array<{ parentName: string; unit: number; card: PrintableCard }>;
   currency: string;
   status: AdminOrderStatus;

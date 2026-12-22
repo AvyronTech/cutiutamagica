@@ -4,7 +4,8 @@
 .extra-magic__options {
   padding: 0.3rem 1rem 1rem;
 }
-.extra-magic__options > label {
+.extra-magic__options > label,
+.extra-magic__card {
   display: flex;
   align-items: flex-start;
   gap: 0.65rem;
@@ -25,9 +26,38 @@
   outline: 2px solid #9c7437;
   outline-offset: 3px;
 }
-.extra-magic__options label > span {
+.extra-magic__options label > span,
+.extra-magic__card > span {
   flex: 1;
   min-width: 0;
+}
+/* Display titles express the atelier's editorial type; descriptions remain compact and readable. */
+.product-world .extra-magic .product-share__heading strong {
+  font-family: var(--font-display);
+  font-size: 1.12rem;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+}
+.extra-magic__title {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.extra-magic__card {
+  color: inherit;
+  text-decoration: none;
+}
+.extra-magic__card > svg {
+  flex: 0 0 1rem;
+  margin-top: 0.18rem;
+  color: var(--world-accent, #d9ae68);
+}
+.extra-magic__card:focus-visible {
+  outline: 2px solid #d9ae68;
+  outline-offset: 3px;
+  border-radius: 6px;
 }
 .extra-magic__options b {
   white-space: nowrap;
@@ -36,7 +66,8 @@
 }
 .extra-magic__options small {
   display: block;
-  font-size: 0.72rem;
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
   opacity: 0.8;
   line-height: 1.5;
   margin-top: 0.2rem;

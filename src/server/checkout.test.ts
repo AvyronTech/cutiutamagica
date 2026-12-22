@@ -3784,6 +3784,50 @@ describe("Product Extra Magic", () => {
       ).toThrow("IMMUTABLE_MAGIC_CART_SELECTION");
     },
   );
+  it("registers the new love model components with zero stock and reserves separately after stock is recorded", async () => {
+    extrasFixture(0);
+    const form = {
+      ...input(),
+      items: [
+        {
+          productId: "falling-in-love",
+          quantity: 2,
+          extras: [
+            { id: "extra-body" as const, units: [0] },
+            { id: "extra-mechanism" as const, units: [1] },
+          ],
+        },
+      ],
+    };
+    await expect(createWebsiteOrder(env.DB, form)).rejects.toThrow(/Stoc insuficient/);
+    sqlite.exec(
+      "UPDATE studio_materials SET on_hand=1 WHERE id IN ('extra-body-falling-in-love','extra-mechanism-falling-in-love')",
+    );
+    const created = await createWebsiteOrder(env.DB, form);
+    const lines = sqlite
+      .prepare(
+        "SELECT service_offering_id,quantity,personalization_json FROM order_items WHERE order_id=? AND item_type='service' ORDER BY service_offering_id",
+      )
+      .all(created.orderId);
+    expect(
+      lines.map((line) => ({
+        id: line.service_offering_id,
+        quantity: line.quantity,
+        units: JSON.parse(String(line.personalization_json)).extraMagic.units,
+      })),
+    ).toEqual([
+      { id: "extra-body", quantity: 1, units: [0] },
+      { id: "extra-mechanism", quantity: 1, units: [1] },
+    ]);
+    expect(
+      sqlite
+        .prepare(
+          "SELECT SUM(reserved) AS total FROM studio_materials WHERE id IN ('extra-body-falling-in-love','extra-mechanism-falling-in-love')",
+        )
+        .get()?.total,
+    ).toBe(2);
+  });
+
   it("charges priority once across different models; quotes all extras even with fragrance", async () => {
     extrasFixture();
     const items = ["hp-keeper", "sunshine"].map((productId) => ({

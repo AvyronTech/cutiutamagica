@@ -12,7 +12,7 @@ Folosește forma din coloana „În interfață” pentru texte adresate clientu
 | Aprovizionare               | Verificarea surselor și primirea componentelor necesare                          | Linkurile Temu existente sunt numai surse verificate manual; salvarea lor nu cumpără produsul                             |
 | Profil                      | Zona contului pentru acces și datele clientului                                  | `/cont#profil`; Google OAuth și parola sunt căi de acces ale aceluiași cont, când configurate                             |
 | Comenzi                     | Istoricul comenzilor clientului                                                  | `/cont#comenzi`; `pending/unpaid` nu este plată finalizată                                                                |
-| Portofel                    | Carduri salvate și acces la plata coșului                                        | `/cont#portofel`; magazinul păstrează referințe și date mascate, nu numărul complet/CVV                                   |
+| Portofel și livrare          | Carduri salvate, adresă de curier și puncte de ridicare preferate                  | `/cont#portofel`; date de card mascate, preferințe SAMEDAY și FANbox private și independente                                |
 | Adaugă card                 | Deschide salvarea securizată după acordul clientului                             | Fluxul de setup al procesatorului; butonul trebuie să explice indisponibilitatea/eroarea                                  |
 | Plată online cu cardul      | Metoda de plată prezentată clientului                                            | Identitatea procesatorului rămâne în integrare/admin; activarea depinde de readiness și webhook                           |
 | Ramburs                     | Plată la primire când metoda și curierul/punctul o acceptă                       | Nu presupune că orice Easybox permite ramburs                                                                             |
@@ -57,7 +57,7 @@ Folosește forma din coloana „În interfață” pentru texte adresate clientu
 
 ## Contul clientului
 
-- **Comenzi** este prima secțiune din Cont; Magic Stars, Calendar, Portofel și Profil și acces au fiecare propriul conținut, păstrat la schimbarea secțiunii.
+- **Comenzi** este prima secțiune din Cont; Magic Stars, Calendar, Portofel și livrare și Profil și acces au fiecare propriul conținut, păstrat la schimbarea secțiunii.
 - **Nume afișat** este numele din cont și interfață; editarea lui nu schimbă e-mailul verificat, rolul sau drepturile.
 - **Cererile mele** păstrează istoricul personalizărilor existente. Atelierul „în pregătire” nu acceptă cereri noi până la lansarea explicită a fluxului.
 

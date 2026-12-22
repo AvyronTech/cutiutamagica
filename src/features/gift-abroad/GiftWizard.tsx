@@ -1,3 +1,6 @@
+import { useDisplayMoney } from "@/store/store-preferences-context";
+import { IndicativePriceNote } from "@/components/site/CurrencyPreference";
+import { formatDisplayMoney } from "@/lib/display-currency";
 import { lazy, Suspense, useState, useRef, useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -72,10 +75,6 @@ const initialCustomer = {
   sector: 0,
   notes: "",
 };
-const money = (bani: number, en: boolean) =>
-  new Intl.NumberFormat(en ? "en-GB" : "ro-RO", { style: "currency", currency: "RON" }).format(
-    bani / 100,
-  );
 function savedPayment() {
   try {
     const stored = JSON.parse(
@@ -92,6 +91,9 @@ export function GiftWizard({ en }: { en: boolean }) {
   const { products, hydrated, promotion, fragranceAvailable, catalogPending, catalogError } =
     useShop();
   const [step, setStep] = useState<Step>("models");
+  const displayMoney = useDisplayMoney();
+  const money = (bani: number) =>
+    step === "payment" ? formatDisplayMoney(bani, "RON", null, en) : displayMoney(bani);
   const [quantities, setQuantities] = useState<Record<GiftModel, number>>({
     sunshine: 0,
     kitten: 0,
@@ -507,7 +509,6 @@ export function GiftWizard({ en }: { en: boolean }) {
                             count
                               ? giftStandardPrice(p, count, standardQty, promotion)
                               : Math.round(p.price * 100),
-                            en,
                           )}
                     </strong>
                     {limit > 0 ? (
@@ -563,7 +564,7 @@ export function GiftWizard({ en }: { en: boolean }) {
                 </p>
                 {workshopCatalog.data && (
                   <strong>
-                    {t("De la", "From")} {money(workshopCatalog.data.base, en)}
+                    {t("De la", "From")} {money(workshopCatalog.data.base)}
                   </strong>
                 )}
                 <button
@@ -611,7 +612,7 @@ export function GiftWizard({ en }: { en: boolean }) {
             <div className="gift-config-line" key={c.id}>
               <Check size={18} />
               <span>
-                {c.title} · {money(c.totalBani, en)}
+                {c.title} · {money(c.totalBani)}
               </span>
               <button
                 type="button"
@@ -675,7 +676,7 @@ export function GiftWizard({ en }: { en: boolean }) {
               <h4>
                 {t("Felicitare de atelier", "Atelier greeting card")}{" "}
                 <small>
-                  +{money(GIFT_CARD_PRICE_BANI, en)} / {t("buc.", "pc")}
+                  +{money(GIFT_CARD_PRICE_BANI)} / {t("buc.", "pc")}
                 </small>
               </h4>
               <p>
@@ -799,7 +800,7 @@ export function GiftWizard({ en }: { en: boolean }) {
               <h4>
                 {t("Parfum de atelier", "Atelier fragrance")}{" "}
                 <small>
-                  +{money(ATELIER_FRAGRANCE_BANI, en)} / {t("buc.", "pc")}
+                  +{money(ATELIER_FRAGRANCE_BANI)} / {t("buc.", "pc")}
                 </small>
               </h4>
               <p>
@@ -1089,7 +1090,7 @@ export function GiftWizard({ en }: { en: boolean }) {
           )}
           {shippingBani !== null && (
             <p role="status">
-              {t("Livrare confirmată", "Confirmed delivery")} · {money(shippingBani, en)}{" "}
+              {t("Livrare confirmată", "Confirmed delivery")} · {money(shippingBani)}{" "}
               {activeQuote?.estimate && `· ${activeQuote.estimate}`}
             </p>
           )}
@@ -1142,7 +1143,6 @@ export function GiftWizard({ en }: { en: boolean }) {
                             standardQty,
                             promotion,
                           ) * line.quantity,
-                      en,
                     )}
                   </dd>
                 </div>
@@ -1152,7 +1152,7 @@ export function GiftWizard({ en }: { en: boolean }) {
                   <dt>
                     {t("Felicitări", "Greeting cards")} × {cards.length}
                   </dt>
-                  <dd>{money(cards.length * GIFT_CARD_PRICE_BANI, en)}</dd>
+                  <dd>{money(cards.length * GIFT_CARD_PRICE_BANI)}</dd>
                 </div>
               )}
               {fragranceCount > 0 && (
@@ -1160,20 +1160,18 @@ export function GiftWizard({ en }: { en: boolean }) {
                   <dt>
                     {t("Parfum de atelier", "Atelier fragrance")} × {fragranceCount}
                   </dt>
-                  <dd>{money(fragranceCount * ATELIER_FRAGRANCE_BANI, en)}</dd>
+                  <dd>{money(fragranceCount * ATELIER_FRAGRANCE_BANI)}</dd>
                 </div>
               )}
               <div>
                 <dt>{t("Livrare", "Delivery")}</dt>
                 <dd>
-                  {shippingBani === null
-                    ? t("De confirmat", "To confirm")
-                    : money(shippingBani, en)}
+                  {shippingBani === null ? t("De confirmat", "To confirm") : money(shippingBani)}
                 </dd>
               </div>
               <div>
                 <dt>{t("Total de plată", "Total payable")}</dt>
-                <dd>{money(total, en)}</dd>
+                <dd>{money(total)}</dd>
               </div>
             </dl>
           </div>
@@ -1262,7 +1260,8 @@ export function GiftWizard({ en }: { en: boolean }) {
           <span>
             {qty} {t("cutiuțe", "music boxes")} · {t("subtotal cadou", "gift subtotal")}
           </span>
-          <strong>{money(subtotal + serviceTotal, en)}</strong>
+          <strong>{money(subtotal + serviceTotal)}</strong>
+          <IndicativePriceNote english={en} />
           <small>
             {t(
               "Transportul se confirmă după destinație.",

@@ -1610,3 +1610,18 @@ Contul Merchant rămâne respins pentru „Denaturarea adevărului”; reexamina
 
 - PR #211, merge `c759089`, Worker `c10e01ca-fe86-4383-8768-b2555a285ea9`, D1 157, 100% trafic. 1078 teste CI, 86 verificări responsive, 10 scenarii resurse critice și audit live 84 URL-uri/6 oferte fără probleme. GSC sitemap revizuit + text 84 procesate în ambele proprietăți; Bing IndexNow 31 acceptate și sitemap retrimis; Merchant sursa actualizată cu șase produse. [Dovezi și observații](qa/2026-12-22-cumulative-storefront-release.md).
 - Verificarea suplimentară Bing a confirmat zero imagini cu atribut alt lipsă în HTML live. Titlurile de căutare ale Jurnalului au fost scurtate în patchul ulterior `codex/journal-search-snippets-20261222`, cu protejarea rutelor și a conținutului.
+
+## 22 decembrie 2026 — rafinare Extra Magie și fișele produselor
+
+- Ramură locală `codex/product-extra-magic-refinement-20261222`, bază `f545805`. Eliminată enumerarea de opțiuni deasupra playerului și eticheta melodiei de pe fotografie. Extra Magie folosește tipografie diferențiată, descrieri RO/EN și legătura către configuratorul de felicitări cu modelul selectat. Selectorul afișează Cutiuțe. Magic Express verificat pentru toate cele șase modele cumpărabile.
+- Contul clientului și fișa comenzii admin citesc aceleași linii istorice, prețuri și selecții de exemplare. Migrarea aditivă 0158 adaugă rețetele celor două componente lipsă pentru Can’t Help Falling in Love; stocul separat din D1 așteaptă datele fizice confirmate ale administratorului, fără transfer automat din stocul cutiuțelor complete.
+- [Raport și dovezi](qa/2026-12-22-product-extra-magic-refinement.md). Suite completă 1082/1082, typecheck, lint, build, dry-run, securitate și verificări RO/EN desktop/mobil trecute. Preview local cu inventar sintetic. Producția rămâne la versiunea publicată anterioară.
+
+## 22 decembrie 2026 — capitolul 04 și moneda afișată
+
+- Lot cumulativ local peste `16e8207`. Centrate pe axa caruselului toate textele introductive ale capitolului 04. RON/EUR restaurat în meniul utilizatorului și introdus în subsolul comun și în Jurnal, cu preferință manuală persistentă și alegere implicită după țara Cloudflare. Adapterul BCE folosește cursul oficial, cache orar și fallback RON. SSR, Merchant, checkout, plăți și documente rămân pe baza comercială RON.
+- [Raport](qa/2026-12-22-currency-geolocation-and-chapter.md) cu 1090/1090 teste, probe de geografie în Workerul compilat, verificarea XML-ului oficial și capturi desktop/mobil. Fără migrare nouă sau publicare în producție; conectivitatea directă a Workerului public către BCE se verifică după publicare.
+
+## 22 decembrie 2026 — Contul clientului, Magic Stars și livrare
+
+- Lot cumulativ local după `89b414a`, pe `codex/product-extra-magic-refinement-20261222`. Migrare D1 aditivă 0159. Înapoi și deconectare integrate în cont, recomandări eligibile, dovezi private ale colecției cu moderare și 15 stele, carusel de recenzii, calendar cu planuri și Portofel și livrare cu adresă și preferințe independente SAMEDAY/FANbox. FANbox este preferință până la activarea expedierilor prin acest serviciu. [Handoff și verificări](qa/2026-12-22-customer-rewards-delivery.md). Publicarea este în așteptare.

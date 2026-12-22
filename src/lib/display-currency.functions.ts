@@ -1,12 +1,26 @@
 import { createServerFn } from "@tanstack/react-start";
-import { parseEcbRate, validDisplayRate, type DisplayExchangeRate } from "./display-currency";
+import { getRequest, setResponseHeader } from "@tanstack/react-start/server";
+import {
+  currencyForCountry,
+  parseEcbRate,
+  validDisplayRate,
+  type DisplayExchangeRate,
+} from "./display-currency";
 
 let cached: { value: DisplayExchangeRate; expires: number } | null = null;
 let retryAfter = 0;
 let pending: Promise<DisplayExchangeRate | null> | null = null;
 
+/** A per-visitor preference outside the shared storefront HTML cache. */
+export const getDefaultDisplayCurrency = createServerFn({ method: "GET" }).handler(() => {
+  setResponseHeader("cache-control", "private, no-store");
+  const request = getRequest();
+  return currencyForCountry(request.cf?.country ?? request.headers.get("cf-ipcountry"));
+});
+
 /** Public indicative reference only; never used for charging, invoices or order totals. */
 export const getDisplayExchangeRate = createServerFn({ method: "GET" }).handler(async () => {
+  setResponseHeader("cache-control", "private, no-store");
   if (cached && cached.expires > Date.now() && validDisplayRate(cached.value)) return cached.value;
   if (retryAfter > Date.now())
     return cached && validDisplayRate(cached.value) ? cached.value : null;

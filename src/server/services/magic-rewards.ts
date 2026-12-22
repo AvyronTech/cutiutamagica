@@ -48,7 +48,7 @@ export type MagicRewardsDashboard = {
   ledger: Array<Record<string, string | number | null>>;
   rewards: Array<Record<string, string | number | null>>;
   profile: { preferences: Record<string, unknown>; completed: boolean } | null;
-  calendar: Array<Record<string, string | number | boolean | number[]>>;
+  calendar: Array<Record<string, string | number | boolean | number[] | null>>;
 };
 
 type ActivityRow = {
@@ -85,7 +85,7 @@ export async function listMagicRewardActivities(
     .prepare(
       `SELECT code,name,description,stars,cadence,period_limit,enabled,automatic,customer_visible
        FROM magic_reward_activities
-       WHERE (?1=0 OR customer_visible=1)
+       WHERE code!='first_calendar_event' AND (?1=0 OR customer_visible=1)
        ORDER BY sort_order,code`,
     )
     .bind(customerVisibleOnly ? 1 : 0)
@@ -188,36 +188,6 @@ const deliveredAccountOrders = `
     AND NOT EXISTS(SELECT 1 FROM order_tags t WHERE t.order_id=o.id AND t.tag='delivery_refused')
     AND NOT EXISTS(SELECT 1 FROM return_requests r WHERE r.order_id=o.id AND r.status NOT IN ('cancelled','rejected'))`;
 
-async function awardCollections(db: D1Database, accountId: string) {
-  const completed = await db
-    .prepare(
-      `SELECT c.id,c.name
-       FROM collections c
-       WHERE c.status='active'
-         AND EXISTS(SELECT 1 FROM product_collections pc WHERE pc.collection_id=c.id)
-         AND NOT EXISTS(
-           SELECT 1 FROM product_collections pc
-           WHERE pc.collection_id=c.id
-             AND NOT EXISTS(
-               SELECT 1 ${deliveredAccountOrders} AND a.id=?1
-                 AND EXISTS(SELECT 1 FROM order_items oi
-                   WHERE oi.order_id=o.id AND oi.product_id=pc.product_id)
-             )
-         )`,
-    )
-    .bind(accountId)
-    .all<{ id: string; name: string }>();
-  for (const collection of completed.results) {
-    await awardMagicRewardActivity(db, {
-      accountId,
-      activityCode: "collection_completed",
-      sourceType: "collection",
-      sourceId: collection.id,
-      metadata: { collectionName: collection.name },
-    });
-  }
-}
-
 export async function reconcileMagicStarsAccount(
   db: D1Database,
   account: { id: string; email: string },
@@ -305,21 +275,6 @@ export async function reconcileMagicStarsAccount(
       sourceType: "gift_profile",
       sourceId: account.id,
     });
-  const firstCalendarEvent = await db
-    .prepare(
-      `SELECT id FROM gift_calendar_events
-       WHERE review_account_id=?1 ORDER BY created_at,id LIMIT 1`,
-    )
-    .bind(account.id)
-    .first<{ id: string }>();
-  if (firstCalendarEvent)
-    await awardMagicRewardActivity(db, {
-      accountId: account.id,
-      activityCode: "first_calendar_event",
-      sourceType: "gift_calendar_event",
-      sourceId: firstCalendarEvent.id,
-    });
-  await awardCollections(db, account.id);
   await awardBirthdayForAccount(db, account.id);
 }
 
@@ -487,8 +442,8 @@ export async function magicRewardsDashboard(
         .first<{ preferences_json: string; completed: number }>(),
       db
         .prepare(
-          `SELECT id,occasion,person_name,event_month,event_day,reminder_days_json,email_enabled,active,created_at
-         FROM gift_calendar_events WHERE review_account_id=?1 ORDER BY event_month,event_day,person_name`,
+          `SELECT e.id,e.occasion,e.person_name,e.event_month,e.event_day,e.reminder_days_json,e.email_enabled,e.active,e.created_at,e.greeting_card,p.slug AS product_slug,p.name AS product_name
+         FROM gift_calendar_events e LEFT JOIN products p ON p.id=e.planned_product_id WHERE e.review_account_id=?1 ORDER BY e.event_month,e.event_day,e.person_name`,
         )
         .bind(account.id)
         .all<Record<string, string | number>>(),
@@ -525,6 +480,9 @@ export async function magicRewardsDashboard(
       eventDay: Number(event.event_day),
       reminderDays: JSON.parse(String(event.reminder_days_json)) as number[],
       emailEnabled: Number(event.email_enabled) === 1,
+      productSlug: event.product_slug ? String(event.product_slug) : null,
+      productName: event.product_name ? String(event.product_name) : null,
+      greetingCard: Number(event.greeting_card) === 1,
       active: Number(event.active) === 1,
       createdAt: String(event.created_at),
     })),
@@ -705,8 +663,9 @@ function escapeHtml(value: string) {
 export async function processGiftCalendarReminders(env: CommerceEnv) {
   const today = bucharestDate();
   const candidates = await env.DB.prepare(
-    `SELECT e.*,a.email FROM gift_calendar_events e
+    `SELECT e.*,a.email,p.name AS planned_name FROM gift_calendar_events e
      JOIN review_accounts a ON a.id=e.review_account_id
+     LEFT JOIN products p ON p.id=e.planned_product_id
      WHERE e.active=1 AND e.email_enabled=1 AND a.status='active'`,
   ).all<Record<string, string | number>>();
   let suggestions: Array<{ name: string; url: string }> | null = null;
@@ -752,6 +711,12 @@ export async function processGiftCalendarReminders(env: CommerceEnv) {
           url: new URL(productPath(product.id), env.PUBLIC_SITE_URL).toString(),
         }));
     }
+    const plan = [
+      event.planned_name
+        ? `Cutiuța planificată: ${String(event.planned_name)}. Verifică disponibilitatea în cont.`
+        : "",
+      Number(event.greeting_card) === 1 ? "Ai planificat și o felicitare." : "",
+    ].filter(Boolean);
     const subject =
       daysBefore === 0
         ? `Astăzi este momentul lui ${person} ✨`
@@ -760,6 +725,7 @@ export async function processGiftCalendarReminders(env: CommerceEnv) {
       subject,
       "",
       "Am păstrat momentul în Calendarul cadourilor.",
+      ...plan,
       suggestions.length
         ? "Trei modele disponibile pe care le poți descoperi:"
         : "Descoperă ideile de cadou disponibile:",
@@ -775,7 +741,7 @@ export async function processGiftCalendarReminders(env: CommerceEnv) {
         to: String(event.email),
         subject,
         text,
-        html: `<div style="font-family:Inter,system-ui,sans-serif;line-height:1.6;color:#3c2d24"><h1>${escapeHtml(subject)}</h1><p>Am păstrat momentul în Calendarul cadourilor.</p>${suggestions.length ? `<p>Modele disponibile acum:</p><ul>${suggestions.map((product) => `<li><a href="${escapeHtml(product.url)}">${escapeHtml(product.name)}</a></li>`).join("")}</ul>` : ""}<p><a href="${escapeHtml(`${env.PUBLIC_SITE_URL}/cadouri`)}">Descoperă cadourile</a></p><small>Poți opri oricând reminderele din contul tău.</small></div>`,
+        html: `<div style="font-family:Inter,system-ui,sans-serif;line-height:1.6;color:#3c2d24"><h1>${escapeHtml(subject)}</h1><p>Am păstrat momentul în Calendarul cadourilor.</p>${plan.map((text) => `<p>${escapeHtml(text)}</p>`).join("")}${suggestions.length ? `<p>Modele disponibile acum:</p><ul>${suggestions.map((product) => `<li><a href="${escapeHtml(product.url)}">${escapeHtml(product.name)}</a></li>`).join("")}</ul>` : ""}<p><a href="${escapeHtml(`${env.PUBLIC_SITE_URL}/cadouri`)}">Descoperă cadourile</a></p><small>Poți opri oricând reminderele din contul tău.</small></div>`,
         channel: "default",
         idempotencyKey: key,
         entityType: "gift_calendar_reminder",

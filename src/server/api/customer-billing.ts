@@ -1,3 +1,4 @@
+import { orderExtraDetailsFields } from "@/server/db/order-extra-details";
 import { currentReviewer, reviewJson, sameOrigin } from "@/server/review-accounts";
 import { boundedJson } from "./bounded-json";
 import { z } from "zod";
@@ -83,7 +84,7 @@ export async function handleCustomerBilling(request: Request, env: Env): Promise
               o.total_bani AS totalBani,o.currency,o.placed_at AS placedAt,
               EXISTS(SELECT 1 FROM order_tags t WHERE t.order_id=o.id AND t.tag IN ('gift_direct','gift_direct_en')) AS directGift,
               (SELECT json_group_array(json_object(
-                'name',i.product_name,'quantity',i.quantity,'totalBani',i.line_total_bani
+                'name',i.product_name,'quantity',i.quantity,'totalBani',i.line_total_bani,${orderExtraDetailsFields}
               )) FROM order_items i WHERE i.order_id=o.id) AS itemsJson
        FROM orders o WHERE o.customer_id=?1 ORDER BY o.placed_at DESC,o.id DESC LIMIT 21 OFFSET ?2`,
     ).bind(account.customer_id, page * 20),
@@ -117,6 +118,8 @@ export async function handleCustomerBilling(request: Request, env: Env): Promise
             name: string;
             quantity: number;
             totalBani: number;
+            serviceId: string | null;
+            extraUnits: number[] | null;
           }>,
         };
       }),

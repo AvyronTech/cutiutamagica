@@ -1,3 +1,4 @@
+import { customerDeliveryPath, type SavedLocker } from "@/lib/customer-delivery";
 import { WorkshopApprovedSummary } from "./WorkshopApprovedSummary";
 import type { ApprovedWorkshop } from "@/lib/workshop-approved";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -154,6 +155,14 @@ export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {})
     retry: false,
     staleTime: 30_000,
   });
+  const savedLockers = useQuery({
+    queryKey: ["customer", account.data?.id, "saved-lockers"],
+    queryFn: () => reviewApi<SavedLocker[]>(customerDeliveryPath),
+    enabled: Boolean(account.data?.id && hasItems),
+    retry: false,
+    staleTime: 30000,
+  });
+  const savedEasybox = savedLockers.data?.find((l) => l.provider === "sameday");
   const hasPersonalization = Boolean(workshop) || itemsDetailed.some((item) => item.workshop);
   const orderLines = workshop
     ? [{ productId: `studio-${workshop.configurationId}`, quantity: 1 }]
@@ -971,11 +980,13 @@ export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {})
                 onClick={() => {
                   const saved = savedProfile.data;
                   if (saved?.accountId !== account.data?.id || !saved?.address) return;
-                  const { line1, city, county, postalCode, sector } = saved.address;
+                  const { line1, city, county, postalCode, sector, recipientName, recipientPhone } =
+                    saved.address;
                   restoreTouched.current = true;
                   setForm((current) => ({
                     ...current,
-                    phone: saved.phone || current.phone,
+                    name: recipientName || current.name,
+                    phone: recipientPhone || saved.phone || current.phone,
                     address: line1,
                     city,
                     county,
@@ -1250,15 +1261,30 @@ export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {})
               }
             />
             {shippingOption === "easybox" && config?.shipping.easyboxEnabled && (
-              <EasyboxPicker
-                selected={easyboxLocker}
-                searchHint={form.city.trim() || form.county.trim()}
-                openOnMount
-                onSelect={(locker) => {
-                  setEasyboxLocker(locker);
-                  setQuote(null);
-                }}
-              />
+              <>
+                {savedEasybox && !gift.enabled && (
+                  <button
+                    type="button"
+                    className="magic-button magic-button--outline"
+                    onClick={() => {
+                      restoreTouched.current = true;
+                      setEasyboxLocker({ ...savedEasybox, id: Number(savedEasybox.id) });
+                      setQuote(null);
+                    }}
+                  >
+                    Folosește punctul salvat · {savedEasybox.name}
+                  </button>
+                )}
+                <EasyboxPicker
+                  selected={easyboxLocker}
+                  searchHint={form.city.trim() || form.county.trim()}
+                  openOnMount={!savedEasybox || gift.enabled}
+                  onSelect={(locker) => {
+                    setEasyboxLocker(locker);
+                    setQuote(null);
+                  }}
+                />
+              </>
             )}
             {(config?.shipping.liveQuotesEnabled ||
               (shippingOption === "easybox" && Boolean(easyboxLocker))) && (

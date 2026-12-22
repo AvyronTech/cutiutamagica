@@ -1,3 +1,5 @@
+import { useDisplayMoney } from "@/store/store-preferences-context";
+import { IndicativePriceNote } from "@/components/site/CurrencyPreference";
 import { useState, useRef, useEffect, type FormEvent } from "react";
 import {
   ArrowDown,
@@ -31,9 +33,6 @@ type Frame = CorporateRequest["frame"];
 const initialFrame: Frame = { x: 0, y: 0, scale: 1 };
 const emptyName: CorporateNames = { name: "", lines: [] };
 const boxImage = "/corporate/box.webp";
-const money = (bani: number, en: boolean) =>
-  new Intl.NumberFormat(en ? "en-GB" : "ro-RO", { maximumFractionDigits: 2 }).format(bani / 100) +
-  (en ? " RON" : " lei");
 function ExampleMark() {
   return (
     <span className="corporate-monogram">
@@ -151,6 +150,7 @@ function Showcase({ en }: { en: boolean }) {
 }
 export function CorporatePage() {
   const en = isEnglishStore();
+  const money = useDisplayMoney();
   const t = (ro: string, eng: string) => (en ? eng : ro);
   const [model, setModel] = useState<CorporateRequest["model"]>("corporate");
   const [finish, setFinish] = useState<CorporateRequest["finish"]>("beige"),
@@ -497,7 +497,9 @@ export function CorporatePage() {
             <BadgePercent size={20} />
             {t("10% reducere de la 20 cutiuțe", "10% off from 20 boxes")}
           </span>
-          <span>{t("149 lei / cutiuță", "149 RON / box")}</span>
+          <span>
+            {money(14900)} / {t("cutiuță", "box")}
+          </span>
         </div>
         <form
           onSubmit={submit}
@@ -724,13 +726,14 @@ export function CorporatePage() {
                 <p className="corporate-kicker">
                   {t("Valoarea estimată a proiectului", "Estimated project value")}
                 </p>
-                <strong>{money(quote.merchandise, en)}</strong>
+                <strong>{money(quote.merchandise)}</strong>
                 <small>
-                  {qty} × {money(14900, en)}
+                  {qty} × {money(14900)}
                   {quote.discount > 0
-                    ? ` · ${t("Economie", "Savings")} ${money(quote.discount, en)}`
+                    ? ` · ${t("Economie", "Savings")} ${money(quote.discount)}`
                     : ""}
                 </small>
+                <IndicativePriceNote english={en} />
               </div>
               <span className="corporate-delivery">
                 <Truck size={19} />
@@ -958,8 +961,8 @@ export function CorporatePage() {
           [
             t("Cât costă o cutiuță corporate?", "How much does a corporate music box cost?"),
             t(
-              "Prețul de bază este 149 lei pentru fiecare cutiuță din ofertă. De la 20 de exemplare reducerea este de 10% (134,10 lei pe bucată).",
-              "The base price is 149 RON per box. Orders from 20 boxes receive 10% off (134.10 RON per box).",
+              `Prețul de bază este ${money(14900)} pentru fiecare cutiuță din ofertă. De la 20 de exemplare reducerea este de 10% (${money(13410)} pe cutiuță). Oferta este confirmată în RON.`,
+              `The base price is ${money(14900)} per box. Orders from 20 boxes receive 10% off (${money(13410)} per box). The quote is confirmed in RON.`,
             ),
           ],
           [

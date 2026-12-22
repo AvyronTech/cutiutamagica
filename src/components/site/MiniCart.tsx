@@ -1,4 +1,5 @@
 import { WorkshopCartPending } from "@/components/workshop/WorkshopCartPending";
+import { IndicativePriceNote } from "./CurrencyPreference";
 import { CartExtraMagic } from "@/components/site/ProductExtraMagic";
 import { useDisplayMoney } from "@/store/store-preferences-context";
 import { isEnglishStore, storeText, storeFormat } from "@/i18n/storefront";
@@ -285,6 +286,7 @@ export function MiniCart({
                     "Preț final pentru produse. Livrarea este afișată înainte să trimiți comanda.",
                   )}
                 </p>
+                <IndicativePriceNote english={isEnglishStore()} />
                 <Link
                   hrefLang={isEnglishStore() ? "ro" : undefined}
                   to="/comanda"

@@ -1,4 +1,14 @@
 export type DisplayCurrency = "RON" | "EUR";
+/** Cloudflare's verified country determines the first-visit display preference. */
+export function currencyForCountry(country: unknown): DisplayCurrency {
+  return typeof country === "string" &&
+    /^[A-Z]{2}$/.test(country) &&
+    country !== "RO" &&
+    country !== "XX"
+    ? "EUR"
+    : "RON";
+}
+
 export type DisplayExchangeRate = { ronPerEuro: number; date: string };
 export const EXCHANGE_RATE_MAX_AGE = 7 * 86_400_000;
 

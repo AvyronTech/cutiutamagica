@@ -241,6 +241,15 @@ export async function handleApiRequest(
 ): Promise<Response | null> {
   const url = new URL(request.url);
   if (!url.pathname.startsWith(API_PREFIX)) return null;
+  if (
+    url.pathname === "/api/v1/customer/rewards/collections" ||
+    url.pathname === "/api/v1/customer/rewards/referral" ||
+    url.pathname === "/api/v1/admin/rewards/collections" ||
+    url.pathname.startsWith("/api/v1/admin/rewards/collections/")
+  )
+    return (await import("./customer-reward-extras")).handleCustomerRewardExtras(request, env);
+  if (url.pathname === "/api/v1/customer/delivery/lockers")
+    return (await import("./customer-delivery")).handleCustomerDelivery(request, env);
   if (url.pathname === "/api/v1/admin/social/native")
     return (await import("./native-social-admin")).handleNativeSocialAdmin(request, env);
   if (url.pathname === "/api/v1/webhooks/meta-social")

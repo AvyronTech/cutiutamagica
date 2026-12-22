@@ -4,6 +4,8 @@ import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { handleCustomerProfile } from "./api/customer-profile";
 import { handleCustomerBilling } from "./api/customer-billing";
+import { handleCustomerRewardExtras, moderateCollection } from "./api/customer-reward-extras";
+import { handleCustomerDelivery } from "./api/customer-delivery";
 import { handleCustomerLoyalty } from "./api/customer-loyalty";
 import { handlePersonalization } from "./api/personalization";
 import { handleReviewAccount } from "./review-accounts";
@@ -57,7 +59,12 @@ beforeEach(() => {
         return sql.prepare(query).get(...values) ?? null;
       },
       async all() {
-        return { results: sql.prepare(query).all(...values), success: true };
+        const results = sql.prepare(query).all(...values);
+        return {
+          results,
+          success: true,
+          meta: { changes: Number(sql.prepare("SELECT changes() AS n").get()?.n ?? 0) },
+        };
       },
       async run() {
         const result = sql.prepare(query).run(...values);
@@ -171,6 +178,32 @@ describe("customer account access boundaries", () => {
     expect(history).toContain("request-a");
     expect(history).not.toContain("request-b");
     expect(history).not.toContain("private/personalizations");
+  });
+
+  it("returns only saved Extra Magie unit selections and prices for the customer's order", async () => {
+    sql.exec(readFileSync("cloudflare/d1/seed/0004_extra_magic.sql", "utf8"));
+    sql
+      .prepare(
+        `INSERT INTO order_items(id,order_id,item_type,service_offering_id,billing_price_id,sku,product_name,quantity,unit_price_bani,tax_rate_bps,line_subtotal_bani,line_total_bani,personalization_json) VALUES('extra-qa','order-a','service','extra-body','extra-body-ron','CM-EX-BODY','Cutiuță din lemn fără mecanism · model QA',2,4500,0,9000,9000,?)`,
+      )
+      .run(
+        JSON.stringify({
+          parentLine: "private-parent",
+          extraMagic: { id: "extra-body", units: [0, 2], instruction: "STAFF-ONLY-PRODUCTION" },
+        }),
+      );
+    const response = await handleCustomerBilling(request("/api/v1/customer/billing"), env);
+    expect(response?.status).toBe(200);
+    const payload = (await response!.json()) as { data: { orders: { items: unknown[] }[] } };
+    expect(payload.data.orders[0].items).toContainEqual({
+      name: "Cutiuță din lemn fără mecanism · model QA",
+      quantity: 2,
+      totalBani: 9000,
+      serviceId: "extra-body",
+      extraUnits: [0, 2],
+    });
+    expect(JSON.stringify(payload)).not.toContain("STAFF-ONLY-PRODUCTION");
+    expect(JSON.stringify(payload)).not.toContain("private-parent");
   });
 
   it("keeps the customer's calendar private and does not serialize staff adjustment notes", async () => {
@@ -421,5 +454,285 @@ describe("customer contact details and avatars", () => {
     expect(await changed.json()).toMatchObject({ data: { avatar: { preset: "bufnita" } } });
     expect(storage.size).toBe(0);
     expect((await handleCustomerProfile(request(avatar.url), env))?.status).toBe(404);
+  });
+});
+
+describe("saved gift plans, private collection evidence and delivery preferences", () => {
+  it("stores multiple planned boxes and card preferences without first-calendar stars", async () => {
+    sql.exec("UPDATE products SET storefront_state='available' WHERE slug='kitten'");
+    for (const [personName, greetingCard] of [
+      ["Plan one", true],
+      ["Plan two", false],
+    ] as const) {
+      const response = await handleCustomerLoyalty(
+        request("/api/v1/customer/gift-calendar", tokenA, "POST", {
+          occasion: "birthday",
+          personName,
+          eventMonth: 2,
+          eventDay: 14,
+          productSlug: "kitten",
+          greetingCard,
+          emailEnabled: false,
+        }),
+        env,
+      );
+      expect(response?.status).toBe(201);
+    }
+    const dashboard = (await (await handleCustomerLoyalty(
+      request("/api/v1/customer/rewards"),
+      env,
+    ))!.json()) as { data: { calendar: unknown[]; activities: { code: string }[] } };
+    expect(dashboard.data.calendar).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          personName: "Plan one",
+          productSlug: "kitten",
+          greetingCard: true,
+        }),
+        expect.objectContaining({
+          personName: "Plan two",
+          productSlug: "kitten",
+          greetingCard: false,
+        }),
+      ]),
+    );
+    expect(
+      dashboard.data.activities.some((a: { code: string }) => a.code === "first_calendar_event"),
+    ).toBe(false);
+    expect(
+      sql
+        .prepare(
+          "SELECT COUNT(*) AS n FROM magic_reward_activity_events WHERE activity_code='first_calendar_event'",
+        )
+        .get()?.n,
+    ).toBe(0);
+  });
+  it("stores private evidence, credits exactly 15 after approval, and rejects duplicate or unowned evidence", async () => {
+    sql.exec("UPDATE products SET storefront_state='available' WHERE slug='kitten'");
+    const storage = new Map<string, Uint8Array>();
+    Object.assign(env, {
+      MEDIA: {
+        put: async (k: string, v: Uint8Array) => storage.set(k, v),
+        delete: async (k: string | string[]) => {
+          for (const key of Array.isArray(k) ? k : [k]) storage.delete(key);
+        },
+      },
+    });
+    const path = "/api/v1/customer/rewards/collections";
+    const options = (await (await handleCustomerRewardExtras(request(path), env))!.json()) as {
+      data: { collections: { id: string; models: unknown[] }[] };
+    };
+    const collection = options.data.collections[0];
+    expect(collection.models.length).toBeGreaterThan(0);
+    const form = new FormData();
+    form.set("collectionId", collection.id);
+    form.set("note", "PRIVATE-COLLECTION-EVIDENCE");
+    form.append(
+      "photos",
+      new File([readFileSync("public/brand/avatare/cutiuta.jpg")], "photo.jpg", {
+        type: "image/jpeg",
+      }),
+    );
+    function submit() {
+      return new Request("https://cutiutamagica.eu" + path, {
+        method: "POST",
+        headers: { origin: "https://cutiutamagica.eu", cookie: `cm_reviewer=${tokenA}` },
+        body: form,
+      });
+    }
+    const result = await handleCustomerRewardExtras(submit(), env);
+    expect(result?.status).toBe(201);
+    const {
+      data: { id },
+    } = (await result!.json()) as { data: { id: string } };
+    expect(storage.size).toBe(1);
+    expect([...storage.keys()][0]).toMatch(/^private\/collection-evidence\//);
+    expect(
+      sql
+        .prepare(
+          "SELECT COUNT(*) AS n FROM magic_reward_activity_events WHERE activity_code='collection_completed'",
+        )
+        .get()?.n,
+    ).toBe(0);
+    expect((await handleCustomerRewardExtras(submit(), env))?.status).toBe(409);
+    expect(
+      await (await handleCustomerRewardExtras(request(path, tokenB), env))!.text(),
+    ).not.toContain(id);
+    const photo = sql
+      .prepare("SELECT id FROM collection_reward_photos WHERE submission_id=?")
+      .get(id)?.id;
+    expect(
+      (
+        await handleCustomerRewardExtras(
+          request(`/api/v1/admin/rewards/collections/photo/${photo}`, tokenB),
+          env,
+        )
+      )?.status,
+    ).toBe(401);
+    sql.exec(
+      "INSERT INTO admin_users(id,external_subject,email) VALUES('qa-moderator','qa-moderator','moderator@example.test')",
+    );
+    await moderateCollection(env.DB, id, "qa-moderator", "approved", 1, "Colecție verificată");
+    expect(
+      sql
+        .prepare(
+          "SELECT stars FROM magic_reward_activity_events WHERE review_account_id='a' AND activity_code='collection_completed'",
+        )
+        .get()?.stars,
+    ).toBe(15);
+    await expect(
+      moderateCollection(env.DB, id, "qa-moderator", "approved", 1, ""),
+    ).rejects.toMatchObject({ statusCode: 409 });
+    expect(
+      sql
+        .prepare(
+          "SELECT COUNT(*) AS n FROM magic_reward_activity_events WHERE activity_code='collection_completed'",
+        )
+        .get()?.n,
+    ).toBe(1);
+  });
+  it("issues a single private referral code to an eligible customer", async () => {
+    sql.exec("UPDATE referral_campaigns SET status='active'");
+    sql.exec("UPDATE magic_reward_activities SET enabled=1 WHERE code='referral_completed'");
+    const path = "/api/v1/customer/rewards/referral";
+    const unavailable = await handleCustomerRewardExtras(request(path, tokenA, "POST"), env);
+    expect(await unavailable!.json()).toMatchObject({ data: { code: null, canGenerate: false } });
+    sql.exec(
+      "UPDATE orders SET fulfillment_status='delivered',order_status='completed',payment_status='paid',customer_email='a@example.test' WHERE id='order-a'",
+    );
+    const issued = await handleCustomerRewardExtras(request(path, tokenA, "POST"), env);
+    expect(issued?.status).toBe(200);
+    const body = (await issued!.json()) as { data: { code: { code: string } } };
+    expect(body.data.code.code).toMatch(/^MAGIC-/);
+    expect(
+      await (await handleCustomerRewardExtras(request(path, tokenA, "POST"), env))!.json(),
+    ).toMatchObject({ data: { code: { code: body.data.code.code } } });
+    expect(
+      await (await handleCustomerRewardExtras(request(path, tokenB, "POST"), env))!.json(),
+    ).toMatchObject({ data: { code: null } });
+    expect(
+      sql.prepare("SELECT COUNT(*) AS n FROM referral_codes WHERE source_order_id='order-a'").get()
+        ?.n,
+    ).toBe(1);
+  });
+  it("saves a separate courier recipient without renaming the account", async () => {
+    const path = "/api/v1/customer/profile";
+    const response = await handleCustomerProfile(
+      request(path, tokenA, "PUT", {
+        displayName: "Client a",
+        phone: "0711111111",
+        address: {
+          recipientName: "Destinatar QA",
+          recipientPhone: "0722222222",
+          line1: "Strada QA 10",
+          city: "Bucuresti",
+          county: "Bucuresti",
+          postalCode: "030000",
+          sector: 3,
+        },
+      }),
+      env,
+    );
+    expect(response?.status).toBe(200);
+    expect(await response!.json()).toMatchObject({
+      data: {
+        displayName: "Client a",
+        phone: "+40711111111",
+        address: {
+          recipientName: "Destinatar QA",
+          recipientPhone: "+40722222222",
+          line1: "Strada QA 10",
+        },
+      },
+    });
+  });
+  it("validates locker IDs against the directories, saves both providers privately and keeps the address separate", async () => {
+    const cache = new Map<string, string>();
+    cache.set(
+      "smartship:easyboxes:v2",
+      JSON.stringify([
+        {
+          id: 88,
+          name: "Easybox QA",
+          address: "Strada QA 2",
+          city: "Bucuresti",
+          county: "Bucuresti",
+          postalCode: "030000",
+          latitude: 44.4,
+          longitude: 26.1,
+          supportsCashOnDelivery: true,
+        },
+      ]),
+    );
+    Object.assign(env, {
+      CACHE: {
+        get: async (k: string, t?: string) =>
+          cache.has(k) ? (t === "json" ? JSON.parse(cache.get(k)!) : cache.get(k)) : null,
+        put: async (k: string, v: string) => {
+          cache.set(k, v);
+        },
+        delete: async (k: string) => cache.delete(k),
+      },
+    });
+    vi.mocked(fetch).mockImplementation(async (url) => {
+      expect(String(url)).toContain("https://api.fancourier.ro/reports/map/pickup-points");
+      return Response.json({
+        data: {
+          fanbox: [
+            {
+              id: "F1000005",
+              name: "FANbox QA",
+              address: "Bucuresti, Bucuresti, Strada QA 1, 030000",
+              latitude: 44.4,
+              longitude: 26.1,
+            },
+          ],
+        },
+      });
+    });
+    const path = "/api/v1/customer/delivery/lockers";
+    for (const [provider, id] of [
+      ["sameday", "88"],
+      ["fanbox", "F1000005"],
+    ]) {
+      const list = await handleCustomerDelivery(
+        request(path + `?provider=${provider}&q=Bucuresti`),
+        env,
+      );
+      expect(list?.status).toBe(200);
+      expect(
+        (
+          await handleCustomerDelivery(
+            request(path, tokenA, "PUT", { provider, id: "NONEXISTENT", query: "Bucuresti" }),
+            env,
+          )
+        )?.status,
+      ).toBe(409);
+      expect(
+        (
+          await handleCustomerDelivery(
+            request(path, tokenA, "PUT", { provider, id, query: "Bucuresti" }),
+            env,
+          )
+        )?.status,
+      ).toBe(200);
+    }
+    const owner = (await (await handleCustomerDelivery(request(path), env))!.json()) as {
+      data: unknown[];
+    };
+    expect(owner.data).toHaveLength(2);
+    const other = (await (await handleCustomerDelivery(request(path, tokenB), env))!.json()) as {
+      data: unknown[];
+    };
+    expect(other.data).toEqual([]);
+    expect(
+      (await handleCustomerDelivery(request(path + "?provider=fanbox", tokenB, "DELETE"), env))
+        ?.status,
+    ).toBe(200);
+    expect(
+      sql
+        .prepare("SELECT COUNT(*) AS n FROM customer_saved_lockers WHERE review_account_id='a'")
+        .get()?.n,
+    ).toBe(2);
   });
 });

@@ -36,6 +36,9 @@ import {
   CustomerProfilePanel,
 } from "@/components/site/CustomerProfilePanel";
 import { customerProfilePath, type CustomerProfile } from "@/lib/customer-profile";
+import { PreviousPageLink } from "@/components/site/PreviousPageLink";
+import { AccountReviewCarousel } from "@/components/site/CustomerRewardExtras";
+import { CustomerDeliveryPreferences } from "@/components/site/CustomerDeliveryPreferences";
 import { CustomerMagicCenter } from "@/components/site/CustomerMagicCenter";
 import { seoHead } from "@/lib/seo-head";
 import { customerAccountSection, customerAccountSections } from "@/lib/customer-account";
@@ -91,7 +94,13 @@ type CustomerBilling = {
     currency: string;
     placedAt: string;
     fulfillmentStatus: string;
-    items: Array<{ name: string; quantity: number; totalBani: number }>;
+    items: Array<{
+      name: string;
+      quantity: number;
+      totalBani: number;
+      serviceId?: string | null;
+      extraUnits?: number[] | null;
+    }>;
   }>;
   paymentMethods: Array<{
     id: string;
@@ -331,6 +340,9 @@ function CustomerAccount() {
           : "";
     return (
       <div className="customer-account-page customer-account-page--guest">
+        <div className="customer-account-back">
+          <PreviousPageLink fallbackTo="/" fallbackLabel="Înapoi acasă" />
+        </div>
         <div className="customer-account-atmosphere" aria-hidden>
           <i />
           <i />
@@ -454,6 +466,18 @@ function CustomerAccount() {
 
   return (
     <div className="customer-account-page customer-dashboard" data-account-section={section}>
+      <div className="customer-dashboard-topline">
+        <PreviousPageLink fallbackTo="/" fallbackLabel="Înapoi acasă" />
+        <button
+          type="button"
+          className="customer-signout"
+          onClick={() => void logout()}
+          disabled={busy}
+        >
+          <LogOut size={16} aria-hidden />{" "}
+          {busy ? storeText("Se închide…") : storeText("Deconectează-te")}
+        </button>
+      </div>
       <header className="customer-dashboard-header">
         <div className="customer-dashboard-identity">
           <Link
@@ -485,15 +509,6 @@ function CustomerAccount() {
             {totalQty > 0 ? storeText("Continuă comanda") : storeText("Vezi cutiuțele")}
             <ArrowRight size={16} aria-hidden />
           </Link>
-          <button
-            type="button"
-            className="customer-signout"
-            onClick={() => void logout()}
-            disabled={busy}
-          >
-            <LogOut size={16} aria-hidden />{" "}
-            {busy ? storeText("Se închide…") : storeText("Deconectare")}
-          </button>
         </div>
       </header>
 
@@ -839,8 +854,33 @@ function CustomerAccount() {
                       {order.items.length > 0 && (
                         <ul className="mt-3 border-t border-slate-100 pt-2 text-xs text-slate-600">
                           {order.items.map((item, index) => (
-                            <li key={`${index}-${item.name}`}>
-                              {item.quantity} × {item.name}
+                            <li
+                              key={`${index}-${item.name}`}
+                              className="flex items-start justify-between gap-2 py-1"
+                            >
+                              <span className="min-w-0">
+                                {item.quantity} ×{" "}
+                                {item.name
+                                  .split(" · ")
+                                  .map((part) => storeText(part))
+                                  .join(" · ")}
+                                {item.serviceId === "extra-priority" ? (
+                                  <small className="block text-slate-500">
+                                    {isEnglishStore() ? "Once per order" : "O dată pe comandă"}
+                                  </small>
+                                ) : item.extraUnits?.length ? (
+                                  <small className="block text-slate-500">
+                                    {isEnglishStore() ? "Music boxes" : "Cutiuțele"}{" "}
+                                    {item.extraUnits.map((unit) => unit + 1).join(", ")}
+                                  </small>
+                                ) : null}
+                              </span>
+                              <span className="shrink-0 tabular-nums">
+                                {(item.totalBani / 100).toLocaleString(
+                                  isEnglishStore() ? "en-GB" : "ro-RO",
+                                  { style: "currency", currency: order.currency },
+                                )}
+                              </span>
                             </li>
                           ))}
                         </ul>
@@ -897,7 +937,9 @@ function CustomerAccount() {
         <div className="customer-requests-heading">
           <div>
             <p className="catalog-eyebrow">{storeText("Plăți rapide și sigure")}</p>
-            <h2 id="customer-wallet-title">{storeText("Portofel")}</h2>
+            <h2 id="customer-wallet-title">
+              {isEnglishStore() ? "Wallet & delivery" : "Portofel și livrare"}
+            </h2>
           </div>
           <Link
             className="magic-button magic-button--outline"
@@ -1035,6 +1077,9 @@ function CustomerAccount() {
             )}
           </div>
         )}
+        {section === "portofel" && (
+          <CustomerDeliveryPreferences accountId={account.data.id} profile={profile.data} />
+        )}
       </section>
 
       <section
@@ -1115,6 +1160,7 @@ function CustomerAccount() {
           </div>
         )}
       </section>
+      {section === "beneficii" && <AccountReviewCarousel accountId={account.data.id} />}
     </div>
   );
 }

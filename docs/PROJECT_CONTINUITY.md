@@ -1,5 +1,9 @@
 # Continuitatea proiectului Cutiuța Magică
 
+22 decembrie 2026, lot local [Capitolul 04 și moneda afișată](qa/2026-12-22-currency-geolocation-and-chapter.md), peste `16e8207`. RON/EUR după preferință și țara Cloudflare, curs BCE; checkoutul și datele comerciale în RON. Fără migrare nouă sau publicare.
+
+22 decembrie 2026, lot local [Rafinare Extra Magie](qa/2026-12-22-product-extra-magic-refinement.md), ramură `codex/product-extra-magic-refinement-20261222`, bază `f545805`, migrare aditivă 0158. Disponibilitatea fizică a componentelor separate așteaptă cantități confirmate. Fără publicare.
+
 21 decembrie 2026, patch local [Catalog și SEO/GEO/AEO tehnic](handoff/2026-12-21-catalog-seo-integrity.md), `codex/catalog-seo-integrity-20261221`, bază `83aef78`. Migrare 0152 numai în staging; producția rămâne la ultima versiune documentată.
 
 21 decembrie 2026, capitolele 04–05 publicate prin [PR #206](https://github.com/AvyronTech/cutiutamagica/pull/206), runtime `af8424b`, Worker `4c6347ff-adc2-4f3a-948d-109dc711a22f` la 100%, D1 151. Trei modele în fiecare carusel, Vot Magic cu statistici admin, imagini responsive și optimizări de animație. 1043 teste, audit SEO live 85 URL-uri fără probleme obligatorii; [raport PageSpeed înainte/după și capturi](qa/2026-12-21-landing-vote-performance-release.md).
@@ -162,3 +166,7 @@ Ramura locală `codex/lovable-refinement-20261220` integrează Jurnalul Cutiuțe
 ## Lot cumulativ storefront · 22 decembrie 2026
 
 Rafinările din ramura `codex/storefront-editorial-corporate-polish-20261222` reunesc Jurnalul, Melodii, Corporate, Atelier, Message Studio, Termeni, Despre noi, Cont și autentificarea. Măsurarea și indicatorii de conversie reutilizează registrul public RO/EN, GA4 cu consimțământ și agregarea internă (migrarea 0157). [Raport și handoff](qa/2026-12-22-cumulative-storefront-release.md).
+
+## Contul clientului · 22 decembrie 2026
+
+Lot local cumulativ `codex/product-extra-magic-refinement-20261222`, migrare aditivă 0159. [Cont, Magic Stars, calendar și Portofel și livrare](qa/2026-12-22-customer-rewards-delivery.md). Colecțiile se verifică prin admin, creditul este de 15 stele la aprobare, iar adresa și locker-ele sunt private. Configurația comercială FANbox pentru checkout nu a fost activată.

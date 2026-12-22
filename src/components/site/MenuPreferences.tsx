@@ -8,6 +8,7 @@ import {
   Plus,
   RotateCcw,
 } from "lucide-react";
+import { CurrencyPreference, CurrencyRateNotice } from "./CurrencyPreference";
 import { useState } from "react";
 import { languagePair } from "@/lib/store-languages";
 import { useStorePreferences } from "@/store/store-preferences-context";
@@ -35,6 +36,7 @@ export function MenuPreferences({ pathname, ro }: { pathname: string; ro: boolea
           <Accessibility size={16} aria-hidden />
           <span>{ro ? "Acces" : "Access"}</span>
         </button>
+        <CurrencyPreference english={!ro} />
         <button
           type="button"
           aria-label={ro ? "Limba: română. Schimbă limba" : "Language: English. Change language"}
@@ -46,6 +48,7 @@ export function MenuPreferences({ pathname, ro }: { pathname: string; ro: boolea
           <span>{ro ? "RO" : "EN"}</span>
         </button>
       </div>
+      <CurrencyRateNotice english={!ro} />
       {expanded && (
         <div id="atelier-menu-options" className="atelier-menu-options">
           {expanded === "language" ? (

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { IndicativePriceNote } from "./CurrencyPreference";
 import { useDisplayMoney } from "@/store/store-preferences-context";
 import { isEnglishStore, storeFormat, storeText } from "@/i18n/storefront";
 import type { Product } from "@/data/products";
@@ -84,6 +85,7 @@ export function ProductPrice({
         </span>
       )}
       {purchaseLayout && <div className="product-price__stock">{stockStatus}</div>}
+      {size === "detail" && <IndicativePriceNote english={isEnglishStore()} />}
       {price.volumeSavingsBani > 0 && showSavings && (
         <small className="product-price__volume">{storeText("Oferta de cantitate inclusă")}</small>
       )}

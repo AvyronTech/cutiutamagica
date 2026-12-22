@@ -53,9 +53,9 @@ for (const [name, width, engine, en, low] of [
           savedAt: new Date().toISOString(),
         }),
       );
-      if (!sessionStorage.getItem("legacy-preferences-seeded")) {
-        sessionStorage.setItem("legacy-preferences-seeded", "1");
-        localStorage.setItem("cutiuta:store-preferences:v1", JSON.stringify({ currency: "EUR" }));
+      if (!sessionStorage.getItem("preferences-seeded")) {
+        sessionStorage.setItem("preferences-seeded", "1");
+        localStorage.setItem("cutiuta:store-preferences:v1", JSON.stringify({ currency: "RON" }));
         sessionStorage.setItem(
           "cutiuta:display-rate:v1",
           JSON.stringify({
@@ -84,10 +84,10 @@ for (const [name, width, engine, en, low] of [
     );
     await trigger.click();
     const menu = page.locator(".atelier-menu-panel");
-    assert.equal(await menu.locator(".atelier-menu-preferences > button").count(), 2);
+    assert.equal(await menu.locator(".atelier-menu-preferences > button").count(), 3);
     assert.equal(
       await menu.getByRole("button", { name: /Moneda afișată|Display currency|EUR/ }).count(),
-      0,
+      1,
     );
     const glass = await menu.evaluate((node) => {
       const { backgroundColor, backdropFilter } = getComputedStyle(node);
@@ -101,8 +101,18 @@ for (const [name, width, engine, en, low] of [
     }
     await page.waitForFunction(() => {
       const prefs = JSON.parse(localStorage.getItem("cutiuta:store-preferences:v1"));
-      return prefs && !Object.hasOwn(prefs, "currency");
+      return prefs?.currency === "RON";
     });
+    await menu.locator(".atelier-menu-currency").click();
+    await page.waitForFunction(() =>
+      document.querySelector(".product-price__current")?.textContent?.includes("€"),
+    );
+    assert.match(await menu.locator(".atelier-menu-rate").innerText(), /BCE|ECB/);
+    await page.screenshot({ path: `${output}/${name}-menu-eur.png` });
+    await menu.locator(".atelier-menu-currency").click();
+    await page.waitForFunction(
+      () => !document.querySelector(".product-price__current")?.textContent?.includes("€"),
+    );
     await page.screenshot({ path: `${output}/${name}-menu.png` });
     assert.equal(await menu.locator(".atelier-menu-logout").count(), 0, "No logout for guests");
     const controls = await menu.locator(".atelier-menu-preferences > button").evaluateAll((nodes) =>
