@@ -1,3 +1,7 @@
+## 22 decembrie 2026 · Publicarea cumulativă storefront și cont
+
+PR [#213](https://github.com/AvyronTech/cutiutamagica/pull/213), merge `abd8bf4`, Worker `2796093d-8ce0-43d0-9a5c-4e1410697fb9` 100%, schema D1 159. Loturile de produs, monedă și cont sunt integrate, inclusiv informarea de confidențialitate. Confirmarea explicită a administratorului a permis înregistrarea celor 24 de componente Extra Magie (două per tip și model), cu audit și păstrarea stocului produselor complete. CI final 1095/1095, audit live 84 URL-uri fără probleme obligatorii, sitemap versionat preluat în ambele proprietăți GSC. Testele, stările providerilor și răspunsurile 1102 ale planului Workers Free sunt documentate în [receipt](qa/2026-12-22-product-account-production-release.md). Această intrare actualizează starea publicării pentru loturile integrate menționate mai jos.
+
 ## 21 decembrie 2026 · Catalog și SEO/GEO/AEO tehnic (patch local)
 
 Ramura `codex/catalog-seo-integrity-20261221` pornește din `83aef78`. Corectează oferta publică epuizată, sincronizarea Merchant, reviziile D1, pagina Melodii RO/EN, regulile canonice și FAQ-ul de livrare. Migrare 0152 pregătită doar în staging. [Handoff și dovezi](handoff/2026-12-21-catalog-seo-integrity.md). Publicarea este în așteptarea aprobării.
