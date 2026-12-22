@@ -165,6 +165,32 @@ describe("durable account-wide SAMEDAY synchronization", () => {
     expect(sql.prepare("SELECT COUNT(*) n FROM shipment_events").get()).toMatchObject({ n: 1 });
     await expect(syncSamedayStatuses(env, 5)).rejects.toThrow();
   });
+  it("recovers an AWB registered after its delivery without rewinding the account cursor", async () => {
+    const { env, sql, fetchMock } = fixture();
+    const now = Math.floor(Date.now() / 1000);
+    sql.exec(`UPDATE orders SET placed_at='2026-12-19T12:00:00Z' WHERE id='qa';
+      UPDATE shipments SET created_at='2026-12-19T15:40:00Z' WHERE id='shipment';`);
+    const cursor = { start: now - 300, end: now, page: 1, checkedAt: now };
+    sql
+      .prepare(
+        "INSERT INTO operational_settings(key,value_json,updated_at) VALUES('sameday.status_sync',?,CURRENT_TIMESTAMP)",
+      )
+      .run(JSON.stringify(cursor));
+    expect(await getSamedayTracking(env, "QA-AWB-001")).toMatchObject({ status: "delivered" });
+    expect(fetchMock).toHaveBeenCalledTimes(3); // authentication and two bounded pages
+    expect(sql.prepare("SELECT COUNT(*) n FROM shipment_events").get()).toEqual({ n: 1 });
+    expect(
+      JSON.parse(
+        String(
+          sql
+            .prepare("SELECT value_json FROM operational_settings WHERE key='sameday.status_sync'")
+            .get()!.value_json,
+        ),
+      ),
+    ).toEqual(cursor);
+    await getSamedayTracking(env, "QA-AWB-001");
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
   it("keeps secrets absent and rejects unknown AWBs without outbound traffic", async () => {
     const { env, fetchMock } = fixture();
     expect(await syncSamedayStatuses({ ...env, SAMEDAY_API_CREDENTIALS: undefined })).toMatchObject(

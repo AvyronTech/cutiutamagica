@@ -156,8 +156,24 @@ export function calculateOrderMargin(input: MarginInput) {
       label: "Costuri neclasificate (neincluse în subtotal)",
       ...evidence(sum(other), "Registrul financiar · " + references(other), true),
     });
+  const reconciliation = input.ledger.filter(
+    (r) => r.type === "adjustment" && r.source === "courier_cod_variance",
+  );
+  if (reconciliation.length)
+    rows.push({
+      label: "Diferență ramburs de reconciliat",
+      ...evidence(
+        -sum(reconciliation),
+        "Diferență de ramburs față de factura comenzii (semn pozitiv = surplus). În așteptarea reconciliării; exclusă din marjă · " +
+          references(reconciliation),
+        true,
+      ),
+    });
   const costs = [productCost, packaging, fees, transport, returnCost];
-  const complete = costs.every((c) => c.state === "confirmed") && other.length === 0;
+  const complete =
+    costs.every((c) => c.state === "confirmed") &&
+    other.length === 0 &&
+    reconciliation.length === 0;
   return {
     id: input.id,
     number: input.number,

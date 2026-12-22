@@ -84,6 +84,11 @@ export async function verifyTrendyolFiscalOrder(
   return { c, p };
 }
 
+/** Type 13 is a platform invoice. Its transport portion must be reconciled before the seller bills transport. */
+export function requiresEmagTransportReview(shippingBani: number, attachments: { type: number }[]) {
+  return shippingBani > 0 && attachments.some((attachment) => attachment.type === 13);
+}
+
 export async function verifyEmagFiscalOrder(
   env: CommerceEnv,
   orderId: string,
@@ -95,6 +100,12 @@ export async function verifyEmagFiscalOrder(
   const id = emagId.parse(externalId);
   const [raw, attachments] = await Promise.all([getEmagOrder(c, id), emagAttachments(c, id)]);
   const live = normalizeEmagOrder(raw);
+  if (requiresEmagTransportReview(live.shipping, attachments))
+    throw new ProviderError(
+      "Verifică factura emisă de eMAG și cine facturează transportul înainte de emiterea facturii magazinului.",
+      "EMAG_PLATFORM_TRANSPORT_REVIEW",
+      409,
+    );
   const source = await env.DB.prepare(
     "SELECT financial_hash FROM emag_order_sources WHERE order_id=? AND external_id=? AND review_code IS NULL",
   )

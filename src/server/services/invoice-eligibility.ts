@@ -10,13 +10,18 @@ export const invoiceOrderOpenSql = (o = "o") => `
 // evidence of receipt. Every active parcel must have a verified carrier delivery.
 // Trendyol's imported Delivered package state is an authoritative delivery signal;
 // eMAG status 4 only means finalized/shipped and must not be interpreted as received.
+export const verifiedCarrierShipmentsSql = (o = "o") => `(
+    EXISTS(SELECT 1 FROM shipments s WHERE s.order_id=${o}.id AND s.status!='cancelled')
+    AND NOT EXISTS(SELECT 1 FROM shipments s WHERE s.order_id=${o}.id AND s.status!='cancelled' AND (
+        s.status!='delivered' OR NULLIF(trim(s.awb),'') IS NULL OR julianday(s.delivered_at) IS NULL OR julianday(s.tracking_checked_at) IS NULL
+        OR (COALESCE(s.provider,'') NOT IN ('smartship','sameday_eawb')
+            AND NOT (COALESCE(s.provider,'')='fan_courier' AND ${o}.channel_id='channel_emag'
+              AND EXISTS(SELECT 1 FROM shipment_events e WHERE e.shipment_id=s.id AND e.status='fan_delivery_verified')))
+        OR (s.provider='sameday_eawb' AND NOT EXISTS(SELECT 1 FROM shipment_events e WHERE e.shipment_id=s.id AND e.status='sameday_delivery_verified')))))`;
+
 export const carrierDeliverySql = (o = "o") => `(
   ${o}.fulfillment_status='delivered' AND (
-    (${o}.channel_id!='channel_trendyol' AND EXISTS(SELECT 1 FROM shipments s WHERE s.order_id=${o}.id AND s.status!='cancelled')
-      AND NOT EXISTS(SELECT 1 FROM shipments s WHERE s.order_id=${o}.id AND s.status!='cancelled' AND (
-        s.status!='delivered' OR NULLIF(trim(s.awb),'') IS NULL OR julianday(s.delivered_at) IS NULL OR julianday(s.tracking_checked_at) IS NULL
-        OR COALESCE(s.provider,'') NOT IN ('smartship','sameday_eawb')
-        OR (s.provider='sameday_eawb' AND NOT EXISTS(SELECT 1 FROM shipment_events e WHERE e.shipment_id=s.id AND e.status='sameday_delivery_verified')))))
+    (${o}.channel_id!='channel_trendyol' AND ${verifiedCarrierShipmentsSql(o)})
     OR (${o}.channel_id='channel_trendyol'
       AND EXISTS(SELECT 1 FROM marketplace_packages p WHERE p.order_id=${o}.id AND p.provider='trendyol')
       AND NOT EXISTS(SELECT 1 FROM marketplace_packages p WHERE p.order_id=${o}.id AND p.provider='trendyol' AND p.status!='Delivered'))

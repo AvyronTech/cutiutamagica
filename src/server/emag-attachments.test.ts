@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { requiresEmagTransportReview } from "./services/marketplace-invoices";
 import { orderAttachments } from "../../scripts/lib/emag-attachments.mjs";
 
 describe("eMAG document ownership", () => {
@@ -9,6 +10,11 @@ describe("eMAG document ownership", () => {
         42,
       ),
     ).toEqual([{ type: 13, id: 8, order_id: 42 }]);
+  });
+  it("requires transport reconciliation when the platform has issued a separate invoice", () => {
+    expect(requiresEmagTransportReview(1299, [{ type: 13 }])).toBe(true);
+    expect(requiresEmagTransportReview(0, [{ type: 13 }])).toBe(false);
+    expect(requiresEmagTransportReview(1299, [])).toBe(false);
   });
   it("excludes other orders and fulfilled-by-eMAG groups even if the provider ignores filters", () => {
     expect(

@@ -463,6 +463,61 @@ describe("growth and commerce integration", () => {
         .get(),
     ).toMatchObject({ count: 2 });
   });
+  it("checks a finalized eMAG SAMEDAY shipment and updates only delivery after verified receipt", async () => {
+    const { db, sql } = database();
+    const now = new Date().toISOString();
+    sql.exec(`INSERT INTO orders(id,order_number,public_token,idempotency_key,channel_id,order_status,payment_status,fulfillment_status,subtotal_bani,total_bani,customer_name,customer_phone_e164,payment_method_requested)
+      VALUES('emag-track','EMAG-QA','emag-track-public','emag-track-idem','channel_emag','completed','authorized','shipped',13099,13099,'Client QA','+40700000000','card');
+      INSERT INTO emag_order_sources(order_id,external_id,modified,financial_hash,mutation_token,status,payment_status,delivery_mode,review_code,checked_at) VALUES('emag-track',1234,'2026-12-17 10:00:00','hash','token',4,1,'pickup','EMAG_HISTORICAL_REVIEW',CURRENT_TIMESTAMP);
+      INSERT INTO shipments(id,order_id,provider,awb,status) VALUES('emag-sameday-track','emag-track','sameday_eawb','QA-EMAG-AWB','in_transit');`);
+    const sync = await import("./services/sameday-sync");
+    const scan = vi.spyOn(sync, "getSamedayTracking").mockResolvedValue({
+      awb: "QA-EMAG-AWB",
+      status: "delivered",
+      statusDescription: "Livrată",
+      trackingUrl: "https://sameday.ro/status-colet/",
+      events: [],
+      carrier: "SAMEDAY",
+      refused: false,
+      failureReason: null,
+      pickupAt: now,
+      deliveredAt: now,
+      expectedCodBani: null,
+    });
+    const account = vi
+      .spyOn(sync, "syncSamedayStatuses")
+      .mockResolvedValue({ pages: 0, events: 0, reason: "current" });
+    const sendBatch = vi.fn(async () => undefined);
+    const env = {
+      DB: db,
+      COMMERCE_EVENTS: { sendBatch },
+      SAMEDAY_API_CREDENTIALS: JSON.stringify({ username: "qa", password: "qa" }),
+    } as unknown as CommerceEnv;
+    try {
+      await enqueueTrackingChecks(env);
+      expect(sendBatch).toHaveBeenCalledWith([
+        { body: { version: 7, type: "shipping.tracking", shipmentId: "emag-sameday-track" } },
+      ]);
+      await checkCustomerShipment(env, "emag-sameday-track");
+      expect(
+        sql
+          .prepare(
+            "SELECT fulfillment_status,payment_status,paid_bani FROM orders WHERE id='emag-track'",
+          )
+          .get(),
+      ).toEqual({ fulfillment_status: "delivered", payment_status: "authorized", paid_bani: 0 });
+      expect(
+        sql
+          .prepare(
+            "SELECT COUNT(*) AS n FROM outbox_events WHERE aggregate_id='emag-track' AND destination LIKE 'customer.%'",
+          )
+          .get(),
+      ).toEqual({ n: 0 });
+    } finally {
+      scan.mockRestore();
+      account.mockRestore();
+    }
+  });
   it("reconciles direct SAMEDAY scans without treating the requested COD as paid", async () => {
     const { db, sql, actor } = database();
     sql.exec(`INSERT INTO orders(id,order_number,public_token,idempotency_key,channel_id,order_status,fulfillment_status,subtotal_bani,shipping_bani,total_bani,customer_name,customer_email,customer_phone_e164,payment_method_requested)

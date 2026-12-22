@@ -62,6 +62,12 @@ export function SamedayOrderFulfillment({
                 ? `${amount} · Plată online pe site`
                 : "Metodă de plată neconfirmată"}
           </dd>
+          {cashAtLocker && (
+            <dd className="text-slate-400">
+              Suma include transportul facturat clientului. Costul ofertei curierului se urmărește
+              separat.
+            </dd>
+          )}
         </div>
       </dl>
       {order.samedayPhoneReview && (
@@ -143,7 +149,7 @@ export function SamedayOrderFulfillment({
               <input type="checkbox" name="verifiedRouteAndAmount" className="mt-0.5" required />
               <span>
                 Am verificat predarea la easybox, lockerul destinatarului, numărul de telefon și
-                rambursul din eAWB.
+                rambursul exact de {amount} din eAWB.
               </span>
             </label>
             <button

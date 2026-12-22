@@ -1047,6 +1047,24 @@ describe("marketplace fiscal and stock safeguards", () => {
         .get(),
     ).toEqual({ n: 1 });
   });
+  it("preserves verified FAN delivery when eMAG later updates a finalized order", async () => {
+    const o = { ...emagOrder(), status: 4, payment_status: 1 };
+    await importEmagOrder(db, o, false, null, true);
+    sql.exec(`UPDATE orders SET fulfillment_status='delivered' WHERE id='emag-2221';
+      INSERT INTO shipments(id,order_id,provider,awb,status,delivered_at,tracking_checked_at) VALUES('fan-qa','emag-2221','fan_courier','TEST-FAN','delivered','2026-11-11','2026-11-11T12:00:00Z');
+      INSERT INTO shipment_events(id,shipment_id,status,occurred_at) VALUES('fan-qa-proof','fan-qa','fan_delivery_verified','2026-11-11');`);
+    await importEmagOrder(db, { ...o, modified: "2026-11-11 10:00:00" }, false);
+    expect(
+      sql
+        .prepare("SELECT fulfillment_status,payment_status FROM orders WHERE id='emag-2221'")
+        .get(),
+    ).toEqual({ fulfillment_status: "delivered", payment_status: "authorized" });
+    sql.exec("DELETE FROM shipment_events WHERE id='fan-qa-proof'");
+    await importEmagOrder(db, { ...o, modified: "2026-11-11 11:00:00" }, false);
+    expect(sql.prepare("SELECT fulfillment_status FROM orders WHERE id='emag-2221'").get()).toEqual(
+      { fulfillment_status: "shipped" },
+    );
+  });
   it("preserves the authoritative locker operator, name and ID on repeated imports", async () => {
     const o = {
       ...emagOrder(),

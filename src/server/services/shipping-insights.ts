@@ -1,3 +1,4 @@
+import { verifiedCarrierShipmentsSql } from "./invoice-eligibility";
 import { safeErrorMetadata } from "@/server/security/logging";
 import { toAdminOrderStatus } from "@/lib/order-status";
 import type { AdminShippingInsights, AdminShippingShipment } from "@/lib/admin-contracts";
@@ -428,6 +429,23 @@ export async function refreshCarrierTracking(
       ).bind(shipment.id, now, shipment.order_id, order.version, nextOrder!, nextFulfillment!),
     );
   }
+  // A finalized eMAG order remains shipped until the associated carrier confirms delivery.
+  // Marketplace payment and settlement are independent of this reconciliation.
+  if (direct && tracking.status === "delivered" && sameday?.deliveredAt) {
+    const emagGate = `id=?3 AND channel_id='channel_emag' AND order_status='completed' AND fulfillment_status='shipped'
+      AND EXISTS(SELECT 1 FROM emag_order_sources e WHERE e.order_id=orders.id AND e.status=4)
+      AND EXISTS(SELECT 1 FROM shipments WHERE id=?1 AND updated_at=?2)
+      AND ${verifiedCarrierShipmentsSql("orders")}`;
+    reconciliation.push(
+      env.DB.prepare(
+        `INSERT INTO order_events(id,order_id,event_type,from_status,to_status,actor_type,actor_id,message,metadata_json)
+        SELECT ?4,id,'shipping.status.reconciled','completed/shipped','completed/delivered','system','sameday_eawb','Livrare eMAG confirmată prin SAMEDAY.',json_object('shipmentId',?1) FROM orders WHERE ${emagGate}`,
+      ).bind(shipment.id, now, shipment.order_id, crypto.randomUUID()),
+      env.DB.prepare(
+        `UPDATE orders SET fulfillment_status='delivered',completed_at=COALESCE(completed_at,?4),version=version+1,updated_at=?2 WHERE ${emagGate}`,
+      ).bind(shipment.id, now, shipment.order_id, sameday.deliveredAt),
+    );
+  }
   const [refreshResult] = await env.DB.batch([
     env.DB.prepare(
       `UPDATE shipments SET status=?2,tracking_url=COALESCE(?3,tracking_url),
@@ -464,7 +482,7 @@ export async function refreshCarrierTracking(
   if (!refreshResult.results.length)
     throw new Error("Expedierea a fost actualizată între timp. Reîncarcă trackingul.");
   const finalOrder = await env.DB.prepare(
-    "SELECT order_status,fulfillment_status,version,EXISTS(SELECT 1 FROM order_tags WHERE order_id=orders.id AND tag='delivery_refused') AS delivery_refused FROM orders WHERE id=?1",
+    "SELECT order_status,fulfillment_status,version,channel_id,EXISTS(SELECT 1 FROM order_tags WHERE order_id=orders.id AND tag='delivery_refused') AS delivery_refused FROM orders WHERE id=?1",
   )
     .bind(shipment.order_id)
     .first<{
@@ -472,6 +490,7 @@ export async function refreshCarrierTracking(
       fulfillment_status: string;
       version: number;
       delivery_refused: number;
+      channel_id: string;
     }>();
   if (
     finalOrder?.fulfillment_status === "delivered" &&
@@ -482,15 +501,18 @@ export async function refreshCarrierTracking(
     await enqueueAutomaticInvoices(env, shipment.order_id).catch(() =>
       console.warn("invoice.delivery_enqueue_failed"),
     );
-    const { issuePostDeliveryReferral } = await import("./referrals");
-    const { awardMagicStarsForDeliveredOrder } = await import("./magic-rewards");
-    const result = await issuePostDeliveryReferral(env.DB, shipment.order_id, { invite: false });
-    await awardMagicStarsForDeliveredOrder(env.DB, shipment.order_id);
-    if (result.advocateReward) {
-      const { sendReferralReward } = await import("../integrations/resend");
-      await sendReferralReward(env, { orderId: shipment.order_id, ...result.advocateReward }).catch(
-        () => console.warn("referral.reward_notification_failed"),
-      );
+    if (finalOrder.channel_id === "channel_website") {
+      const { issuePostDeliveryReferral } = await import("./referrals");
+      const { awardMagicStarsForDeliveredOrder } = await import("./magic-rewards");
+      const result = await issuePostDeliveryReferral(env.DB, shipment.order_id, { invite: false });
+      await awardMagicStarsForDeliveredOrder(env.DB, shipment.order_id);
+      if (result.advocateReward) {
+        const { sendReferralReward } = await import("../integrations/resend");
+        await sendReferralReward(env, {
+          orderId: shipment.order_id,
+          ...result.advocateReward,
+        }).catch(() => console.warn("referral.reward_notification_failed"));
+      }
     }
   }
   return {
@@ -518,7 +540,7 @@ export async function enqueueTrackingChecks(env: CommerceEnv) {
   );
   const shipments = await env.DB.prepare(
     `SELECT s.id FROM shipments s JOIN orders o ON o.id=s.order_id
-    WHERE (s.provider='smartship' OR (?1=1 AND s.provider='sameday_eawb')) AND s.awb IS NOT NULL AND o.channel_id='channel_website'
+    WHERE (s.provider='smartship' OR (?1=1 AND s.provider='sameday_eawb')) AND s.awb IS NOT NULL AND (o.channel_id='channel_website' OR (o.channel_id='channel_emag' AND s.provider='sameday_eawb' AND EXISTS(SELECT 1 FROM emag_order_sources e WHERE e.order_id=o.id AND e.status=4)))
     AND o.fulfillment_status NOT IN ('returned','delivered')
     AND (o.order_status!='cancelled' OR EXISTS(SELECT 1 FROM order_tags WHERE order_id=o.id AND tag='delivery_refused'))
     AND s.status IN ('label_created','picked_up','in_transit','exception')
@@ -540,14 +562,16 @@ export async function checkCustomerShipment(env: CommerceEnv, shipmentId: string
     `UPDATE shipments SET tracking_checked_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')
     WHERE id=?1 AND (provider='smartship' OR (?2=1 AND provider='sameday_eawb')) AND awb IS NOT NULL AND status IN ('label_created','picked_up','in_transit','exception')
     AND (tracking_checked_at IS NULL OR julianday(tracking_checked_at)<julianday('now','-50 minutes'))
-    AND EXISTS(SELECT 1 FROM orders WHERE id=shipments.order_id AND channel_id='channel_website'
+    AND EXISTS(SELECT 1 FROM orders WHERE id=shipments.order_id AND (channel_id='channel_website' OR (channel_id='channel_emag' AND shipments.provider='sameday_eawb' AND EXISTS(SELECT 1 FROM emag_order_sources e WHERE e.order_id=orders.id AND e.status=4)))
       AND fulfillment_status NOT IN ('returned','delivered')
-      AND (order_status!='cancelled' OR EXISTS(SELECT 1 FROM order_tags WHERE order_id=orders.id AND tag='delivery_refused'))) RETURNING order_id`,
+      AND (order_status!='cancelled' OR EXISTS(SELECT 1 FROM order_tags WHERE order_id=orders.id AND tag='delivery_refused'))) RETURNING order_id,(SELECT channel_id FROM orders WHERE id=shipments.order_id) AS channel_id`,
   )
     .bind(shipmentId, samedayCredentials(env) ? 1 : 0)
-    .first<{ order_id: string }>();
+    .first<{ order_id: string; channel_id: string }>();
   if (!shipment) return;
   await refreshCarrierTracking(env, shipmentId, null);
-  const { enqueueOrderEmails } = await import("../queue/order-email");
-  await enqueueOrderEmails(env, shipment.order_id);
+  if (shipment.channel_id === "channel_website") {
+    const { enqueueOrderEmails } = await import("../queue/order-email");
+    await enqueueOrderEmails(env, shipment.order_id);
+  }
 }

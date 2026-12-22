@@ -1,3 +1,4 @@
+import { oblioProductIdentity } from "./oblio-product-identity";
 import { automaticInvoiceEligibility } from "./invoice-eligibility";
 import { deliverGiftInvoice } from "./gift-invoice";
 import { safeErrorMetadata } from "@/server/security/logging";
@@ -317,8 +318,7 @@ async function issueInvoiceUnlocked(
           const quantity = Math.max(1, amount(line, "quantity"));
           const total = amount(line, "line_total_bani");
           const base = {
-            name: value(line, "product_name"),
-            sku: value(line, "sku"),
+            ...oblioProductIdentity(line),
             vatRate: amount(line, "tax_rate_bps") / 100,
             itemType: invoiceItemType(line),
           };
@@ -437,7 +437,7 @@ async function issueInvoiceUnlocked(
           crypto.randomUUID(),
           invoiceId,
           line.id,
-          line.product_name,
+          oblioProductIdentity(line).name,
           line.quantity,
           Math.round(amount(line, "line_total_bani") / Math.max(1, amount(line, "quantity"))),
           line.tax_rate_bps,
