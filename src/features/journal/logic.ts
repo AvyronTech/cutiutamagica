@@ -134,3 +134,13 @@ export function formatJournalDate(iso: string, lang: JournalLang): string {
 export function journalShareUrl(location: Pick<Location, "origin" | "pathname">): string {
   return location.origin + location.pathname;
 }
+
+/** Share the article's canonical URL; never propagate navigation parameters. */
+export function journalSocialShareLinks(url: string, text: string) {
+  const canonical = journalShareUrl(new URL(url));
+  return {
+    facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(canonical)}`,
+    threads: `https://www.threads.com/intent/post?text=${encodeURIComponent(`${text}\n${canonical}`)}`,
+    linkedin: `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(canonical)}`,
+  };
+}

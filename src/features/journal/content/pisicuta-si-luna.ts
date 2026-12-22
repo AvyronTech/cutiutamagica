@@ -1,4 +1,4 @@
-import { productPhoto } from "../media";
+import { productPhoto, journalEditorialPhoto } from "../media";
 import type { JournalArticle } from "../types";
 
 export const pisicutaSiLuna: JournalArticle = {
@@ -6,10 +6,11 @@ export const pisicutaSiLuna: JournalArticle = {
   theme: "povesti",
   tone: "kitten",
   published: "2026-12-21",
+  modified: "2026-12-22",
   order: 2,
   productId: "kitten",
-  hero: productPhoto("kitten", 1, { focus: "50% 45%" }),
-  shareImage: "/jurnal/partajare/pisicuta-si-luna.jpg",
+  hero: journalEditorialPhoto("pisicuta-si-luna"),
+  shareImage: "/jurnal/partajare/pisicuta-si-luna-editorial-v2.jpg",
   cta: { kind: "product", productId: "kitten" },
   related: ["you-are-my-sunshine", "winter-is-coming"],
   copy: {
@@ -24,8 +25,8 @@ export const pisicutaSiLuna: JournalArticle = {
       intro:
         "La acest model, imaginea nu stă la exterior. Pisicuța și sfera ei luminoasă se află pe interiorul capacului, așa că apar abia când cutiuța se deschide. Restul obiectului este lemn deschis la culoare, cu ornamente mărunte.",
       heroAlt:
-        "Cutiuța muzicală Pisicuță și Lună deschisă, cu ilustrația unei pisicuțe portocalii care atinge o sferă luminoasă, pe un fundal cu stele",
-      heroCaption: "Ilustrația se află pe interiorul capacului. Fotografie din galeria modelului.",
+        "Cutiuța Pisicuță și Lună, cu pisicuța portocalie și sfera luminoasă pe capac, pe o pernă verde în lumina lunii",
+      heroCaption: "Ilustrația de sub capac, într-o seară cu lună. Scenă editorială ilustrativă.",
       shareText:
         "O pisicuță, o lună cât o minge și You Are My Sunshine: detaliile cutiuței Pisicuță și Lună.",
       body: [
@@ -106,8 +107,8 @@ export const pisicutaSiLuna: JournalArticle = {
       intro:
         "On this model the picture is not on the outside. The kitten and its glowing sphere sit on the inside of the lid, so they only appear when the box is opened. Everything else is pale wood covered in fine ornament.",
       heroAlt:
-        "The Kitten and Moon music box open, showing an orange kitten touching a glowing sphere against a starry background",
-      heroCaption: "The artwork sits inside the lid. Photograph from the model's gallery.",
+        "The Kitten and Moon music box on a green cushion by a moonlit window, with the orange kitten and glowing sphere on its lid",
+      heroCaption: "The artwork inside the lid on a moonlit evening. Illustrative editorial scene.",
       shareText:
         "A kitten, a moon the size of a ball and You Are My Sunshine: the Kitten and Moon music box in detail.",
       body: [

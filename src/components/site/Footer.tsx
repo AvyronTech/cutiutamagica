@@ -1,7 +1,7 @@
 import { isEnglishStore, storeText } from "@/i18n/storefront";
 import { languagePair } from "@/lib/store-languages";
 import { storefrontMenuKeys, menuDestinations } from "@/lib/storefront-navigation";
-import { isJournalPath } from "@/features/journal/paths";
+import { isJournalPath, JOURNAL_ARCHIVE_STORY_PATH } from "@/features/journal/paths";
 import { useSyncExternalStore } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { BrandMark } from "./BrandMark";
@@ -118,7 +118,8 @@ export function Footer({ pathname }: { pathname: string }) {
     .filter((key) => !["delivery", "returns", "about", "personalize"].includes(key))
     .map((key) => menuDestinations[key]);
   const year = new Date().getFullYear();
-  if (isJournalPath(pathname)) return <JournalFooter english={english} year={year} />;
+  if (isJournalPath(pathname) || pathname === JOURNAL_ARCHIVE_STORY_PATH)
+    return <JournalFooter english={english} year={year} />;
   return (
     <footer className="magic-footer text-[color:var(--cream)]">
       <FooterScene />
@@ -359,24 +360,19 @@ function JournalFooter({ english, year }: { english: boolean; year: number }) {
             <Link to="/personalizeaza">
               {english ? "Personalise your music box" : "Personalizează Cutiuța"}
             </Link>
-            <Link to="/cadouri-din-strainatate">
-              {english ? "Send a gift to Romania" : "Cadou de departe"}
-            </Link>
-            <Link to="/arhiva-colectiilor">
-              {english ? "Collection archive" : "Arhiva colecțiilor"}
-            </Link>
-            <Link to="/livrare">{english ? "Delivery" : "Livrare"}</Link>
-            <a href="mailto:contact@cutiutamagica.eu">{english ? "Contact us" : "Contact"}</a>
+            <Link to="/melodii">{english ? "Melodies" : "Melodii"}</Link>
           </nav>
-          <nav aria-label={english ? "Information" : "Informații"}>
-            <strong>{english ? "Information" : "Informații"}</strong>
+          <nav aria-label={english ? "Help & information" : "Ajutor și informații"}>
+            <strong>{english ? "Help & information" : "Ajutor și informații"}</strong>
+            <Link to="/livrare">{english ? "Delivery" : "Livrare"}</Link>
+            <Link to="/retur">{english ? "Returns" : "Retur"}</Link>
+            <a href="mailto:contact@cutiutamagica.eu">{english ? "Contact us" : "Contact"}</a>
             <Link to="/termeni-de-utilizare">
               {english ? "Terms of use (RO)" : "Termeni de utilizare"}
             </Link>
             <Link to="/politica-de-confidentialitate">
               {english ? "Privacy & GDPR (RO)" : "Confidențialitate & GDPR"}
             </Link>
-            <Link to="/retur">{english ? "Returns" : "Retur"}</Link>
             <button
               type="button"
               className="magic-footer-cookie-settings"

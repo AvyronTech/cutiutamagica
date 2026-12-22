@@ -1,8 +1,9 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Link, useRouter } from "@tanstack/react-router";
 import { findEditorialArticle } from "@/data/editorial-articles";
 import { JOURNAL_ARCHIVE_STORY_SLUG } from "../paths";
-import { ArrowDown, ArrowRight } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, Gift, Ruler, Sparkles } from "lucide-react";
+import { PreviousPageLink } from "@/components/site/PreviousPageLink";
 import { journalUi, journalArticles } from "../content";
 import {
   featuredJournalArticle,
@@ -19,6 +20,7 @@ import { JournalArticleLink } from "./JournalLinks";
 import { JournalPicture } from "./JournalPicture";
 import { JournalShell } from "./JournalShell";
 
+const themeIcons = { povesti: BookOpen, atelier: Ruler, magazin: Gift, colectii: Sparkles };
 const Editor = lazy(() => import("@/admin/pages/JournalEditor"));
 export function JournalIndexPage({
   lang,
@@ -33,6 +35,36 @@ export function JournalIndexPage({
   const archiveStory = lang === "ro" ? findEditorialArticle(JOURNAL_ARCHIVE_STORY_SLUG) : undefined;
   const [editor, setEditor] = useState(false);
   const router = useRouter();
+  const themes = visibleJournalThemes(articles);
+  const themeTrack = useRef<HTMLDivElement>(null);
+  const [themeScroll, setThemeScroll] = useState({ before: false, after: themes.length > 1 });
+  const updateThemeScroll = useCallback(() => {
+    const track = themeTrack.current;
+    if (!track) return;
+    const before = track.scrollLeft > 2;
+    const after = track.scrollLeft + track.clientWidth < track.scrollWidth - 2;
+    setThemeScroll((current) =>
+      current.before === before && current.after === after ? current : { before, after },
+    );
+  }, []);
+  useEffect(() => {
+    updateThemeScroll();
+    const track = themeTrack.current;
+    if (!track || !window.ResizeObserver) return;
+    const observer = new ResizeObserver(updateThemeScroll);
+    observer.observe(track);
+    return () => observer.disconnect();
+  }, [themes.length, updateThemeScroll]);
+  function scrollThemes(direction: number) {
+    const track = themeTrack.current;
+    const card = track?.firstElementChild;
+    if (!track || !card) return;
+    const gap = Number.parseFloat(window.getComputedStyle(track).columnGap) || 0;
+    track.scrollBy({
+      left: direction * (card.getBoundingClientRect().width + gap),
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    });
+  }
   const featured = featuredJournalArticle(articles);
   const featuredCopy = featured.copy[lang];
   const latest = latestJournalArticles(articles)
@@ -42,9 +74,18 @@ export function JournalIndexPage({
     <JournalShell lang={lang}>
       <section className="journal-hero" aria-labelledby="journal-hero-title">
         <picture className="journal-hero__photo" aria-hidden="true">
-          <source media="(max-width: 767px)" srcSet="/scenes/library-mobile.webp" />
+          <source
+            media="(max-width: 767px)"
+            srcSet="/jurnal/editorial-v2/hero-jurnal-v2-mobile.avif"
+            type="image/avif"
+          />
+          <source
+            media="(max-width: 767px)"
+            srcSet="/jurnal/editorial-v2/hero-jurnal-v2-mobile.webp"
+          />
+          <source srcSet="/jurnal/editorial-v2/hero-jurnal-v2.avif" type="image/avif" />
           <img
-            src="/scenes/library.webp"
+            src="/jurnal/editorial-v2/hero-jurnal-v2.webp"
             width={1672}
             height={941}
             alt=""
@@ -52,6 +93,9 @@ export function JournalIndexPage({
             decoding="async"
           />
         </picture>
+        <div className="journal-hero__back">
+          <PreviousPageLink fallbackTo="/" fallbackLabel="Înapoi acasă" />
+        </div>
         <div className="journal-hero__copy">
           <h1 id="journal-hero-title">{ui.journal}</h1>
           <p className="journal-hero__text">{ui.heroText}</p>
@@ -62,6 +106,17 @@ export function JournalIndexPage({
             </a>
           </div>
         </div>
+        <nav className="journal-hero__topics" aria-label={ui.themesTitle}>
+          {themes.map((theme) => {
+            const Icon = themeIcons[theme.id];
+            return (
+              <a key={theme.id} href={`#tema-${theme.id}`}>
+                <Icon size={17} aria-hidden />
+                <span>{theme.copy[lang].name}</span>
+              </a>
+            );
+          })}
+        </nav>
       </section>
 
       <div className="journal-index-content">
@@ -82,8 +137,11 @@ export function JournalIndexPage({
         <section
           id="poveste-recomandata"
           className="journal-section journal-featured"
-          aria-labelledby="journal-featured-title"
+          aria-labelledby="journal-featured-heading"
         >
+          <header className="journal-section__head journal-featured__heading">
+            <h2 id="journal-featured-heading">{ui.featured}</h2>
+          </header>
           <article className="journal-featured__card" data-tone={featured.tone}>
             <JournalPicture
               image={featured.wide ?? featured.hero}
@@ -93,13 +151,12 @@ export function JournalIndexPage({
               className="journal-featured__image"
             />
             <div className="journal-featured__body">
-              <p className="journal-eyebrow journal-eyebrow--ink">{ui.featured}</p>
               <p className="journal-kicker">{journalTheme(featured.theme).copy[lang].name}</p>
-              <h2 id="journal-featured-title" className="journal-featured__title">
+              <h3 id="journal-featured-title" className="journal-featured__title">
                 <JournalArticleLink lang={lang} article={featured} className="journal-card__link">
                   {featuredCopy.title}
                 </JournalArticleLink>
-              </h2>
+              </h3>
               <p className="journal-featured__summary">{featuredCopy.description}</p>
               <p className="journal-meta">
                 <time dateTime={featured.published}>
@@ -141,8 +198,33 @@ export function JournalIndexPage({
             <h2 id="journal-themes-title">{ui.themesTitle}</h2>
             <p>{ui.themesText}</p>
           </header>
-          <div className="journal-themes__grid">
-            {visibleJournalThemes(articles).map((theme) => {
+          <div className="journal-themes__controls">
+            <button
+              type="button"
+              aria-label={lang === "ro" ? "Tema anterioară" : "Previous theme"}
+              disabled={!themeScroll.before}
+              onClick={() => scrollThemes(-1)}
+            >
+              <ArrowLeft size={18} aria-hidden />
+            </button>
+            <button
+              type="button"
+              aria-label={lang === "ro" ? "Tema următoare" : "Next theme"}
+              disabled={!themeScroll.after}
+              onClick={() => scrollThemes(1)}
+            >
+              <ArrowRight size={18} aria-hidden />
+            </button>
+          </div>
+          <div
+            className="journal-themes__grid"
+            ref={themeTrack}
+            onScroll={updateThemeScroll}
+            tabIndex={0}
+            role="region"
+            aria-label={ui.themesTitle}
+          >
+            {themes.map((theme) => {
               const copy = theme.copy[lang];
               return (
                 <section
@@ -154,7 +236,7 @@ export function JournalIndexPage({
                   <JournalPicture
                     image={theme.image}
                     alt={copy.imageAlt}
-                    sizes="(max-width: 767px) 92vw, 380px"
+                    sizes="(max-width: 767px) 84vw, 420px"
                     aspect="16 / 9"
                     className="journal-theme__image"
                   />

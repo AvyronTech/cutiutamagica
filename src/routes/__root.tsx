@@ -394,7 +394,12 @@ function RootComponent() {
   const isChrome = !pathname.startsWith("/admin") && pathname !== "/auth";
   const english = isEnglishStore();
   const isJournalPage = isJournalPath(pathname);
-  const showBack = isChrome && !["/", "/melodii", "/en/melodies"].includes(pathname);
+  const showBack =
+    isChrome &&
+    !isJournalPage &&
+    !["/", "/melodii", "/en/melodies", "/cadouri-corporate", "/en/corporate-gifts"].includes(
+      pathname,
+    );
   const isAccountPage = pathname === "/cont";
   const showStoreWidgets = isChrome && !isAccountPage && !isJournalPage;
   return (

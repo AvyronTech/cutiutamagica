@@ -1,4 +1,4 @@
-import { productPhoto } from "../media";
+import { productPhoto, journalEditorialPhoto } from "../media";
 import type { JournalArticle } from "../types";
 
 export const youAreMySunshine: JournalArticle = {
@@ -6,10 +6,11 @@ export const youAreMySunshine: JournalArticle = {
   theme: "povesti",
   tone: "sunshine",
   published: "2026-12-21",
+  modified: "2026-12-22",
   order: 3,
   productId: "sunshine",
-  hero: productPhoto("sunshine", 2, { focus: "50% 50%" }),
-  shareImage: "/jurnal/partajare/you-are-my-sunshine.jpg",
+  hero: journalEditorialPhoto("you-are-my-sunshine"),
+  shareImage: "/jurnal/partajare/you-are-my-sunshine-editorial-v2.jpg",
   cta: { kind: "product", productId: "sunshine" },
   related: ["pisicuta-si-luna", "atelierul-de-personalizare"],
   copy: {
@@ -23,8 +24,8 @@ export const youAreMySunshine: JournalArticle = {
       intro:
         "Unele daruri vin cu o propoziție gata scrisă. La acest model, ea se află sub capac: „you are my sunshine”, lângă un soare care zâmbește. Rămâne de hotărât doar cui i-o spui.",
       heroAlt:
-        "Cutiuța muzicală You Are My Sunshine deschisă, din lemn închis, cu mesajul și un soare zâmbitor pe interiorul capacului, lângă un cadou cu fundă roșie",
-      heroCaption: "Mesajul apare când ridici capacul. Fotografie din galeria modelului.",
+        "Cutiuța You Are My Sunshine deschisă, cu mesajul și soarele zâmbitor pe capac, lângă o ceașcă de ceai și mimoze în lumina dimineții",
+      heroCaption: "Un gest de afecțiune în lumina dimineții. Scenă editorială ilustrativă.",
       shareText:
         "„You are my sunshine”, scris sub capac și cântat din manivelă. Pentru cine este darul acesta?",
       body: [
@@ -110,9 +111,8 @@ export const youAreMySunshine: JournalArticle = {
       intro:
         "Some gifts arrive with the sentence already written. On this model it sits under the lid: “you are my sunshine”, next to a smiling sun. All that is left is deciding who you say it to.",
       heroAlt:
-        "The You Are My Sunshine music box open, in dark wood, with the words and a smiling sun inside the lid, beside a gift tied with a red ribbon",
-      heroCaption:
-        "The message appears when you lift the lid. Photograph from the model's gallery.",
+        "The You Are My Sunshine music box with its smiling sun and message, beside tea and mimosa flowers in the morning light",
+      heroCaption: "A gesture of affection in the morning light. Illustrative editorial scene.",
       shareText:
         "“You are my sunshine”, written under the lid and played by hand. Who is this gift for?",
       body: [

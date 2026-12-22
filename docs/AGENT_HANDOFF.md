@@ -1564,3 +1564,9 @@ Contul Merchant rămâne respins pentru „Denaturarea adevărului”; reexamina
 ## 22 decembrie 2026 — rafinări storefront în lucru, nepublicate
 
 - Ramura `codex/storefront-editorial-corporate-polish-20261222` pornește din merge-ul PR #210 (`8149ee5`). Include subsolul, hero-ul și navigarea Melodii, separarea Ghiduri/Jurnal și compactarea Atelierului pentru echipe Corporate. Fără migrare. Proprietarul a cerut publicare cumulativă după următoarele modificări; lotul rămâne local. [Raport](qa/2026-12-22-editorial-corporate-polish.md).
+
+## 22 decembrie 2026 — rafinare Jurnal și navigare Corporate, lot local
+
+- Același lot de design cumulativ în `codex/storefront-editorial-corporate-polish-20261222`. Corporate și paginile Jurnalului au butonul Înapoi integrat în hero. Jurnalul are scene editoriale distincte, carduri în paletă caldă, titluri de articol centrate, proză cu alineat, carusel manual de teme și subsol contextual. Articolul arhivat RO păstrează ruta sa și folosește partajarea și subsolul editorial.
+- Partajarea utilizează URL-ul canonic localizat, linkuri de partajare Facebook/Threads/LinkedIn și opțiuni asistate de imagine/link pentru Instagram/TikTok. Nu se trimit postări și nu se schimbă conturi externe. Sitemapul, metadata și datele structurate folosesc imaginile editoriale noi; URL-urile sunt păstrate.
+- Fără migrare D1. [Raportul și capturile de verificare](qa/2026-12-22-journal-editorial-refinement.md). Publicarea este amânată până la finalizarea lotului, conform cererii proprietarului.

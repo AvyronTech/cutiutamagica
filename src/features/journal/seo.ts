@@ -2,9 +2,11 @@ import { EDITORIAL_AUTHOR } from "@/data/editorial-articles";
 import { SITE_ORIGIN } from "@/lib/seo-head";
 import { safeJsonLd } from "@/lib/product-discovery";
 import { journalThemes, journalUi, journalArticles } from "./content";
+import { JOURNAL_SHARE_IMAGE } from "./media";
 import {
   JOURNAL_INDEX_PATH,
   journalArticlePath,
+  journalWordCount,
   latestJournalArticles,
   otherJournalLang,
 } from "./logic";
@@ -20,14 +22,14 @@ const INDEX_META: Record<JournalLang, { title: string; description: string; imag
   ro: {
     title: "Jurnalul Cutiuței: povești și melodii | Cutiuța Magică",
     description:
-      "Povești și articole despre cutiuțele muzicale, semnificația melodiilor, universurile cinematografice îndrăgite și amintirile din atelierul Cutiuței Magice.",
-    imageAlt: "Un atelier de poveste cu o carte deschisă, lampă aurie, lemn și mecanisme muzicale",
+      "Descoperă poveștile cutiuțelor muzicale, semnificația melodiilor, universurile de film și detaliile din atelierul Cutiuței Magice.",
+    imageAlt: "Un jurnal deschis, o cutiuță muzicală din lemn și o lampă aurie",
   },
   en: {
     title: "The Cutiuța Journal: music box stories and melodies | Cutiuța Magică",
     description:
-      "Explore music box stories, the meaning behind melodies, beloved fictional worlds and memories from the Cutiuța Magică workshop.",
-    imageAlt: "A storybook workshop with an open notebook, warm lamp, wood and musical mechanisms",
+      "Discover the stories behind music boxes, the meaning of their melodies, beloved film worlds and details from the Cutiuța Magică workshop.",
+    imageAlt: "An open journal, a wooden music box and a warm golden lamp",
   },
 };
 
@@ -106,7 +108,7 @@ export function journalIndexHead(lang: JournalLang, articles = journalArticles) 
     ...meta,
     path,
     alternatePath: JOURNAL_INDEX_PATH[otherJournalLang(lang)],
-    image: "/jurnal/partajare/jurnal-atelier.jpg",
+    image: JOURNAL_SHARE_IMAGE,
     type: "website",
   });
   return {
@@ -125,12 +127,13 @@ export function journalIndexHead(lang: JournalLang, articles = journalArticles) 
               url: absolute(path),
               inLanguage: IN_LANGUAGE[lang],
               publisher,
+              image: absolute(JOURNAL_SHARE_IMAGE),
               blogPost: latestJournalArticles(articles).map((article) => ({
                 "@type": "BlogPosting",
                 headline: article.copy[lang].title,
                 url: absolute(journalArticlePath(article, lang)),
                 datePublished: article.published,
-                dateModified: article.modified ?? "2026-12-21",
+                dateModified: article.modified ?? article.published,
               })),
             },
             {
@@ -178,7 +181,7 @@ export function journalArticleHead(article: JournalArticle, lang: JournalLang) {
     meta: [
       ...head.meta,
       { property: "article:published_time", content: article.published },
-      { property: "article:modified_time", content: article.modified ?? "2026-12-21" },
+      { property: "article:modified_time", content: article.modified ?? article.published },
       ...(section ? [{ property: "article:section", content: section }] : []),
     ],
     scripts: [
@@ -193,10 +196,12 @@ export function journalArticleHead(article: JournalArticle, lang: JournalLang) {
               headline: copy.title,
               description: copy.description,
               mainEntityOfPage: { "@type": "WebPage", "@id": url },
-              image: [absolute(article.shareImage)],
+              image: [absolute(article.hero.src), absolute(article.shareImage)],
+              isPartOf: { "@id": `${absolute(JOURNAL_INDEX_PATH[lang])}#blog` },
+              wordCount: journalWordCount(copy),
               inLanguage: IN_LANGUAGE[lang],
               datePublished: article.published,
-              dateModified: article.modified ?? "2026-12-21",
+              dateModified: article.modified ?? article.published,
               ...(section ? { articleSection: section } : {}),
               author: {
                 "@type": "Organization",

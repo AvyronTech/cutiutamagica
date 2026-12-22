@@ -1,4 +1,4 @@
-import { productPhoto } from "../media";
+import { productPhoto, journalEditorialPhoto } from "../media";
 import type { JournalArticle, JournalLang, JournalTheme } from "../types";
 import { atelierulDePersonalizare } from "./atelierul-de-personalizare";
 import { catDeMicaEOCutiuta } from "./cat-de-mica-e-o-cutiuta";
@@ -23,62 +23,55 @@ export const JOURNAL_FEATURED_ID = "winter-is-coming";
 export const journalThemes: JournalTheme[] = [
   {
     id: "povesti",
-    image: productPhoto("kitten", 6, { focus: "50% 55%" }),
+    image: journalEditorialPhoto("pisicuta-si-luna"),
     copy: {
       ro: {
         name: "Poveștile cutiuțelor",
         description:
           "Câte un model, privit de aproape: ce se vede pe lemn, ce melodie cântă și cui i se potrivește.",
-        imageAlt: "Cutiuța muzicală Pisicuță și Lună deschisă, văzută dintr-o parte",
+        imageAlt: "Cutiuța muzicală Pisicuță și Lună deschisă, într-un decor cu lună",
       },
       en: {
         name: "Music box stories",
         description:
           "One model at a time, seen up close: what the wood shows, which tune it plays and who it suits.",
-        imageAlt: "The Kitten and Moon music box open, seen from an angle",
+        imageAlt: "The Kitten and Moon music box open in a moonlit setting",
       },
     },
   },
   {
     id: "atelier",
-    image: {
-      src: "/atelier/construction/bench-v2-768.webp",
-      avifSrcSet:
-        "/atelier/construction/bench-v2-768.avif 768w, /atelier/construction/bench-v2-1152.avif 1152w",
-      width: 768,
-      height: 512,
-      focus: "70% 50%",
-    },
+    image: journalEditorialPhoto("dimensiuni"),
     copy: {
       ro: {
         name: "Din atelier",
         description:
           "Obiectul în sine: dimensiuni, lemn, mecanism și detalii care nu se văd din prima.",
-        imageAlt: "Decor de atelier cu o masă de lucru din lemn și o lampă aprinsă",
+        imageAlt: "Modelul Halloween, cu o ceașcă și un creion pentru orientare vizuală",
       },
       en: {
         name: "From the workshop",
         description:
           "The object itself: size, wood, movement and the details you miss at first glance.",
-        imageAlt: "A workshop scene with a wooden workbench and a lit lamp",
+        imageAlt: "The Halloween model beside a cup and pencil for visual context",
       },
     },
   },
   {
     id: "magazin",
-    image: productPhoto("sunshine", 1, { focus: "50% 50%" }),
+    image: journalEditorialPhoto("alege-easybox"),
     copy: {
       ro: {
         name: "Cum folosești magazinul",
         description:
           "De la alegerea fotografiei până la livrare, idei și răspunsuri pentru un cadou pregătit cu grijă.",
-        imageAlt: "Cutiuța muzicală You Are My Sunshine deschisă, lângă un cadou împachetat",
+        imageAlt: "Colet pregătit pentru ridicarea dintr-un locker",
       },
       en: {
         name: "Using the shop",
         description:
           "From choosing a photograph to arranging delivery, thoughtful advice for a gift made personal.",
-        imageAlt: "The You Are My Sunshine music box open, next to a wrapped gift",
+        imageAlt: "A small parcel being collected from a locker",
       },
     },
   },

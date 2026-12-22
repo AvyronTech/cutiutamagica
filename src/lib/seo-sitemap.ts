@@ -16,6 +16,7 @@ import {
 } from "@/data/editorial-articles";
 import type { JournalArticle } from "@/features/journal/types";
 import { journalArticles } from "@/features/journal/content";
+import { JOURNAL_SHARE_IMAGE } from "@/features/journal/media";
 import { journalArticlePath, JOURNAL_INDEX_PATH } from "@/features/journal/logic";
 import { isJournalPath } from "@/features/journal/paths";
 import { isPublicIndexablePath } from "./seo-visibility";
@@ -125,7 +126,7 @@ export function sitemapEntries(products: SitemapProduct[], extraArticles: Journa
       {
         path: JOURNAL_INDEX_PATH[lang],
         lastmod: EDITORIAL_HUB_REFINEMENT_UPDATED,
-        images: ["/jurnal/partajare/jurnal-atelier.jpg"],
+        images: [JOURNAL_SHARE_IMAGE],
       },
       ...[...journalArticles, ...extraArticles].map((article) => ({
         path: journalArticlePath(article, lang),

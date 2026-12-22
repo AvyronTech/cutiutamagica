@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { isEnglishStore, storeHref } from "@/i18n/storefront";
+import { PreviousPageLink } from "@/components/site/PreviousPageLink";
 import { GiftAudio } from "@/features/gift-abroad/GiftAudio";
 import { trackGrowthEvent } from "@/lib/growth-events";
 import { productPath } from "@/lib/product-url";
@@ -358,6 +359,9 @@ export function CorporatePage() {
             )}
           />
         </picture>
+        <div className="corporate-hero-back">
+          <PreviousPageLink fallbackTo="/" fallbackLabel="Înapoi acasă" />
+        </div>
         <div className="corporate-hero-content">
           <p className="corporate-kicker">
             {t("Pentru echipe, parteneri și evenimente", "For teams, partners and events")}

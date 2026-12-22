@@ -85,6 +85,26 @@
   line-height: 1.75;
   color: #eee3d7;
 }
+.corporate-hero-back {
+  position: absolute;
+  inset: 20px 0 auto;
+  z-index: 2;
+  width: min(100% - 40px, 1120px);
+  margin-inline: auto;
+}
+.corporate-hero-back .page-back-link {
+  color: #f6e5c7;
+  background: #211a15bf;
+  border-color: #e8c68b66;
+  box-shadow: none;
+}
+.corporate-hero-back .page-back-icon {
+  color: #e9c68d;
+  background: #32271b;
+}
+.corporate-hero-back .page-back-link:hover {
+  background: #35281f;
+}
 .corporate-kicker {
   font-size: 0.73rem !important;
   text-transform: uppercase;

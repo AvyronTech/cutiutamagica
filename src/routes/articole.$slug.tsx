@@ -11,6 +11,8 @@ import {
   findEditorialArticle,
 } from "@/data/editorial-articles";
 import { JOURNAL_ARCHIVE_STORY_SLUG } from "@/features/journal/paths";
+import { JournalShare } from "@/features/journal/components/JournalShare";
+import journalStyles from "@/features/journal/journal.css?url";
 import { SITE_ORIGIN, seoHead } from "@/lib/seo-head";
 import { safeJsonLd } from "@/lib/product-discovery";
 
@@ -101,10 +103,12 @@ export const Route = createFileRoute("/articole/$slug")({
 function EditorialArticlePage() {
   const article = Route.useLoaderData();
   const related = editorialArticles.filter((item) => item.slug !== article.slug);
+  const journalStory = article.slug === JOURNAL_ARCHIVE_STORY_SLUG;
   return (
     <>
       <link rel="stylesheet" href={styles} precedence="editorial-articles" />
-      <div className="editorial-page">
+      {journalStory && <link rel="stylesheet" href={journalStyles} precedence="journal" />}
+      <div className="editorial-page" data-journal-archive={journalStory || undefined}>
         <article className="editorial-article">
           <header className="editorial-article__header">
             <p className="editorial-kicker">{article.category}</p>
@@ -151,6 +155,17 @@ function EditorialArticlePage() {
                 </a>
               ))}
             </aside>
+            {journalStory && (
+              <div className="journal editorial-archive-share">
+                <JournalShare
+                  lang="ro"
+                  title={article.title}
+                  text={article.description}
+                  url={`${SITE_ORIGIN}${editorialArticlePath(article.slug)}`}
+                  image={editorialImage(article)}
+                />
+              </div>
+            )}
           </div>
         </article>
         <section className="editorial-related" aria-labelledby="editorial-related-title">
