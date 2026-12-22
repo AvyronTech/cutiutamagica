@@ -1,5 +1,7 @@
 # Continuitatea proiectului Cutiuța Magică
 
+22 decembrie 2026, **publicare cumulativă verificată**: PR [#213](https://github.com/AvyronTech/cutiutamagica/pull/213), runtime `abd8bf4`, Worker `2796093d-8ce0-43d0-9a5c-4e1410697fb9` la 100%, D1 159. Cele 1095 teste și auditul celor 84 URL-uri canonice au trecut. Stocul Extra Magie a fost confirmat și înregistrat ulterior: câte două componente din fiecare tip pentru șase modele. Ambele proprietăți GSC au preluat sitemapul versionat cu 84 URL-uri descoperite; Merchant are șase produse aprobate, Bing procesează sitemapul. Limita CPU Workers Free a produs răspunsuri 1102 la reverificări intensive; starea și limitele sunt consemnate în [raportul de publicare](qa/2026-12-22-product-account-production-release.md). Intrările locale de mai jos pentru loturile integrate sunt istorice.
+
 22 decembrie 2026, lot local [Capitolul 04 și moneda afișată](qa/2026-12-22-currency-geolocation-and-chapter.md), peste `16e8207`. RON/EUR după preferință și țara Cloudflare, curs BCE; checkoutul și datele comerciale în RON. Fără migrare nouă sau publicare.
 
 22 decembrie 2026, lot local [Rafinare Extra Magie](qa/2026-12-22-product-extra-magic-refinement.md), ramură `codex/product-extra-magic-refinement-20261222`, bază `f545805`, migrare aditivă 0158. Disponibilitatea fizică a componentelor separate așteaptă cantități confirmate. Fără publicare.
