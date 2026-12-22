@@ -274,6 +274,18 @@ function renderEntries(entries: ReturnType<typeof sitemapEntries>): string {
     .join("\n")}\n</urlset>`;
 }
 
+export const sitemapComponentPaths = [
+  "/sitemap-core.xml",
+  "/sitemap-products.xml",
+  "/sitemap-guides.xml",
+] as const;
+
+export function renderSitemapIndex(): string {
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapComponentPaths
+    .map((path) => `  <sitemap><loc>${base}${path}</loc></sitemap>`)
+    .join("\n")}\n</sitemapindex>`;
+}
+
 export function renderSitemap(products: SitemapProduct[], extra: JournalArticle[] = []): string {
   return renderEntries(sitemapEntries(products, extra));
 }

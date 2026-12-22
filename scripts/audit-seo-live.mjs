@@ -131,8 +131,8 @@ async function main() {
   }
 
   const primary = resources.get("/sitemap.xml");
-  if (!primary.includes("<urlset ") || !primary.trimEnd().endsWith("</urlset>"))
-    problems.push("Sitemapul principal nu este un urlset XML.");
+  if (!primary.includes("<sitemapindex ") || !primary.trimEnd().endsWith("</sitemapindex>"))
+    problems.push("Sitemapul principal nu este un index XML.");
   const primaryUrls = locs(primary);
   const xmlUrls = sitemapPaths.flatMap((path) => locs(resources.get(path)));
   const textUrls = resources.get("/sitemap.txt").trim().split(/\s+/).filter(Boolean);
@@ -148,11 +148,11 @@ async function main() {
   }
 
   if (
-    primaryUrls.length !== uniqueUrls.length ||
+    primaryUrls.length !== sitemapPaths.length ||
     new Set(primaryUrls).size !== primaryUrls.length ||
-    primaryUrls.some((url) => !uniqueUrls.includes(url))
+    sitemapPaths.some((path) => !primaryUrls.includes(new URL(path, site).href))
   )
-    problems.push("Sitemapul principal diferă de reuniunea sitemapurilor componente.");
+    problems.push("Indexul principal nu declară exact sitemapurile componente.");
   const llmsLinks = [
     ...resources.get("/llms.txt").matchAll(/^\s*- \[.*?\]\((https?:\/\/[^)]+)\)/gm),
   ].map(([, url]) => url);

@@ -16,7 +16,6 @@ const publicProductOrGuide =
 const productPath = /^\/(?:produs-cutiuta-muzicala-|en\/music-box\/)[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const journalPath = /^\/(?:jurnal|en\/journal)(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)?$/;
 const discoveryPaths = new Set([
-  "/sitemap.xml",
   "/sitemap-products.xml",
   "/sitemap-guides.xml",
   "/sitemap.txt",

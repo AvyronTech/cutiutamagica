@@ -347,10 +347,16 @@ export default {
           }
         }
 
+        // The normal production path is the static asset, with a D1-free fallback for the runtime.
+        if (pathname === "/sitemap.xml" && ["GET", "HEAD"].includes(request.method)) {
+          const response = await (
+            await import("./server/public-discovery")
+          ).servePublicDiscovery(pathname, request.method, env);
+          return withOperationalHeaders(request, response, requestId, env);
+        }
         const discoveryDocument =
           (request.method === "GET" || request.method === "HEAD") &&
-          (pathname === "/sitemap.xml" ||
-            pathname === "/sitemap-products.xml" ||
+          (pathname === "/sitemap-products.xml" ||
             pathname === "/sitemap-guides.xml" ||
             pathname === "/sitemap.txt" ||
             pathname === "/llms.txt");

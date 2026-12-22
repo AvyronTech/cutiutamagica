@@ -1,6 +1,6 @@
 import { publishedJournal } from "./journal-editorial";
 import type { JournalArticle } from "@/features/journal/types";
-import { sitemapEntries, isGuideSitemapPath } from "@/lib/seo-sitemap";
+import { sitemapEntries, isGuideSitemapPath, sitemapComponentPaths } from "@/lib/seo-sitemap";
 import {
   SEO_ORIGIN,
   SEO_MAX_BODY,
@@ -80,7 +80,7 @@ export function buildSeoTargets(
     );
   }
   const all = entries.map((e) => SEO_ORIGIN + e.path);
-  add("/sitemap.xml", "document", { urls: all, revision: String(revision) });
+  add("/sitemap.xml", "document", { urls: sitemapComponentPaths.map((path) => SEO_ORIGIN + path) });
   add("/sitemap.txt", "document", { urls: all, revision: String(revision) });
   add("/sitemap-products.xml", "document", {
     urls: [...byPath.keys()].map((path) => SEO_ORIGIN + path),

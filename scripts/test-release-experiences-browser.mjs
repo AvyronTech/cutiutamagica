@@ -6,9 +6,11 @@ const base = process.env.STOREFRONT_PREVIEW || "http://127.0.0.1:8183";
 assert.equal(new URL(base).hostname, "127.0.0.1", "Use an isolated local preview");
 const output = process.env.STOREFRONT_CONTROLS_OUTPUT || ".local-artifacts/release-experiences";
 await mkdir(output, { recursive: true });
-const sitemap = await (await fetch(base + "/sitemap.xml")).text();
-const paths = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)]
-  .map(([, url]) => new URL(url).pathname)
+const sitemap = await (await fetch(base + "/sitemap.txt")).text();
+const paths = sitemap
+  .trim()
+  .split(/\s+/)
+  .map((url) => new URL(url).pathname)
   .filter((path) =>
     /^\/(?:jurnal(?:\/|$)|en\/journal(?:\/|$)|cadouri-din-strainatate$|arhiva-colectiilor$|en\/send-a-gift-to-romania$|en\/collection-archive$)/.test(
       path,

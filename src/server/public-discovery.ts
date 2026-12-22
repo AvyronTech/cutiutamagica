@@ -1,5 +1,5 @@
 import { publishedJournal } from "./services/journal-editorial";
-import { renderGuideSitemap } from "@/lib/seo-sitemap";
+import { renderGuideSitemap, renderSitemapIndex } from "@/lib/seo-sitemap";
 import { renderLlmsTxt } from "@/lib/seo-llms";
 import { loadSitemap } from "@/lib/seo-sitemap-cache";
 import {
@@ -21,6 +21,14 @@ export async function servePublicDiscovery(
   const contentType = pathname.endsWith(".xml")
     ? "application/xml; charset=utf-8"
     : "text/plain; charset=utf-8";
+  if (pathname === "/sitemap.xml") {
+    return new Response(method === "HEAD" ? null : `${renderSitemapIndex()}\n`, {
+      headers: {
+        "Content-Type": contentType,
+        "Cache-Control": "public, max-age=3600",
+      },
+    });
+  }
   try {
     if (pathname === "/llms.txt") {
       return new Response(
@@ -52,12 +60,7 @@ export async function servePublicDiscovery(
     const sitemap = await loadSitemap(CACHE, loadCatalog, Date.now(), revision, () =>
       publishedJournal(DB),
     );
-    const content =
-      pathname === "/sitemap.xml"
-        ? sitemap.xml
-        : pathname === "/sitemap-products.xml"
-          ? sitemap.productsXml
-          : sitemap.text;
+    const content = pathname === "/sitemap-products.xml" ? sitemap.productsXml : sitemap.text;
     return new Response(method === "HEAD" ? null : content, {
       headers: {
         "Content-Type": contentType,

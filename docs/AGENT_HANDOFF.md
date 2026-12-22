@@ -1,3 +1,7 @@
+## 22 decembrie 2026 · Recuperare sitemap GSC (în lucru)
+
+[Diagnostic și remediere](qa/2026-12-22-gsc-sitemap-recovery.md), ramură `codex/sitemap-static-index-recovery-20261222`, bază `126a5a0`. Index XML static cu cele trei componente existente; interogarea din GSC și datele de performanță indică eroarea adresei exacte și o scădere anterioară ultimei optimizări CPU. Starea de publicare se consemnează separat.
+
 ## 22 decembrie 2026 · Optimizare CPU Workers Free, publicată
 
 [PR #215](https://github.com/AvyronTech/cutiutamagica/pull/215), runtime `c614960`, Worker `7f044220-8f50-4866-bdad-685fe2ca7fa3` la 100%, D1 160. Plan Free păstrat. 1.102 teste și CI final au trecut, 43 snapshoturi publice încălzite, 30 probe HTTP browser 200. Reîncărcările principalelor pagini au raportat 1–2 ms CPU; rutele reci/private rămân susceptibile la limita Free. [Raport tehnic](qa/2026-12-22-workers-free-cpu-optimization.md) și [verificarea producției](qa/2026-12-22-workers-free-cpu-production-release.md).

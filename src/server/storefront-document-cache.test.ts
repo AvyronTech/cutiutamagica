@@ -287,7 +287,7 @@ describe("revisioned shared storefront snapshots", () => {
         headers: { "content-type": "application/xml", "x-sitemap-source": "stale-cache" },
       });
     await renderStorefrontDocument(
-      page("/sitemap.xml?revision=release"),
+      page("/sitemap-products.xml?revision=release"),
       "release",
       async () => xml(),
       ctx,

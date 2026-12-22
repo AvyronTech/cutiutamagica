@@ -5,7 +5,8 @@ import { build } from "esbuild";
 // source of truth for both static discovery files and the catalog-backed Worker sitemap.
 const { outputFiles } = await build({
   stdin: {
-    contents: 'export { renderCoreSitemap, renderGuideSitemap } from "./src/lib/seo-sitemap.ts";',
+    contents:
+      'export { renderCoreSitemap, renderGuideSitemap, renderSitemapIndex } from "./src/lib/seo-sitemap.ts";',
     resolveDir: process.cwd(),
     loader: "ts",
   },
@@ -15,10 +16,11 @@ const { outputFiles } = await build({
   write: false,
   logLevel: "silent",
 });
-const { renderCoreSitemap, renderGuideSitemap } = await import(
+const { renderCoreSitemap, renderGuideSitemap, renderSitemapIndex } = await import(
   `data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`
 );
 for (const [file, xml] of [
+  ["public/sitemap.xml", renderSitemapIndex()],
   ["public/sitemap-core.xml", renderCoreSitemap()],
   ["public/sitemap-guides.xml", renderGuideSitemap()],
 ]) {
