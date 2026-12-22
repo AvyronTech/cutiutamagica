@@ -205,6 +205,10 @@ async function main() {
   );
   const pages = await mapLimited(uniqueUrls, async (url) => {
     const { response, body } = await request(url);
+    // Empty alt is valid for decorative/redundant imagery; an omitted attribute is not.
+    const imageTags = [...body.matchAll(/<img\b[^>]*>/gi)];
+    if (imageTags.some(([tag]) => !/\salt\s*=/i.test(tag)))
+      problems.push(`${url}: cel puțin o imagine nu are atribut alt.`);
     const footer =
       body.match(/<footer\b[^>]*class="[^"]*magic-footer[^"]*"[^>]*>([\s\S]*?)<\/footer>/i)?.[1] ||
       "";

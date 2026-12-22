@@ -17,7 +17,7 @@ export const youAreMySunshine: JournalArticle = {
     ro: {
       slug: "you-are-my-sunshine-un-dar-pentru-omul-tau",
       title: "You Are My Sunshine: un dar pentru omul care îți luminează ziua",
-      seoTitle: "Cutiuța muzicală You Are My Sunshine: cui i se potrivește | Jurnalul Cutiuței",
+      seoTitle: "You Are My Sunshine: cui îi dăruiești cutiuța | Jurnal",
       description:
         "Ce spune cutiuța muzicală You Are My Sunshine și cui i se potrivește: mesajul de sub capac, lemnul închis, melodia și câteva momente în care are rost să o dăruiești.",
       summary: "Ce transmite mesajul de sub capac și pentru cine este un dar potrivit.",
@@ -104,7 +104,7 @@ export const youAreMySunshine: JournalArticle = {
     en: {
       slug: "you-are-my-sunshine-a-gift-for-your-person",
       title: "You Are My Sunshine: a gift for the person who brightens your day",
-      seoTitle: "The You Are My Sunshine music box: who it suits | The Cutiuța Journal",
+      seoTitle: "You Are My Sunshine music box: who it suits | Journal",
       description:
         "What the You Are My Sunshine music box says and who it suits: the words under the lid, the dark wood, the tune and a few moments when giving it makes sense.",
       summary: "What the words under the lid say, and who this gift is right for.",

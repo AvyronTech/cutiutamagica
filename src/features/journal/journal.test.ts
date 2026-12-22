@@ -226,6 +226,18 @@ describe("SEO pregătit pentru lansare", () => {
       });
   });
 
+  it("keeps built-in editorial search titles concise, unique and bilingual", () => {
+    const heads = [
+      ...JOURNAL_LANGS.map((lang) => journalIndexHead(lang)),
+      ...journalArticles.flatMap((article) =>
+        JOURNAL_LANGS.map((lang) => journalArticleHead(article, lang)),
+      ),
+    ];
+    const titles = heads.map((head) => head.meta.find((tag) => "title" in tag)?.title ?? "");
+    expect(new Set(titles).size).toBe(heads.length);
+    expect(titles.every((title) => title.length > 10 && title.length <= 60)).toBe(true);
+  });
+
   it("keeps explicit bilingual article paths reciprocal and matched to the published content", () => {
     expect(Object.keys(journalLanguagePaths)).toHaveLength(journalArticles.length + 1);
     for (const article of journalArticles) {

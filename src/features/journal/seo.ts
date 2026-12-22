@@ -26,7 +26,7 @@ const INDEX_META: Record<JournalLang, { title: string; description: string; imag
     imageAlt: "Un jurnal deschis, o cutiuță muzicală din lemn și o lampă aurie",
   },
   en: {
-    title: "The Cutiuța Journal: music box stories and melodies | Cutiuța Magică",
+    title: "The Cutiuța Journal: music box stories and melodies",
     description:
       "Discover the stories behind music boxes, the meaning of their melodies, beloved film worlds and details from the Cutiuța Magică workshop.",
     imageAlt: "An open journal, a wooden music box and a warm golden lamp",
