@@ -58,7 +58,7 @@ for (const agent of userAgents) {
       assert.equal(response.headers.get("cf-mitigated"), null);
       if (method === "GET") {
         const xml = await response.text();
-        assert.ok(xml.includes("</urlset>"));
+        assert.ok(xml.includes(path === "/sitemap.xml" ? "</sitemapindex>" : "</urlset>"));
       }
       sitemapChecks++;
     }

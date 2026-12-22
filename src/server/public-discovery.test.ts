@@ -24,7 +24,7 @@ beforeEach(() => {
 
 describe("public discovery HTTP responses", () => {
   it.each([
-    ["/sitemap.xml", "application/xml", "<urlset"],
+    ["/sitemap.xml", "application/xml", "<sitemapindex"],
     ["/sitemap-products.xml", "application/xml", "<urlset"],
     ["/sitemap-guides.xml", "application/xml", "<urlset"],
     ["/sitemap.txt", "text/plain", "https://cutiutamagica.eu/"],
@@ -40,9 +40,19 @@ describe("public discovery HTTP responses", () => {
     expect(await head.text()).toBe("");
   });
 
+  it("serves the primary index without accessing the catalog or journal", async () => {
+    const response = await servePublicDiscovery("/sitemap.xml", "GET", bindings);
+    expect(response.status).toBe(200);
+    const xml = await response.text();
+    expect(xml.match(/<sitemap>/g)).toHaveLength(3);
+    expect(xml).toContain("https://cutiutamagica.eu/sitemap-products.xml");
+    expect(vi.mocked(listPublicCatalog)).not.toHaveBeenCalled();
+    expect(vi.mocked(publishedJournal)).not.toHaveBeenCalled();
+  });
+
   it("responds with a retryable 503 when neither D1 nor a cached sitemap is available", async () => {
     vi.mocked(listPublicCatalog).mockRejectedValueOnce(new Error("D1 unavailable"));
-    const response = await servePublicDiscovery("/sitemap.xml", "GET", bindings);
+    const response = await servePublicDiscovery("/sitemap-products.xml", "GET", bindings);
     expect(response.status).toBe(503);
     expect(response.headers.get("retry-after")).toBe("60");
     expect(response.headers.get("cache-control")).toBe("no-store");
