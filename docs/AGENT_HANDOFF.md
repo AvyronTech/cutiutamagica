@@ -1581,3 +1581,9 @@ Contul Merchant rămâne respins pentru „Denaturarea adevărului”; reexamina
 
 - Lot cumulativ local `codex/storefront-editorial-corporate-polish-20261222`, peste `0e6e06e`. Pagina oficială de termeni are cuprinsul la final, fără acțiunea rapidă de retur în hero. Actualizate condițiile pentru eMAG, Trendyol și Okazii, Atelier, cadouri, procesare și livrare, plată/facturare, experiențe digitale, felicitări și Vot Magic. Drepturile de retur și conformitate sunt păstrate, iar legătura către formular rămâne disponibilă în text.
 - Ruta RO, noindex/follow și canonicalul existente se păstrează. Confidențialitatea nu își schimbă structura. Fără migrare, modificări ale tarifelor sau configurări externe. [Raport, referințe juridice și capturi](qa/2026-12-22-terms-and-conditions.md). Adresa geografică necesară informării juridice rămâne de validat conform handoffului anterior. Publicarea rămâne pentru lotul final.
+
+## 22 decembrie 2026 — Magic Message Studio
+
+- Lot cumulativ local `codex/storefront-editorial-corporate-polish-20261222`, peste `8fa8682`. Biblioteca RO/EN are căutare explicită, cu acțiuni Favorite/Creează/Filtre pe un singur rând, filtre pliate și grid de 2/3/6 coloane. Carduri calde nuc/auriu, rând utilitar și două CTA distincte pentru personalizare/felicitare. Transferul exact al mesajului, favoritele locale și corpusul existent sunt verificate.
+- Fără migrare, modificări de catalog, SEO, furnizori sau publicare. [Raport și capturi](qa/2026-12-22-magic-message-studio.md). Build de producție, dry-run, typecheck, lint și cele 52 de teste țintite trecute; preview-ul și rutele au fost verificate pe Chrome/WebKit RO/EN, inclusiv 320, 390, 768, 1024 și 1440 px.
+- Verificări finale: 1070/1070 teste în 146 fișiere. Smoke autentificare/dashboard/catalog/coș trecut pe desktop și WebKit mobil. Publicarea rămâne pentru lotul final.
