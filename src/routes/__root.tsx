@@ -392,7 +392,12 @@ function RootComponent() {
   const { pricing } = Route.useLoaderData();
   const { queryClient } = Route.useRouteContext();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  useEffect(() => listenGoogleConsent(), [pathname]);
+  // Router input rewrites EN aliases to RO. Measurement uses the address shown
+  // to the visitor, without campaign parameters or fragments.
+  const publicPathname = useRouterState({
+    select: (s) => s.location.publicHref.split(/[?#]/, 1)[0] || "/",
+  });
+  useEffect(() => listenGoogleConsent(), [publicPathname]);
   const isChrome = !pathname.startsWith("/admin") && pathname !== "/auth";
   const english = isEnglishStore();
   const isJournalPage = isJournalPath(pathname);
@@ -419,8 +424,8 @@ function RootComponent() {
           <StorePreferencesProvider>
             <OfflineSupport />
             {showStoreWidgets && <FloatingWidgetsVisibility pathname={pathname} />}
-            {isChrome && isMeasuredStorefrontPath(pathname) && (
-              <GrowthPageView pathname={pathname} />
+            {isChrome && isMeasuredStorefrontPath(publicPathname) && (
+              <GrowthPageView pathname={publicPathname} />
             )}
             {isChrome && <StoreNavigationTracking />}
             {showStoreWidgets && <PageStoryLoader initialPath={pathname} />}
