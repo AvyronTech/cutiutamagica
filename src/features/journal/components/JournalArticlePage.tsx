@@ -2,7 +2,6 @@ import { ArrowRight, ChevronRight } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { type Product, isAvailable } from "@/data/products";
 import { ProductPrice } from "@/components/site/ProductPrice";
-import { PreviousPageLink } from "@/components/site/PreviousPageLink";
 import { SITE_ORIGIN } from "@/lib/seo-head";
 import { journalCtaCopy, journalCtaHref } from "../cta";
 import { journalUi } from "../content";
@@ -122,9 +121,6 @@ export function JournalArticlePage({
       <article id="journal-article" className="journal-article">
         <header className="journal-article__hero" data-shape={portrait ? "portrait" : "wide"}>
           <div className="journal-hero__light" aria-hidden />
-          <div className="journal-article__back">
-            <PreviousPageLink fallbackTo="/jurnal" fallbackLabel="Înapoi la jurnal" />
-          </div>
           <div className="journal-article__head">
             <nav className="journal-crumbs" aria-label={ui.breadcrumb}>
               <ol>

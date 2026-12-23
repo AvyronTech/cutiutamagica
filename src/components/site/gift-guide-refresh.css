@@ -1,11 +1,3 @@
-body:has(.gift-guide-page) .page-back-dock {
-  position: relative;
-  top: auto;
-  left: auto;
-  max-width: 1160px;
-  margin: 0 auto;
-  padding-inline: clamp(0.85rem, 2.5vw, 1.5rem);
-}
 .gift-guide-page.gift-hub,
 .gift-guide-page[data-guide-slug] {
   padding: clamp(0.55rem, 1.5vw, 1.2rem) clamp(0.85rem, 2.5vw, 1.5rem) 4rem;

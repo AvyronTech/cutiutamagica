@@ -36,7 +36,6 @@ import {
   CustomerProfilePanel,
 } from "@/components/site/CustomerProfilePanel";
 import { customerProfilePath, type CustomerProfile } from "@/lib/customer-profile";
-import { PreviousPageLink } from "@/components/site/PreviousPageLink";
 import { AccountReviewCarousel } from "@/components/site/CustomerRewardExtras";
 import { CustomerDeliveryPreferences } from "@/components/site/CustomerDeliveryPreferences";
 import { CustomerMagicCenter } from "@/components/site/CustomerMagicCenter";
@@ -340,9 +339,6 @@ function CustomerAccount() {
           : "";
     return (
       <div className="customer-account-page customer-account-page--guest">
-        <div className="customer-account-back">
-          <PreviousPageLink fallbackTo="/" fallbackLabel="Înapoi acasă" />
-        </div>
         <div className="customer-account-atmosphere" aria-hidden>
           <i />
           <i />
@@ -467,7 +463,6 @@ function CustomerAccount() {
   return (
     <div className="customer-account-page customer-dashboard" data-account-section={section}>
       <div className="customer-dashboard-topline">
-        <PreviousPageLink fallbackTo="/" fallbackLabel="Înapoi acasă" />
         <button
           type="button"
           className="customer-signout"

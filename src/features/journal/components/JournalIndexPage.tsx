@@ -3,7 +3,6 @@ import { Link, useRouter } from "@tanstack/react-router";
 import { findEditorialArticle } from "@/data/editorial-articles";
 import { JOURNAL_ARCHIVE_STORY_SLUG } from "../paths";
 import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, Gift, Ruler, Sparkles } from "lucide-react";
-import { PreviousPageLink } from "@/components/site/PreviousPageLink";
 import { journalUi, journalArticles } from "../content";
 import {
   featuredJournalArticle,
@@ -93,9 +92,6 @@ export function JournalIndexPage({
             decoding="async"
           />
         </picture>
-        <div className="journal-hero__back">
-          <PreviousPageLink fallbackTo="/" fallbackLabel="Înapoi acasă" />
-        </div>
         <div className="journal-hero__copy">
           <h1 id="journal-hero-title">{ui.journal}</h1>
           <p className="journal-hero__text">{ui.heroText}</p>

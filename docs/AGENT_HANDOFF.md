@@ -1,3 +1,7 @@
+## 24 decembrie 2026 · Navigare Înapoi în upbar, local
+
+[Handoff](handoff/2026-12-24-storefront-back-control.md). Ramură locală `codex/storefront-back-control-20261224`, bază `9e298f4`. Control unic în upbar, fără banda separată și fără duplicatele din hero-uri; autentificarea și checkoutul mobil au bară proprie. Publicarea se face cumulativ după acordul administratorului.
+
 ## 23 decembrie 2026 · Curățare catalog și indexare
 
 [Handoff](handoff/2026-12-23-catalog-cleanup-indexing.md). Ramură separată din `3c854a5`: eliminarea modulelor și resurselor vechi, migrare 0161 pentru retragerea media celor două modele arhivate, legături SEO contextuale RO/EN. Publicat prin [PR #220](https://github.com/AvyronTech/cutiutamagica/pull/220), merge `ff1e1ab`, Worker `c1286473-a062-42b2-9a1c-742e869aa186` la 100%, D1 161, Free. 1.111 teste, CI final și audit live 84 URL-uri fără probleme obligatorii; GSC a acceptat 11/12 solicitări (ultima blocată temporar de cota zilnică). Dovezi și stări în handoff.

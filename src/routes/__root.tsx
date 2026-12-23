@@ -26,7 +26,6 @@ import productCss from "../styles-product.css?url";
 import { StorePreferencesProvider } from "@/store/store-preferences";
 import { ShopProvider, useShop } from "@/store/shop";
 import { Header } from "@/components/site/Header";
-import { PreviousPageLink } from "@/components/site/PreviousPageLink";
 import { Footer } from "@/components/site/Footer";
 import { isJournalPath, JOURNAL_ARCHIVE_STORY_PATH } from "@/features/journal/paths";
 import { SideScrollMagic } from "@/components/site/SideScrollMagic";
@@ -376,8 +375,8 @@ function storefrontBackFallback(pathname: string) {
     };
   if (pathname === "/arhiva-colectiilor" || pathname === "/cadouri-din-strainatate")
     return { fallbackTo: "/produse", fallbackLabel: "Înapoi la cutiuțe" };
-  if (pathname === "/comanda") return { fallbackTo: "/cos", fallbackLabel: "Înapoi" };
-  if (pathname === "/cos" || pathname === "/personalizeaza" || isProductPath(pathname))
+  if (pathname === "/comanda") return { fallbackTo: "/cos", fallbackLabel: "Înapoi la coș" };
+  if (["/cos", "/personalizeaza", "/melodii"].includes(pathname) || isProductPath(pathname))
     return { fallbackTo: "/produse", fallbackLabel: "Înapoi la cutiuțe" };
   if (pathname === JOURNAL_ARCHIVE_STORY_PATH)
     return { fallbackTo: "/jurnal", fallbackLabel: "Înapoi la jurnal" };
@@ -401,21 +400,8 @@ function RootComponent() {
   const isChrome = !pathname.startsWith("/admin") && pathname !== "/auth";
   const english = isEnglishStore();
   const isJournalPage = isJournalPath(pathname);
-  const showBack =
-    isChrome &&
-    !isJournalPage &&
-    !isCustomerAccountPath(pathname) &&
-    ![
-      "/",
-      "/melodii",
-      "/en/melodies",
-      "/cadouri-corporate",
-      "/en/corporate-gifts",
-      "/despre-cutiuta",
-      "/en/how-a-music-box-works",
-      "/personalizeaza",
-      "/en/personalised-music-box",
-    ].includes(pathname);
+  const backPath = languagePair(pathname)?.ro ?? pathname;
+  const back = backPath === "/" ? undefined : storefrontBackFallback(backPath);
   const isAccountPage = isCustomerAccountPath(pathname);
   const showStoreWidgets = isChrome && !isAccountPage && !isJournalPage;
   return (
@@ -435,15 +421,10 @@ function RootComponent() {
                 {storeText(english ? "Skip to content" : "Mergi la conținut")}
               </a>
             )}
-            {isChrome && <Header />}
+            {isChrome && <Header back={back} />}
             {showStoreWidgets && <FloatingContacts />}
             {isChrome ? (
               <main id="continut-principal" tabIndex={-1} className="min-h-[60vh]">
-                {showBack && (
-                  <div className="page-back-dock">
-                    <PreviousPageLink {...storefrontBackFallback(pathname)} />
-                  </div>
-                )}
                 <Outlet />
               </main>
             ) : (

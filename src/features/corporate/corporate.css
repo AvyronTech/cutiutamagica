@@ -45,7 +45,7 @@
   position: relative;
   min-height: clamp(520px, 50vw, 700px);
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: 1fr;
   align-items: center;
   padding-top: clamp(28px, 3vw, 40px);
   isolation: isolate;
@@ -86,26 +86,6 @@
   font-size: clamp(0.96rem, 1.3vw, 1.17rem);
   line-height: 1.75;
   color: #eee3d7;
-}
-.corporate-hero-back {
-  position: relative;
-  align-self: start;
-  z-index: 2;
-  width: min(100% - 40px, 1070px);
-  margin-inline: auto;
-}
-.corporate-hero-back .page-back-link {
-  color: #f6e5c7;
-  background: #211a15bf;
-  border-color: #e8c68b66;
-  box-shadow: none;
-}
-.corporate-hero-back .page-back-icon {
-  color: #e9c68d;
-  background: #32271b;
-}
-.corporate-hero-back .page-back-link:hover {
-  background: #35281f;
 }
 .corporate-kicker {
   font-size: 0.73rem !important;

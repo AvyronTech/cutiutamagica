@@ -4297,7 +4297,6 @@ body:has(.magic-rewards-page) .magic-scroll-rail {
   body:has(.checkout-page)
     :is(
       .site-header,
-      .page-back-dock,
       .magic-scroll-rail,
       .context-message,
       .floating-contacts,
@@ -6995,7 +6994,7 @@ body::-webkit-scrollbar,
   isolation: isolate;
   display: grid;
   align-items: center;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: 1fr;
   gap: clamp(1rem, 3vw, 2rem);
   min-height: clamp(575px, 85svh, 960px);
   padding: clamp(28px, 3vw, 40px) clamp(30px, 7vw, 132px) 72px;
@@ -13086,15 +13085,6 @@ body:has(.personalization-page) :is(.magic-scroll-rail, .cart-recovery) {
   transition-duration: 0.18s;
 }
 
-.page-back-dock {
-  width: min(100%, 1280px);
-  margin-inline: auto;
-  padding: clamp(24px, 3.2vw, 36px) clamp(16px, 3vw, 32px) 12px;
-  position: relative;
-  display: flex;
-  justify-content: flex-start;
-  align-items: center;
-}
 .page-back-link {
   display: inline-flex;
   align-items: center;
@@ -20828,6 +20818,82 @@ body:has(.chat-widget[data-open="true"]) .floating-contacts {
 .site-header .site-header__actions {
   grid-column: 2;
 }
+.site-header__identity {
+  grid-column: 1;
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 1.25vw, 18px);
+  min-width: 0;
+}
+.site-header__identity .site-header__brand {
+  flex: 0 1 auto;
+}
+.site-header__back {
+  flex: none;
+  min-width: 44px;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+@media (max-width: 639px) {
+  .site-header[data-has-back] .site-header__inner {
+    padding-inline: 8px;
+    column-gap: 6px;
+  }
+  .site-header__identity {
+    gap: 5px;
+  }
+  .site-header__back {
+    width: 44px;
+    padding: 0;
+  }
+  .site-header__back > span:last-child:not(.page-back-icon) {
+    display: none;
+  }
+  .site-header[data-has-back] .site-header__brand {
+    gap: 4px;
+  }
+  .site-header[data-has-back] .site-header__emblem {
+    width: 34px !important;
+    height: 34px !important;
+  }
+  .site-header[data-has-back] .site-header__wordmark-title {
+    font-size: clamp(16px, 4.3vw, 18px) !important;
+  }
+  .site-header[data-has-back] .site-header__tagline {
+    font-size: 6px;
+    letter-spacing: 0.06em;
+  }
+  .site-header[data-has-back] .magic-header-shop {
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+  }
+  .site-header[data-has-back] .magic-header-shop span {
+    display: none;
+  }
+  .site-header[data-has-back] .magic-header-shop svg {
+    display: block;
+  }
+}
+@media (min-width: 390px) and (max-width: 639px) {
+  .site-header[data-has-back] .magic-header-shop {
+    width: auto;
+    padding-inline: 8px;
+  }
+  .site-header[data-has-back] .magic-header-shop span {
+    display: inline;
+  }
+}
+@media (max-width: 375px) {
+  .site-header[data-has-back]:has(.magic-header-shop) .site-header__emblem {
+    display: none !important;
+  }
+  .site-header[data-has-back] .site-header__tagline {
+    display: none;
+  }
+}
+
 .atelier-nav-control,
 .atelier-language-panel button {
   display: inline-flex;
@@ -22278,24 +22344,6 @@ html[data-store-contrast="true"]
   padding-top: 0.65rem;
 }
 
-.about-opening__back {
-  justify-self: start;
-  align-self: start;
-  text-align: left;
-}
-.page-back-link.page-back-link--dark {
-  color: #f6e5c7;
-  background: #211a15bf;
-  border-color: #e8c68b66;
-  box-shadow: none;
-}
-.page-back-link--dark .page-back-icon {
-  color: #e9c68d;
-  background: #32271b;
-}
-.page-back-link.page-back-link--dark:hover {
-  background: #35281f;
-}
 
 /* Chapter 04: keep the complete introduction aligned with the carousel. */
 .upcoming-scene > .scene-heading {
@@ -22372,30 +22420,15 @@ html[data-store-contrast="true"]
 .customer-dashboard-topline {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 12px;
   margin-bottom: 18px;
-}
-.customer-dashboard-topline .page-back-link {
-  background: #e9d4af16;
-  border-color: #c3a47565;
-  color: #f2dfbd;
 }
 .customer-dashboard-topline .customer-signout {
   border: 1px solid #c3a47545;
   border-radius: 12px;
   min-height: 44px;
   padding: 8px 12px;
-}
-@media (hover: hover) {
-  .customer-dashboard-topline .page-back-link:hover {
-    background: #e9d4af30;
-  }
-}
-.customer-account-back {
-  display: flex;
-  margin-bottom: 14px;
-  justify-content: flex-start;
 }
 .customer-dashboard-topline button:focus-visible,
 .account-reward-panel button:focus-visible,

@@ -12,7 +12,7 @@
   min-height: clamp(450px, 42vw, 600px);
   overflow: hidden;
   padding: clamp(28px, 3vw, 40px) 24px clamp(90px, 9vw, 130px);
-  grid-template-rows: auto 1fr;
+  grid-template-rows: 1fr;
   gap: 1.25rem;
   text-align: center;
   background: #141412;
@@ -39,26 +39,6 @@
     linear-gradient(0deg, #211710 0%, transparent 32%),
     radial-gradient(ellipse at 50% 45%, #17130ee8 0%, #17130ea3 38%, #17130e15 81%);
   pointer-events: none;
-}
-.melodies-hero__back {
-  position: relative;
-  align-self: start;
-  width: min(100%, 1160px);
-  margin-inline: auto;
-  text-align: left;
-}
-.melodies-hero__back .page-back-link {
-  color: #f6e5c7;
-  background: #211a15bf;
-  border-color: #e8c68b66;
-  box-shadow: none;
-}
-.melodies-hero__back .page-back-icon {
-  color: #e9c68d;
-  background: #32271b;
-}
-.melodies-hero__back .page-back-link:hover {
-  background: #35281f;
 }
 .melodies-hero__copy {
   max-width: 680px;
@@ -229,9 +209,6 @@
   .melodies-hero {
     min-height: 450px;
     padding: 28px 20px 82px;
-  }
-  .melodies-hero__back {
-    width: 100%;
   }
   .melodies-hero__art img {
     object-position: 70% center;

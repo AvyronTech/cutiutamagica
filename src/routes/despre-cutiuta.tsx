@@ -3,7 +3,6 @@ import { storeSchema } from "@/i18n/store-schema";
 import { isEnglishStore, storeText } from "@/i18n/storefront";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import AssemblyStory from "@/components/site/AssemblyStory";
-import { PreviousPageLink } from "@/components/site/PreviousPageLink";
 import { ArrowDown, ArrowUpRight } from "lucide-react";
 
 import { seoHead } from "@/lib/seo-head";
@@ -77,13 +76,6 @@ function AboutBox() {
             fetchPriority="high"
           />
         </picture>
-        <div className="about-opening__back">
-          <PreviousPageLink
-            fallbackTo="/"
-            fallbackLabel="Înapoi acasă"
-            className="page-back-link--dark"
-          />
-        </div>
         <div className="about-opening__copy">
           <p className="scene-eyebrow">{storeText("Despre cutiuță")}</p>
           <h1>
