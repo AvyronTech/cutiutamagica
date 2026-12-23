@@ -133,10 +133,8 @@ describe("product discovery and search metadata", () => {
       "sunshine",
       "kitten",
       "halloween",
-      "lotr-rings",
       "hp-always",
       "fairy",
-      "pirates",
       "starwars-dad",
       "falling-in-love",
     ]);

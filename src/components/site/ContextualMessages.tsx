@@ -130,7 +130,8 @@ export function ContextualMessages() {
         }
         return;
       }
-      if (document.readyState !== "complete" || document.querySelector(".story-loader")) return;
+      if (document.readyState !== "complete" || document.querySelector(".page-story-loader"))
+        return;
       elapsed += delta / 1000;
       if (
         active !== undefined ||

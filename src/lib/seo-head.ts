@@ -13,8 +13,6 @@ const productShareImages: Readonly<Record<string, string>> = {
   "/produse/halloween/card.webp": "halloween",
   "/produse/sunshine/card.webp": "you-are-sunshine",
   "/produse/falling-in-love/card.webp": "cant-help-falling-in-love",
-  "/produse/archive/lotr-rings.webp": "one-ring",
-  "/produse/archive/pirates.webp": "piratii-din-caraibe",
 };
 
 export function productShareImage(source: string): string {

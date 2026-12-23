@@ -1,3 +1,4 @@
+import { JournalReadingLink } from "@/features/journal/components/JournalReadingLink";
 import { playStoreAudio, stopStoreAudio } from "@/lib/store-audio";
 import { ProductReviews } from "@/components/site/ProductReviews";
 import { getPublicReviews } from "@/lib/reviews.functions";
@@ -277,6 +278,9 @@ function WorkshopPage() {
           .
         </p>
       </details>
+      <p className="mt-3 max-w-prose">
+        <JournalReadingLink topic="workshop" className="underline underline-offset-4" />
+      </p>
       <ReturnBenefit footer />
       <ProductReviews
         scope="workshop"

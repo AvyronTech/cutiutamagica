@@ -5,6 +5,11 @@ const origin = process.env.STOREFRONT_PREVIEW || "http://127.0.0.1:8088",
   out = ".local-artifacts/magic-cart";
 assert.match(origin, /^http:\/\/(127\.0\.0\.1|localhost):/, "Test only the local isolated build.");
 await mkdir(out, { recursive: true });
+const catalogResponse = await fetch(origin + "/api/v1/catalog/products");
+assert.equal(catalogResponse.status, 200);
+const { data: catalog } = await catalogResponse.json();
+const available = catalog.filter((product) => product.availability === "available");
+assert.ok(available.some(({ slug }) => slug === "kitten"));
 const results = [];
 for (const [name, width, engine, en] of [
   ["small", 320, chromium, false],
@@ -162,12 +167,15 @@ for (const [name, width, engine, en] of [
       () => document.querySelector(".magic-cart-quantity output")?.textContent === "2",
     );
     await second.close();
-    // No duplicate lines or out of stock recommendations; empty state lists all five.
-    const ids = await page.locator(".magic-cart-discover-grid article").count();
-    assert.equal(ids, 4);
+    // Recommendations follow the actual orderable catalog and exclude the cart item.
+    const recommended = await page
+      .locator(".magic-cart-discover-grid article a")
+      .evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+    assert.equal(new Set(recommended).size, available.length - 1);
+    assert.equal(recommended.length, available.length - 1);
     await row.getByRole("button", { name: /^(Elimină|Remove)/ }).click();
     await page.locator(".magic-cart-empty").waitFor();
-    assert.equal(await page.locator(".magic-cart-discover-grid article").count(), 5);
+    assert.equal(await page.locator(".magic-cart-discover-grid article").count(), available.length);
     const cookie = (await context.cookies()).find((c) => c.name === "cm_cart");
     assert.ok(cookie?.httpOnly);
     assert.ok(writes.length < 16, `Excessive session writes: ${writes.length}`);

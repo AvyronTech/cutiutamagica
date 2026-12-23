@@ -4,7 +4,7 @@ import { giftCountries, giftCardTemplates, GIFT_CARD_PRICE_BANI } from "@/lib/gi
 import { languagePair, englishPaths } from "@/lib/store-languages";
 import { renderSitemap } from "@/lib/seo-sitemap";
 import { renderLlmsTxt } from "@/lib/seo-llms";
-import { products } from "@/data/products";
+import { products } from "@/data/products.fixture";
 import { giftStandardPrice } from "./model";
 describe("gift abroad", () => {
   it("publishes both gift routes in canonical discovery documents", () => {

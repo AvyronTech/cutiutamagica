@@ -22,11 +22,9 @@ upload() {
   npx wrangler r2 object put "${bucket}/products/${product_id}/images/01-hero.jpg" --file="${source}" --content-type="image/jpeg" --cache-control="public, max-age=3600" "${mode}" "${environment_args[@]}"
 }
 
-upload "product_lotr_rings" "src/assets/box-lotr-ring.jpg"
 upload "product_hp_always" "src/assets/box-hp-always.jpg"
 upload "product_hp_keeper" "src/assets/box-hp-keeper.jpg"
 upload "product_halloween" "src/assets/box-halloween.jpg"
 upload "product_fairy" "src/assets/box-fairy.jpg"
-upload "product_pirates" "src/assets/box-pirates.jpg"
 upload "product_starwars_dad" "src/assets/box-starwars-dad.jpg"
 upload "product_kitten" "src/assets/box-kitten.jpg"

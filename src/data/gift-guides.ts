@@ -151,10 +151,8 @@ export const giftGuides = [
       "hp-keeper",
       "got-winter",
       "halloween",
-      "lotr-rings",
       "hp-always",
       "fairy",
-      "pirates",
       "starwars-dad",
     ],
     label: "Crăciun",
@@ -450,7 +448,7 @@ export const giftGuides = [
   {
     slug: "pentru-el",
     group: "Pentru cine",
-    productIds: ["falling-in-love", "got-winter", "hp-keeper", "lotr-rings", "pirates"],
+    productIds: ["falling-in-love", "got-winter", "hp-keeper"],
     label: "Pentru el",
     eyebrow: "Iubit · prieten · frate · coleg",
     title: "Cadou pentru el: cutiuțe muzicale pentru fani și colecționari",
@@ -480,7 +478,7 @@ export const giftGuides = [
   {
     slug: "pentru-iubit",
     group: "Pentru cine",
-    productIds: ["falling-in-love", "got-winter", "hp-keeper", "sunshine", "lotr-rings", "pirates"],
+    productIds: ["falling-in-love", "got-winter", "hp-keeper", "sunshine"],
     label: "Pentru iubit",
     eyebrow: "Cuplu · pasiuni · poveste comună",
     title: "Cadou pentru iubit: o cutiuță muzicală care pornește de la pasiunea lui",
@@ -801,7 +799,7 @@ export const giftGuides = [
   {
     slug: "fani-fantasy",
     group: "Pasiuni",
-    productIds: ["hp-keeper", "got-winter", "lotr-rings", "hp-always", "fairy"],
+    productIds: ["hp-keeper", "got-winter", "hp-always", "fairy"],
     label: "Fani fantasy",
     eyebrow: "Cărți · filme · lumi imaginare",
     title: "Cadouri pentru fanii fantasy: cutiuțe muzicale din lumi îndrăgite",

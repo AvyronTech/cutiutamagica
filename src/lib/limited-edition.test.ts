@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { productLimitedEdition, products } from "@/data/products";
+import { productLimitedEdition } from "@/data/products";
+import { products } from "@/data/products.fixture";
 
 describe("limited product editions", () => {
   it("marks only the two selected special collections", () => {

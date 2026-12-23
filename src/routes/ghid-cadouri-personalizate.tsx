@@ -92,7 +92,7 @@ function GuidePage() {
         "O aniversare în doi sau o zi fără dată specială: contează legătura dintre voi. Alege imaginea și melodia care vă seamănă, nu un mesaj care ar putea fi pentru oricine.",
         "An anniversary together or an ordinary day: your connection matters most. Choose the image and melody that feel like you, rather than a message that could be for anyone.",
       ),
-      ids: ["kitten", "sunshine"],
+      ids: ["falling-in-love", "kitten", "sunshine"],
     },
     {
       label: copy("Nostalgie", "Nostalgia"),

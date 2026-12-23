@@ -417,6 +417,41 @@ async function main() {
     problems.push("Descrieri SEO duplicate.");
 
   const pagesByUrl = new Map(pages.map((page) => [page.url, page]));
+  const contextualLinks = [
+    [
+      "/produs-cutiuta-muzicala-pisicuta-si-luna",
+      "/jurnal/pisicuta-si-luna-ilustratia-de-pe-capac",
+    ],
+    ["/en/music-box/pisicuta-si-luna", "/en/journal/kitten-and-moon-the-picture-under-the-lid"],
+    [
+      "/produs-cutiuta-muzicala-you-are-sunshine",
+      "/jurnal/you-are-my-sunshine-un-dar-pentru-omul-tau",
+    ],
+    ["/en/music-box/you-are-sunshine", "/en/journal/you-are-my-sunshine-a-gift-for-your-person"],
+    ["/personalizeaza", "/jurnal/ce-poti-alege-in-atelierul-de-personalizare"],
+    [
+      "/en/personalised-music-box",
+      "/en/journal/what-you-can-choose-in-the-personalisation-workshop",
+    ],
+    ["/livrare", "/jurnal/cum-alegi-un-easybox-si-unde-vezi-termenul"],
+    ["/en/delivery", "/en/journal/how-to-choose-an-easybox-and-where-to-see-the-delivery-estimate"],
+    ["/despre-cutiuta", "/jurnal/cat-de-mica-e-de-fapt-o-cutiuta-muzicala"],
+    ["/en/how-a-music-box-works", "/en/journal/how-small-is-a-music-box-really"],
+    ["/livrare", "/cadouri-din-strainatate"],
+    ["/en/delivery", "/en/send-a-gift-to-romania"],
+    ["/ghid-cadouri-personalizate", "/produs-cutiuta-muzicala-falling-in-love"],
+    ["/en/gift-guides", "/en/music-box/falling-in-love"],
+  ];
+  for (const [source, target] of contextualLinks) {
+    // A withdrawn product must not trigger an instruction to re-add a storefront link.
+    if (!uniqueUrls.includes(new URL(target, site).href)) continue;
+    const page = pagesByUrl.get(new URL(source, site).href);
+    const links = [...(page?.body || "").matchAll(/<a\b[^>]*href=["']([^"']+)["']/gi)].map(
+      ([, href]) => new URL(href, site).pathname,
+    );
+    if (!links.includes(target))
+      problems.push(`${source}: lipsește legătura contextuală SSR către ${target}.`);
+  }
   const deliveryPage = pagesByUrl.get(`${origin}/livrare`);
   const deliveryServices = deliveryPage
     ? structuredData(deliveryPage.body, deliveryPage.url).flatMap(
@@ -587,6 +622,12 @@ async function main() {
     "/en/music-box/one-ring",
     "/produs-cutiuta-muzicala-piratii-din-caraibe",
     "/en/music-box/piratii-din-caraibe",
+    "/produse/archive/lotr-rings.webp",
+    "/produse/archive/pirates.webp",
+    "/partajare/produs-cutiuta-muzicala-one-ring.jpg",
+    "/partajare/produs-cutiuta-muzicala-piratii-din-caraibe.jpg",
+    "/media/media_lotr_rings_hero",
+    "/media/media_pirates_hero",
     // Historical malformed route templates reported by Search Console.
     "/produs-cutiuta-muzicala-",
     "/produs-cutiuta-muzicala-%7B$slug%7D",

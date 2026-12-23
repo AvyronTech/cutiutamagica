@@ -1,3 +1,4 @@
+import { JournalReadingLink } from "@/features/journal/components/JournalReadingLink";
 import { storeSchema } from "@/i18n/store-schema";
 import { isEnglishStore, storeText } from "@/i18n/storefront";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -219,10 +220,12 @@ function AboutBox() {
                   {en ? "Discover the model" : "Descoperă modelul"}
                   <ArrowUpRight size={16} aria-hidden />
                 </Link>
+                <JournalReadingLink topic={id} className="about-detail-card__link" />
               </div>
             </article>
           ))}
         </div>
+        <JournalReadingLink topic="dimensions" className="scene-link" />
         <Link className="magic-button" to="/produse">
           {storeText("Găsește povestea ta")}
           <ArrowUpRight size={17} />

@@ -1,3 +1,4 @@
+import { JournalReadingLink } from "@/features/journal/components/JournalReadingLink";
 import { getProductVideoSchema } from "@/lib/product-video.functions";
 import { productExtraProperties } from "@/lib/product-extra-schema";
 import { ProductExtraMagic } from "@/components/site/ProductExtraMagic";
@@ -808,6 +809,10 @@ function ProductPage() {
           <Link to="/retur">{storeText("Retur și garanție")}</Link>
         </p>
         <ProductMakingNote />
+        <JournalReadingLink
+          topic={product.id}
+          className="product-about-card__documents underline underline-offset-4"
+        />
       </article>
 
       <div className="product-world-afterstory">

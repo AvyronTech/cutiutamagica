@@ -110,20 +110,6 @@ const currentStories: Record<string, { title: Bilingual; description: Bilingual 
       en: "A visit to the world of autumn tales, for those who enjoy pumpkins, mystery and the atmosphere of fantasy films. A distinctive piece for a personal collection or themed shelf.",
     },
   },
-  "lotr-rings": {
-    title: { ro: "Stăpânul Inelelor · One Ring", en: "The Lord of the Rings · One Ring" },
-    description: {
-      ro: "Inspirată de aventura din Pământul de Mijloc, în care prietenia, alegerile și curajul sunt la fel de importante ca drumul însuși.",
-      en: "Inspired by the adventure through Middle-earth, where friendship, choices and courage matter as much as the journey itself.",
-    },
-  },
-  pirates: {
-    title: { ro: "Pirații Caraibilor · Furtuna", en: "Pirates of the Caribbean · The Storm" },
-    description: {
-      ro: "O temă a mării, a călătoriilor și a aventurilor fără hartă, pentru cei care își imaginează mereu un nou orizont.",
-      en: "A theme of the sea, travel and adventures beyond the map, for those who always imagine a new horizon.",
-    },
-  },
 };
 
 export function collectionCopy(product: Product, lang: ArchiveLanguage) {

@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { products, type Product } from "@/data/products";
+import { type Product } from "@/data/products";
+import { products } from "@/data/products.fixture";
 import { englishPaths, languagePair } from "@/lib/store-languages";
 import { needsStorefrontPricing } from "@/lib/storefront-pricing";
 import { floatingWidgetMode } from "@/lib/floating-widgets";
@@ -30,7 +31,7 @@ describe("collection archive", () => {
   it("uses live availability and retains temporarily unavailable models in their own collection", () => {
     const current = product("kitten", "available");
     const depleted = product("sunshine", "out_of_stock");
-    const future = product("pirates", "coming_soon");
+    const future = product("future-model", "coming_soon");
     expect(collectionRooms([current, depleted, future])).toEqual({
       current: [current, depleted],
       upcoming: [future],

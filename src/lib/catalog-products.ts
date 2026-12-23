@@ -10,8 +10,6 @@ const localProductPhotos: Record<string, string> = {
   kitten: "/produse/kitten/card.webp",
   halloween: "/produse/halloween/card.webp",
   "hp-always": "/produse/archive/hp-always.webp",
-  pirates: "/produse/archive/pirates.webp",
-  "lotr-rings": "/produse/archive/lotr-rings.webp",
   "starwars-dad": "/produse/archive/starwars-dad.webp",
   fairy: "/produse/archive/fairy.webp",
 };
