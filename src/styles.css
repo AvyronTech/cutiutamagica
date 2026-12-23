@@ -20001,8 +20001,7 @@ body:has(.chat-widget[data-open="true"]) .floating-contacts {
 }
 .magic-footer-nav > div {
   gap: 1px;
-  /* Keep the established footer footprint after regrouping the links. */
-  min-block-size: 151.4px;
+  min-width: 0;
 }
 .magic-footer-nav strong {
   margin-bottom: 4px;
@@ -20069,26 +20068,10 @@ body:has(.chat-widget[data-open="true"]) .floating-contacts {
   .magic-footer-workshop {
     margin-block-start: -12px;
   }
-  .magic-footer-nav > div {
-    min-block-size: 125.5px;
-  }
-}
-@media (min-width: 768px) and (max-width: 900px) and (pointer: coarse) {
-  .magic-footer-nav > div {
-    min-block-size: 144.5px;
-  }
 }
 @media (min-width: 521px) and (max-width: 767px) {
   .magic-footer-top {
     gap: 5px;
-  }
-  .magic-footer-nav > div {
-    min-block-size: 165.7px;
-  }
-}
-@media (min-width: 901px) and (pointer: coarse) {
-  .magic-footer-nav > div {
-    min-block-size: 170.4px;
   }
 }
 @media (max-width: 767px) {
@@ -20130,9 +20113,6 @@ body:has(.chat-widget[data-open="true"]) .floating-contacts {
   .magic-footer-shortcuts .magic-footer-contact a {
     min-block-size: 31px;
   }
-  .magic-footer-nav > div {
-    min-block-size: 186.8px;
-  }
   .magic-footer-nav {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 6px;
@@ -20169,11 +20149,6 @@ body:has(.chat-widget[data-open="true"]) .floating-contacts {
   }
 }
 
-@media (max-width: 340px) {
-  .magic-footer-nav > div {
-    min-block-size: 193.6px;
-  }
-}
 
 /* A short calendar cue keeps the reminder and account action in view together. */
 .gift-calendar {
@@ -20676,10 +20651,21 @@ body:has(.chat-widget[data-open="true"]) .floating-contacts {
   height: 30px;
   width: auto;
 }
-@media (max-width: 520px) {
-  .magic-footer .magic-anpc-badge {
-    width: auto;
-  }
+/* Preserve the entire official badge, including the small Details label. */
+.magic-footer .magic-anpc-badge {
+  width: min(100%, 216px);
+  height: auto;
+  min-height: 44px;
+  padding: 2px;
+  border-color: #d5b17b42;
+  border-radius: 9px;
+  background: #e4c18a0c;
+  box-shadow: none;
+}
+.magic-footer .magic-anpc-badge img {
+  width: 100%;
+  height: auto;
+  object-fit: contain;
 }
 
 /* Keep the amount centered inside its own badge. Discount details sit outside it. */
@@ -22375,9 +22361,11 @@ html[data-store-contrast="true"]
 .magic-footer-preferences {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
+  justify-content: flex-start;
+  gap: 4px;
   flex-wrap: wrap;
+  min-width: 0;
+  margin-top: 4px;
 }
 .magic-footer-currency {
   display: inline-flex;
@@ -22397,6 +22385,82 @@ html[data-store-contrast="true"]
 .magic-footer-currency:focus-visible {
   outline: 2px solid #e8c99a;
   outline-offset: 3px;
+}
+.magic-footer-nav .magic-footer-language {
+  min-width: 24px;
+  min-height: 32px;
+  justify-content: center;
+  padding: 3px 6px;
+  border: 1px solid #d5b17b42;
+  border-radius: 6px;
+  font-size: 10px;
+  color: #e6d3b5;
+  line-height: 1.2;
+}
+.magic-footer-nav .magic-footer-language:hover,
+.magic-footer-nav .magic-footer-language:focus-visible {
+  transform: none;
+}
+.magic-footer-nav .magic-footer-language:focus-visible {
+  outline: 2px solid #e8c99a;
+  outline-offset: 3px;
+}
+.magic-footer-language__short {
+  display: none;
+}
+@media (max-width: 520px) {
+  .magic-footer-preferences {
+    gap: 3px;
+    flex-wrap: nowrap;
+  }
+  .magic-footer-preferences .magic-footer-currency {
+    min-width: 0;
+    padding-inline: 3px;
+    gap: 2px;
+    font-size: 9px;
+  }
+  .magic-footer-preferences .magic-footer-currency svg,
+  .magic-footer-language__full {
+    display: none;
+  }
+  .magic-footer-language__short {
+    display: inline;
+  }
+  .magic-footer-nav .magic-footer-language {
+    padding-inline: 3px;
+    font-size: 9px;
+  }
+}
+/* Recover the space used by moving preferences into the navigation column. */
+@media (min-width: 768px) {
+  .magic-footer:not(.magic-footer--journal) .magic-footer-details {
+    padding-top: 16px;
+    padding-bottom: 8px;
+  }
+  .magic-footer-nav {
+    margin-top: 12px;
+    padding-top: 8px;
+  }
+  .magic-footer-bottom {
+    padding-top: 8px;
+  }
+  .magic-footer-preferences {
+    margin-top: 2px;
+  }
+  .magic-footer .magic-anpc-badge {
+    width: min(100%, 200px);
+  }
+}
+@media (max-width: 767px) {
+  .magic-footer:not(.magic-footer--journal) .magic-footer-details {
+    padding-bottom: 10px;
+  }
+  .magic-footer-bottom {
+    padding-top: 8px;
+  }
+  .magic-footer-preferences {
+    margin-top: 2px;
+  }
 }
 .magic-footer-rate {
   margin: 3px auto 0;

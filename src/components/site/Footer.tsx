@@ -116,7 +116,7 @@ export function Footer({ pathname }: { pathname: string }) {
   const home = (pair?.ro ?? pathname) === "/";
   const menuKeys = storefrontMenuKeys(pathname);
   const contextualItems = menuKeys
-    .filter((key) => !["delivery", "returns", "about", "personalize"].includes(key))
+    .filter((key) => !["delivery", "returns", "about", "personalize", "journal"].includes(key))
     .map((key) => menuDestinations[key]);
   const year = new Date().getFullYear();
   if (isJournalPath(pathname) || pathname === JOURNAL_ARCHIVE_STORY_PATH)
@@ -197,10 +197,39 @@ export function Footer({ pathname }: { pathname: string }) {
                   {english && !languagePair(item.to) ? " (RO)" : ""}
                 </Link>
               ))}
-              {home && group.title === "Alege cutiuța" && (
-                <a href={english ? "/en/journal" : "/jurnal"}>
-                  {english ? "The Cutiuța Journal" : "Jurnalul Cutiuței"}
-                </a>
+              {group.title === "Comanda ta" && (
+                <>
+                  <a href={english ? "/en/journal" : "/jurnal"}>
+                    {english ? "The Cutiuța Journal" : "Jurnalul Cutiuței"}
+                  </a>
+                  <Link to="/asistent-cadouri">Magic Digital Experiences</Link>
+                  <div className="magic-footer-preferences">
+                    <CurrencyPreference english={english} footer />
+                    {pair && (
+                      <a
+                        className="magic-footer-language"
+                        href={pair[otherLanguage] + search + hash}
+                        hrefLang={otherLanguage}
+                        lang={otherLanguage}
+                        aria-label={otherLanguage === "en" ? "English" : "Română"}
+                        onClick={() => {
+                          try {
+                            localStorage.setItem("cutiuta:menu-language", otherLanguage);
+                          } catch {
+                            /* optional storage */
+                          }
+                        }}
+                      >
+                        <span className="magic-footer-language__short" aria-hidden>
+                          {otherLanguage.toUpperCase()}
+                        </span>
+                        <span className="magic-footer-language__full">
+                          {otherLanguage === "en" ? "English" : "Română"}
+                        </span>
+                      </a>
+                    )}
+                  </div>
+                </>
               )}
               {group.title === "Informații" && (
                 <>
@@ -211,7 +240,6 @@ export function Footer({ pathname }: { pathname: string }) {
                   >
                     {storeText("Setări cookie-uri")}
                   </button>
-                  <Link to="/asistent-cadouri">Magic Digital Experiences</Link>
                 </>
               )}
             </div>
@@ -220,25 +248,6 @@ export function Footer({ pathname }: { pathname: string }) {
 
         <div className="magic-footer-bottom">
           <FooterTrustBadges />
-          <div className="magic-footer-preferences">
-            <CurrencyPreference english={english} footer />
-            {pair && (
-              <a
-                href={pair[otherLanguage] + search + hash}
-                hrefLang={otherLanguage}
-                lang={otherLanguage}
-                onClick={() => {
-                  try {
-                    localStorage.setItem("cutiuta:menu-language", otherLanguage);
-                  } catch {
-                    /* optional storage */
-                  }
-                }}
-              >
-                {storeText(otherLanguage === "en" ? "English" : "Română")}
-              </a>
-            )}
-          </div>
           <p>
             © {storeText(year)}
             {storeText(" Cutiuța Magică")}
@@ -264,10 +273,10 @@ function FooterTrustBadges() {
         className="magic-anpc-badge"
       >
         <img
-          src="/anpc-sal.webp"
+          src="/anpc-sal.png"
           alt={storeText("ANPC: Soluționarea alternativă a litigiilor")}
-          width={234}
-          height={58}
+          width={468}
+          height={116}
           loading="lazy"
           decoding="async"
         />

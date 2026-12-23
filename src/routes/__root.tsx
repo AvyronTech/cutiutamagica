@@ -12,17 +12,19 @@ import {
   Scripts,
 } from "@tanstack/react-router";
 import { Toaster } from "sonner";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useState } from "react";
 
 import { isEnglishStore } from "@/i18n/storefront";
-import homeCss from "../styles-home.css?url";
 import homeDeferredCss from "../styles-home-deferred.css?url";
 import heroDisplayFont from "@fontsource/cormorant-garamond/files/cormorant-garamond-latin-400-normal.woff2?url";
 import heroItalicFont from "@fontsource/cormorant-garamond/files/cormorant-garamond-latin-400-italic.woff2?url";
 import heroRomanianFont from "@/assets/mobile/cormorant-garamond-ro-400-normal.woff2?no-inline";
 import { LANDING_HERO_ARTWORK, LANDING_HERO_MOBILE_MEDIA } from "@/lib/landing-artwork";
-import appCss from "../styles.css?url";
-import productCss from "../styles-product.css?url";
+import {
+  activateStorefrontStylesheet,
+  prepareStorefrontStylesheet,
+  storefrontStylesheet,
+} from "@/lib/storefront-route-styles";
 import { StorePreferencesProvider } from "@/store/store-preferences";
 import { ShopProvider, useShop } from "@/store/shop";
 import { Header } from "@/components/site/Header";
@@ -188,6 +190,7 @@ function ErrorComponent({ error }: { error: unknown }) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  beforeLoad: ({ location, preload }) => prepareStorefrontStylesheet(location.pathname, preload),
   loader: async ({ location, context }) => ({
     pricing: needsStorefrontPricing(location.pathname)
       ? await loadStorefrontPricing(context.queryClient)
@@ -269,9 +272,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: React.ReactNode }) {
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const pathname = useRouterState({
+    select: (state) => state.matches.at(-1)?.pathname ?? state.location.pathname,
+  });
   const home = pathname === "/" || pathname === "/en";
-  const product = isProductPath(pathname);
+  const href = storefrontStylesheet(pathname);
+  const [initialHref] = useState(href);
+  useLayoutEffect(() => activateStorefrontStylesheet(href), [href]);
   const english = isEnglishStore();
   return (
     <html lang={english ? "en" : "ro"} suppressHydrationWarning>
@@ -329,7 +336,7 @@ function RootShell({ children }: { children: React.ReactNode }) {
             />
           </>
         )}
-        <link rel="stylesheet" href={home ? homeCss : product ? productCss : appCss} />
+        <link rel="stylesheet" href={initialHref} data-storefront-route-style="" />
         {home && (
           <>
             <link

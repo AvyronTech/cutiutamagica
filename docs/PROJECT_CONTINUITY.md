@@ -1,5 +1,7 @@
 # Continuitatea proiectului Cutiuța Magică
 
+24 decembrie 2026, [tranziție produs și subsol compact](handoff/2026-12-24-storefront-transition-footer.md): continuare locală pe `codex/storefront-back-control-20261224`. Pregătirea CSS-ului înainte de schimbarea rutei, footerul reorganizat și bannerul ANPC integral sunt validate în preview. Publicarea cumulativă rămâne amânată.
+
 24 decembrie 2026, [navigare Înapoi integrată în upbar](handoff/2026-12-24-storefront-back-control.md): patch local pe `codex/storefront-back-control-20261224`, bază `9e298f4`. Publicarea cumulativă este amânată la solicitarea administratorului.
 
 23 decembrie 2026, [curățare catalog și indexare](handoff/2026-12-23-catalog-cleanup-indexing.md): publicat prin [PR #220](https://github.com/AvyronTech/cutiutamagica/pull/220), runtime `ff1e1ab`, Worker `c1286473-a062-42b2-9a1c-742e869aa186` la 100%, D1 161. 1.111 teste și audit live 84 URL-uri fără probleme obligatorii; 11 solicitări de indexare acceptate din 12, ultima limitată de cota GSC. Istoricul comercial și arhitectura Cloudflare Free sunt păstrate.

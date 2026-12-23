@@ -1,3 +1,7 @@
+## 24 decembrie 2026 · Tranziție produs și subsol, local
+
+[Handoff](handoff/2026-12-24-storefront-transition-footer.md). Continuare pe `codex/storefront-back-control-20261224`, fără publicare. CSS-ul destinației este pregătit înainte de commit, footerul mută Jurnalul, Magic Digital Experiences și preferințele sub Retur, ANPC folosește originalul integral. Șase scenarii RO/EN pe 320/390/1440 px, 555 cadre fără fundal transparent și înălțime redusă în toate cele șase măsurători.
+
 ## 24 decembrie 2026 · Navigare Înapoi în upbar, local
 
 [Handoff](handoff/2026-12-24-storefront-back-control.md). Ramură locală `codex/storefront-back-control-20261224`, bază `9e298f4`. Control unic în upbar, fără banda separată și fără duplicatele din hero-uri; autentificarea și checkoutul mobil au bară proprie. Publicarea se face cumulativ după acordul administratorului.
