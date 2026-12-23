@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { products } from "@/data/products";
+import { products } from "@/data/products.fixture";
 import { editorialArticles } from "@/data/editorial-articles";
 import { languagePair } from "@/lib/store-languages";
 import { journalArticles, journalThemes } from "./content";

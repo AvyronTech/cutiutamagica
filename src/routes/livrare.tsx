@@ -1,3 +1,4 @@
+import { JournalReadingLink } from "@/features/journal/components/JournalReadingLink";
 import { storeSchema } from "@/i18n/store-schema";
 import { isEnglishStore, storeText } from "@/i18n/storefront";
 import { useEffect } from "react";
@@ -359,6 +360,22 @@ function DeliveryPage() {
             </Link>
           </details>
         </section>
+        <div className="shipping-guide-panel">
+          <p>
+            <JournalReadingLink topic="delivery" className="underline underline-offset-4" />
+          </p>
+          <p className="shipping-guide-fine">
+            {isEnglishStore()
+              ? "Sending a surprise to someone in Romania from abroad?"
+              : "Trimiți o surpriză cuiva din România, din străinătate?"}{" "}
+            <Link to="/cadouri-din-strainatate" className="underline underline-offset-4">
+              {isEnglishStore()
+                ? "See how to send a music box gift"
+                : "Află cum trimiți o cutiuță cadou"}{" "}
+              ↗
+            </Link>
+          </p>
+        </div>
         <div className="shipping-guide-closing">
           <div>
             <h2>{storeText("Povestea începe cu alegerea ta.")}</h2>

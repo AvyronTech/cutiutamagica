@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { isAvailable, products } from "@/data/products";
+import { isAvailable } from "@/data/products";
+import { products } from "@/data/products.fixture";
 import {
   calculateProductDiscountTotals,
   productSavingsBani,

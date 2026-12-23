@@ -14,8 +14,6 @@ const publicSlugs: Readonly<Record<string, string>> = {
   "hp-always": "i-solemnly-swear",
   "hp-keeper": "harry-potter-hedwig",
   kitten: "pisicuta-si-luna",
-  "lotr-rings": "one-ring",
-  pirates: "piratii-din-caraibe",
   "starwars-dad": "best-dad-galaxy",
   sunshine: "you-are-sunshine",
 };

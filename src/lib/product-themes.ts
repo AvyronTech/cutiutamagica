@@ -52,20 +52,10 @@ const defaults: Record<string, ProductScene> = {
     accent: "#e6a36d",
     occasion: "Un dar pentru sufletele cu imaginație jucăușă.",
   },
-  "lotr-rings": {
-    scene: "forest",
-    accent: "#b9cb8f",
-    occasion: "Pentru prietenul cu care ai porni în orice aventură.",
-  },
   fairy: {
     scene: "garden",
     accent: "#c2b3e2",
     occasion: "Pentru cine încă se oprește să vadă frumusețea.",
-  },
-  pirates: {
-    scene: "ocean",
-    accent: "#86c5cc",
-    occasion: "Pentru aventurierul care își urmează propria melodie.",
   },
   "starwars-dad": {
     scene: "galaxy",

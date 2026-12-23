@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { productsUnderBudget } from "./guide-budget";
-import { products } from "@/data/products";
+import { products } from "@/data/products.fixture";
 import { productEncyclopedia } from "@/data/product-encyclopedia";
 const product = products[0];
 describe("gift guide budgets", () => {

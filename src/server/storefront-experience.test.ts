@@ -336,9 +336,14 @@ describe("storefront and dashboard share one catalog", () => {
       sqlite.prepare("SELECT seo_title FROM products WHERE slug='hp-keeper'").get()!.seo_title,
     ).toBe("Colecția noastră · titlu personalizat");
   });
-  it("keeps all existing products in themed collections, with available products first", async () => {
+  it("keeps current products in themed collections after retiring replaced previews", async () => {
+    sqlite.exec(
+      readFileSync(resolve(migrations, "0155_archive_replaced_collection_previews.sql"), "utf8"),
+    );
     const products = catalogProducts(await catalog());
-    expect(products).toHaveLength(10);
+    expect(products).toHaveLength(8);
+    expect(products.map((p) => p.id)).not.toContain("lotr-rings");
+    expect(products.map((p) => p.id)).not.toContain("pirates");
     for (const product of products) {
       expect(product).not.toHaveProperty("stock");
       expect(product).not.toHaveProperty("onHand");
@@ -361,7 +366,7 @@ describe("storefront and dashboard share one catalog", () => {
         .map((p) => p.id)
         .sort(),
     ).toEqual(["halloween", "kitten"]);
-    expect(products.filter((p) => !isAvailable(p))).toHaveLength(5);
+    expect(products.filter((p) => !isAvailable(p))).toHaveLength(3);
     expect(products.find((p) => p.id === "hp-always")?.image).toBe(
       "/produse/archive/hp-always.webp",
     );

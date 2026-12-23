@@ -23,6 +23,7 @@ import { isPublicIndexablePath } from "./seo-visibility";
 import { productPath } from "@/lib/product-url";
 const base = "https://cutiutamagica.eu";
 const PRODUCT_EXPERIENCE_UPDATED = "2026-12-21";
+const CONTEXTUAL_LINKS_UPDATED = "2026-12-23";
 const CATALOG_UPDATED = "2026-12-15";
 const HOME_UPDATED = "2026-12-22";
 const EDITORIAL_RELEASE_UPDATED = "2026-12-21";
@@ -78,7 +79,7 @@ export function sitemapEntries(products: SitemapProduct[], extraArticles: Journa
     },
     {
       path: "/despre-cutiuta",
-      lastmod: EDITORIAL_HUB_REFINEMENT_UPDATED,
+      lastmod: CONTEXTUAL_LINKS_UPDATED,
       images: aboutBoxImages,
     },
     {
@@ -89,11 +90,11 @@ export function sitemapEntries(products: SitemapProduct[], extraArticles: Journa
     { path: "/magic-rewards", lastmod: "2026-12-14", images: ["/icon-512.png"] },
     {
       path: "/personalizeaza",
-      lastmod: EDITORIAL_HUB_REFINEMENT_UPDATED,
+      lastmod: CONTEXTUAL_LINKS_UPDATED,
       images: ["/partajare/personalizeaza-atelier.jpg", "/produse/kitten/card.webp"],
     },
     { path: "/retur", lastmod: "2026-12-05" },
-    { path: "/livrare", lastmod: "2026-12-15" },
+    { path: "/livrare", lastmod: CONTEXTUAL_LINKS_UPDATED },
     { path: "/cadouri", lastmod: GIFT_HUB_UPDATED, images: [GIFT_HUB_IMAGE] },
     ...giftGuides.map((g) => ({
       path: `/cadouri/${g.slug}`,
@@ -110,7 +111,10 @@ export function sitemapEntries(products: SitemapProduct[], extraArticles: Journa
       lastmod: EDITORIAL_PUBLISHED,
       images: [editorialImage(article)],
     })),
-    { path: "/ghid-cadouri-personalizate", lastmod: later(GUIDE_HUB_UPDATED, [catalogDate]) },
+    {
+      path: "/ghid-cadouri-personalizate",
+      lastmod: later(GUIDE_HUB_UPDATED, [catalogDate]),
+    },
     ...Object.values(magicPaths).map(({ ro }) => ({
       path: ro,
       lastmod:
@@ -206,13 +210,16 @@ export function sitemapEntries(products: SitemapProduct[], extraArticles: Journa
       })),
     ...products.map((p) => {
       const productDate = date(p.updatedAt);
+      const pageUpdated = ["kitten", "sunshine", "got-winter"].includes(p.slug)
+        ? CONTEXTUAL_LINKS_UPDATED
+        : PRODUCT_EXPERIENCE_UPDATED;
       return {
         path: productPath(p.slug),
         lastmod:
-          productDate && productDate > PRODUCT_EXPERIENCE_UPDATED
+          productDate && productDate > pageUpdated
             ? productDate
             : productDate
-              ? PRODUCT_EXPERIENCE_UPDATED
+              ? pageUpdated
               : undefined,
         images: [
           ...new Set([p.imageUrl, ...(p.gallery ?? []).map((entry) => entry.src)].filter(Boolean)),

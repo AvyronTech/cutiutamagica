@@ -53,16 +53,6 @@ export const giftTags: Readonly<Record<string, Tags>> = {
     recipients: ["friend", "partner", "sibling", "colleague"],
     occasions: ["birthday", "christmas"],
   },
-  "lotr-rings": {
-    themes: ["fantasy", "adventure"],
-    recipients: ["friend", "partner", "sibling"],
-    occasions: ["birthday", "christmas"],
-  },
-  pirates: {
-    themes: ["adventure"],
-    recipients: ["friend", "child", "tata", "sibling"],
-    occasions: ["birthday"],
-  },
   "starwars-dad": {
     themes: ["adventure"],
     recipients: ["tata"],

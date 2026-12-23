@@ -1,3 +1,7 @@
+## 23 decembrie 2026 · Curățare catalog și indexare
+
+[Handoff](handoff/2026-12-23-catalog-cleanup-indexing.md). Ramură separată din `3c854a5`: eliminarea modulelor și resurselor vechi, migrare 0161 pentru retragerea media celor două modele arhivate, legături SEO contextuale RO/EN. Rezultatele de publicare se consemnează după validări.
+
 ## 22 decembrie 2026 · Reconciliere comenzi și nomenclator fiscal
 
 Corecții pentru identitatea Oblio a Atelierului, livrările eMAG, recuperarea AWB-urilor SAMEDAY asociate târziu și evidențierea diferențelor de ramburs. [Handoff](handoff/2026-12-22-order-fiscal-reconciliation.md). Starea de publicare se consemnează după verificări.
