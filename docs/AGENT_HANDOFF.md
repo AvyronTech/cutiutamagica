@@ -1,3 +1,7 @@
+## 24 decembrie 2026 · Continuitate la capătul subsolului, local
+
+[Handoff](handoff/2026-12-24-storefront-footer-edge.md). Continuare pe `codex/storefront-back-control-20261224`: canvasul din spatele footerului este în aceeași nuanță închisă, iar suprafața de conținut crem este conservată. 27 combinații rută/device și 18 capturi verificate la ultimii pixeli fizici, 40 teste relevante. Publicarea cumulativă rămâne amânată.
+
 ## 24 decembrie 2026 · Fundal dinamic și capitolul 04, local
 
 [Handoff](handoff/2026-12-24-landing-viewport-chapter04.md). Continuare pe `codex/storefront-back-control-20261224`. Fundalul sticky folosește viewportul dinamic, iar toate textele capitolului 04 sunt centrate. Șase scenarii RO/EN, 18 redimensionări și 42 teste relevante trecute. Bara Safari fizică rămâne de verificat după lansare; publicarea este amânată.

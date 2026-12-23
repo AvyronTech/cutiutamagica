@@ -1,5 +1,7 @@
 # Continuitatea proiectului Cutiuța Magică
 
+24 decembrie 2026, [continuitate la capătul subsolului](handoff/2026-12-24-storefront-footer-edge.md): rafinare locală cumulativă, fundal întunecat și margine continuă verificate în preview. Publicarea rămâne amânată.
+
 24 decembrie 2026, [fundal dinamic și capitolul 04](handoff/2026-12-24-landing-viewport-chapter04.md): rafinare locală cumulativă pe `codex/storefront-back-control-20261224`, validată în preview. Publicarea rămâne amânată.
 
 24 decembrie 2026, [tranziție produs și subsol compact](handoff/2026-12-24-storefront-transition-footer.md): continuare locală pe `codex/storefront-back-control-20261224`. Pregătirea CSS-ului înainte de schimbarea rutei, footerul reorganizat și bannerul ANPC integral sunt validate în preview. Publicarea cumulativă rămâne amânată.
