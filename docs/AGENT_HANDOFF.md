@@ -1,3 +1,7 @@
+## 24 decembrie 2026 · Fundal dinamic și capitolul 04, local
+
+[Handoff](handoff/2026-12-24-landing-viewport-chapter04.md). Continuare pe `codex/storefront-back-control-20261224`. Fundalul sticky folosește viewportul dinamic, iar toate textele capitolului 04 sunt centrate. Șase scenarii RO/EN, 18 redimensionări și 42 teste relevante trecute. Bara Safari fizică rămâne de verificat după lansare; publicarea este amânată.
+
 ## 24 decembrie 2026 · Tranziție produs și subsol, local
 
 [Handoff](handoff/2026-12-24-storefront-transition-footer.md). Continuare pe `codex/storefront-back-control-20261224`, fără publicare. CSS-ul destinației este pregătit înainte de commit, footerul mută Jurnalul, Magic Digital Experiences și preferințele sub Retur, ANPC folosește originalul integral. Șase scenarii RO/EN pe 320/390/1440 px, 555 cadre fără fundal transparent și înălțime redusă în toate cele șase măsurători.
