@@ -394,7 +394,6 @@ function Editor({
       ? outerArt
       : (outsidePhoto?.url ?? (savedOuter ? own(savedOuter) : null));
   const configurationTotal = workshopTotal(data.base, data.extras, extraIds);
-  const courierReference = shipping?.standardEstimateBani;
   const lockerReference = shipping?.lockerPriceBani;
   const hasExterior = extraIds.includes("studio-exterior"),
     p = body.profile;
@@ -1150,19 +1149,20 @@ function Editor({
           </div>
           <div className="work-shipping-reference">
             <p>
-              {storeText("Curier la adresă")} ·{" "}
-              {courierReference == null
-                ? storeText("Tarif după adresă")
-                : `${storeText("Orientativ")} ${money(courierReference)}`}
+              {storeText("Curier la adresă")} · {storeText("Aproximativ")} {money(2500)}
             </p>
             {shipping?.easybox && (
               <p>
                 {storeText("SAMEDAY easybox")} ·{" "}
                 {lockerReference == null
                   ? storeText("Tarif după alegerea lockerului")
-                  : `${storeText("Orientativ")} ${money(lockerReference)}`}
+                  : `${storeText("Aproximativ")} ${money(lockerReference)}`}
               </p>
             )}
+            <p>
+              {storeText("Fan Curier Easybox")} · {storeText("Aproximativ")} {money(1499)} ·{" "}
+              {storeText("Momentan indisponibil")}
+            </p>
             <p>{storeText("Tariful final apare după alegerea livrării.")}</p>
           </div>
           {availableToBuy && onGiftConfirmed ? (

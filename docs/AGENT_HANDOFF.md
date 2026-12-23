@@ -1,3 +1,7 @@
+## 24 decembrie 2026 · Estimări de livrare Atelier, local
+
+[Handoff](handoff/2026-12-24-atelier-shipping-estimates.md). Curier 25 lei, SAMEDAY din politica publică, estimare FANbox 14,99 lei cu starea momentan indisponibilă. RO/EN verificat pe desktop și mobil, 48 de teste relevante trecute. Publicarea cumulativă rămâne amânată.
+
 ## 24 decembrie 2026 · Continuitate la capătul subsolului, local
 
 [Handoff](handoff/2026-12-24-storefront-footer-edge.md). Continuare pe `codex/storefront-back-control-20261224`: canvasul din spatele footerului este în aceeași nuanță închisă, iar suprafața de conținut crem este conservată. 27 combinații rută/device și 18 capturi verificate la ultimii pixeli fizici, 40 teste relevante. Publicarea cumulativă rămâne amânată.
