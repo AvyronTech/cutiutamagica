@@ -1,0 +1,55 @@
+name: Windows storefront QA
+on:
+  push:
+    branches:
+      - codex/qa-windows-storefront-20261224
+permissions:
+  contents: read
+jobs:
+  storefront:
+    runs-on: windows-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          CLOUDFLARE_ENV: production
+      - name: Validate Windows desktop and the bilingual audio and product flow
+        shell: pwsh
+        run: |
+          Write-Host "Candidate source commit: $(git rev-parse HEAD^)"
+          node -p "process.platform + ' ' + process.arch"
+          $edge = Join-Path ${env:ProgramFiles(x86)} 'Microsoft\Edge\Application\msedge.exe'
+          if (Test-Path $edge) {
+            $env:PLAYWRIGHT_CHROMIUM_EXECUTABLE = $edge
+            Write-Host "Microsoft Edge: $((Get-Item $edge).VersionInfo.ProductVersion)"
+          } else {
+            npx playwright install chromium
+            if ($LASTEXITCODE -ne 0) { throw 'Browser install failed' }
+            Write-Host "Using Playwright Chromium on Windows."
+          }
+          $process = Start-Process node -ArgumentList 'scripts/windows-preview.release-qa.mjs' -PassThru -RedirectStandardOutput 'preview.out' -RedirectStandardError 'preview.err'
+          try {
+            $ready = $false
+            for ($attempt=0; $attempt -lt 35; $attempt++) {
+              if ($process.HasExited) { break }
+              try { $ready = (Invoke-WebRequest -Uri 'http://127.0.0.1:9483/' -TimeoutSec 3).StatusCode -eq 200 } catch {}
+              if ($ready) { break }
+              Start-Sleep -Seconds 2
+            }
+            if (-not $ready) { throw 'Synthetic preview did not start' }
+            $env:QA_ENGINE = "chromium"
+            node scripts/test-landing-carousel-audio-browser.mjs
+            if ($LASTEXITCODE -ne 0) { throw 'Carousel and product regression failed' }
+            $env:QA_PROFILES = "desktop"
+            node scripts/device-matrix.release-qa.mjs
+            if ($LASTEXITCODE -ne 0) { throw 'Windows viewport and SEO checks failed' }
+          } finally {
+            Get-Content preview.err -Tail 10
+            if (-not $process.HasExited) { Stop-Process -Id $process.Id }
+          }
