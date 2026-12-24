@@ -25,6 +25,7 @@ const base = "https://cutiutamagica.eu";
 const PRODUCT_EXPERIENCE_UPDATED = "2026-12-21";
 const CONTEXTUAL_LINKS_UPDATED = "2026-12-23";
 const CATALOG_UPDATED = "2026-12-15";
+const WORKSHOP_MELODY_UPDATED = "2026-12-24";
 const HOME_UPDATED = "2026-12-22";
 const EDITORIAL_RELEASE_UPDATED = "2026-12-21";
 const EDITORIAL_HUB_REFINEMENT_UPDATED = "2026-12-22";
@@ -57,6 +58,11 @@ export function sitemapEntries(products: SitemapProduct[], extraArticles: Journa
     .filter((v): v is string => !!v)
     .sort()
     .at(-1);
+  const articles = [...journalArticles, ...extraArticles];
+  const journalUpdated = later(
+    EDITORIAL_HUB_REFINEMENT_UPDATED,
+    articles.map((article) => date(article.modified ?? article.published)),
+  );
   const entries: Array<{
     path: string;
     lastmod?: string;
@@ -79,7 +85,7 @@ export function sitemapEntries(products: SitemapProduct[], extraArticles: Journa
     },
     {
       path: "/despre-cutiuta",
-      lastmod: CONTEXTUAL_LINKS_UPDATED,
+      lastmod: WORKSHOP_MELODY_UPDATED,
       images: aboutBoxImages,
     },
     {
@@ -90,7 +96,7 @@ export function sitemapEntries(products: SitemapProduct[], extraArticles: Journa
     { path: "/magic-rewards", lastmod: "2026-12-14", images: ["/icon-512.png"] },
     {
       path: "/personalizeaza",
-      lastmod: CONTEXTUAL_LINKS_UPDATED,
+      lastmod: WORKSHOP_MELODY_UPDATED,
       images: ["/partajare/personalizeaza-atelier.jpg", "/produse/kitten/card.webp"],
     },
     { path: "/retur", lastmod: "2026-12-05" },
@@ -123,7 +129,7 @@ export function sitemapEntries(products: SitemapProduct[], extraArticles: Journa
     })),
     {
       path: "/cadouri-corporate",
-      lastmod: EDITORIAL_HUB_REFINEMENT_UPDATED,
+      lastmod: WORKSHOP_MELODY_UPDATED,
       images: ["/partajare/cadouri-corporate.jpg"],
     },
     {
@@ -139,10 +145,10 @@ export function sitemapEntries(products: SitemapProduct[], extraArticles: Journa
     ...(["ro", "en"] as const).flatMap((lang) => [
       {
         path: JOURNAL_INDEX_PATH[lang],
-        lastmod: EDITORIAL_HUB_REFINEMENT_UPDATED,
+        lastmod: journalUpdated,
         images: [JOURNAL_SHARE_IMAGE],
       },
-      ...[...journalArticles, ...extraArticles].map((article) => ({
+      ...articles.map((article) => ({
         path: journalArticlePath(article, lang),
         lastmod: later(EDITORIAL_HUB_REFINEMENT_UPDATED, [
           date(article.modified ?? article.published),
@@ -180,33 +186,26 @@ export function sitemapEntries(products: SitemapProduct[], extraArticles: Journa
                   "/en/corporate-gifts",
                   "/en/how-a-music-box-works",
                   "/en/personalised-music-box",
-                  "/en/about-us",
-                  "/en/messages-and-wishes",
                 ].includes(path)
-              ? EDITORIAL_HUB_REFINEMENT_UPDATED
-              : path === "/en/collection-archive"
-                ? later(EDITORIAL_RELEASE_UPDATED, [catalogDate])
-                : path === "/en/send-a-gift-to-romania" ||
-                    Object.values(magicPaths).some((p) => p.en === path)
-                  ? EDITORIAL_RELEASE_UPDATED
-                  : path === "/en"
-                    ? catalogDate && catalogDate > HOME_UPDATED
-                      ? catalogDate
-                      : HOME_UPDATED
-                    : path === "/en/music-boxes"
-                      ? catalogDate && catalogDate > CATALOG_UPDATED
-                        ? catalogDate
-                        : CATALOG_UPDATED
-                      : [
-                            "/en/music-boxes",
-                            "/en/how-a-music-box-works",
-                            "/en/personalised-music-box",
-                            "/en/delivery",
-                          ].includes(path)
-                        ? "2026-12-15"
-                        : path === "/en/gift-guides"
-                          ? later(GUIDE_HUB_UPDATED, [catalogDate])
-                          : "2026-12-13",
+              ? WORKSHOP_MELODY_UPDATED
+              : ["/en/about-us", "/en/messages-and-wishes"].includes(path)
+                ? EDITORIAL_HUB_REFINEMENT_UPDATED
+                : path === "/en/collection-archive"
+                  ? later(EDITORIAL_RELEASE_UPDATED, [catalogDate])
+                  : path === "/en/send-a-gift-to-romania" ||
+                      Object.values(magicPaths).some((p) => p.en === path)
+                    ? EDITORIAL_RELEASE_UPDATED
+                    : path === "/en"
+                      ? later(HOME_UPDATED, [catalogDate])
+                      : path === "/en/music-boxes"
+                        ? later(CATALOG_UPDATED, [catalogDate])
+                        : path === "/en/delivery"
+                          ? CONTEXTUAL_LINKS_UPDATED
+                          : path === "/en/returns"
+                            ? "2026-12-05"
+                            : path === "/en/gift-guides"
+                              ? later(GUIDE_HUB_UPDATED, [catalogDate])
+                              : "2026-12-13",
       })),
     ...products.map((p) => {
       const productDate = date(p.updatedAt);
@@ -237,7 +236,6 @@ export function sitemapEntries(products: SitemapProduct[], extraArticles: Journa
             {
               ...entry,
               path: pair.en,
-              lastmod: entry.lastmod && entry.lastmod > "2026-12-13" ? entry.lastmod : "2026-12-13",
             },
           ]
         : [entry];
