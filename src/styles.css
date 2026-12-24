@@ -21932,6 +21932,19 @@ body[data-store-footer-visible="true"]
   padding: 8px 10px 12px;
   border-top: 1px solid #aa865c35;
 }
+.atelier-menu-panel[data-customer-menu] {
+  max-height: min(calc(100dvh - 90px), var(--atelier-menu-fold, 440px));
+}
+.atelier-menu-scroll-preferences {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  width: 100%;
+  color: #684728;
+  font-size: 0.75rem;
+}
 .atelier-menu-preferences,
 .atelier-menu-options,
 .atelier-menu-text {

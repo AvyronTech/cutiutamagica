@@ -266,6 +266,12 @@ export async function handleApiRequest(
     return (await import("./corporate")).handleCorporate(request, env);
   if (url.pathname === "/api/v1/admin/journal")
     return (await import("./journal-editorial")).handleJournalEditorial(request, env, ctx);
+  if (
+    /^\/api\/v1\/(?:journal\/[a-z0-9-]{1,100}\/comments|admin\/journal\/comments(?:\/[a-f0-9-]{36})?)$/.test(
+      url.pathname,
+    )
+  )
+    return (await import("./journal-comments")).handleJournalComments(request, env);
   for (const route of routes) {
     if (!route.matches(url.pathname)) continue;
     const response = await route.handle(request, env, ctx);

@@ -84,6 +84,7 @@ for (const [name, width, engine, en, low] of [
     );
     await trigger.click();
     const menu = page.locator(".atelier-menu-panel");
+    await menu.locator(".atelier-menu-preferences").waitFor();
     assert.equal(await menu.locator(".atelier-menu-preferences > button").count(), 3);
     assert.equal(
       await menu.getByRole("button", { name: /Moneda afișată|Display currency|EUR/ }).count(),

@@ -23,12 +23,22 @@ import {
   PackageOpen,
   Gift,
   BookOpen,
+  ChevronDown,
   LogOut,
   Archive,
   Send,
   ChevronRight,
 } from "lucide-react";
-import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useShop } from "@/store/shop";
@@ -89,6 +99,8 @@ export function Header({
   const menuLanguage = isEnglishStore() ? "en" : "ro";
   const profileRef = useRef<HTMLDivElement | null>(null);
   const profileMenuRef = useRef<HTMLElement | null>(null);
+  const menuMain = useRef<HTMLDivElement>(null);
+  const menuPreferences = useRef<HTMLDivElement>(null);
   const [profilePosition, setProfilePosition] = useState({ top: 0, right: 16 });
   const queryClient = useQueryClient();
   const [logoutBusy, setLogoutBusy] = useState(false);
@@ -160,6 +172,18 @@ export function Header({
     retry: false,
     staleTime: 30_000,
   });
+  const signedInCustomer = Boolean(account.data);
+  useLayoutEffect(() => {
+    const menu = profileMenuRef.current;
+    const main = menuMain.current;
+    if (!profileOpen || !signedInCustomer || !menu || !main) return;
+    const measure = () =>
+      menu.style.setProperty("--atelier-menu-fold", `${main.offsetHeight + 2}px`);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(main);
+    return () => observer.disconnect();
+  }, [profileOpen, signedInCustomer]);
   const [cartSide, setCartSide] = useState<WidgetSide>("right");
   const cartTrigger = useRef<HTMLButtonElement | null>(null);
   const headerCartTrigger = useRef<HTMLButtonElement | null>(null);
@@ -299,8 +323,8 @@ export function Header({
 
   const ro = menuLanguage === "ro";
   const hasAccount = Boolean(account.data || adminAccount.data);
-  const menuKeys = storefrontHeaderMenuKeys(pathname);
-  const hasPersonalization = menuKeys.includes("personalize");
+  const menuKeys = storefrontHeaderMenuKeys(pathname, signedInCustomer);
+  const guestPersonalization = !signedInCustomer && menuKeys.includes("personalize");
   const menuLink = (key: MenuKey) => {
     const item = menuDestinations[key];
     const Icon = menuIcons[key];
@@ -486,6 +510,7 @@ export function Header({
                   aria-label={storeText(ro ? "Meniu utilizator" : "User menu")}
                   className="atelier-menu-panel"
                   data-effects={currentVisualEffectsTier()}
+                  data-customer-menu={signedInCustomer || undefined}
                   onBlur={(e) => {
                     if (
                       e.relatedTarget &&
@@ -495,7 +520,7 @@ export function Header({
                       setPanel(null);
                   }}
                 >
-                  <>
+                  <div ref={menuMain}>
                     <div className="atelier-menu-cover">
                       <span>
                         {storeText(ro ? "Bun venit" : "Welcome")}
@@ -530,7 +555,7 @@ export function Header({
                     </div>
                     <div className="atelier-menu-links" onClick={() => setPanel(null)}>
                       {menuKeys
-                        .filter((key) => key !== "personalize")
+                        .filter((key) => signedInCustomer || key !== "personalize")
                         .flatMap((key) => {
                           const link = menuLink(key);
                           if (key !== "catalog") return [link];
@@ -592,16 +617,35 @@ export function Header({
                         <ChevronRight className="atelier-menu-chevron" aria-hidden />
                       </Link>
                     </div>
-                    <MenuPreferences pathname={pathname} ro={ro} />
-                    {hasPersonalization && (
-                      <div
-                        className="atelier-menu-links atelier-menu-final"
-                        onClick={() => setPanel(null)}
+                    {signedInCustomer && (
+                      <button
+                        type="button"
+                        className="atelier-menu-scroll-preferences"
+                        onClick={() => {
+                          menuPreferences.current?.scrollIntoView({ block: "nearest" });
+                          menuPreferences.current
+                            ?.querySelector("button")
+                            ?.focus({ preventScroll: true });
+                        }}
                       >
-                        {menuLink("personalize")}
-                      </div>
+                        {ro ? "Preferințe" : "Preferences"}
+                        <ChevronDown size={14} aria-hidden />
+                      </button>
                     )}
-                  </>
+                  </div>
+                  {!account.isPending && (
+                    <div ref={menuPreferences}>
+                      <MenuPreferences pathname={pathname} ro={ro} />
+                    </div>
+                  )}
+                  {guestPersonalization && (
+                    <div
+                      className="atelier-menu-links atelier-menu-final"
+                      onClick={() => setPanel(null)}
+                    >
+                      {menuLink("personalize")}
+                    </div>
+                  )}
                 </nav>,
                 document.body,
               )}

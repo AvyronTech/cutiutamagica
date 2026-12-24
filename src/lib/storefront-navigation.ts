@@ -114,8 +114,13 @@ const headerMenuOrder: MenuKey[] = [
   "personalize",
 ];
 
-export function storefrontHeaderMenuKeys(pathname: string): MenuKey[] {
+export function storefrontHeaderMenuKeys(pathname: string, signedInCustomer = false): MenuKey[] {
   const allowed = new Set(storefrontMenuKeys(pathname));
+  if (signedInCustomer)
+    return headerMenuOrder.flatMap<MenuKey>((key) => {
+      if (key === "journal") return ["personalize", "journal"];
+      return key !== "personalize" && allowed.has(key) ? [key] : [];
+    });
   return headerMenuOrder.filter((key) => allowed.has(key));
 }
 

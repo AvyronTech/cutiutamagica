@@ -7,6 +7,7 @@ import { handleCustomerBilling } from "./api/customer-billing";
 import { handleCustomerRewardExtras, moderateCollection } from "./api/customer-reward-extras";
 import { handleCustomerDelivery } from "./api/customer-delivery";
 import { handleCustomerLoyalty } from "./api/customer-loyalty";
+import { handleJournalComments } from "./api/journal-comments";
 import { handlePersonalization } from "./api/personalization";
 import { handleReviewAccount } from "./review-accounts";
 import { handleAdminInventory } from "./api/admin-inventory";
@@ -334,6 +335,63 @@ describe("customer account access boundaries", () => {
       sql.prepare("SELECT display_name FROM review_accounts WHERE id='a'").get()?.display_name,
     ).toBe(displayName);
     expect(sql.prepare("SELECT COUNT(*) AS n FROM review_accounts").get()?.n).toBe(2);
+  });
+});
+
+describe("public journal comments", () => {
+  it("requires a customer session, deduplicates retries, and lists only moderated comments", async () => {
+    const path = "/api/v1/journal/pisicuta-si-luna/comments";
+    const id = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+    const body = "O poveste frumoasă, cu detalii <și text simplu>.";
+    const post = (token: string | null, origin?: string) =>
+      handleJournalComments(request(path, token, "POST", { id, body }, origin), env);
+    expect((await post(null))?.status).toBe(401);
+    expect((await post(tokenA, "https://other.test"))?.status).toBe(403);
+    expect(
+      (await handleJournalComments(request(path, tokenA, "POST", { id, body: " " }), env))?.status,
+    ).toBe(400);
+    expect((await post(tokenA))?.status).toBe(201);
+    expect((await post(tokenA))?.status).toBe(200);
+    expect((await post(tokenB))?.status).toBe(409);
+    const adminPath = `/api/v1/admin/journal/comments/${id}`;
+    expect(
+      (
+        await handleJournalComments(
+          request(adminPath, tokenB, "PATCH", { status: "published" }),
+          env,
+        )
+      )?.status,
+    ).toBe(401);
+    const list = () => handleJournalComments(request(path, null), env);
+    expect(await (await list())!.json()).toEqual({ data: { comments: [], more: false } });
+    sql.prepare("UPDATE journal_comments SET status='published' WHERE id=?").run(id);
+    const published = (await list())!;
+    expect(published.headers.get("cache-control")).toBe("private, no-store");
+    expect(await published.json()).toEqual({
+      data: {
+        comments: [{ id, author: "Client a", body, createdAt: expect.any(String) }],
+        more: false,
+      },
+    });
+    expect(
+      await (await handleJournalComments(
+        request("/api/v1/journal/winter-is-coming/comments", null),
+        env,
+      ))!.json(),
+    ).toEqual({ data: { comments: [], more: false } });
+    sql.prepare("UPDATE journal_comments SET status='hidden' WHERE id=?").run(id);
+    expect(await (await list())!.json()).toEqual({ data: { comments: [], more: false } });
+    expect(
+      (await handleJournalComments(request("/api/v1/journal/unknown/comments", null), env))?.status,
+    ).toBe(404);
+    expect(
+      (
+        await handleJournalComments(
+          request("/api/v1/journal/o-melodie-pentru-o-pauza-fara-ecrane/comments", null),
+          env,
+        )
+      )?.status,
+    ).toBe(200);
   });
 });
 
