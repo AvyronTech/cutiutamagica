@@ -1160,8 +1160,7 @@ function Editor({
               </p>
             )}
             <p>
-              {storeText("Fan Curier Easybox")} · {storeText("Aproximativ")} {money(1499)} ·{" "}
-              {storeText("Momentan indisponibil")}
+              {storeText("Fan Curier Easybox")} · {storeText("Aproximativ")} {money(1499)}
             </p>
             <p>{storeText("Tariful final apare după alegerea livrării.")}</p>
           </div>

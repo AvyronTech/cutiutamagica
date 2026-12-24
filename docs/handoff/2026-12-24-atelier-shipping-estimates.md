@@ -1,6 +1,6 @@
 # Estimări de livrare în Atelier · 24 decembrie 2026
 
-Continuare locală pe `codex/storefront-back-control-20261224`, după `63304a2`. Rezumatul configurației afișează aproximativ 25 lei pentru curier la adresă, păstrează valoarea SAMEDAY easybox din politica publică și adaugă estimarea de 14,99 lei pentru Fan Curier Easybox. FANbox este în prezent o preferință de livrare în cont, fără serviciu activ în checkout, astfel că estimarea este însoțită de starea „Momentan indisponibil”. Tariful final se confirmă după selectarea livrării. Textele sunt localizate RO/EN, iar valorile folosesc formatarea comună pentru RON/EUR. Valorile de referință din Atelier nu intră în calculul checkoutului, politica publică de livrare sau feeduri.
+Continuare locală pe `codex/storefront-back-control-20261224`, după `63304a2`. Rezumatul configurației afișează aproximativ 25 lei pentru curier la adresă, păstrează valoarea SAMEDAY easybox din politica publică și adaugă estimarea de 14,99 lei pentru Fan Curier Easybox. FANbox este în prezent o preferință de livrare în cont. La solicitarea expresă a administratorului, estimarea din Atelier este afișată fără mențiunea „Momentan indisponibil”, iar opțiunile de livrare efectiv disponibile sunt stabilite la checkout. Tariful final se confirmă după selectarea livrării. Textele sunt localizate RO/EN, iar valorile folosesc formatarea comună pentru RON/EUR. Valorile de referință din Atelier nu intră în calculul checkoutului, politica publică de livrare sau feeduri.
 
 ## Verificări
 
