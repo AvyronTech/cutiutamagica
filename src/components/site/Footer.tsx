@@ -1,7 +1,7 @@
 import { isEnglishStore, storeText } from "@/i18n/storefront";
 import { languagePair } from "@/lib/store-languages";
-import { storefrontMenuKeys, menuDestinations } from "@/lib/storefront-navigation";
-import { isJournalPath, JOURNAL_ARCHIVE_STORY_PATH } from "@/features/journal/paths";
+import { storefrontFooterContext, type FooterContext } from "@/lib/storefront-footer";
+import { journalLanguagePaths } from "@/features/journal/paths";
 import { useSyncExternalStore } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { BrandMark } from "./BrandMark";
@@ -9,8 +9,9 @@ import { CurrencyPreference, CurrencyRateNotice } from "./CurrencyPreference";
 import { FooterScene } from "./FooterScene";
 import avyronLogo from "@/assets/avyron-footer.webp";
 import { messageForPath, PHONE_TEL, waLink } from "@/lib/whatsapp";
-import { Mail, MessageCircle, Phone } from "lucide-react";
+import { ArrowUpRight, Globe2, Mail, MessageCircle, Phone } from "lucide-react";
 import { openConsentSettings } from "@/lib/cookie-consent";
+import "./compact-footer.css";
 
 const navGroups = [
   {
@@ -102,6 +103,14 @@ function subscribeToHash(callback: () => void) {
   return () => window.removeEventListener("hashchange", callback);
 }
 
+function rememberFooterLanguage(language: "ro" | "en") {
+  try {
+    localStorage.setItem("cutiuta:menu-language", language);
+  } catch {
+    /* Optional preference storage. */
+  }
+}
+
 export function Footer({ pathname }: { pathname: string }) {
   const pair = languagePair(pathname);
   const search = useRouterState({ select: ({ location }) => location.searchStr });
@@ -112,15 +121,15 @@ export function Footer({ pathname }: { pathname: string }) {
   );
   const english = isEnglishStore();
   const otherLanguage = english ? "ro" : "en";
-  const invitation = footerInvitation(pathname);
-  const home = (pair?.ro ?? pathname) === "/";
-  const menuKeys = storefrontMenuKeys(pathname);
-  const contextualItems = menuKeys
-    .filter((key) => !["delivery", "returns", "about", "personalize", "journal"].includes(key))
-    .map((key) => menuDestinations[key]);
   const year = new Date().getFullYear();
-  if (isJournalPath(pathname) || pathname === JOURNAL_ARCHIVE_STORY_PATH)
-    return <JournalFooter english={english} year={year} />;
+  const context = storefrontFooterContext(pathname);
+  if (context)
+    return (
+      <CompactFooter context={context} english={english} year={year} search={search} hash={hash} />
+    );
+
+  const invitation = footerInvitation(pathname);
+  const showCurrency = (pair?.ro ?? pathname) !== "/comanda";
   return (
     <footer className="magic-footer text-[color:var(--cream)]">
       <FooterScene />
@@ -151,16 +160,12 @@ export function Footer({ pathname }: { pathname: string }) {
           <div className="magic-footer-shortcuts">
             <nav className="magic-footer-workshop" aria-labelledby="footer-workshop-title">
               <strong id="footer-workshop-title">{storeText("Atelierul")}</strong>
-              {workshopLinks
-                .filter(
-                  ({ to }) => to !== "/personalizeaza" || home || menuKeys.includes("personalize"),
-                )
-                .map(({ to, label }) => (
-                  <Link key={to} to={to}>
-                    {storeText(label)}
-                    {english && !languagePair(to) ? " (RO)" : ""}
-                  </Link>
-                ))}
+              {workshopLinks.map(({ to, label }) => (
+                <Link key={to} to={to}>
+                  {storeText(label)}
+                  {english && !languagePair(to) ? " (RO)" : ""}
+                </Link>
+              ))}
             </nav>
             <address className="magic-footer-contact">
               <a href={`tel:${PHONE_TEL}`}>
@@ -184,10 +189,7 @@ export function Footer({ pathname }: { pathname: string }) {
           {navGroups.map((group) => (
             <div key={group.title}>
               <strong>{storeText(group.title)}</strong>
-              {(home || group.title !== "Alege cutiuța"
-                ? [...group.items]
-                : contextualItems.map(({ to, label }) => ({ to, label }))
-              ).map((item) => (
+              {group.items.map((item) => (
                 <Link
                   key={item.label}
                   to={item.to}
@@ -202,32 +204,28 @@ export function Footer({ pathname }: { pathname: string }) {
                   <a href={english ? "/en/journal" : "/jurnal"}>
                     {english ? "The Cutiuța Journal" : "Jurnalul Cutiuței"}
                   </a>
-                  <div className="magic-footer-preferences">
-                    <CurrencyPreference english={english} footer />
-                    {pair && (
-                      <a
-                        className="magic-footer-language"
-                        href={pair[otherLanguage] + search + hash}
-                        hrefLang={otherLanguage}
-                        lang={otherLanguage}
-                        aria-label={otherLanguage === "en" ? "English" : "Română"}
-                        onClick={() => {
-                          try {
-                            localStorage.setItem("cutiuta:menu-language", otherLanguage);
-                          } catch {
-                            /* optional storage */
-                          }
-                        }}
-                      >
-                        <span className="magic-footer-language__short" aria-hidden>
-                          {otherLanguage.toUpperCase()}
-                        </span>
-                        <span className="magic-footer-language__full">
-                          {otherLanguage === "en" ? "English" : "Română"}
-                        </span>
-                      </a>
-                    )}
-                  </div>
+                  {(showCurrency || pair) && (
+                    <div className="magic-footer-preferences">
+                      {showCurrency && <CurrencyPreference english={english} footer />}
+                      {pair && (
+                        <a
+                          className="magic-footer-language"
+                          href={pair[otherLanguage] + search + hash}
+                          hrefLang={otherLanguage}
+                          lang={otherLanguage}
+                          aria-label={otherLanguage === "en" ? "English" : "Română"}
+                          onClick={() => rememberFooterLanguage(otherLanguage)}
+                        >
+                          <span className="magic-footer-language__short" aria-hidden>
+                            {otherLanguage.toUpperCase()}
+                          </span>
+                          <span className="magic-footer-language__full">
+                            {otherLanguage === "en" ? "English" : "Română"}
+                          </span>
+                        </a>
+                      )}
+                    </div>
+                  )}
                 </>
               )}
               {group.title === "Informații" && (
@@ -253,7 +251,7 @@ export function Footer({ pathname }: { pathname: string }) {
             {storeText(" Cutiuța Magică")}
           </p>
         </div>
-        <CurrencyRateNotice english={english} footer />
+        {showCurrency && <CurrencyRateNotice english={english} footer />}
       </div>
     </footer>
   );
@@ -265,22 +263,7 @@ function FooterTrustBadges() {
       aria-label={storeText("Protecția consumatorului și procesatori de plăți")}
       className="magic-footer-consumer"
     >
-      <a
-        href="https://reclamatiisal.anpc.ro"
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={storeText("ANPC: Soluționarea alternativă a litigiilor")}
-        className="magic-anpc-badge"
-      >
-        <img
-          src="/anpc-sal.png"
-          alt={storeText("ANPC: Soluționarea alternativă a litigiilor")}
-          width={468}
-          height={116}
-          loading="lazy"
-          decoding="async"
-        />
-      </a>
+      <FooterAnpcBadge />
       <a
         href="https://stripe.com/"
         target="_blank"
@@ -316,6 +299,27 @@ function FooterTrustBadges() {
   );
 }
 
+function FooterAnpcBadge() {
+  return (
+    <a
+      href="https://reclamatiisal.anpc.ro"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={storeText("ANPC: Soluționarea alternativă a litigiilor")}
+      className="magic-anpc-badge"
+    >
+      <img
+        src="/anpc-sal.png"
+        alt={storeText("ANPC: Soluționarea alternativă a litigiilor")}
+        width={468}
+        height={116}
+        loading="lazy"
+        decoding="async"
+      />
+    </a>
+  );
+}
+
 function FooterAvyron() {
   return (
     <a
@@ -337,71 +341,138 @@ function FooterAvyron() {
   );
 }
 
-/** A journal visit ends with a few relevant routes back to the shop and legal preferences. */
-function JournalFooter({ english, year }: { english: boolean; year: number }) {
+function CompactFooter({
+  context,
+  english,
+  year,
+  search,
+  hash,
+}: {
+  context: FooterContext;
+  english: boolean;
+  year: number;
+  search: string;
+  hash: string;
+}) {
+  const article = useRouterState({
+    select: ({ matches }) =>
+      matches.find(
+        (match) => match.routeId === "/jurnal/$slug" || match.routeId === "/en/journal/$slug",
+      )?.loaderData?.article,
+  });
+  const journal = context.kind === "journal";
+  const journalHome = { ro: "/jurnal", en: journalLanguagePaths["/jurnal"] };
+  const currentLanguage = english ? "en" : "ro";
+  const otherLanguage = english ? "ro" : "en";
+  const pair = article
+    ? {
+        ro: `${journalHome.ro}/${article.copy.ro.slug}`,
+        en: `${journalHome.en}/${article.copy.en.slug}`,
+      }
+    : languagePair(context.path);
+  const target = pair
+    ? pair[otherLanguage] + search + hash
+    : journal
+      ? journalHome[otherLanguage]
+      : null;
+  const targetLabel = pair
+    ? english
+      ? "Română"
+      : "English"
+    : english
+      ? "Jurnal în română"
+      : "English journal";
+
   return (
-    <footer className="magic-footer magic-footer--journal text-[color:var(--cream)]">
-      <FooterScene />
-      <div className="magic-footer-details">
-        <div className="journal-footer-layout">
+    <footer
+      className={`magic-footer magic-footer--compact text-[color:var(--cream)]${journal ? " magic-footer--journal" : ""}`}
+      data-footer-context={context.kind}
+    >
+      {journal && <FooterScene />}
+      <div className="magic-footer-details context-footer-details">
+        <div className="context-footer-top">
           <div className="magic-footer-brand">
-            <Link to="/" aria-label={english ? "Cutiuța Magică — Home" : "Cutiuța Magică — Acasă"}>
+            <Link to="/" aria-label={storeText("Cutiuța Magică — Acasă")}>
               <BrandMark className="magic-footer-brandmark" sizes="38px" lazy />
               <span>
                 Cutiuța <em>Magică</em>
               </span>
             </Link>
-            <p>
-              {english
-                ? "Stories, melodies and thoughtful gifts."
-                : "Povești, melodii și daruri alese cu suflet."}
-            </p>
-            <div className="journal-footer-cta">
-              <Link to="/produse" className="magic-footer-cta">
-                {english ? "Discover the music boxes" : "Descoperă cutiuțele"}{" "}
-                <span aria-hidden>↗</span>
+            {journal && (
+              <p>
+                {english
+                  ? "Stories, melodies and thoughtful gifts."
+                  : "Povești, melodii și daruri alese cu suflet."}
+              </p>
+            )}
+            {context.primary && (
+              <Link to={context.primary.to} className="magic-footer-cta context-footer-primary">
+                {context.primary[currentLanguage]} <ArrowUpRight size={16} aria-hidden />
               </Link>
-            </div>
+            )}
           </div>
-          <nav aria-label={english ? "Explore" : "Descoperă"}>
-            <strong>{english ? "Explore" : "Descoperă"}</strong>
-            <a href={english ? "/en/journal" : "/jurnal"}>
-              {english ? "The Cutiuța Journal" : "Jurnalul Cutiuței"}
-            </a>
-            <Link to="/ghid-cadouri-personalizate">
-              {english ? "Gift guides" : "Ghiduri de cadouri"}
-            </Link>
-            <Link to="/personalizeaza">
-              {english ? "Personalise your music box" : "Personalizează Cutiuța"}
-            </Link>
-            <Link to="/melodii">{english ? "Melodies" : "Melodii"}</Link>
-          </nav>
-          <nav aria-label={english ? "Help & information" : "Ajutor și informații"}>
-            <strong>{english ? "Help & information" : "Ajutor și informații"}</strong>
-            <Link to="/livrare">{english ? "Delivery" : "Livrare"}</Link>
-            <Link to="/retur">{english ? "Returns" : "Retur"}</Link>
-            <a href="mailto:contact@cutiutamagica.eu">{english ? "Contact us" : "Contact"}</a>
+          <div className="context-footer-actions">
+            {target && (
+              <nav
+                className="context-footer-language"
+                aria-label={english ? "Site language" : "Limba site-ului"}
+              >
+                <Globe2 size={16} aria-hidden className="context-footer-language-icon" />
+                <span lang={currentLanguage} aria-current="true">
+                  {english ? "English" : "Română"}
+                </span>
+                <a
+                  href={target}
+                  className="magic-footer-language"
+                  hrefLang={otherLanguage}
+                  lang={otherLanguage}
+                  onClick={() => rememberFooterLanguage(otherLanguage)}
+                >
+                  {targetLabel}
+                </a>
+              </nav>
+            )}
+            <nav className="context-footer-links" aria-label={storeText("Navigare subsol")}>
+              {context.links.map((item) => (
+                <Link key={item.to} to={item.to}>
+                  {item[currentLanguage]} <ArrowUpRight size={13} aria-hidden />
+                </Link>
+              ))}
+            </nav>
+          </div>
+        </div>
+
+        <nav
+          className="context-footer-utility"
+          aria-label={english ? "Contact and information" : "Contact și informații"}
+        >
+          <a href="mailto:contact@cutiutamagica.eu">
+            <Mail size={15} aria-hidden /> Contact
+          </a>
+          {context.path !== "/termeni-de-utilizare" && (
             <Link to="/termeni-de-utilizare">
               {english ? "Terms of use (RO)" : "Termeni de utilizare"}
             </Link>
+          )}
+          {context.path !== "/politica-de-confidentialitate" && (
             <Link to="/politica-de-confidentialitate">
-              {english ? "Privacy & GDPR (RO)" : "Confidențialitate & GDPR"}
+              {english ? "Privacy (RO)" : "Confidențialitate"}
             </Link>
-            <button
-              type="button"
-              className="magic-footer-cookie-settings"
-              onClick={openConsentSettings}
-            >
-              {english ? "Cookie settings" : "Setări cookie-uri"}
-            </button>
-          </nav>
-        </div>
-        <div className="journal-footer-end">
-          <FooterAvyron />
-          <CurrencyPreference english={english} footer />
+          )}
+          <button
+            type="button"
+            className="magic-footer-cookie-settings"
+            onClick={openConsentSettings}
+          >
+            {storeText("Setări cookie-uri")}
+          </button>
+        </nav>
+
+        <div className="context-footer-end">
           <p>© {year} Cutiuța Magică</p>
+          {!journal && <FooterAnpcBadge />}
+          <FooterAvyron />
         </div>
-        <CurrencyRateNotice english={english} footer />
       </div>
     </footer>
   );

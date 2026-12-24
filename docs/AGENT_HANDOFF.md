@@ -1,3 +1,9 @@
+## 24 decembrie 2026 · Subsoluri contextuale, local
+
+Jurnalul are un selector vizibil Română–English, acces spre cutiuțe, melodii, arhivă și ghiduri, plus contact și informațiile legale. Articolele trimit la traducerea publicată; când lipsește o pereche, butonul indică explicit ediția Jurnalului în cealaltă limbă. URL-urile pereche păstrează query și fragmentul. Subsolul editorial nu afișează moneda ori cursul.
+
+Modelul complet de pe landing, cu modificarea locală care păstrează Magic Digital Experiences la „Informații”, se folosește pe catalog, fișele produselor, Atelier, cont, coș, checkout și paginile principale de brand, livrare și servicii. În checkout, plata în RON face comutatorul valutar inutil. Arhiva, Melodiile, ghidurile, instrumentele digitale și paginile de informare folosesc un subsol compact cu legături potrivite destinației. Setările cookie, contactul și legăturile legale rămân accesibile. Regulile sunt în `src/lib/storefront-footer.ts`, randarea în `Footer.tsx`, iar stilurile compacte în `compact-footer.css`. 101 randări RO/EN la 320, 390 și 1440 px, 44 de destinații interne cu răspuns 200 și zero depășiri orizontale. Verificate schimbarea limbii cu query și fragment, setările cookie și comutarea monedei pe landing. Au trecut typecheck, lint, build, dry-run pe configurația de producție și toate cele 1.133 de teste. Capturi și verificări în `.local-artifacts/contextual-footer-20261224/`.
+
 ## 24 decembrie 2026 · Audiții din edițiile trecute, local
 
 „Piese care au fost” este ultima secțiune de conținut din Melodii. Aceleași audiții sunt deasupra statutului de ediție în Arhiva colecțiilor, cu ancore către fiecare model. Arhiva refolosește playerul comun, fără preîncărcare audio. Harry Potter Turcoaz folosește înregistrarea aprobată a modelului Harry Potter WB, rezolvată prin configurația existentă. Pisicuță și Lună citește titlul din catalog, „You Are My Sunshine - Refren” în RO și „You Are My Sunshine - Chorus” în EN.
