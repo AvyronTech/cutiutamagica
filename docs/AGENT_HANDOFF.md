@@ -1,3 +1,7 @@
+## 24 decembrie 2026 · Mesaj de livrare în fișele produselor, local
+
+În `src/components/site/ProductDeliveryEstimate.tsx` și `src/i18n/en.json`, secțiunea „Transport după predare” arată că prețul livrării este vizibil înainte de comandă, împreună cu data estimată când este disponibilă. Metodele afișate depind în continuare de politica publică. Modificare de text, fără migrare. Verificate HTML-ul inițial și afișarea RO/EN în patru probe pe mobil și desktop, 36 de teste țintite, typecheck, lint, build și simularea de deploy asupra configurației de producție. Capturi în `.local-artifacts/product-delivery-copy-20261224/`.
+
 ## 24 decembrie 2026 · La Vie en Rose în Atelier, local
 
 Continuare pe `codex/footer-information-link-20261224`. Selectorul Atelier păstrează cele trei opțiuni existente, afișează „You Are My Sunshine - Refren” în RO și „You Are My Sunshine - Chorus” în EN, introduce „La Vie en Rose” și așază „Noapte de Halloween” la final. Migrarea aditivă `0163_atelier_la_vie_en_rose_mechanism.sql` înregistrează un singur lot confirmat de trei mecanisme `CM-MECH-LVER`, comun corpurilor bej și negru. Mecanismul nu este listat ca produs public. Disponibilitatea și configurațiile folosesc verificările Atelier existente.
