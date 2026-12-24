@@ -1,5 +1,7 @@
 # Continuitatea proiectului Cutiuța Magică
 
+24 decembrie 2026, **subsoluri, melodii și Atelier publicate**. [PR #224](https://github.com/AvyronTech/cutiutamagica/pull/224), runtime `cddca19`, Worker `5d34ad33-7319-4004-81a6-382c5ee71701` la 100%, D1 163, Free. Opt commituri integrate, 1.133 teste CI și 28 probe browser live. Sunt confirmate subsolurile contextuale, refrenul separat, audițiile din Arhivă și cele trei mecanisme La Vie en Rose în Atelier. [Dovezi de publicare](qa/2026-12-24-storefront-melody-production-release.md).
+
 24 decembrie 2026, **rafinări cumulative storefront publicate**: [PR #222](https://github.com/AvyronTech/cutiutamagica/pull/222), runtime `70e9ded`, Worker `dd08a8d7-7941-4881-acab-11d7740085c1` la 100%, D1 161, Free. Șase commituri integrate, CI 1.111/1.111, 42 snapshoturi preîncălzite și audit live 84 URL-uri fără probleme obligatorii. Toate cele cinci intrări locale din 24 decembrie de mai jos sunt integrate. [Dovezi de publicare](qa/2026-12-24-storefront-back-production-release.md).
 
 24 decembrie 2026, [estimări de livrare Atelier](handoff/2026-12-24-atelier-shipping-estimates.md): ajustare locală RO/EN a rezumatului configurației, verificată în preview. Publicarea rămâne amânată.

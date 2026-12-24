@@ -205,17 +205,40 @@ async function main() {
   );
   const pages = await mapLimited(uniqueUrls, async (url) => {
     const { response, body } = await request(url);
+    const pathname = new URL(url).pathname;
     // Empty alt is valid for decorative/redundant imagery; an omitted attribute is not.
     const imageTags = [...body.matchAll(/<img\b[^>]*>/gi)];
     if (imageTags.some(([tag]) => !/\salt\s*=/i.test(tag)))
       problems.push(`${url}: cel puțin o imagine nu are atribut alt.`);
-    const footer =
-      body.match(/<footer\b[^>]*class="[^"]*magic-footer[^"]*"[^>]*>([\s\S]*?)<\/footer>/i)?.[1] ||
-      "";
-    const englishFooter = new URL(url).pathname.startsWith("/en");
-    const required = englishFooter
-      ? ["/en/music-boxes", "/en/delivery", "/en/returns"]
-      : ["/produse", "/livrare", "/retur"];
+    const [, footerTag = "", footer = ""] =
+      body.match(/(<footer\b[^>]*class="[^"]*magic-footer[^"]*"[^>]*>)([\s\S]*?)<\/footer>/i) ?? [];
+    const footerContext = attribute(footerTag, "data-footer-context");
+    const englishFooter = pathname === "/en" || pathname.startsWith("/en/");
+    const isJournal = /^\/(?:jurnal|en\/journal)(?:\/|$)/.test(pathname);
+    const isCoreShop =
+      ["/", "/en", "/produse", "/en/music-boxes"].includes(pathname) ||
+      /^\/(?:produs-cutiuta-muzicala-|en\/music-box\/)/.test(pathname);
+    if (
+      isJournal &&
+      (footerContext !== "journal" || !footer.includes('class="context-footer-language"'))
+    )
+      problems.push(`${url}: subsolul Jurnalului trebuie să ofere selectorul de limbă.`);
+    if (isCoreShop && footerContext)
+      problems.push(`${url}: pagina principală de magazin trebuie să folosească subsolul complet.`);
+    const required = [englishFooter ? "/en/music-boxes" : "/produse"];
+    if (!footerContext)
+      required.push(...(englishFooter ? ["/en/delivery", "/en/returns"] : ["/livrare", "/retur"]));
+    else {
+      if (pathname !== "/termeni-de-utilizare") required.push("/termeni-de-utilizare");
+      if (pathname !== "/politica-de-confidentialitate")
+        required.push("/politica-de-confidentialitate");
+      if (isJournal)
+        required.push(
+          ...(englishFooter
+            ? ["/en/melodies", "/en/collection-archive"]
+            : ["/melodii", "/arhiva-colectiilor"]),
+        );
+    }
     for (const path of required)
       if (!footer.includes('href="' + path + '"'))
         problems.push(url + ": lipsește din subsol " + path);
@@ -224,7 +247,6 @@ async function main() {
     const description = attribute(meta(body, "name", "description") || "", "content");
     const robotsMeta = attribute(meta(body, "name", "robots") || "", "content");
     const image = attribute(meta(body, "property", "og:image") || "", "content");
-    const pathname = new URL(url).pathname;
     const english = /^\/en(?:\/|$)/.test(pathname);
     const productPath = pathname.replace(/^\/en\/music-box\//, "/produs-cutiuta-muzicala-");
     const product = productUrls.includes(new URL(productPath, site).href);
