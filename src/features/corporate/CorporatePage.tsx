@@ -34,7 +34,7 @@ const emptyName: CorporateNames = { name: "", lines: [] };
 const boxImage = "/corporate/box.webp";
 const corporateMelodyLabels = {
   sunshine: "You Are My Sunshine",
-  kitten: "You Are My Sunshine - Refren",
+  kitten: "Can’t Help Falling in Love",
 } as const;
 function ExampleMark() {
   return (

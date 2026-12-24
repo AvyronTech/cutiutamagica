@@ -19,16 +19,16 @@ export const pisicutaSiLuna: JournalArticle = {
       title: "Pisicuță și Lună: o mică poveste printre stele",
       seoTitle: "Pisicuță și Lună: cutiuța muzicală ilustrată | Jurnal",
       description:
-        "Detaliile cutiuței muzicale Pisicuță și Lună: ilustrația colorată de sub capac, lemnul deschis cu ornamente, mecanismul la vedere și refrenul din You Are My Sunshine.",
+        "Detaliile cutiuței muzicale Pisicuță și Lună: ilustrația colorată de sub capac, lemnul deschis cu ornamente, mecanismul la vedere și melodia Can’t Help Falling in Love.",
       summary:
-        "Ilustrația de sub capac, ornamentele din lemn deschis și refrenul din You Are My Sunshine.",
+        "Ilustrația de sub capac, ornamentele din lemn deschis și melodia Can’t Help Falling in Love.",
       intro:
         "La acest model, imaginea nu stă la exterior. Pisicuța și sfera ei luminoasă se află pe interiorul capacului, așa că apar abia când cutiuța se deschide. Restul obiectului este lemn deschis la culoare, cu ornamente mărunte.",
       heroAlt:
         "Cutiuța Pisicuță și Lună, cu pisicuța portocalie și sfera luminoasă pe capac, pe o pernă verde în lumina lunii",
       heroCaption: "Ilustrația de sub capac, într-o seară cu lună. Scenă editorială ilustrativă.",
       shareText:
-        "O pisicuță, o lună cât o minge și refrenul din You Are My Sunshine: detaliile cutiuței Pisicuță și Lună.",
+        "O pisicuță, o lună cât o minge și melodia Can’t Help Falling in Love: detaliile cutiuței Pisicuță și Lună.",
       body: [
         { type: "h2", id: "ilustratia", text: "Ce arată ilustrația" },
         {
@@ -65,15 +65,15 @@ export const pisicutaSiLuna: JournalArticle = {
           alt: "Cutiuța Pisicuță și Lună văzută dintr-o parte, cu mecanismul metalic vizibil și manivela în lateral",
           caption: "Din lateral se văd bine mecanismul și manivela.",
         },
-        { type: "h2", id: "melodia", text: "Melodia: You Are My Sunshine - Refren" },
+        { type: "h2", id: "melodia", text: "Melodia: Can’t Help Falling in Love" },
         {
           type: "p",
-          text: "Refrenul din You Are My Sunshine însoțește ilustrația de pe capac. Lumina lunii, curiozitatea pisicuței și linia melodică aduc împreună un sentiment de tandrețe. E un cadou firesc pentru un iubitor de pisici, pentru un prieten drag sau pentru cineva căruia îi simți lipsa. Rotește manivela în ritmul tău, chiar și cu capacul închis.",
+          text: "Melodia Can’t Help Falling in Love însoțește ilustrația de pe capac. Lumina lunii, curiozitatea pisicuței și linia melodică aduc împreună un sentiment de tandrețe. E un cadou firesc pentru un iubitor de pisici, pentru un prieten drag sau pentru cineva căruia îi simți lipsa. Rotește manivela în ritmul tău, chiar și cu capacul închis.",
         },
         {
           type: "facts",
           items: [
-            { label: "Melodie", value: "You Are My Sunshine - Refren" },
+            { label: "Melodie", value: "Can’t Help Falling in Love" },
             { label: "Lemn", value: "deschis la culoare, cu modele gravate" },
             { label: "Dimensiuni", value: "aprox. 6,4 × 3,6 × 5 cm" },
             { label: "Funcționare", value: "mecanică, prin rotirea manuală a manivelei" },
@@ -102,16 +102,16 @@ export const pisicutaSiLuna: JournalArticle = {
       title: "Kitten and Moon: a little story among the stars",
       seoTitle: "Kitten and Moon music box: lid artwork | Journal",
       description:
-        "The details of the Kitten and Moon music box: the colour artwork under the lid, pale wood with fine ornament, an open mechanism and the chorus of You Are My Sunshine.",
+        "The details of the Kitten and Moon music box: the colour artwork under the lid, pale wood with fine ornament, an open mechanism and the melody Can’t Help Falling in Love.",
       summary:
-        "The artwork under the lid, the pale ornamented wood and the chorus of You Are My Sunshine.",
+        "The artwork under the lid, the pale ornamented wood and the melody Can’t Help Falling in Love.",
       intro:
         "On this model the picture is not on the outside. The kitten and its glowing sphere sit on the inside of the lid, so they only appear when the box is opened. Everything else is pale wood covered in fine ornament.",
       heroAlt:
         "The Kitten and Moon music box on a green cushion by a moonlit window, with the orange kitten and glowing sphere on its lid",
       heroCaption: "The artwork inside the lid on a moonlit evening. Illustrative editorial scene.",
       shareText:
-        "A kitten, a moon the size of a ball and the chorus of You Are My Sunshine: the Kitten and Moon music box in detail.",
+        "A kitten, a moon the size of a ball and the melody Can’t Help Falling in Love: the Kitten and Moon music box in detail.",
       body: [
         { type: "h2", id: "artwork", text: "What the picture shows" },
         {
@@ -148,15 +148,15 @@ export const pisicutaSiLuna: JournalArticle = {
           alt: "The Kitten and Moon box seen from an angle, with the metal movement visible and the crank at the side",
           caption: "From the side, the movement and the crank are easy to see.",
         },
-        { type: "h2", id: "melody", text: "The tune: You Are My Sunshine - Chorus" },
+        { type: "h2", id: "melody", text: "The tune: Can’t Help Falling in Love" },
         {
           type: "p",
-          text: "The chorus of You Are My Sunshine accompanies the artwork under the lid. Moonlight, the curious kitten and the familiar tune together evoke a feeling of tenderness. It makes a thoughtful gift for a cat lover, a dear friend or someone you miss. Turn the crank at your own pace, even with the lid closed.",
+          text: "Can’t Help Falling in Love accompanies the artwork under the lid. Moonlight, the curious kitten and the familiar tune together evoke a feeling of tenderness. It makes a thoughtful gift for a cat lover, a dear friend or someone you miss. Turn the crank at your own pace, even with the lid closed.",
         },
         {
           type: "facts",
           items: [
-            { label: "Tune", value: "You Are My Sunshine - Chorus" },
+            { label: "Tune", value: "Can’t Help Falling in Love" },
             { label: "Wood", value: "light-coloured, with engraved patterns" },
             { label: "Size", value: "approx. 6.4 × 3.6 × 5 cm" },
             { label: "How it works", value: "mechanical, by turning the crank by hand" },

@@ -1,3 +1,4 @@
+import storeEnglish from "@/i18n/en.json";
 import { englishPaths, languagePair } from "./store-languages";
 import type { JournalArticle } from "@/features/journal/types";
 import { journalArticles } from "@/features/journal/content";
@@ -8,9 +9,11 @@ import { productPath } from "@/lib/product-url";
 import { SITE_ORIGIN } from "@/lib/seo-head";
 import type { CatalogProduct } from "@/server/db/catalog.repository";
 
+const english = storeEnglish as Readonly<Record<string, string>>;
+
 export type LlmsProduct = Pick<
   CatalogProduct,
-  "slug" | "name" | "shortDescription" | "description" | "availability"
+  "slug" | "name" | "shortDescription" | "description" | "availability" | "melody"
 >;
 
 function plain(value: string): string {
@@ -114,9 +117,14 @@ export function renderLlmsTxt(products: LlmsProduct[], extra: JournalArticle[] =
           en,
         ),
       ),
-    ...products.map((product) =>
-      link(product.name + " — English", languagePair(productPath(product.slug))!.en),
-    ),
+    ...products.map((product) => {
+      const melody = product.melody && (english[product.melody] ?? product.melody);
+      return link(
+        english[product.name] ?? product.name,
+        languagePair(productPath(product.slug))!.en,
+        melody ? `Melody: ${melody}.` : undefined,
+      );
+    }),
     "",
     "## Ghiduri pentru alegerea cadoului",
     link(
@@ -147,7 +155,7 @@ export function renderLlmsTxt(products: LlmsProduct[], extra: JournalArticle[] =
     ),
     "",
     "## Cum alegi o cutiuță muzicală",
-    "Cutiuțele cântă când rotești manivela, fără baterii. În catalog poți asculta melodiile produselor care au mostre audio, printre care You Are My Sunshine și melodii din filme sau seriale.",
+    "Cutiuțele cântă când rotești manivela, fără baterii. Pagina Melodii grupează modelele după piesă și oferă o audiție separată pentru fiecare înregistrare publică.",
     "Pentru un cadou cu fotografie și melodie la alegere, folosește pagina Personalizează Cutiuța. Configuratorul arată cum se încadrează fotografia pe interiorul capacului. Prețul, opțiunile și disponibilitatea se confirmă pentru configurația aleasă.",
     "În checkout poți compara opțiunile de livrare aplicabile destinației. Condițiile de transport gratuit, informațiile despre retur și regulile Magic Rewards sunt în paginile dedicate.",
     "",
@@ -156,7 +164,7 @@ export function renderLlmsTxt(products: LlmsProduct[], extra: JournalArticle[] =
       link(
         product.name,
         productPath(product.slug),
-        `${product.shortDescription || product.description} ${product.availability === "available" ? "Disponibilitatea și prețul actual sunt pe pagină." : "Verifică disponibilitatea actuală pe pagină."}`,
+        `${product.shortDescription || product.description}${product.melody ? ` Melodie: ${product.melody}.` : ""} ${product.availability === "available" ? "Disponibilitatea și prețul actual sunt pe pagină." : "Verifică disponibilitatea actuală pe pagină."}`,
       ),
     ),
     "",

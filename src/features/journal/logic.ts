@@ -85,6 +85,7 @@ export function relatedJournalArticles(
   };
   article.related.forEach((id) => add(journalArticleById(id, articles)));
   journalThemeArticles(article.theme, articles).forEach(add);
+  if (picked.length < JOURNAL_MAX_RELATED) latestJournalArticles(articles).forEach(add);
   return picked;
 }
 

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { PrintProfile } from "@/lib/workshop-print";
 export type StockMaterial = {
   id: string;
@@ -13,12 +13,14 @@ export type Recipe = { material_id: string; subject: string; units: number };
 const field = "block w-full rounded bg-slate-800 p-2";
 export function WorkshopMaterials({
   materials,
+  selection,
   recipes,
   profiles,
   subjects,
   save,
 }: {
   materials: StockMaterial[];
+  selection: { id: string } | null;
   recipes: Recipe[];
   profiles: PrintProfile[];
   subjects: { id: string; name: string }[];
@@ -27,6 +29,13 @@ export function WorkshopMaterials({
   const [id, select] = useState(""),
     [subject, setSubject] = useState(subjects[0]?.id ?? ""),
     [media, setMedia] = useState("photo");
+  const materialDetails = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (!selection || !materialDetails.current) return;
+    materialDetails.current.open = true;
+    select(selection.id);
+    materialDetails.current.querySelector("select")?.focus({ preventScroll: true });
+  }, [selection]);
   const m = materials.find((m) => m.id === id),
     profile = profiles.find((p) => p.material === media);
   const labels: Record<string, string> = {
@@ -37,7 +46,11 @@ export function WorkshopMaterials({
   };
   return (
     <>
-      <details className="rounded border p-3">
+      <details
+        ref={materialDetails}
+        id="materiale-atelier"
+        className="scroll-mt-24 rounded border p-3"
+      >
         <summary>Materiale și consum pe exemplar</summary>
         <label>
           Material

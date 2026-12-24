@@ -2896,7 +2896,7 @@ body:has(.magic-rewards-page) .magic-scroll-rail {
 }
 .customer-birthday {
   display: grid;
-  grid-template-columns: minmax(170px, 1fr) 72px minmax(118px, 0.8fr) auto;
+  grid-template-columns: minmax(145px, 1fr) minmax(135px, 1fr) auto;
   gap: 7px;
   align-items: center;
   margin-top: 14px;
@@ -2923,20 +2923,34 @@ body:has(.magic-rewards-page) .magic-scroll-rail {
   font-size: 10px;
   line-height: 1.4;
 }
-.customer-birthday select,
+.customer-birthday label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  color: #e9d7bb;
+  font-size: 11px;
+}
+.customer-birthday input,
 .customer-birthday button {
+  min-height: 44px;
   min-width: 0;
   border: 1px solid rgb(220 188 123 / 0.23);
   border-radius: 9px;
   padding: 8px;
   color: #eadcc8;
   background: #15121d;
-  font-size: 10px;
+  font-size: 16px;
 }
 .customer-birthday button {
+  align-self: end;
   color: #1b1520;
   background: #e7c47d;
+  font-size: 12px;
   font-weight: 700;
+}
+.customer-birthday :is(input, button):focus-visible {
+  outline: 2px solid #e7c47d;
+  outline-offset: 3px;
 }
 .customer-reward-activities {
   display: grid;
@@ -2988,7 +3002,7 @@ body:has(.magic-rewards-page) .magic-scroll-rail {
     align-items: center;
   }
   .customer-birthday {
-    grid-template-columns: 70px 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
   }
   .customer-birthday > span {
     grid-column: 1 / -1;
@@ -20360,20 +20374,6 @@ body:has(.chat-widget[data-open="true"]) .floating-contacts {
     animation: none;
   }
 }
-.product-gallery-autoplay {
-  position: absolute;
-  bottom: 10px;
-  right: 10px;
-  z-index: 20;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border: 1px solid #ffffff40;
-  border-radius: 50%;
-  color: #fff5e1;
-  background: #1b1713d9;
-}
 .product-main-visual > button {
   animation: product-photo-reveal 420ms ease-out;
 }
@@ -21917,6 +21917,19 @@ body[data-store-footer-visible="true"]
 .atelier-menu-settings {
   padding: 8px 10px 12px;
   border-top: 1px solid #aa865c35;
+}
+.atelier-menu-panel[data-customer-menu] {
+  max-height: min(calc(100dvh - 90px), var(--atelier-menu-fold, 440px));
+}
+.atelier-menu-scroll-preferences {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  width: 100%;
+  color: #684728;
+  font-size: 0.75rem;
 }
 .atelier-menu-preferences,
 .atelier-menu-options,

@@ -5,6 +5,8 @@ import { useState } from "react";
 import { WorkshopCollections, type DesignRow, type EditionRow } from "./WorkshopCollections";
 import type { WorkshopCatalog } from "@/lib/workshop";
 import { workshopRequest } from "../workshop-request";
+import { WorkshopStock } from "./WorkshopStock";
+import type { WorkshopStockOverview } from "@/lib/workshop-stock";
 type Service = {
   id: string;
   name: string;
@@ -20,6 +22,7 @@ type Settings = {
   designs: DesignRow[];
   editions: EditionRow[];
   materials: StockMaterial[];
+  stockOverview?: WorkshopStockOverview | null;
   recipes: Recipe[];
   printProfiles: PrintProfile[];
   services: Service[];
@@ -42,6 +45,7 @@ export function WorkshopSettings() {
   });
   const [message, setMessage] = useState(""),
     [selectedSlug, setSlug] = useState("kitten"),
+    [materialSelection, selectMaterial] = useState<{ id: string } | null>(null),
     cache = useQueryClient();
   async function save(d: unknown) {
     try {
@@ -78,6 +82,14 @@ export function WorkshopSettings() {
 
   return (
     <div className="min-w-0 space-y-3">
+      {data.stockOverview && (
+        <WorkshopStock
+          overview={data.stockOverview}
+          materials={data.materials}
+          recipes={data.recipes}
+          onSelectMaterial={(id) => selectMaterial({ id })}
+        />
+      )}
       <WorkshopCollections
         collections={data.collections}
         designs={data.designs}
@@ -167,6 +179,7 @@ export function WorkshopSettings() {
       )}
       <WorkshopMaterials
         materials={data.materials}
+        selection={materialSelection}
         recipes={data.recipes}
         profiles={data.printProfiles}
         subjects={[

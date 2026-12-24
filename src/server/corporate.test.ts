@@ -192,7 +192,7 @@ describe("corporate quote pipeline", () => {
     expect(
       sql.prepare("SELECT melody_name FROM order_items WHERE order_id=?").get(data.id),
     ).toEqual({
-      melody_name: "You Are My Sunshine - Refren",
+      melody_name: "Can’t Help Falling in Love",
     });
     expect(
       sql

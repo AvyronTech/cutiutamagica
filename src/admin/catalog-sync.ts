@@ -6,7 +6,7 @@ const productQueries = new Set([
   "product-channels",
 ]);
 export function affectsCatalogWorkflow(key: QueryKey, productId?: string): boolean {
-  if (key[0] === "storefront-pricing") return true;
+  if (key[0] === "storefront-pricing" || key[0] === "studio-settings") return true;
   if (key[0] === "identification")
     return !productId || key[1] === "catalog" || key[1] === productId;
   if (key[0] !== "admin") return false;

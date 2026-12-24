@@ -22,6 +22,7 @@ import {
   renderProductSitemap,
   renderSitemap,
   renderTextSitemap,
+  sitemapEntries,
 } from "./seo-sitemap";
 import type { SitemapProduct } from "./seo-sitemap";
 
@@ -70,6 +71,25 @@ describe("product discovery and search metadata", () => {
     ])
       expect(robots).toContain(`Sitemap: https://cutiutamagica.eu/${path}`);
   });
+  it("uses the same verified change date for related RO and EN pages", () => {
+    const dates = new Map(
+      sitemapEntries([{ slug: "kitten", imageUrl: null, gallery: [], updatedAt: "invalid" }]).map(
+        ({ path, lastmod }) => [path, lastmod],
+      ),
+    );
+    for (const [ro, en] of [
+      ["/despre-cutiuta", "/en/how-a-music-box-works"],
+      ["/personalizeaza", "/en/personalised-music-box"],
+      ["/cadouri-corporate", "/en/corporate-gifts"],
+      ["/jurnal", "/en/journal"],
+    ]) {
+      expect(dates.get(ro)).toBe("2026-12-24");
+      expect(dates.get(en)).toBe(dates.get(ro));
+    }
+    expect(dates.has("/en/music-box/pisicuta-si-luna")).toBe(true);
+    expect(dates.get("/en/music-box/pisicuta-si-luna")).toBeUndefined();
+  });
+
   it("publishes original articles with canonical images and discovery links", () => {
     const sitemap = renderSitemap([]);
     const llms = renderLlmsTxt([]);

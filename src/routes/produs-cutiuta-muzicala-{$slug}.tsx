@@ -7,7 +7,7 @@ import { ProductEncyclopedia } from "@/components/site/ProductEncyclopedia";
 import { storeSchema } from "@/i18n/store-schema";
 import { storeText, storeFormat, storeHref } from "@/i18n/storefront";
 import { useReducedMotion } from "framer-motion";
-import { ArrowRight, Pause, Play } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { ProductReviews } from "@/components/site/ProductReviews";
 import { getPublicReviews } from "@/lib/reviews.functions";
 import { musicBoxProductSchema } from "@/lib/commerce-structured-data";
@@ -289,15 +289,9 @@ function ProductPage() {
       (["turntable_video", "glb_model"].includes(spin.spin_type) && spin.primaryMediaUrl)),
   );
   const spinThumb = spin ? (spin.coverUrl ?? spin.frames[0]?.url ?? null) : null;
-  const galleryRoot = useRef<HTMLDivElement>(null);
   const galleryThumbnails = useRef<HTMLDivElement>(null);
-  const firstGalleryAdvance = useRef(true);
   const [mobileGallery, setMobileGallery] = useState(false);
   const reducedMotion = useReducedMotion();
-  const [galleryPaused, setGalleryPaused] = useState(false);
-  const [galleryInteracting, setGalleryInteracting] = useState(false);
-  const [galleryVisible, setGalleryVisible] = useState(false);
-  const [pageVisible, setPageVisible] = useState(true);
   useEffect(() => setGalleryReady(true), []);
   useEffect(() => {
     const query = matchMedia("(max-width: 767px)");
@@ -313,10 +307,8 @@ function ProductPage() {
     setExtraError("");
     setActive(0);
     setShow360(false);
-    setGalleryPaused(false);
     setZoomOpen(false);
     suppressGalleryClick.current = false;
-    firstGalleryAdvance.current = true;
   }, [product.id]);
   useEffect(() => {
     if (!mobileGallery) return;
@@ -328,66 +320,8 @@ function ProductPage() {
       behavior: reducedMotion ? "instant" : "smooth",
     });
   }, [active, show360, mobileGallery, reducedMotion]);
-  useEffect(() => {
-    const node = galleryRoot.current;
-    if (!node) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => setGalleryVisible(entry.isIntersecting),
-      { threshold: 0.15 },
-    );
-    observer.observe(node);
-    const sync = () => setPageVisible(!document.hidden);
-    sync();
-    document.addEventListener("visibilitychange", sync);
-    return () => {
-      observer.disconnect();
-      document.removeEventListener("visibilitychange", sync);
-    };
-  }, []);
-  useEffect(() => {
-    if (
-      gallery.length < 2 ||
-      !galleryReady ||
-      reducedMotion ||
-      galleryPaused ||
-      galleryInteracting ||
-      !galleryVisible ||
-      !pageVisible ||
-      show360 ||
-      zoomOpen
-    )
-      return;
-    const timer = window.setTimeout(
-      () => {
-        firstGalleryAdvance.current = false;
-        setActive((index) => (index + 1) % gallery.length);
-      },
-      mobileGallery
-        ? firstGalleryAdvance.current
-          ? 10_000
-          : 5_000
-        : active === 0
-          ? 12_000
-          : 5_000,
-    );
-    return () => window.clearTimeout(timer);
-  }, [
-    active,
-    product.id,
-    gallery.length,
-    galleryReady,
-    mobileGallery,
-    reducedMotion,
-    galleryPaused,
-    galleryInteracting,
-    galleryVisible,
-    pageVisible,
-    show360,
-    zoomOpen,
-  ]);
   const moveGallery = (delta: number) => {
     if (gallery.length < 2) return;
-    firstGalleryAdvance.current = false;
     setActive((current) => (current + delta + gallery.length) % gallery.length);
     setShow360(false);
     playTick();
@@ -396,26 +330,7 @@ function ProductPage() {
   return (
     <ProductWorld product={product}>
       <div className="product-detail-shell max-w-7xl mx-auto px-4 py-10 grid md:grid-cols-2 gap-12 items-start">
-        <div
-          ref={galleryRoot}
-          className="product-detail-gallery perspective-1000"
-          onPointerEnter={(event) => {
-            if (event.pointerType === "mouse") setGalleryInteracting(true);
-          }}
-          onPointerLeave={() => setGalleryInteracting(false)}
-          onFocusCapture={(event) =>
-            setGalleryInteracting(
-              !(event.target as HTMLElement).closest(".product-gallery-autoplay"),
-            )
-          }
-          onBlurCapture={(event) => {
-            if (
-              !(event.relatedTarget instanceof Node) ||
-              !event.currentTarget.contains(event.relatedTarget)
-            )
-              setGalleryInteracting(false);
-          }}
-        >
+        <div className="product-detail-gallery perspective-1000">
           {show360 && spin && has360 ? (
             <div className="relative overflow-hidden rounded-2xl shadow-warm">
               <ProductSpinViewer spin={spin} productName={product.name} />
@@ -423,22 +338,6 @@ function ProductPage() {
             </div>
           ) : (
             <div className="product-main-visual relative overflow-hidden shadow-warm bg-card">
-              {galleryReady && gallery.length > 1 && !reducedMotion && (
-                <button
-                  type="button"
-                  className="product-gallery-autoplay"
-                  onClick={() => setGalleryPaused((value) => !value)}
-                  aria-label={storeText(
-                    galleryPaused
-                      ? "Pornește schimbarea fotografiilor"
-                      : "Oprește schimbarea fotografiilor",
-                  )}
-                  aria-pressed={galleryPaused}
-                >
-                  {galleryPaused ? <Play size={14} aria-hidden /> : <Pause size={14} aria-hidden />}
-                </button>
-              )}
-
               <button
                 type="button"
                 disabled={!galleryReady}
@@ -532,7 +431,6 @@ function ProductPage() {
                 aria-label={storeFormat`Afișează imaginea: ${image.label}`}
                 aria-pressed={!show360 && active === index}
                 onClick={() => {
-                  firstGalleryAdvance.current = false;
                   setActive(index);
                   setShow360(false);
                   playTick();

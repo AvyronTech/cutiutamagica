@@ -59,6 +59,16 @@ describe("storefront experience routing and tracking", () => {
       new Set(storefrontMenuKeys("/en/music-box/pisicuta-si-luna")),
     );
   });
+  it("puts personalisation immediately above the journal for a signed-in customer", () => {
+    for (const pathname of ["/", "/en", "/en/account", "/en/journal", "/produse"]) {
+      const links = storefrontHeaderMenuKeys(pathname, true);
+      expect(links.slice(links.indexOf("personalize"), links.indexOf("personalize") + 2)).toEqual([
+        "personalize",
+        "journal",
+      ]);
+      expect(new Set(links).size).toBe(links.length);
+    }
+  });
   it("preserves historic aggregates and accepts consented navigation increments", () => {
     const db = new DatabaseSync(":memory:");
     try {

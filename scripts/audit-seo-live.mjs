@@ -212,33 +212,30 @@ async function main() {
       problems.push(`${url}: cel puțin o imagine nu are atribut alt.`);
     const [, footerTag = "", footer = ""] =
       body.match(/(<footer\b[^>]*class="[^"]*magic-footer[^"]*"[^>]*>)([\s\S]*?)<\/footer>/i) ?? [];
-    const footerContext = attribute(footerTag, "data-footer-context");
     const englishFooter = pathname === "/en" || pathname.startsWith("/en/");
-    const isJournal = /^\/(?:jurnal|en\/journal)(?:\/|$)/.test(pathname);
-    const isCoreShop =
-      ["/", "/en", "/produse", "/en/music-boxes"].includes(pathname) ||
-      /^\/(?:produs-cutiuta-muzicala-|en\/music-box\/)/.test(pathname);
+    const isJournal =
+      /^\/(?:jurnal|en\/journal)(?:\/|$)/.test(pathname) ||
+      pathname === "/articole/o-melodie-pentru-o-pauza-fara-ecrane";
+    if (!footer || attribute(footerTag, "data-footer-context"))
+      problems.push(`${url}: pagina publică trebuie să folosească subsolul complet.`);
     if (
       isJournal &&
-      (footerContext !== "journal" || !footer.includes('class="context-footer-language"'))
+      (!footer.includes("magic-footer-language") || footer.includes("magic-footer-currency"))
     )
       problems.push(`${url}: subsolul Jurnalului trebuie să ofere selectorul de limbă.`);
-    if (isCoreShop && footerContext)
-      problems.push(`${url}: pagina principală de magazin trebuie să folosească subsolul complet.`);
-    const required = [englishFooter ? "/en/music-boxes" : "/produse"];
-    if (!footerContext)
-      required.push(...(englishFooter ? ["/en/delivery", "/en/returns"] : ["/livrare", "/retur"]));
-    else {
-      if (pathname !== "/termeni-de-utilizare") required.push("/termeni-de-utilizare");
-      if (pathname !== "/politica-de-confidentialitate")
-        required.push("/politica-de-confidentialitate");
-      if (isJournal)
-        required.push(
-          ...(englishFooter
-            ? ["/en/melodies", "/en/collection-archive"]
-            : ["/melodii", "/arhiva-colectiilor"]),
-        );
-    }
+    const required = englishFooter
+      ? ["/en/music-boxes", "/en/delivery", "/en/returns"]
+      : ["/produse", "/livrare", "/retur"];
+    if (isJournal)
+      required.push(
+        ...(englishFooter
+          ? ["/en/melodies", "/en/collection-archive"]
+          : ["/melodii", "/arhiva-colectiilor"]),
+      );
+    if (
+      !/>Magic Digital Experiences<\/a>\s*<button\b[^>]*magic-footer-cookie-settings/.test(footer)
+    )
+      problems.push(`${url}: setările cookie trebuie să urmeze după Magic Digital Experiences.`);
     for (const path of required)
       if (!footer.includes('href="' + path + '"'))
         problems.push(url + ": lipsește din subsol " + path);

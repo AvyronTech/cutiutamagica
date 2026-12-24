@@ -1,3 +1,54 @@
+## 24 decembrie 2026 · Galerie manuală și stocurile din Atelier, local
+
+Galeria comună de produs păstrează imaginea selectată până la o glisare, o selecție de miniatură sau navigarea în zoom. Comutatorul de rotație automată din colțul imaginii a fost eliminat împreună cu temporizatorul. Test Drive rămâne în zona dedicată audiției, iar vederea 360° rămâne pe miniatura ei.
+
+În Admin → Cutiuțe Personalizate → Stocuri și melodii, vederea separă cutiuțele și mecanismele dedicate pe SKU, cu titlul melodiei, starea audiției și compatibilitățile verificate. Cutiuța donatoare folosește un singur sold D1. Piesele Extra Magie și consumabilele își păstrează soldurile și rețetele din Atelier. Cantitățile fizice, rezervate, disponibile și consumul înregistrat au surse distincte. Un sold absent apare ca necunoscut, iar stocul de siguranță este afișat unde se aplică. Fișele de stoc și material deschid editoarele existente.
+
+Vederea detaliată folosește permisiunea `inventory.read` în plus față de accesul la configurările Atelierului. Nu există migrare nouă, ajustare de stoc live, modificare a regulilor de checkout sau configurare externă. Lotul rămâne local pentru următoarea publicare.
+
+Au trecut 1.153 de teste în 149 de fișiere, typecheck, lint (avertismentul preexistent din `CarrierMark.tsx`), build și Wrangler dry-run. În preview, 18 pagini de produs au doar controlul de zoom pe imagine. Șase probe de galerie acoperă selecția manuală, glisarea, mărirea și preferința de mișcare redusă. Adminul a fost verificat în WebKit 390 px și Chromium 1440 px, inclusiv soldurile independente, accesul după permisiuni și deschiderea fișei de material. Capturi și rezultate în `.local-artifacts/workshop-stock-gallery/`.
+
+## 24 decembrie 2026 · Două audiții Can’t Help Falling in Love, local
+
+Pisicuță și Lună are o înregistrare nouă de 15 secunde și un stoc fizic de 20 în migrarea `0166_product_falling_in_love_audio.sql`. Titlul este actualizat în catalog, fișa produsului, Melodii, Jurnal, enciclopedie și exemplele de pe paginile Despre cutiuță și Corporate, în RO/EN. Modelul omonim cu inimă primește propriul Test Drive și aceeași audiție din pagina Melodii. SKU-urile și linkurile păstrează valorile existente.
+
+Înregistrarea anterioară a modelului Pisicuță și Lună își păstrează ID-ul media și obiectul original. Este accesibilă în Personalizează Cutiuța prin mecanismul separat `CM-MECH-SUN-REF`, cu un exemplar și cu compatibilitățile deja verificate pentru vechiul mecanism. Mecanismul nu este listat în catalog sau în feedurile comerciale. Configurațiile mai vechi confirmate pentru refren trebuie reverificate înainte de o nouă comandă; comenzile istorice își păstrează snapshoturile.
+
+Verificări locale: fișierele durează 15,000 s, iar răspunsurile R2 și Range sunt corecte. Browser WebKit 390 px RO și Chromium 1440 px EN confirmă audițiile distincte, redarea exclusivă în Melodii, textul din Jurnal și opțiunea din Atelier. Într-o tranzacție reversată, checkoutul a respins aprobarea veche și a acceptat rezervarea unui singur mecanism de refren. Typecheck, lint (avertismentul preexistent din `CarrierMark.tsx`), build și Wrangler dry-run au trecut. Rularea integrală a avut 1.151 de teste trecute și o așteptare cu titlu vechi; după ajustare, toate cele 39 de teste ale pachetului de regresie au trecut. Capturi și măsurători în `.local-artifacts/falling-love-product-audio/`.
+
+### Pregătire la publicarea aprobată
+
+Fișierele AAC se încarcă direct în R2-ul magazinului `cutiutamagica` cu MIME `audio/mp4`, înainte de aplicarea migrării care le activează. Copiile de lansare sunt păstrate local în `.local-artifacts/falling-love-product-audio/`; repo-ul conține manifestul SQL cu amprentele fișierelor.
+
+| Fișier | Cheie în R2 |
+| --- | --- |
+| `cant-help-falling-in-love-pisicuta-si-luna.m4a` | `products/product_kitten/audio/cant-help-falling-in-love-0166.m4a` |
+| `cant-help-falling-in-love-cutiuta.m4a` | `products/product_falling_in_love/audio/cant-help-falling-in-love-0166.m4a` |
+
+Verifică hashurile din migrare, identitatea înregistrării actuale pentru Pisicuță și Lună și rezervările variantei înainte de aplicare. După publicare verifică feedul, HTML-ul celor două produse, experiența audio și răspunsurile Range 206, apoi reîncălzește paginile catalogului folosind fluxul standard al release-ului. Nicio încărcare sau modificare de stoc în producție pentru acest lot local.
+
+## 24 decembrie 2026 · Subsolul de pe pagina principală, local
+
+Modelul complet de pe pagina principală este standard pentru magazin, inclusiv în Melodii, Arhivă, Jurnal, Ghiduri, Cadouri Corporate, experiențele digitale și paginile de informare. Subsolul compact rămâne pentru accesul direct la urmărirea unei comenzi, un cadou sau un Magic ID. În „Informații”, „Setări cookie-uri” vine imediat după „Magic Digital Experiences”. Jurnalul folosește designul comun cu selectorul de limbă, legătura spre arhivă și fără opțiunea valutară.
+
+Modificările sunt în `Footer.tsx`, `compact-footer.css`, `storefront-footer.ts` și testele aferente. Nicio migrare. Verificate 90 de pagini în HTML-ul inițial și 110 randări în browser la 320, 390 și 1440 px, 44 de destinații interne, schimbarea limbii și deschiderea preferințelor cookie. Au trecut și cele șase verificări ale tranziției landing–produs, 1.151 de teste în 148 de fișiere, typecheck, lint (avertismentul preexistent din `CarrierMark.tsx`), build și Wrangler dry-run. Capturi și rezultate locale în `.local-artifacts/home-footer-standard-20261224/`. Pregătit pentru următoarea publicare a lotului.
+
+## 24 decembrie 2026 · Meniu client, comentarii și carusel în Jurnal, local
+
+Continuare pe `codex/customer-profile-birthday-20261224`, după `653a5ee`, peste `9845f9e`. În meniul clientului conectat, Personalizează-ți cutiuța stă imediat deasupra Jurnalului, iar Acces, Monedă și Limbă se văd la derulare. Apăsarea pe Preferințe duce la aceleași controale, inclusiv de la tastatură. Meniul vizitatorilor își păstrează ordinea. Implementarea folosește `Header.tsx`, `storefront-navigation.ts` și stilurile comune.
+
+În articolele Jurnalului și în povestea de arhivă, comentariile apar deasupra partajării. Un client conectat trimite text simplu, iar redacția aprobă sau ascunde comentariile în Admin → Pagini și experiențe → Redacția Jurnalului → Moderare comentarii, folosind permisiunea existentă `marketing.write`. Comentariile aprobate sunt vizibile în ambele versiuni ale aceluiași articol. Limitele, verificarea sesiunii și a originii se aplică pe server. Răspunsurile comentariilor nu sunt stocate în cache. Articolele înrudite se afișează câte unul, cu glisare, săgeți, pauză și avans la 20 s cât timp caruselul este vizibil și activ. Preferința de mișcare redusă lasă navigarea manuală. URL-urile articolelor și datele editoriale existente rămân valabile.
+
+Migrarea D1 `0165_journal_comments.sql` este aditivă, peste `0164`, și a fost verificată pe o bază izolată. Browser RO/EN pe WebKit 390 px și Chromium 1440 px, patru scenarii de regresie pentru meniul vizitatorului, aprobare din admin, vizualizare bilingvă și pauza caruselului după intervalul de 20 s verificate. Capturi și scripturi în `.local-artifacts/journal-comments-20261224/`. Au trecut 1.137 de teste în 148 de fișiere, typecheck, lint (avertismentul preexistent din `CarrierMark.tsx`), build și Wrangler dry-run. Pregătit pentru următoarea publicare a lotului.
+
+## 24 decembrie 2026 · Datele tale și aniversarea din calendar, local
+
+Ramură `codex/customer-profile-birthday-20261224`, bază `9845f9e`. Contul de client păstrează deconectarea obișnuită. Administrarea sesiunilor rămâne în centrul de securitate al administratorului. „Datele tale” include data opțională `dd/mm/yyyy` sub e-mail. Atât acest formular, cât și cardul Profil de cadouri scriu aceeași dată din cont. Calendarul afișează un singur eveniment anual derivat din profil, fără a duplica data sau a activa mementouri noi. Anul nu este expus în calendar. O aniversare existentă cu zi și lună rămâne utilizabilă fără completarea anului.
+
+Migrarea D1 aditivă `0164_customer_profile_birthday.sql` păstrează anul dacă a fost completat și salvează separat adresa incompletă din profil. Checkoutul folosește adresa completă salvată. Salvarea profilului acceptă câmpuri necompletate și păstrează confirmarea vizibilă. Conținutul privind datele contului a fost actualizat în RO/EN.
+
+Au trecut 1.135 teste, typecheck, lint cu avertismentul preexistent din `CarrierMark.tsx`, build și dry-run Cloudflare. Preview local cu date fictive verificat pe WebKit 390 px RO și Chromium 1440 px EN, inclusiv salvarea parțială, sincronizarea datei în ambele sensuri, actualizarea după reîncărcare și administrarea sesiunilor în admin. Capturi și script în `.local-artifacts/customer-profile-birthday-20261224/`. Migrarea a fost verificată pe schema locală 163. Producția așteaptă publicarea lotului.
+
 ## 24 decembrie 2026 · Subsoluri, melodii și Atelier, publicate
 
 [PR #224](https://github.com/AvyronTech/cutiutamagica/pull/224), merge `cddca19`, Worker `5d34ad33-7319-4004-81a6-382c5ee71701` la 100%, D1 163, plan Free. Cele opt commituri din lot sunt integrate. Producția a trecut verificarea browser RO/EN pe desktop și mobil, iar auditul sitemap și SEO confirmă 84 URL-uri canonice și zero probleme obligatorii. [Dovezi de publicare](qa/2026-12-24-storefront-melody-production-release.md). Cele șapte intrări locale care urmează păstrează detaliile implementării dinaintea lansării.

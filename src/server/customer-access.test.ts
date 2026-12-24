@@ -7,6 +7,7 @@ import { handleCustomerBilling } from "./api/customer-billing";
 import { handleCustomerRewardExtras, moderateCollection } from "./api/customer-reward-extras";
 import { handleCustomerDelivery } from "./api/customer-delivery";
 import { handleCustomerLoyalty } from "./api/customer-loyalty";
+import { handleJournalComments } from "./api/journal-comments";
 import { handlePersonalization } from "./api/personalization";
 import { handleReviewAccount } from "./review-accounts";
 import { handleAdminInventory } from "./api/admin-inventory";
@@ -337,6 +338,63 @@ describe("customer account access boundaries", () => {
   });
 });
 
+describe("public journal comments", () => {
+  it("requires a customer session, deduplicates retries, and lists only moderated comments", async () => {
+    const path = "/api/v1/journal/pisicuta-si-luna/comments";
+    const id = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+    const body = "O poveste frumoasă, cu detalii <și text simplu>.";
+    const post = (token: string | null, origin?: string) =>
+      handleJournalComments(request(path, token, "POST", { id, body }, origin), env);
+    expect((await post(null))?.status).toBe(401);
+    expect((await post(tokenA, "https://other.test"))?.status).toBe(403);
+    expect(
+      (await handleJournalComments(request(path, tokenA, "POST", { id, body: " " }), env))?.status,
+    ).toBe(400);
+    expect((await post(tokenA))?.status).toBe(201);
+    expect((await post(tokenA))?.status).toBe(200);
+    expect((await post(tokenB))?.status).toBe(409);
+    const adminPath = `/api/v1/admin/journal/comments/${id}`;
+    expect(
+      (
+        await handleJournalComments(
+          request(adminPath, tokenB, "PATCH", { status: "published" }),
+          env,
+        )
+      )?.status,
+    ).toBe(401);
+    const list = () => handleJournalComments(request(path, null), env);
+    expect(await (await list())!.json()).toEqual({ data: { comments: [], more: false } });
+    sql.prepare("UPDATE journal_comments SET status='published' WHERE id=?").run(id);
+    const published = (await list())!;
+    expect(published.headers.get("cache-control")).toBe("private, no-store");
+    expect(await published.json()).toEqual({
+      data: {
+        comments: [{ id, author: "Client a", body, createdAt: expect.any(String) }],
+        more: false,
+      },
+    });
+    expect(
+      await (await handleJournalComments(
+        request("/api/v1/journal/winter-is-coming/comments", null),
+        env,
+      ))!.json(),
+    ).toEqual({ data: { comments: [], more: false } });
+    sql.prepare("UPDATE journal_comments SET status='hidden' WHERE id=?").run(id);
+    expect(await (await list())!.json()).toEqual({ data: { comments: [], more: false } });
+    expect(
+      (await handleJournalComments(request("/api/v1/journal/unknown/comments", null), env))?.status,
+    ).toBe(404);
+    expect(
+      (
+        await handleJournalComments(
+          request("/api/v1/journal/o-melodie-pentru-o-pauza-fara-ecrane/comments", null),
+          env,
+        )
+      )?.status,
+    ).toBe(200);
+  });
+});
+
 describe("customer contact details and avatars", () => {
   const profilePath = "/api/v1/customer/profile";
   const avatarPath = profilePath + "/avatar";
@@ -368,9 +426,9 @@ describe("customer contact details and avatars", () => {
       env,
     );
     expect(forged?.status).toBe(400);
-    const missingSector = { ...details, address: { ...details.address, sector: 0 } };
+    const invalidSector = { ...details, address: { ...details.address, sector: 7 } };
     expect(
-      (await handleCustomerProfile(request(profilePath, tokenA, "PUT", missingSector), env))
+      (await handleCustomerProfile(request(profilePath, tokenA, "PUT", invalidSector), env))
         ?.status,
     ).toBe(400);
     for (const displayName of ["Client editat", "Client actualizat"]) {
@@ -405,6 +463,88 @@ describe("customer contact details and avatars", () => {
     ).toBe(200);
     expect(sql.prepare("SELECT count(*) AS n FROM customer_addresses").get()?.n).toBe(0);
     expect(sql.prepare("SELECT count(*) AS n FROM orders").get()?.n).toBe(2);
+  });
+
+  it("keeps partial profile details private and out of the checkout address", async () => {
+    const incomplete = { line1: "Strada QA", city: "București", postalCode: "012" };
+    const save = await handleCustomerProfile(
+      request(profilePath, tokenA, "PUT", {
+        displayName: "Client QA",
+        phone: "",
+        address: incomplete,
+      }),
+      env,
+    );
+    expect(save?.status).toBe(200);
+    const mine = await handleCustomerProfile(request(profilePath), env);
+    expect(await mine!.json()).toMatchObject({
+      data: { displayName: "Client QA", phone: "", address: null, addressDraft: incomplete },
+    });
+    expect(
+      await (await handleCustomerProfile(request(profilePath, tokenB), env))!.json(),
+    ).toMatchObject({ data: { address: null, addressDraft: null } });
+    const complete = await handleCustomerProfile(request(profilePath, tokenA, "PUT", details), env);
+    expect(await complete!.json()).toMatchObject({
+      data: { address: details.address, addressDraft: null },
+    });
+    const newerDraft = await handleCustomerProfile(
+      request(profilePath, tokenA, "PUT", { address: incomplete }),
+      env,
+    );
+    expect(await newerDraft!.json()).toMatchObject({
+      data: { address: details.address, addressDraft: incomplete },
+    });
+    expect(sql.prepare("SELECT COUNT(*) AS n FROM customer_addresses").get()?.n).toBe(1);
+  });
+
+  it("synchronizes both birthday save routes with one private annual calendar entry", async () => {
+    const rewards = "/api/v1/customer/rewards";
+    const birthdayPath = rewards + "/birthday";
+    const profileRequest = async (body?: unknown) =>
+      (await handleCustomerProfile(request(profilePath, tokenA, body ? "PUT" : "GET", body), env))!;
+    const dashboard = async (token = tokenA) =>
+      (await (await handleCustomerLoyalty(request(rewards, token), env))!.json()) as {
+        data: { calendar: Array<{ id: string; eventDay: number; eventMonth: number }> };
+      };
+    const updateBirthday = async (body: unknown) =>
+      (await handleCustomerLoyalty(request(birthdayPath, tokenA, "PUT", body), env))!;
+    expect((await profileRequest({ birthDate: "29/02/2001" })).status).toBe(400);
+    expect((await profileRequest({ birthDate: "01/01/9999" })).status).toBe(400);
+    expect(await (await profileRequest({ birthDate: "06/09/" })).json()).toMatchObject({
+      error: { message: "Introdu o dată de naștere validă în formatul dd/mm/yyyy." },
+    });
+    expect((await updateBirthday({ birthDate: "31/04/2001" })).status).toBe(400);
+    expect((await updateBirthday({ month: 2, day: 29 })).status).toBe(200);
+    expect(await (await profileRequest()).json()).toMatchObject({
+      data: { birthday: { day: 29, month: 2, year: null } },
+    });
+    expect((await profileRequest({ birthDate: "29/02/2000" })).status).toBe(200);
+    expect((await updateBirthday({ month: 2, day: 29 })).status).toBe(200);
+    expect(await (await profileRequest({ phone: "" })).json()).toMatchObject({
+      data: { birthday: { day: 29, month: 2, year: 2000 } },
+    });
+    expect(
+      (await dashboard()).data.calendar.filter((event) => event.id === "account-birthday"),
+    ).toEqual([
+      expect.objectContaining({
+        eventMonth: 2,
+        eventDay: 29,
+        automatic: true,
+        emailEnabled: false,
+      }),
+    ]);
+    expect((await updateBirthday({ birthDate: "06/09/1997" })).status).toBe(200);
+    expect(await (await profileRequest()).json()).toMatchObject({
+      data: { birthday: { day: 6, month: 9, year: 1997 } },
+    });
+    expect(
+      (await dashboard()).data.calendar.filter((event) => event.id === "account-birthday"),
+    ).toEqual([expect.objectContaining({ eventMonth: 9, eventDay: 6 })]);
+    expect((await dashboard(tokenB)).data.calendar.map((event) => event.id)).not.toContain(
+      "account-birthday",
+    );
+    expect((await profileRequest({ birthDate: null })).status).toBe(200);
+    expect((await dashboard()).data.calendar.map((event) => event.id)).toEqual([eventA]);
   });
 
   it("keeps uploaded avatars private and retires a replaced photo", async () => {

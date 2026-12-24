@@ -5,15 +5,20 @@ describe("dynamic llms.txt", () => {
   it("links only catalog products supplied by the public repository", () => {
     const text = renderLlmsTxt([
       {
-        slug: "hp-keeper",
-        name: "Cutiuță muzicală Harry Potter",
+        slug: "kitten",
+        name: "Cutiuță muzicală Pisicuță și Lună",
+        melody: "Can’t Help Falling in Love",
         shortDescription: "Lemn și manivelă",
         description: "Un model pentru colecție",
         availability: "available",
       },
     ]);
     expect(text).toMatch(/^# Cutiuța Magică\n>/);
-    expect(text).toContain("https://cutiutamagica.eu/produs-cutiuta-muzicala-harry-potter-hedwig");
+    expect(text).toContain("https://cutiutamagica.eu/produs-cutiuta-muzicala-pisicuta-si-luna");
+    expect(text).toContain(
+      "[Kitten and Moon Music Box](https://cutiutamagica.eu/en/music-box/pisicuta-si-luna): Melody: Can’t Help Falling in Love.",
+    );
+    expect(text).toContain("Melodie: Can’t Help Falling in Love.");
     expect(text).toContain("https://cutiutamagica.eu/cadouri/pentru-mama");
     expect(text).toContain("https://cutiutamagica.eu/sitemap.xml");
     expect(text).toContain("https://cutiutamagica.eu/sitemap.txt");
@@ -24,6 +29,7 @@ describe("dynamic llms.txt", () => {
     const text = renderLlmsTxt([
       {
         slug: "kitten",
+        melody: null,
         name: "Pisicuță\n## Injected",
         shortDescription: "[text](https://example.test)",
         description: "",

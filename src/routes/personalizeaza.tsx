@@ -1,4 +1,8 @@
-import { workshopPreviewAudioPath, workshopRoseMechanismSlug } from "@/lib/melody-title";
+import {
+  workshopPreviewAudioPath,
+  workshopRoseMechanismSlug,
+  workshopSunshineRefrainSlug,
+} from "@/lib/melody-title";
 import { JournalReadingLink } from "@/features/journal/components/JournalReadingLink";
 import { playStoreAudio, stopStoreAudio } from "@/lib/store-audio";
 import { ProductReviews } from "@/components/site/ProductReviews";
@@ -401,7 +405,7 @@ function Editor({
   const usesBundledAudio = melody === workshopRoseMechanismSlug;
   const audio = useQuery({
     queryKey: ["workshop-audio", melody],
-    enabled: !!melody && !usesBundledAudio,
+    enabled: !!melody && !usesBundledAudio && melody !== workshopSunshineRefrainSlug,
     queryFn: async () => {
       const r = await fetch(
         "/api/v1/catalog/products/" + encodeURIComponent(melody) + "/experience",
@@ -410,7 +414,9 @@ function Editor({
       return ((await r.json()) as { data: { audio: { url: string } | null } }).data.audio;
     },
   });
-  const auditionUrl = usesBundledAudio ? workshopPreviewAudioPath : audio.data?.url;
+  const auditionUrl = usesBundledAudio
+    ? workshopPreviewAudioPath
+    : (selected?.auditionUrl ?? audio.data?.url);
   const currentDraft = useMemo(
     () => ({
       body: body.slug,

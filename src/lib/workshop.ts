@@ -56,6 +56,7 @@ export type WorkshopMechanism = {
   title: string;
   verified: number;
   available: number;
+  auditionUrl?: string | null;
 };
 export type WorkshopExtra = {
   bodies?: string | null;

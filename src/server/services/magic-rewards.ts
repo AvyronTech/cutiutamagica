@@ -334,17 +334,27 @@ export async function awardMagicStarsForShare(
 export async function saveCustomerBirthday(
   db: D1Database,
   accountId: string,
-  birthday: { month: number; day: number },
+  birthday: { month: number; day: number; year?: number | null } | null,
 ) {
-  const probe = new Date(Date.UTC(2024, birthday.month - 1, birthday.day));
-  if (probe.getUTCMonth() !== birthday.month - 1 || probe.getUTCDate() !== birthday.day)
-    throw new CustomerRewardError("Data aniversării nu este validă.", 400);
+  if (birthday) {
+    const probe = new Date(0);
+    probe.setUTCFullYear(birthday.year ?? 2024, birthday.month - 1, birthday.day);
+    if (probe.getUTCMonth() !== birthday.month - 1 || probe.getUTCDate() !== birthday.day)
+      throw new CustomerRewardError("Data aniversării nu este validă.", 400);
+  }
   await db
     .prepare(
-      `UPDATE review_accounts SET birth_month=?2,birth_day=?3
+      `UPDATE review_accounts SET birth_month=?2,birth_day=?3,
+         birth_year=CASE WHEN ?5 AND birth_month=?2 AND birth_day=?3 THEN birth_year ELSE ?4 END
        WHERE id=?1 AND status='active'`,
     )
-    .bind(accountId, birthday.month, birthday.day)
+    .bind(
+      accountId,
+      birthday?.month ?? null,
+      birthday?.day ?? null,
+      birthday?.year ?? null,
+      Number(birthday !== null && birthday.year === undefined),
+    )
     .run();
   return awardBirthdayForAccount(db, accountId);
 }
@@ -448,6 +458,42 @@ export async function magicRewardsDashboard(
         .bind(account.id)
         .all<Record<string, string | number>>(),
     ]);
+  const occasion =
+    birthday?.birth_month && birthday.birth_day
+      ? { month: birthday.birth_month, day: birthday.birth_day }
+      : null;
+  const calendarEvents: MagicRewardsDashboard["calendar"] = calendar.results.map((event) => ({
+    id: String(event.id),
+    occasion: String(event.occasion),
+    personName: String(event.person_name),
+    eventMonth: Number(event.event_month),
+    eventDay: Number(event.event_day),
+    reminderDays: JSON.parse(String(event.reminder_days_json)) as number[],
+    emailEnabled: Number(event.email_enabled) === 1,
+    productSlug: event.product_slug ? String(event.product_slug) : null,
+    productName: event.product_name ? String(event.product_name) : null,
+    greetingCard: Number(event.greeting_card) === 1,
+    active: Number(event.active) === 1,
+    createdAt: String(event.created_at),
+  }));
+  if (occasion) {
+    const index = calendarEvents.findIndex(
+      (event) =>
+        Number(event.eventMonth) * 32 + Number(event.eventDay) >=
+        occasion.month * 32 + occasion.day,
+    );
+    calendarEvents.splice(index === -1 ? calendarEvents.length : index, 0, {
+      id: "account-birthday",
+      occasion: "birthday",
+      personName: "Ziua mea de naștere",
+      eventMonth: occasion.month,
+      eventDay: occasion.day,
+      reminderDays: [],
+      emailEnabled: false,
+      automatic: true,
+      active: true,
+    });
+  }
   return {
     program: {
       enabled: cfg.enabled === 1,
@@ -462,30 +508,14 @@ export async function magicRewardsDashboard(
       redeemedStars: balance?.redeemed_stars ?? 0,
     },
     activities,
-    birthday:
-      birthday?.birth_month && birthday.birth_day
-        ? { month: Number(birthday.birth_month), day: Number(birthday.birth_day) }
-        : null,
+    birthday: occasion,
     rewardEmailEnabled: birthday?.reward_email_enabled === 1,
     ledger: ledger.results,
     rewards: rewards.results,
     profile: profile
       ? { preferences: JSON.parse(profile.preferences_json), completed: profile.completed === 1 }
       : null,
-    calendar: calendar.results.map((event) => ({
-      id: String(event.id),
-      occasion: String(event.occasion),
-      personName: String(event.person_name),
-      eventMonth: Number(event.event_month),
-      eventDay: Number(event.event_day),
-      reminderDays: JSON.parse(String(event.reminder_days_json)) as number[],
-      emailEnabled: Number(event.email_enabled) === 1,
-      productSlug: event.product_slug ? String(event.product_slug) : null,
-      productName: event.product_name ? String(event.product_name) : null,
-      greetingCard: Number(event.greeting_card) === 1,
-      active: Number(event.active) === 1,
-      createdAt: String(event.created_at),
-    })),
+    calendar: calendarEvents,
   };
 }
 

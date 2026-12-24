@@ -70,9 +70,10 @@ for (const [name, engine, options] of variants.filter(
     const trackPicker = page.getByLabel("Alege melodia");
     const tracks = await trackPicker.locator("option").allTextContents();
     assert.deepEqual(tracks, [
-      "You Are My Sunshine - Refren",
+      "Can’t Help Falling in Love",
       "You Are My Sunshine",
       "La Vie en Rose",
+      "You Are My Sunshine - Refren",
       "Noapte de Halloween",
     ]);
     await trackPicker.selectOption("atelier-la-vie-en-rose");

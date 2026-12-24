@@ -12,6 +12,9 @@ import {
 } from "@/data/editorial-articles";
 import { JOURNAL_ARCHIVE_STORY_SLUG } from "@/features/journal/paths";
 import { JournalShare } from "@/features/journal/components/JournalShare";
+import { JournalComments } from "@/features/journal/components/JournalComments";
+import { JournalRelatedCarousel } from "@/features/journal/components/JournalRelatedCarousel";
+import { latestJournalArticles, JOURNAL_MAX_RELATED } from "@/features/journal/logic";
 import journalStyles from "@/features/journal/journal.css?url";
 import { SITE_ORIGIN, seoHead } from "@/lib/seo-head";
 import { safeJsonLd } from "@/lib/product-discovery";
@@ -157,6 +160,11 @@ function EditorialArticlePage() {
             </aside>
             {journalStory && (
               <div className="journal editorial-archive-share">
+                <JournalComments
+                  articleId={article.slug}
+                  articlePath={editorialArticlePath(article.slug)}
+                  lang="ro"
+                />
                 <JournalShare
                   lang="ro"
                   title={article.title}
@@ -168,10 +176,19 @@ function EditorialArticlePage() {
             )}
           </div>
         </article>
-        <section className="editorial-related" aria-labelledby="editorial-related-title">
-          <h2 id="editorial-related-title">Alte povești de citit</h2>
-          <EditorialCards articles={related} />
-        </section>
+        {journalStory ? (
+          <div className="journal">
+            <JournalRelatedCarousel
+              articles={latestJournalArticles().slice(0, JOURNAL_MAX_RELATED)}
+              lang="ro"
+            />
+          </div>
+        ) : (
+          <section className="editorial-related" aria-labelledby="editorial-related-title">
+            <h2 id="editorial-related-title">Alte povești de citit</h2>
+            <EditorialCards articles={related} />
+          </section>
+        )}
       </div>
     </>
   );

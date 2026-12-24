@@ -34,7 +34,7 @@ const processing = [
   },
   {
     title: "Contul și beneficiile alese",
-    data: "Nume afișat, e-mail, date de autentificare, telefon dacă îl adaugi, comenzi asociate și opțiunile salvate. Magic Rewards folosește activitățile eligibile, codurile de recomandare, stelele și beneficiile; pentru aniversare, doar ziua și luna. În calendar poți salva persoana, momentul anual, cutiuța planificată și opțiunea de felicitare.",
+    data: "Nume afișat, e-mail, date de autentificare, telefon și data nașterii dacă le adaugi, comenzi asociate și opțiunile salvate. Magic Rewards folosește activitățile eligibile, codurile de recomandare, stelele și beneficiile. Data nașterii rămâne în profilul tău. Calendarul și beneficiul anual Magic Rewards folosesc ziua și luna. În calendar mai poți salva persoana, momentul anual, cutiuța planificată și opțiunea de felicitare.",
     basis:
       "Furnizarea contului și a programului solicitat — art. 6 alin. (1) lit. b); prevenirea folosirii abuzive a beneficiilor — lit. f).",
   },

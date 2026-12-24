@@ -6,6 +6,7 @@ import { journalDraftSchema } from "@/features/journal/editorial-contracts";
 import { getJournalDrafts } from "@/lib/journal-editorial.functions";
 import { journalCtaProblem, journalServices } from "@/features/journal/cta";
 import type { JournalCopy, JournalBlock, JournalCta } from "@/features/journal/types";
+import { JournalCommentModeration } from "./JournalCommentModeration";
 const input =
   "mt-1 min-h-10 w-full rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-sm text-slate-100";
 const button =
@@ -166,6 +167,7 @@ export default function JournalEditor({ onSaved }: { onSaved?: () => void }) {
           documentele de indexare.
         </p>
       </header>
+      <JournalCommentModeration />
       {Boolean(data.data?.legacyCtaIssues.length) && (
         <div className="text-sm text-amber-200" role="status">
           <p>Destinații de verificat în articolele editoriale existente (gestionate în cod)</p>

@@ -46,8 +46,8 @@ export const Route = createFileRoute("/melodii")({
 
 const differences: Record<string, [string, string]> = {
   kitten: [
-    "Pisicuța, luna luminoasă și fluturii de pe capac însoțesc refrenul.",
-    "A kitten, a luminous moon and butterflies on the lid accompany the chorus.",
+    "Pisicuța, luna luminoasă și fluturii colorează interiorul capacului.",
+    "A kitten, a glowing moon and butterflies colour the inside of the lid.",
   ],
   sunshine: [
     "Mesajul «You Are My Sunshine» pe capac.",

@@ -15,7 +15,8 @@ import {
   relatedJournalArticles,
 } from "../logic";
 import type { JournalArticle, JournalBlock, JournalLang } from "../types";
-import { JournalCard } from "./JournalCard";
+import { JournalRelatedCarousel } from "./JournalRelatedCarousel";
+import { JournalComments } from "./JournalComments";
 import { JournalCtaLink, JournalIndexLink } from "./JournalLinks";
 import { JournalPicture } from "./JournalPicture";
 import { JournalShare } from "./JournalShare";
@@ -211,6 +212,12 @@ export function JournalArticlePage({
               </a>
             )}
           </div>
+          <JournalComments
+            key={`${article.id}:${lang}`}
+            articleId={article.id}
+            articlePath={journalArticlePath(article, lang)}
+            lang={lang}
+          />
           <JournalShare
             key={`${article.id}:${lang}`}
             lang={lang}
@@ -223,24 +230,7 @@ export function JournalArticlePage({
       </article>
 
       {related.length > 0 && (
-        <section
-          className="journal-section journal-related"
-          aria-labelledby="journal-related-title"
-        >
-          <header className="journal-section__head">
-            <h2 id="journal-related-title">{ui.related}</h2>
-          </header>
-          <div className="journal-related__grid">
-            {related.map((entry) => (
-              <JournalCard
-                key={entry.id}
-                lang={lang}
-                article={entry}
-                sizes="(max-width: 767px) 92vw, 460px"
-              />
-            ))}
-          </div>
-        </section>
+        <JournalRelatedCarousel key={`${article.id}:${lang}`} articles={related} lang={lang} />
       )}
       {ctaHref && (
         <aside className="journal-cta" aria-labelledby="journal-cta-title">

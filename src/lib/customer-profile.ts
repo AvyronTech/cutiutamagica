@@ -41,5 +41,35 @@ export type CustomerProfile = {
   displayName: string;
   phone: string;
   address: CustomerProfileAddress | null;
+  addressDraft: CustomerProfileAddress | null;
+  birthday: CustomerBirthday | null;
   avatar: CustomerAvatar | null;
 };
+
+export type CustomerBirthday = { day: number; month: number; year: number | null };
+
+export function formatCustomerBirthday(birthday?: CustomerBirthday | null) {
+  if (!birthday) return "";
+  const { day, month, year } = birthday;
+  return `${String(day).padStart(2, "0")}/${String(month).padStart(2, "0")}/${year === null ? "" : String(year).padStart(4, "0")}`;
+}
+
+export function parseCustomerBirthDate(value: string, today = new Date()): CustomerBirthday | null {
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value);
+  if (!match) return null;
+  const day = Number(match[1]);
+  const month = Number(match[2]);
+  const year = Number(match[3]);
+  if (!year || year > today.getFullYear()) return null;
+
+  const date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+  const todayKey = today.getFullYear() * 10_000 + (today.getMonth() + 1) * 100 + today.getDate();
+  if (
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day ||
+    year * 10_000 + month * 100 + day > todayKey
+  )
+    return null;
+  return { day, month, year };
+}

@@ -8,6 +8,7 @@ import {
   customerAvatarPresetUrl,
   customerAvatars,
   customerProfilePath,
+  formatCustomerBirthday,
   isCustomerAvatarPreset,
   type CustomerAvatar,
   type CustomerAvatarPreset,
@@ -16,6 +17,7 @@ import {
 import { isBucharest } from "@/lib/bucharest-sector";
 import { reviewApi } from "@/lib/reviews";
 import { imageDimensions } from "@/lib/workshop-image";
+import { CustomerBirthDateField } from "./CustomerBirthDateField";
 
 export function CustomerProfileAvatar({
   avatar,
@@ -106,8 +108,9 @@ export function CustomerProfilePanel({
     text: string;
     error?: boolean;
   }>();
-  const [city, setCity] = useState(profile.address?.city ?? "");
-  const [county, setCounty] = useState(profile.address?.county ?? "");
+  const savedAddress = profile.addressDraft ?? profile.address;
+  const [city, setCity] = useState(savedAddress?.city ?? "");
+  const [county, setCounty] = useState(savedAddress?.county ?? "");
   const [addressVersion, setAddressVersion] = useState(0);
   const inBucharest = isBucharest(city, county);
   const preset = profile.avatar && "preset" in profile.avatar ? profile.avatar.preset : null;
@@ -149,6 +152,7 @@ export function CustomerProfilePanel({
     const form = new FormData(event.currentTarget);
     const action = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value");
     const text = (name: string) => String(form.get(name) ?? "").trim();
+    const birthDate = text("birthDate");
     const line1 = text("address"),
       postalCode = text("postalCode");
     const address =
@@ -160,15 +164,22 @@ export function CustomerProfilePanel({
             county,
             postalCode,
             sector: Number(form.get("sector") ?? 0),
-            recipientName: profile.address?.recipientName,
-            recipientPhone: profile.address?.recipientPhone,
+            recipientName: savedAddress?.recipientName,
+            recipientPhone: savedAddress?.recipientPhone,
           };
     setBusy("details");
     setFeedback(undefined);
     try {
       const updated = await reviewApi<CustomerProfile>(customerProfilePath, {
         method: "PUT",
-        body: JSON.stringify({ displayName: text("displayName"), phone: text("phone"), address }),
+        body: JSON.stringify({
+          displayName: text("displayName"),
+          phone: text("phone"),
+          address,
+          ...(action !== "remove-address" && birthDate !== formatCustomerBirthday(profile.birthday)
+            ? { birthDate: birthDate || null }
+            : {}),
+        }),
       });
       onSave(updated);
       if (action === "remove-address") {
@@ -186,7 +197,10 @@ export function CustomerProfilePanel({
     } catch (error) {
       setFeedback({
         area: "details",
-        text: error instanceof Error ? error.message : storeText("Datele nu au putut fi salvate."),
+        text:
+          error instanceof Error
+            ? storeText(error.message)
+            : storeText("Datele nu au putut fi salvate."),
         error: true,
       });
     } finally {
@@ -294,7 +308,7 @@ export function CustomerProfilePanel({
         className="customer-profile-identity customer-profile-form"
         onSubmit={(event) => void saveDetails(event)}
       >
-        <h2>{storeText("Datele profilului")}</h2>
+        <h2>{storeText("Datele tale")}</h2>
         <fieldset disabled={busy !== null}>
           <div className="customer-profile-fields">
             <label>
@@ -303,7 +317,6 @@ export function CustomerProfilePanel({
                 name="displayName"
                 defaultValue={profile.displayName}
                 autoComplete="nickname"
-                required
                 minLength={2}
                 maxLength={60}
               />
@@ -315,7 +328,6 @@ export function CustomerProfilePanel({
                 type="tel"
                 defaultValue={profile.phone}
                 autoComplete="tel"
-                required
                 maxLength={32}
                 placeholder={storeText("07… sau +40…")}
               />
@@ -324,6 +336,10 @@ export function CustomerProfilePanel({
               {storeText("E-mail")}
               <input type="email" value={email} readOnly autoComplete="email" />
             </label>
+            <CustomerBirthDateField
+              birthday={profile.birthday}
+              className="customer-profile-fields__wide"
+            />
           </div>
         </fieldset>
         <fieldset
@@ -340,7 +356,7 @@ export function CustomerProfilePanel({
               {storeText("Stradă și număr")}
               <input
                 name="address"
-                defaultValue={profile.address?.line1}
+                defaultValue={savedAddress?.line1}
                 autoComplete="shipping street-address"
                 maxLength={300}
                 placeholder={storeText("Stradă, număr, bloc, apartament")}
@@ -369,7 +385,7 @@ export function CustomerProfilePanel({
             {inBucharest && (
               <label>
                 {storeText("Sector")}
-                <select name="sector" defaultValue={profile.address?.sector ?? 0} required>
+                <select name="sector" defaultValue={savedAddress?.sector || ""}>
                   <option value="">{storeText("Alege sectorul")}</option>
                   {[1, 2, 3, 4, 5, 6].map((sector) => (
                     <option key={sector} value={sector}>
@@ -384,20 +400,27 @@ export function CustomerProfilePanel({
               {storeText("Cod poștal")}
               <input
                 name="postalCode"
-                defaultValue={profile.address?.postalCode}
+                defaultValue={savedAddress?.postalCode}
                 autoComplete="shipping postal-code"
                 inputMode="numeric"
-                pattern="[0-9]{6}"
+                pattern="[0-9]{0,6}"
                 maxLength={6}
               />
             </label>
           </div>
         </fieldset>
+        {profile.addressDraft && (
+          <p>
+            {storeText(
+              "Adresa incompletă a fost salvată în profil. O poți completa mai târziu pentru a o folosi la livrare.",
+            )}
+          </p>
+        )}
         <div className="customer-profile-actions">
           <button type="submit" className="magic-button" disabled={busy !== null}>
             {busy === "details" ? storeText("Se salvează…") : storeText("Salvează profilul")}
           </button>
-          {profile.address && (
+          {savedAddress && (
             <button
               type="submit"
               value="remove-address"

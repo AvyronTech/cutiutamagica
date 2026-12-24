@@ -126,6 +126,30 @@ for (const kind of ["customer", "admin", "both", "invalid"]) {
         kind === "admin" ? /Bun venit, Administrator local/ : /Bun venit, Client local/,
       );
       assert.equal(await p.locator(".atelier-menu-preferences > button").count(), 3);
+      if (kind === "customer" || kind === "both") {
+        const menu = p.locator(".atelier-menu-panel");
+        const workshop = menu.locator(".atelier-menu-personalize");
+        assert.ok(
+          await workshop.evaluate((link) =>
+            link.nextElementSibling?.classList.contains("atelier-menu-journal"),
+          ),
+        );
+        const preferences = menu.locator(".atelier-menu-preferences");
+        const visibleInside = () =>
+          preferences.evaluate((node) => {
+            const viewport = node.closest("nav").getBoundingClientRect();
+            const row = node.getBoundingClientRect();
+            return row.top < viewport.bottom && row.bottom > viewport.top;
+          });
+        assert.equal(await visibleInside(), false);
+        await menu.evaluate((panel) => {
+          panel.scrollTop = panel.scrollHeight;
+        });
+        assert.equal(await visibleInside(), true);
+        await menu.evaluate((panel) => {
+          panel.scrollTop = 0;
+        });
+      }
       await p.screenshot({ path: `${output}/${kind}-menu.png` });
       if (kind === "customer") {
         await p.route("**/api/v1/reviewer/logout", (route) =>

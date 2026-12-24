@@ -2,7 +2,6 @@ import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { products } from "@/data/products.fixture";
 import { editorialArticles } from "@/data/editorial-articles";
-import storeEnglish from "@/i18n/en.json";
 import { languagePair } from "@/lib/store-languages";
 import { journalArticles, journalThemes } from "./content";
 import {
@@ -180,9 +179,8 @@ describe("conținut și teme", () => {
     for (const article of journalModelStories()) {
       const melody = products.find((product) => product.id === article.productId)?.melody ?? "";
       expect(melody).not.toBe("");
-      const english = melody === "You Are My Sunshine - Refren" ? storeEnglish[melody] : melody;
       expect(JSON.stringify(article.copy.ro.body)).toContain(melody);
-      expect(JSON.stringify(article.copy.en.body)).toContain(english);
+      expect(JSON.stringify(article.copy.en.body)).toContain(melody);
     }
   });
 
