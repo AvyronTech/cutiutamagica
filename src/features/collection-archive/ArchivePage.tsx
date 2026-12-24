@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { ArrowDown, ArrowRight, BookOpen, Clock3, Music2 } from "lucide-react";
 import { useShop } from "@/store/shop";
-import { isEnglishStore, storeHref } from "@/i18n/storefront";
+import { isEnglishStore, storeHref, storeText } from "@/i18n/storefront";
 import { productPath } from "@/lib/product-url";
 import { ProductImage } from "@/components/site/ProductImage";
 import type { Product } from "@/data/products";
@@ -138,7 +138,7 @@ function CatalogBox({
         <p>{copy.description}</p>
         {product.melody && !upcoming && (
           <p className="collection-archive__melody">
-            <Music2 size={15} aria-hidden="true" /> {product.melody}
+            <Music2 size={15} aria-hidden="true" /> {storeText(product.melody)}
           </p>
         )}
         <a className="collection-archive__text-link" href={storeHref(productPath(product.id))}>

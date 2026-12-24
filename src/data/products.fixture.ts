@@ -116,7 +116,7 @@ export const products: Product[] = [
     seoTitle: "Cutiuță muzicală cu pisicuță și manivelă | Cutiuța Magică",
     seoDescription:
       "Cutiuță muzicală din lemn cu pisicuță și lună, manivelă și mecanism vizibil. Un cadou delicat pentru iubitorii de pisici.",
-    melody: "You Are My Sunshine",
+    melody: "You Are My Sunshine - Refren",
     category: "Cadouri Speciale",
     image: "/produse/kitten/card.webp",
     gallery: [

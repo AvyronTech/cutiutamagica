@@ -105,4 +105,57 @@ describe("product-specific melody display correction", () => {
         .get(),
     ).toEqual(after);
   });
+
+  it("renames only the Kitten and Moon passage and preserves both assigned audio references", async () => {
+    const { db, sql } = database();
+    sql.exec(readFileSync(resolve("cloudflare/d1/seed/0002_vinted_catalog.sql"), "utf8"));
+    sql.exec(`UPDATE products SET description='Modelul cântă You Are My Sunshine.',
+      editorial_json='{"melody":"You Are My Sunshine"}',details_json='["Melodie: You Are My Sunshine"]'
+      WHERE id='product_kitten';
+      INSERT INTO product_media(id,product_id,media_type,source_url,title,usage_type) VALUES
+        ('qa-kitten','product_kitten','audio','/qa-kitten.wav','Kitten recording','audio'),
+        ('qa-sunshine','product_sunshine','audio','/qa-sunshine.wav','Sunshine recording','audio');
+      INSERT INTO product_audio_config(product_id,media_id,display_name) VALUES
+        ('product_kitten','qa-kitten','You Are My Sunshine'),
+        ('product_sunshine','qa-sunshine','You Are My Sunshine');`);
+    const variants = sql.prepare("SELECT * FROM product_variants ORDER BY id").all();
+    const migration = readFileSync(
+      resolve("cloudflare/d1/migrations/0162_kitten_refrain_display.sql"),
+      "utf8",
+    );
+    sql.exec(migration);
+    const readPassages = () =>
+      sql
+        .prepare(
+          "SELECT product_id,media_id,display_name,version FROM product_audio_config ORDER BY product_id",
+        )
+        .all();
+    const passages = readPassages();
+    expect(passages).toMatchObject([
+      {
+        product_id: "product_kitten",
+        media_id: "qa-kitten",
+        display_name: "You Are My Sunshine - Refren",
+      },
+      {
+        product_id: "product_sunshine",
+        media_id: "qa-sunshine",
+        display_name: "You Are My Sunshine",
+      },
+    ]);
+    const catalog = await listPublicCatalog(db);
+    expect(catalog.find(({ slug }) => slug === "kitten")).toMatchObject({
+      melody: "You Are My Sunshine - Refren",
+      description: "Modelul cântă You Are My Sunshine - Refren.",
+    });
+    expect(catalog.find(({ slug }) => slug === "sunshine")?.melody).toBe("You Are My Sunshine");
+    expect(sql.prepare("SELECT * FROM product_variants ORDER BY id").all()).toEqual(variants);
+    const copy = sql.prepare(
+      "SELECT description, details_json, editorial_json, version FROM products WHERE id='product_kitten'",
+    );
+    const revised = copy.get();
+    sql.exec(migration);
+    expect(readPassages()).toEqual(passages);
+    expect(copy.get()).toEqual(revised);
+  });
 });

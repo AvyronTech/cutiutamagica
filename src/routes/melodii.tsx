@@ -40,8 +40,8 @@ export const Route = createFileRoute("/melodii")({
 
 const differences: Record<string, [string, string]> = {
   kitten: [
-    "Pisicuța, luna luminoasă și fluturii de pe capac.",
-    "A kitten, a luminous moon and butterflies on the lid.",
+    "Pisicuța, luna luminoasă și fluturii de pe capac însoțesc refrenul.",
+    "A kitten, a luminous moon and butterflies on the lid accompany the chorus.",
   ],
   sunshine: [
     "Mesajul «You Are My Sunshine» pe capac.",
@@ -115,7 +115,7 @@ function MelodiesPage() {
             <div className="melody-group__heading">
               <Music2 aria-hidden size={24} />
               <div>
-                <h3 id={`melody-${encodeURIComponent(group.key)}`}>{group.title}</h3>
+                <h3 id={`melody-${encodeURIComponent(group.key)}`}>{storeText(group.title)}</h3>
                 <p>
                   {group.products.length > 1
                     ? text(

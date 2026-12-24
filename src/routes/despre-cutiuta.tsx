@@ -166,8 +166,8 @@ function AboutBox() {
                 ? "Kitten and Moon — an illustration in wood"
                 : "Pisicuță și Lună — o ilustrație în lemn",
               text: en
-                ? "The honey-toned wood, dark finger joints and engraved leaves frame the kitten beneath the stars. A turn of the silver crank brings You Are My Sunshine to life."
-                : "Lemnul în nuanțe de miere, îmbinările închise și frunzele gravate încadrează pisicuța dintre stele. O rotire a manivelei argintii aduce la viață melodia You Are My Sunshine.",
+                ? "The honey-toned wood, dark finger joints and engraved leaves frame the kitten beneath the stars. A turn of the silver crank plays the chorus of You Are My Sunshine."
+                : "Lemnul în nuanțe de miere, îmbinările închise și frunzele gravate încadrează pisicuța dintre stele. O rotire a manivelei argintii redă refrenul din You Are My Sunshine.",
               alt: en
                 ? "Editorial view of the Kitten and Moon music box with engraved wood and hand crank"
                 : "Cadru editorial cu modelul Pisicuță și Lună, lemn gravat și manivelă",
