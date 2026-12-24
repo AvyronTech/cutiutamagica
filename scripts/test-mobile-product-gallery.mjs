@@ -63,81 +63,41 @@ for (const [name, width, engine, english, reduced] of [
       photos.evaluateAll((nodes) =>
         nodes.findIndex((n) => n.getAttribute("aria-pressed") === "true"),
       );
-    const layout = await main.evaluate((n) => {
-      const r = n.getBoundingClientRect(),
-        m = n.querySelector(".product-gallery-melody").getBoundingClientRect(),
-        b = n.querySelector(".limited-edition-seal").getBoundingClientRect(),
-        a = n.querySelector(".product-gallery-autoplay")?.getBoundingClientRect();
-      const intersects = (x, y) =>
-        x.left < y.right && x.right > y.left && x.top < y.bottom && x.bottom > y.top;
-      return {
-        bottomGap: r.bottom - m.bottom,
-        leftGap: m.left - r.left,
-        topGap: m.top - r.top,
-        badgeOverlap: intersects(m, b),
-        controlOverlap: a ? intersects(m, a) : false,
-      };
-    });
+    const bounds = await main.boundingBox();
+    assert.ok(bounds.width <= width - 32, "main image must fit its column");
     if (width < 768) {
-      const bounds = await main.boundingBox();
-      assert.ok(bounds.width <= width - 32, "main image must fit the mobile column");
       assert.ok(Math.abs(bounds.x + bounds.width / 2 - width / 2) < 2, "main image stays centered");
-      assert.ok(layout.bottomGap >= 8 && layout.bottomGap <= 18);
-      assert.ok(layout.leftGap >= 8 && layout.leftGap <= 18);
-      assert.equal(layout.badgeOverlap, false);
-      assert.equal(layout.controlOverlap, false);
       const y = await photos.evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().y));
       assert.ok(Math.max(...y) - Math.min(...y) < 1, "thumbnails must stay on one row");
       assert.equal(await row.evaluate((n) => getComputedStyle(n).display), "flex");
     } else {
-      assert.ok(layout.topGap >= 12 && layout.topGap <= 20);
       assert.equal(await row.evaluate((n) => getComputedStyle(n).display), "grid");
     }
-    const autoplay = p.locator(".product-gallery-autoplay");
-    if (!reduced) {
-      if (engine !== webkit) {
-        await autoplay.click({ force: true });
-        assert.equal(await autoplay.getAttribute("aria-pressed"), "true");
-        await p.clock.pauseAt(new Date((await p.evaluate(() => Date.now())) + 100));
-        await autoplay.click({ force: true });
-      }
-      await p.mouse.move(0, 0);
-      await settle();
-      const advance = async (ms) => {
-        if (engine === webkit) await new Promise((resolve) => setTimeout(resolve, ms));
-        else await p.clock.runFor(ms);
-        await settle();
-      };
-      assert.equal(await active(), 0);
-      await advance(engine === webkit ? 9000 : width < 768 ? 9900 : 11900);
-      assert.equal(await active(), 0);
-      await advance(engine === webkit ? 1500 : 200);
-      assert.equal(await active(), 1);
-      await advance(engine === webkit ? 3500 : 4800);
-      assert.equal(await active(), 1);
-      await advance(engine === webkit ? 1200 : 200);
-      assert.equal(await active(), 2);
-      if (width < 768 && engine !== webkit) {
-        for (let i = 3; i <= count; i++) {
-          await advance(5000);
-          assert.equal(await active(), i % count);
-        }
-        await advance(5000);
-        assert.equal(await active(), 1, "after wrapping, the first photo must last five seconds");
-      }
-      await autoplay.click({ force: true });
-      const paused = await active();
-      await advance(engine === webkit ? 5500 : 10000);
-      assert.equal(await active(), paused);
-      if (engine !== webkit) await p.clock.resume();
-    } else {
-      assert.equal(await autoplay.count(), 0);
-      if (engine !== webkit)
-        await p.clock.pauseAt(new Date((await p.evaluate(() => Date.now())) + 100));
-      await p.clock.runFor(16000);
-      assert.equal(await active(), 0);
-      if (engine !== webkit) await p.clock.resume();
+    assert.equal(await main.locator("button").count(), 1, "the image has only its zoom control");
+    assert.equal(await p.locator(".product-gallery-autoplay").count(), 0);
+    assert.equal(await active(), 0);
+    if (engine === webkit) await p.waitForTimeout(13_000);
+    else await p.clock.runFor(13_000);
+    assert.equal(await active(), 0, "the image does not advance without interaction");
+    const trigger = main.locator(".product-main-visual__trigger");
+    if (width < 768) {
+      await trigger.dispatchEvent("pointerdown", {
+        pointerType: "touch",
+        clientX: 260,
+        clientY: 100,
+      });
+      await trigger.dispatchEvent("pointerup", {
+        pointerType: "touch",
+        clientX: 110,
+        clientY: 102,
+      });
+      assert.equal(await active(), 1, "swipe still moves the gallery");
     }
+    await trigger.focus();
+    await p.keyboard.press("Enter");
+    await p.getByRole("dialog").waitFor();
+    await p.keyboard.press("Escape");
+    await p.getByRole("dialog").waitFor({ state: "hidden" });
     const scrollBefore = await p.evaluate(() => scrollY);
     await photos.last().evaluate((n) => n.click());
     await new Promise((resolve) => setTimeout(resolve, 600));
@@ -155,9 +115,8 @@ for (const [name, width, engine, english, reduced] of [
     results.push({
       name,
       count,
-      layout,
-      initialDelay: width < 768 ? 10000 : 12000,
-      nextDelay: 5000,
+      autoplay: false,
+      width,
       reduced,
       errors,
     });

@@ -1,3 +1,13 @@
+## 24 decembrie 2026 · Galerie manuală și stocurile din Atelier, local
+
+Galeria comună de produs păstrează imaginea selectată până la o glisare, o selecție de miniatură sau navigarea în zoom. Comutatorul de rotație automată din colțul imaginii a fost eliminat împreună cu temporizatorul. Test Drive rămâne în zona dedicată audiției, iar vederea 360° rămâne pe miniatura ei.
+
+În Admin → Cutiuțe Personalizate → Stocuri și melodii, vederea separă cutiuțele și mecanismele dedicate pe SKU, cu titlul melodiei, starea audiției și compatibilitățile verificate. Cutiuța donatoare folosește un singur sold D1. Piesele Extra Magie și consumabilele își păstrează soldurile și rețetele din Atelier. Cantitățile fizice, rezervate, disponibile și consumul înregistrat au surse distincte. Un sold absent apare ca necunoscut, iar stocul de siguranță este afișat unde se aplică. Fișele de stoc și material deschid editoarele existente.
+
+Vederea detaliată folosește permisiunea `inventory.read` în plus față de accesul la configurările Atelierului. Nu există migrare nouă, ajustare de stoc live, modificare a regulilor de checkout sau configurare externă. Lotul rămâne local pentru următoarea publicare.
+
+Au trecut 1.153 de teste în 149 de fișiere, typecheck, lint (avertismentul preexistent din `CarrierMark.tsx`), build și Wrangler dry-run. În preview, 18 pagini de produs au doar controlul de zoom pe imagine. Șase probe de galerie acoperă selecția manuală, glisarea, mărirea și preferința de mișcare redusă. Adminul a fost verificat în WebKit 390 px și Chromium 1440 px, inclusiv soldurile independente, accesul după permisiuni și deschiderea fișei de material. Capturi și rezultate în `.local-artifacts/workshop-stock-gallery/`.
+
 ## 24 decembrie 2026 · Două audiții Can’t Help Falling in Love, local
 
 Pisicuță și Lună are o înregistrare nouă de 15 secunde și un stoc fizic de 20 în migrarea `0166_product_falling_in_love_audio.sql`. Titlul este actualizat în catalog, fișa produsului, Melodii, Jurnal, enciclopedie și exemplele de pe paginile Despre cutiuță și Corporate, în RO/EN. Modelul omonim cu inimă primește propriul Test Drive și aceeași audiție din pagina Melodii. SKU-urile și linkurile păstrează valorile existente.

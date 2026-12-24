@@ -20374,20 +20374,6 @@ body:has(.chat-widget[data-open="true"]) .floating-contacts {
     animation: none;
   }
 }
-.product-gallery-autoplay {
-  position: absolute;
-  bottom: 10px;
-  right: 10px;
-  z-index: 20;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border: 1px solid #ffffff40;
-  border-radius: 50%;
-  color: #fff5e1;
-  background: #1b1713d9;
-}
 .product-main-visual > button {
   animation: product-photo-reveal 420ms ease-out;
 }

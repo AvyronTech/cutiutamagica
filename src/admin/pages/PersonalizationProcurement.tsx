@@ -20,7 +20,8 @@ const productionLabel = {
 } as const;
 
 export default function PersonalizationProcurement({ orderId }: { orderId?: string }) {
-  const canSeeSettings = useContext(AdminAccessContext).includes("catalog.read");
+  const permissions = useContext(AdminAccessContext);
+  const canSeeSettings = permissions.includes("catalog.read");
   const load = useServerFn(getPersonalizationProcurement);
   const queryClient = useQueryClient();
   const [error, setError] = useState("");
@@ -76,6 +77,14 @@ export default function PersonalizationProcurement({ orderId }: { orderId?: stri
           >
             Deschide configuratorul <ExternalLink className="inline h-3.5 w-3.5" />
           </a>
+          {canSeeSettings && permissions.includes("inventory.read") && (
+            <a
+              href="#stocuri-atelier"
+              className="rounded-lg border border-slate-600 px-3 py-2 text-slate-200"
+            >
+              Stocuri și melodii
+            </a>
+          )}
           {canSeeSettings && (
             <a
               href="#configurari-atelier"

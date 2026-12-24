@@ -1,3 +1,4 @@
+import { readWorkshopStockOverview } from "../db/workshop-stock.repository";
 import { savedManualWorkshopPhotoKey } from "../services/workshop-framing";
 import { withCartFragrance, workshopCartSelectionsSql } from "../services/cart-fragrance";
 import type { WorkshopUnit } from "@/lib/workshop-dossier";
@@ -398,8 +399,12 @@ export async function handleWorkshopProduction(request: Request, env: Env) {
             "SELECT a.* FROM studio_print_profiles a WHERE version=(SELECT max(version) FROM studio_print_profiles WHERE material=a.material) ORDER BY material",
           ),
         ]);
+      const stockOverview = admin.permissions?.includes("inventory.read")
+        ? await readWorkshopStockOverview(env.DB)
+        : null;
       return reviewJson({
         data: {
+          stockOverview,
           materials: materials.results,
           recipes: recipes.results,
           printProfiles: printProfiles.results,
