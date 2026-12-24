@@ -67,6 +67,19 @@ for (const [name, engine, options] of variants.filter(
       camera = page.getByLabel("Perspectivă");
     await model.waitFor();
     assert.equal(await model.inputValue(), "kitten");
+    const trackPicker = page.getByLabel("Alege melodia");
+    const tracks = await trackPicker.locator("option").allTextContents();
+    assert.deepEqual(tracks, [
+      "You Are My Sunshine - Refren",
+      "You Are My Sunshine",
+      "La Vie en Rose",
+      "Noapte de Halloween",
+    ]);
+    await trackPicker.selectOption("atelier-la-vie-en-rose");
+    assert.equal(
+      await page.locator(".work-melody-choice audio").getAttribute("src"),
+      "/audio/la-vie-en-rose-atelier.m4a",
+    );
     const ready = page.getByRole("button", { name: "Închide capacul" });
     await page.getByRole("button", { name: "Explorează în 3D" }).waitFor();
     assert.equal(await page.locator(".work-canvas canvas").count(), 0);
@@ -120,6 +133,7 @@ for (const [name, engine, options] of variants.filter(
     if ((await audio.count()) && engine === chromium) {
       assert.ok(
         await audio.evaluate(async (e) => {
+          e.muted = true;
           await e.play();
           e.pause();
           return e.duration > 0 && e.paused;

@@ -5,7 +5,10 @@
   "compatibility_date": "2026-09-14",
   "compatibility_flags": ["nodejs_compat"],
   "main": "src/server.ts",
-  "assets": { "binding": "ASSETS", "run_worker_first": ["/sitemap-guides.xml"] },
+  "assets": {
+    "binding": "ASSETS",
+    "run_worker_first": ["/sitemap-guides.xml", "/audio/la-vie-en-rose-atelier.m4a"],
+  },
   "workers_dev": true,
   "observability": {
     "enabled": true,
@@ -73,7 +76,10 @@
   ],
   "env": {
     "production": {
-      "assets": { "binding": "ASSETS", "run_worker_first": ["/sitemap-guides.xml"] },
+      "assets": {
+        "binding": "ASSETS",
+        "run_worker_first": ["/sitemap-guides.xml", "/audio/la-vie-en-rose-atelier.m4a"],
+      },
       "version_metadata": { "binding": "RELEASE_VERSION" },
       "name": "cutiuta-magica-store",
       "account_id": "51abbee1bab5f1fc9bfbfd9dcea5f3dc",

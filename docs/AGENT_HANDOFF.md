@@ -1,3 +1,11 @@
+## 24 decembrie 2026 · La Vie en Rose în Atelier, local
+
+Continuare pe `codex/footer-information-link-20261224`. Selectorul Atelier păstrează cele trei opțiuni existente, afișează „You Are My Sunshine - Refren” în RO și „You Are My Sunshine - Chorus” în EN, introduce „La Vie en Rose” și așază „Noapte de Halloween” la final. Migrarea aditivă `0163_atelier_la_vie_en_rose_mechanism.sql` înregistrează un singur lot confirmat de trei mecanisme `CM-MECH-LVER`, comun corpurilor bej și negru. Mecanismul nu este listat ca produs public. Disponibilitatea și configurațiile folosesc verificările Atelier existente.
+
+Audiția de 15 secunde provine exclusiv din înregistrarea furnizată. Au fost eliminate pauzele de la capete și reduse zgomotele; tempo-ul a crescut cu aproximativ 23%, cu păstrarea înălțimii notelor. Se încarcă la cerere prin playerul existent. Ruta fișierului răspunde la cereri de interval pentru WebKit. [Limitarea Cloudflare Static Assets](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/)
+
+Verificate în preview local cu date fictive ambele configurații salvate, redarea completă în WebKit mobil RO și Chrome desktop EN, absența din catalog și răspunsurile HTTP 200 / 206 / 416 pentru audiție. Pe copia D1, migrarea păstrează ofertele și stocurile existente; reluarea nu resetează cantitatea și nu dublează recepția. Testul integrat confirmă că epuizarea mecanismului oprește ambele combinații. Au trecut testele țintite, typecheck, lint, build și dry-run. Capturile și masterul WAV se află în `.local-artifacts/atelier-la-vie-en-rose-20261224/`. Pregătit pentru următoarea publicare cumulativă.
+
 ## 24 decembrie 2026 · Refren distinct pentru Pisicuță și Lună, local
 
 Continuare cumulativă pe `codex/footer-information-link-20261224`, după `527788b`. Migrarea aditivă `0162_kitten_refrain_display.sql` corectează `product_audio_config` și textele produsului Pisicuță și Lună, cu invalidare prin reviziile SEO existente. În RO, „You Are My Sunshine - Refren”; în EN, „You Are My Sunshine - Chorus”. Modelul You Are My Sunshine are propria înregistrare și propriul grup pe Melodii. Rezolvarea exactă a titlurilor elimină „Aceeași melodie, alt model” de pe ambele fișe. Istoricul comenzilor, SKU-urile, URL-urile, stocul și referințele media din D1 sunt conservate.

@@ -34,6 +34,45 @@ export function parseMediaRangeHeader(value: string | null, size: number): Media
   return { start, end, length: end - start + 1 };
 }
 
+/** Static Assets does not serve byte ranges, which WebKit needs for the bundled clip. */
+export async function serveBundledWorkshopAudio(request: Request, assets: Pick<Fetcher, "fetch">) {
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return new Response(null, { status: 405, headers: { allow: "GET, HEAD" } });
+  }
+  const assetHeaders = new Headers(request.headers);
+  assetHeaders.delete("range");
+  assetHeaders.delete("if-range");
+  assetHeaders.delete("accept-encoding");
+  const source = await assets.fetch(
+    new Request(request.url, { method: request.method, headers: assetHeaders }),
+  );
+  if (source.status !== 200) return source;
+
+  const headers = new Headers(source.headers);
+  headers.set("content-type", "audio/mp4");
+  headers.set("accept-ranges", "bytes");
+  const rangeHeader = request.headers.get("range");
+  const ifRange = request.headers.get("if-range");
+  if (
+    request.method === "HEAD" ||
+    !rangeHeader ||
+    (ifRange && ifRange !== headers.get("etag") && ifRange !== headers.get("last-modified"))
+  ) {
+    return new Response(source.body, { headers });
+  }
+
+  const bytes = await source.arrayBuffer();
+  const range = parseMediaRangeHeader(rangeHeader, bytes.byteLength);
+  if (!range) {
+    headers.set("content-range", `bytes */${bytes.byteLength}`);
+    headers.set("content-length", "0");
+    return new Response(null, { status: 416, headers });
+  }
+  headers.set("content-range", `bytes ${range.start}-${range.end}/${bytes.byteLength}`);
+  headers.set("content-length", String(range.length));
+  return new Response(bytes.slice(range.start, range.end + 1), { status: 206, headers });
+}
+
 function mediaId(pathname: string): string | null {
   if (!pathname.startsWith("/media/")) return null;
   const id = decodeURIComponent(pathname.slice("/media/".length));

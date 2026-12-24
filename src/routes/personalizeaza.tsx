@@ -1,3 +1,4 @@
+import { workshopPreviewAudioPath, workshopRoseMechanismSlug } from "@/lib/melody-title";
 import { JournalReadingLink } from "@/features/journal/components/JournalReadingLink";
 import { playStoreAudio, stopStoreAudio } from "@/lib/store-audio";
 import { ProductReviews } from "@/components/site/ProductReviews";
@@ -397,9 +398,10 @@ function Editor({
   const lockerReference = shipping?.lockerPriceBani;
   const hasExterior = extraIds.includes("studio-exterior"),
     p = body.profile;
+  const usesBundledAudio = melody === workshopRoseMechanismSlug;
   const audio = useQuery({
     queryKey: ["workshop-audio", melody],
-    enabled: !!melody,
+    enabled: !!melody && !usesBundledAudio,
     queryFn: async () => {
       const r = await fetch(
         "/api/v1/catalog/products/" + encodeURIComponent(melody) + "/experience",
@@ -408,6 +410,7 @@ function Editor({
       return ((await r.json()) as { data: { audio: { url: string } | null } }).data.audio;
     },
   });
+  const auditionUrl = usesBundledAudio ? workshopPreviewAudioPath : audio.data?.url;
   const currentDraft = useMemo(
     () => ({
       body: body.slug,
@@ -813,7 +816,7 @@ function Editor({
             inside={inside}
             outside={hasExterior ? outside : null}
             playing={playing}
-            audioAvailable={!!audio.data?.url}
+            audioAvailable={!!auditionUrl}
             onCrank={toggleMelody}
           />
         </div>
@@ -889,7 +892,7 @@ function Editor({
                     </select>
                   </span>
                 </label>
-                {audio.data?.url ? (
+                {auditionUrl ? (
                   <>
                     <audio
                       key={melody}
@@ -900,7 +903,7 @@ function Editor({
                         setProgress(a.duration ? a.currentTime / a.duration : 0);
                       }}
                       preload="none"
-                      src={audio.data.url}
+                      src={auditionUrl}
                       onPlay={() => setPlaying(true)}
                       onPause={() => setPlaying(false)}
                       onEnded={() => {
