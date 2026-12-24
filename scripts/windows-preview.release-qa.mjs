@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
 import { Readable } from "node:stream";
-import { existsSync, mkdirSync, readdirSync, readFileSync, copyFileSync, statSync } from "node:fs";
+import { rmSync, existsSync, mkdirSync, readdirSync, readFileSync, copyFileSync, statSync } from "node:fs";
 import { resolve, join, relative, extname, isAbsolute } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
@@ -62,9 +62,14 @@ let runtime=new Miniflare(config);
 await (await runtime.getD1Database("DB")).prepare("SELECT 1").first();
 await runtime.dispose();
 const stateDir=join(state,"d1","miniflare-D1DatabaseObject");
-copyFileSync(fixture,join(stateDir,readdirSync(stateDir).find((f)=>/^[a-f\d]{64}\.sqlite$/.test(f))));
+const target=join(stateDir,readdirSync(stateDir).find((f)=>/^[a-f\d]{64}\.sqlite$/.test(f)));
+for (const suffix of ["-wal","-shm"]) rmSync(target+suffix,{force:true});
+copyFileSync(fixture,target);
 runtime=new Miniflare(config);
 await runtime.ready;
+const catalog = await (await runtime.getD1Database("DB")).prepare("SELECT COUNT(*) AS count FROM products").first();
+if (catalog.count < 6) throw new Error("Missing synthetic products in Miniflare");
+console.log("Synthetic catalog items: " + catalog.count);
 const server=createServer(async(req,res)=>{
   try{
     const url=origin+req.url;

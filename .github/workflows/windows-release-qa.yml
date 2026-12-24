@@ -11,6 +11,8 @@ jobs:
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 5
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
@@ -21,8 +23,13 @@ jobs:
           CLOUDFLARE_ENV: production
       - name: Validate Windows desktop and the bilingual audio and product flow
         shell: pwsh
+        env:
+          QA_CANDIDATE_COMMIT: 2a61cffad2f564dcd329e2ca137f24e4ff2d6185
         run: |
-          Write-Host "Candidate source commit: $(git rev-parse HEAD^)"
+          git merge-base --is-ancestor $env:QA_CANDIDATE_COMMIT HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Candidate source commit is absent' }
+          if (git diff --name-only $env:QA_CANDIDATE_COMMIT HEAD -- src cloudflare package.json package-lock.json) { throw 'Runtime diverges from release candidate' }
+          Write-Host "Candidate source commit: $env:QA_CANDIDATE_COMMIT"
           node -p "process.platform + ' ' + process.arch"
           $edge = Join-Path ${env:ProgramFiles(x86)} 'Microsoft\Edge\Application\msedge.exe'
           if (Test-Path $edge) {
@@ -50,6 +57,7 @@ jobs:
             node scripts/device-matrix.release-qa.mjs
             if ($LASTEXITCODE -ne 0) { throw 'Windows viewport and SEO checks failed' }
           } finally {
-            Get-Content preview.err -Tail 10
+            Get-Content preview.out -Tail 12
+            Get-Content preview.err -TotalCount 28
             if (-not $process.HasExited) { Stop-Process -Id $process.Id }
           }
