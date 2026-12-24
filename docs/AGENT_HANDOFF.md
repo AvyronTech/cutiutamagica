@@ -1,3 +1,7 @@
+## 24 decembrie 2026 · Subsoluri, melodii și Atelier, publicate
+
+[PR #224](https://github.com/AvyronTech/cutiutamagica/pull/224), merge `cddca19`, Worker `5d34ad33-7319-4004-81a6-382c5ee71701` la 100%, D1 163, plan Free. Cele opt commituri din lot sunt integrate. Producția a trecut verificarea browser RO/EN pe desktop și mobil, iar auditul sitemap și SEO confirmă 84 URL-uri canonice și zero probleme obligatorii. [Dovezi de publicare](qa/2026-12-24-storefront-melody-production-release.md). Cele șapte intrări locale care urmează păstrează detaliile implementării dinaintea lansării.
+
 ## 24 decembrie 2026 · Subsoluri contextuale, local
 
 Jurnalul are un selector vizibil Română–English, acces spre cutiuțe, melodii, arhivă și ghiduri, plus contact și informațiile legale. Articolele trimit la traducerea publicată; când lipsește o pereche, butonul indică explicit ediția Jurnalului în cealaltă limbă. URL-urile pereche păstrează query și fragmentul. Subsolul editorial nu afișează moneda ori cursul.
