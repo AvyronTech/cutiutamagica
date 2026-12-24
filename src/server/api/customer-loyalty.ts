@@ -1,4 +1,5 @@
 import { safeErrorMetadata } from "@/server/security/logging";
+import { parseCustomerBirthDate } from "@/lib/customer-profile";
 import { z } from "zod";
 import { boundedJson } from "./bounded-json";
 import { currentReviewer, reviewJson } from "../review-accounts";
@@ -52,6 +53,7 @@ const birthdaySchema = z
     month: z.number().int().min(1).max(12),
     day: z.number().int().min(1).max(31),
   })
+  .strict()
   .refine(
     ({ month, day }) => {
       const date = new Date(Date.UTC(2024, month - 1, day));
@@ -59,6 +61,10 @@ const birthdaySchema = z
     },
     { message: "Data aniversării nu este validă." },
   );
+const birthdayUpdateSchema = z.union([
+  z.object({ birthDate: z.string().max(10).nullable() }).strict(),
+  birthdaySchema,
+]);
 const shareSchema = z.object({
   channel: z.enum(["native", "facebook", "linkedin", "pinterest", "x", "bluesky"]),
   productId: z
@@ -166,7 +172,17 @@ export async function handleCustomerLoyalty(request: Request, env: Env): Promise
       return reviewJson({ data: await redeemMagicStars(env.DB, account.id, fromCart) }, 201);
     }
     if (url.pathname === "/api/v1/customer/rewards/birthday" && request.method === "PUT") {
-      const data = birthdaySchema.parse(await boundedJson(request, 2_000));
+      const data = birthdayUpdateSchema.parse(await boundedJson(request, 2_000));
+      if ("birthDate" in data) {
+        const birthday = data.birthDate ? parseCustomerBirthDate(data.birthDate) : null;
+        if (data.birthDate !== null && !birthday)
+          throw new CustomerRewardError(
+            "Introdu o dată de naștere validă în formatul dd/mm/yyyy.",
+            400,
+          );
+        await saveCustomerBirthday(env.DB, account.id, birthday);
+        return reviewJson({ data: { saved: true, birthday } });
+      }
       await saveCustomerBirthday(env.DB, account.id, data);
       return reviewJson({ data: { saved: true } });
     }

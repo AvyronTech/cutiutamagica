@@ -1,3 +1,11 @@
+## 24 decembrie 2026 · Datele tale și aniversarea din calendar, local
+
+Ramură `codex/customer-profile-birthday-20261224`, bază `9845f9e`. Contul de client păstrează deconectarea obișnuită. Administrarea sesiunilor rămâne în centrul de securitate al administratorului. „Datele tale” include data opțională `dd/mm/yyyy` sub e-mail. Atât acest formular, cât și cardul Profil de cadouri scriu aceeași dată din cont. Calendarul afișează un singur eveniment anual derivat din profil, fără a duplica data sau a activa mementouri noi. Anul nu este expus în calendar. O aniversare existentă cu zi și lună rămâne utilizabilă fără completarea anului.
+
+Migrarea D1 aditivă `0164_customer_profile_birthday.sql` păstrează anul dacă a fost completat și salvează separat adresa incompletă din profil. Checkoutul folosește adresa completă salvată. Salvarea profilului acceptă câmpuri necompletate și păstrează confirmarea vizibilă. Conținutul privind datele contului a fost actualizat în RO/EN.
+
+Au trecut 1.135 teste, typecheck, lint cu avertismentul preexistent din `CarrierMark.tsx`, build și dry-run Cloudflare. Preview local cu date fictive verificat pe WebKit 390 px RO și Chromium 1440 px EN, inclusiv salvarea parțială, sincronizarea datei în ambele sensuri, actualizarea după reîncărcare și administrarea sesiunilor în admin. Capturi și script în `.local-artifacts/customer-profile-birthday-20261224/`. Migrarea a fost verificată pe schema locală 163. Producția așteaptă publicarea lotului.
+
 ## 24 decembrie 2026 · Subsoluri, melodii și Atelier, publicate
 
 [PR #224](https://github.com/AvyronTech/cutiutamagica/pull/224), merge `cddca19`, Worker `5d34ad33-7319-4004-81a6-382c5ee71701` la 100%, D1 163, plan Free. Cele opt commituri din lot sunt integrate. Producția a trecut verificarea browser RO/EN pe desktop și mobil, iar auditul sitemap și SEO confirmă 84 URL-uri canonice și zero probleme obligatorii. [Dovezi de publicare](qa/2026-12-24-storefront-melody-production-release.md). Cele șapte intrări locale care urmează păstrează detaliile implementării dinaintea lansării.

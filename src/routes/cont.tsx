@@ -35,7 +35,12 @@ import {
   CustomerProfileAvatar,
   CustomerProfilePanel,
 } from "@/components/site/CustomerProfilePanel";
-import { customerProfilePath, type CustomerProfile } from "@/lib/customer-profile";
+import {
+  customerProfilePath,
+  formatCustomerBirthday,
+  type CustomerBirthday,
+  type CustomerProfile,
+} from "@/lib/customer-profile";
 import { AccountReviewCarousel } from "@/components/site/CustomerRewardExtras";
 import { CustomerDeliveryPreferences } from "@/components/site/CustomerDeliveryPreferences";
 import { CustomerMagicCenter } from "@/components/site/CustomerMagicCenter";
@@ -220,6 +225,17 @@ function CustomerAccount() {
     if (!account.data || !isCurrentCustomer(queryClient, updated.accountId)) return;
     queryClient.setQueryData(["customer-profile", updated.accountId], updated);
     updateCurrentCustomer(queryClient, { ...account.data, displayName: updated.displayName });
+    if (formatCustomerBirthday(profile.data?.birthday) !== formatCustomerBirthday(updated.birthday))
+      void queryClient.invalidateQueries({
+        queryKey: ["customer", updated.accountId, "magic-center"],
+      });
+  }
+
+  function saveBirthdayInAccount(accountId: string, birthday: CustomerBirthday | null) {
+    if (!isCurrentCustomer(queryClient, accountId)) return;
+    queryClient.setQueryData<CustomerProfile>(["customer-profile", accountId], (current) =>
+      current ? { ...current, birthday } : current,
+    );
   }
 
   async function saveCustomerPassword(event: React.FormEvent<HTMLFormElement>) {
@@ -289,10 +305,10 @@ function CustomerAccount() {
     }
   }
 
-  async function logout(allDevices = false) {
+  async function logout() {
     setBusy(true);
     try {
-      await reviewApi(allDevices ? "/api/v1/reviewer/logout-all" : "/api/v1/reviewer/logout", {
+      await reviewApi("/api/v1/reviewer/logout", {
         method: "POST",
       });
       await clearCustomerSession(queryClient);
@@ -702,24 +718,6 @@ function CustomerAccount() {
             </form>
           )}
         </details>
-
-        <details className="customer-security customer-security--compact">
-          <summary>
-            <span>
-              <h2>{storeText("Dispozitive conectate")}</h2>
-              <small>{storeText("Închide sesiunile contului de pe toate dispozitivele.")}</small>
-            </span>
-            <ChevronDown size={18} aria-hidden />
-          </summary>
-          <button
-            type="button"
-            className="customer-signout customer-signout--light"
-            disabled={busy}
-            onClick={() => void logout(true)}
-          >
-            {storeText("Deconectare de pe toate dispozitivele")}
-          </button>
-        </details>
       </section>
 
       {section === "cadouri" && (
@@ -771,7 +769,13 @@ function CustomerAccount() {
           </Link>
         </section>
       )}
-      <CustomerMagicCenter key={account.data.id} accountId={account.data.id} section={section} />
+      <CustomerMagicCenter
+        key={account.data.id}
+        accountId={account.data.id}
+        section={section}
+        birthday={profile.data?.birthday}
+        onBirthdaySave={saveBirthdayInAccount}
+      />
 
       <section
         id="comenzi"

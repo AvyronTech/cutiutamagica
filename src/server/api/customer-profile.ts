@@ -5,6 +5,7 @@ import {
   customerAvatarPath,
   customerProfilePath,
   isCustomerAvatarPreset,
+  parseCustomerBirthDate,
   type CustomerProfile,
   type CustomerProfileAddress,
 } from "@/lib/customer-profile";
@@ -27,22 +28,28 @@ const addressSchema = z
   .object({
     recipientName: z.string().trim().min(2).max(120).optional(),
     recipientPhone: z.string().trim().max(32).optional(),
-    line1: z.string().trim().min(5).max(300),
-    city: z.string().trim().min(2).max(120),
-    county: z.string().trim().min(2).max(120),
+    line1: z.string().trim().max(300).default(""),
+    city: z.string().trim().max(120).default(""),
+    county: z.string().trim().max(120).default(""),
     postalCode: z
       .string()
       .trim()
-      .regex(/^(?:[0-9]{6})?$/),
-    sector: z.number().int().min(0).max(6),
+      .regex(/^[0-9]{0,6}$/)
+      .default(""),
+    sector: z.number().int().min(0).max(6).default(0),
   })
-  .strict()
-  .refine((address) => !isBucharest(address.city, address.county) || address.sector > 0);
+  .strict();
 const profileInput = z
   .object({
-    displayName: z.string().trim().min(2).max(60),
-    phone: z.string().trim().max(32),
-    address: addressSchema.nullable(),
+    displayName: z
+      .string()
+      .trim()
+      .max(60)
+      .refine((name) => !name || name.length >= 2)
+      .optional(),
+    phone: z.string().trim().max(32).optional(),
+    address: addressSchema.nullable().optional(),
+    birthDate: z.string().max(10).nullable().optional(),
   })
   .strict();
 const avatarInput = z
@@ -55,6 +62,10 @@ type ProfileRow = {
   phone: string | null;
   avatar_preset: string | null;
   avatar_object_key: string | null;
+  birth_month: number | null;
+  birth_day: number | null;
+  birth_year: number | null;
+  profile_address_draft_json: string | null;
 };
 
 const avatarKeyPattern = /^private\/customer-avatars\/[a-f0-9-]{36}\.jpg$/;
@@ -64,7 +75,8 @@ async function profileRow(db: D1Database, id: string) {
   return db
     .prepare(
       `SELECT a.display_name,c.id AS customer_id,
-          COALESCE(a.contact_phone_e164,a.phone_e164) AS phone,a.avatar_preset,a.avatar_object_key
+          COALESCE(a.contact_phone_e164,a.phone_e164) AS phone,a.avatar_preset,a.avatar_object_key,
+          a.birth_month,a.birth_day,a.birth_year,a.profile_address_draft_json
      FROM review_accounts a LEFT JOIN customers c ON c.id=a.customer_id AND c.status='active'
      WHERE a.id=?1 AND a.status='active'`,
     )
@@ -91,6 +103,13 @@ async function profile(db: D1Database, id: string, known?: ProfileRow): Promise<
     displayName: row.display_name,
     phone: row.phone ?? "",
     address,
+    addressDraft: row.profile_address_draft_json
+      ? addressSchema.parse(JSON.parse(row.profile_address_draft_json))
+      : null,
+    birthday:
+      row.birth_day && row.birth_month
+        ? { day: row.birth_day, month: row.birth_month, year: row.birth_year }
+        : null,
     avatar:
       objectKey && avatarKeyPattern.test(objectKey)
         ? { url: `${customerAvatarPath}?v=${objectKey.split("/").at(-1)}` }
@@ -100,6 +119,11 @@ async function profile(db: D1Database, id: string, known?: ProfileRow): Promise<
   };
 }
 
+function profilePhone(value: string) {
+  const compact = value.replace(/[\s().-]/g, "");
+  return /^0[1-9]\d{8}$/.test(compact) ? `+40${compact.slice(1)}` : normalizeCustomerPhone(compact);
+}
+
 async function saveProfile(
   request: Request,
   env: Env,
@@ -107,35 +131,57 @@ async function saveProfile(
 ) {
   const result = profileInput.safeParse(await boundedJson(request, 3000));
   if (!result.success) throw reviewFailure("Verifică numele, telefonul și adresa de livrare.");
-  const { displayName, address } = result.data;
-  const compactPhone = result.data.phone.replace(/[\s().-]/g, "");
-  const phone = /^0[1-9]\d{8}$/.test(compactPhone)
-    ? `+40${compactPhone.slice(1)}`
-    : normalizeCustomerPhone(compactPhone);
-  if (!phone) throw reviewFailure("Introdu un număr de telefon valid, de exemplu 07… sau +40….");
-  const recipientCompact = address?.recipientPhone?.replace(/[\s().-]/g, "");
-  const recipientPhone = recipientCompact
-    ? /^0[1-9]\d{8}$/.test(recipientCompact)
-      ? `+40${recipientCompact.slice(1)}`
-      : normalizeCustomerPhone(recipientCompact)
-    : phone;
-  if (address && !recipientPhone)
-    throw reviewFailure("Introdu un număr de telefon valid pentru destinatar.");
+  const { displayName, address, birthDate, phone: rawPhone } = result.data;
+  const birthday = birthDate ? parseCustomerBirthDate(birthDate) : null;
+  if (birthDate != null && !birthday)
+    throw reviewFailure("Introdu o dată de naștere validă în formatul dd/mm/yyyy.");
+  const phone = rawPhone ? profilePhone(rawPhone) : null;
+  if (rawPhone && !phone)
+    throw reviewFailure("Introdu un număr de telefon valid, de exemplu 07… sau +40….");
   let row = await profileRow(env.DB, reviewer.id);
-  if (address && !row?.customer_id) {
+  if (!row) throw reviewFailure("Sesiunea a expirat.", 401);
+  const recipientPhone = address?.recipientPhone
+    ? profilePhone(address.recipientPhone)
+    : (phone ?? row.phone);
+  if (address?.recipientPhone && !recipientPhone)
+    throw reviewFailure("Introdu un număr de telefon valid pentru destinatar.");
+  const completeAddress =
+    address &&
+    recipientPhone &&
+    address.line1.length >= 5 &&
+    address.city.length >= 2 &&
+    address.county.length >= 2 &&
+    (!address.postalCode || address.postalCode.length === 6) &&
+    (!isBucharest(address.city, address.county) || address.sector > 0);
+  if (completeAddress && !row.customer_id) {
     await ensureCommerceCustomer(env, reviewer);
     row = await profileRow(env.DB, reviewer.id);
     if (!row?.customer_id) throw reviewFailure("Adresa nu poate fi salvată în acest cont.", 409);
   }
-  if (!row) throw reviewFailure("Sesiunea a expirat.", 401);
 
   const update = env.DB.prepare(
-    "UPDATE review_accounts SET display_name=?2,contact_phone_e164=?3 WHERE id=?1 AND status='active'",
-  ).bind(reviewer.id, displayName, phone);
+    `UPDATE review_accounts SET
+       display_name=COALESCE(?2,display_name),contact_phone_e164=COALESCE(?3,contact_phone_e164),
+       profile_address_draft_json=CASE WHEN ?4 THEN ?5 ELSE profile_address_draft_json END,
+       birth_day=CASE WHEN ?6 THEN ?7 ELSE birth_day END,
+       birth_month=CASE WHEN ?6 THEN ?8 ELSE birth_month END,
+       birth_year=CASE WHEN ?6 THEN ?9 ELSE birth_year END
+     WHERE id=?1 AND status='active'`,
+  ).bind(
+    reviewer.id,
+    displayName || null,
+    phone,
+    Number(address !== undefined),
+    address && !completeAddress ? JSON.stringify(address) : null,
+    Number(birthDate !== undefined),
+    birthday?.day ?? null,
+    birthday?.month ?? null,
+    birthday?.year ?? null,
+  );
   const addressId = profileAddressId(reviewer.id);
   const customerId = row.customer_id;
   const statements = [update];
-  if (address && customerId) {
+  if (address && completeAddress && recipientPhone && customerId) {
     statements.push(
       env.DB.prepare(
         `INSERT INTO customer_addresses(
@@ -152,7 +198,7 @@ async function saveProfile(
       ).bind(
         addressId,
         customerId,
-        address.recipientName ?? displayName,
+        address.recipientName ?? (displayName || row.display_name),
         recipientPhone,
         address.line1,
         address.city,
@@ -162,7 +208,7 @@ async function saveProfile(
         reviewer.id,
       ),
     );
-  } else if (customerId) {
+  } else if (address === null && customerId) {
     statements.push(
       env.DB.prepare(
         `DELETE FROM customer_addresses WHERE id=?1 AND customer_id=?2

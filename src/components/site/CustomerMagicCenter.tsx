@@ -1,10 +1,13 @@
 import { isEnglishStore, storeText } from "@/i18n/storefront";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { Bell, BellOff, Cake, CalendarDays, Gift, Sparkles, Star, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import type { CustomerAccountSection } from "@/lib/customer-account";
 import { isCurrentCustomer } from "@/lib/customer-session";
+import { formatCustomerBirthday, type CustomerBirthday } from "@/lib/customer-profile";
+import { CustomerBirthDateField } from "./CustomerBirthDateField";
 import { CustomerRewardExtras } from "./CustomerRewardExtras";
 import { useShop } from "@/store/shop";
 import { reviewApi } from "@/lib/reviews";
@@ -20,7 +23,6 @@ type Dashboard = {
     periodLimit: number;
     enabled: boolean;
   }>;
-  birthday: { month: number; day: number } | null;
   rewardEmailEnabled: boolean;
   ledger: Array<{
     id: string;
@@ -49,6 +51,7 @@ type Dashboard = {
     productSlug?: string | null;
     productName?: string | null;
     greetingCard?: boolean;
+    automatic?: boolean;
   }>;
 };
 
@@ -72,27 +75,16 @@ const reasonLabels: Record<string, string> = {
   admin_adjustment: "Ajustare verificată",
 };
 
-const monthNames = [
-  "Ianuarie",
-  "Februarie",
-  "Martie",
-  "Aprilie",
-  "Mai",
-  "Iunie",
-  "Iulie",
-  "August",
-  "Septembrie",
-  "Octombrie",
-  "Noiembrie",
-  "Decembrie",
-];
-
 export function CustomerMagicCenter({
   accountId,
   section = "beneficii",
+  birthday,
+  onBirthdaySave,
 }: {
   accountId: string;
   section?: CustomerAccountSection;
+  birthday?: CustomerBirthday | null;
+  onBirthdaySave: (accountId: string, birthday: CustomerBirthday | null) => void;
 }) {
   const active = section === "beneficii" || section === "calendar" || section === "profil";
   const client = useQueryClient();
@@ -234,13 +226,19 @@ export function CustomerMagicCenter({
 
   async function saveBirthday(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const birthDate = String(new FormData(event.currentTarget).get("birthDate") ?? "");
+    if (birthDate === formatCustomerBirthday(birthday)) return;
     setBirthdaySaving(true);
     try {
-      const form = new FormData(event.currentTarget);
-      await reviewApi("/api/v1/customer/rewards/birthday", {
-        method: "PUT",
-        body: JSON.stringify({ month: Number(form.get("month")), day: Number(form.get("day")) }),
-      });
+      const saved = await reviewApi<{ birthday: CustomerBirthday | null }>(
+        "/api/v1/customer/rewards/birthday",
+        {
+          method: "PUT",
+          body: JSON.stringify({ birthDate: birthDate || null }),
+        },
+      );
+      if (!isCurrentCustomer(client, accountId)) return;
+      onBirthdaySave(accountId, saved.birthday);
       await refresh();
       toast.success(storeText("Ziua ta magică a fost salvată."));
     } catch (error) {
@@ -435,7 +433,9 @@ export function CustomerMagicCenter({
               data.calendar.map((event) => (
                 <div key={event.id}>
                   <span>
-                    <strong>{event.personName}</strong>
+                    <strong>
+                      {event.automatic ? storeText(event.personName) : event.personName}
+                    </strong>
                     <small>
                       {storeText(occasions[event.occasion])} ·{" "}
                       {String(event.eventDay).padStart(2, "0")}/
@@ -444,74 +444,82 @@ export function CustomerMagicCenter({
                       {event.greetingCard
                         ? ` · ${isEnglishStore() ? "Greeting card" : "Felicitare"}`
                         : ""}
-                      {event.emailEnabled
-                        ? isEnglishStore()
-                          ? ` · reminder ${event.reminderDays.join(" and ")} days beforehand`
-                          : ` · memento cu ${event.reminderDays.join(" și ")} zile înainte`
-                        : storeText(" · mementouri oprite")}
+                      {event.automatic
+                        ? storeText(" · din profilul tău")
+                        : event.emailEnabled
+                          ? isEnglishStore()
+                            ? ` · reminder ${event.reminderDays.join(" and ")} days beforehand`
+                            : ` · memento cu ${event.reminderDays.join(" și ")} zile înainte`
+                          : storeText(" · mementouri oprite")}
                     </small>
                   </span>
-                  <span className="customer-calendar-actions">
-                    <button
-                      type="button"
-                      aria-label={
-                        event.emailEnabled
-                          ? `${storeText("Oprește mementourile pentru")} ${event.personName}`
-                          : `${storeText("Activează mementourile pentru")} ${event.personName}`
-                      }
-                      disabled={calendarActionPending}
-                      onClick={async () => {
-                        setCalendarActionPending(true);
-                        try {
-                          await reviewApi(`/api/v1/customer/gift-calendar/${event.id}`, {
-                            method: "PATCH",
-                            body: JSON.stringify({ emailEnabled: !event.emailEnabled }),
-                          });
-                          await refresh();
-                          toast.success(
-                            event.emailEnabled
-                              ? storeText("Mementourile au fost oprite.")
-                              : storeText("Mementourile au fost activate."),
-                          );
-                        } catch (error) {
-                          toast.error(
-                            error instanceof Error
-                              ? storeText(error.message)
-                              : storeText("Preferința nu a putut fi salvată."),
-                          );
-                        } finally {
-                          setCalendarActionPending(false);
+                  {event.automatic ? (
+                    <Link to="/cont" hash="profil" className="customer-account-control">
+                      {storeText("Editează în profil")}
+                    </Link>
+                  ) : (
+                    <span className="customer-calendar-actions">
+                      <button
+                        type="button"
+                        aria-label={
+                          event.emailEnabled
+                            ? `${storeText("Oprește mementourile pentru")} ${event.personName}`
+                            : `${storeText("Activează mementourile pentru")} ${event.personName}`
                         }
-                      }}
-                    >
-                      {event.emailEnabled ? <Bell size={15} /> : <BellOff size={15} />}
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={`${storeText("Șterge momentul pentru")} ${event.personName}`}
-                      disabled={calendarActionPending}
-                      onClick={async () => {
-                        setCalendarActionPending(true);
-                        try {
-                          await reviewApi(`/api/v1/customer/gift-calendar/${event.id}`, {
-                            method: "DELETE",
-                          });
-                          await refresh();
-                          toast.success(storeText("Momentul a fost șters."));
-                        } catch (error) {
-                          toast.error(
-                            error instanceof Error
-                              ? storeText(error.message)
-                              : storeText("Momentul nu a putut fi șters."),
-                          );
-                        } finally {
-                          setCalendarActionPending(false);
-                        }
-                      }}
-                    >
-                      <Trash2 size={15} />
-                    </button>
-                  </span>
+                        disabled={calendarActionPending}
+                        onClick={async () => {
+                          setCalendarActionPending(true);
+                          try {
+                            await reviewApi(`/api/v1/customer/gift-calendar/${event.id}`, {
+                              method: "PATCH",
+                              body: JSON.stringify({ emailEnabled: !event.emailEnabled }),
+                            });
+                            await refresh();
+                            toast.success(
+                              event.emailEnabled
+                                ? storeText("Mementourile au fost oprite.")
+                                : storeText("Mementourile au fost activate."),
+                            );
+                          } catch (error) {
+                            toast.error(
+                              error instanceof Error
+                                ? storeText(error.message)
+                                : storeText("Preferința nu a putut fi salvată."),
+                            );
+                          } finally {
+                            setCalendarActionPending(false);
+                          }
+                        }}
+                      >
+                        {event.emailEnabled ? <Bell size={15} /> : <BellOff size={15} />}
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`${storeText("Șterge momentul pentru")} ${event.personName}`}
+                        disabled={calendarActionPending}
+                        onClick={async () => {
+                          setCalendarActionPending(true);
+                          try {
+                            await reviewApi(`/api/v1/customer/gift-calendar/${event.id}`, {
+                              method: "DELETE",
+                            });
+                            await refresh();
+                            toast.success(storeText("Momentul a fost șters."));
+                          } catch (error) {
+                            toast.error(
+                              error instanceof Error
+                                ? storeText(error.message)
+                                : storeText("Momentul nu a putut fi șters."),
+                            );
+                          } finally {
+                            setCalendarActionPending(false);
+                          }
+                        }}
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </span>
+                  )}
                 </div>
               ))
             ) : (
@@ -591,52 +599,25 @@ export function CustomerMagicCenter({
               </button>
             </form>
           )}
-          <form className="customer-birthday" onSubmit={(event) => void saveBirthday(event)}>
-            <span>
-              <Cake size={15} aria-hidden />
+          {birthday !== undefined && (
+            <form className="customer-birthday" onSubmit={(event) => void saveBirthday(event)}>
               <span>
-                <strong>{storeText("Ziua ta magică")}</strong>
-                <small>
-                  {birthdayActivity
-                    ? `+${birthdayActivity.stars} ✦ ${storeText("o dată pe an · zi și lună")}`
-                    : storeText("Păstrăm numai ziua și luna")}
-                </small>
+                <Cake size={15} aria-hidden />
+                <span>
+                  <strong>{storeText("Ziua ta magică")}</strong>
+                  <small>
+                    {birthdayActivity
+                      ? `+${birthdayActivity.stars} ✦ ${storeText("o dată pe an")}`
+                      : storeText("Apare automat în Calendarul cadourilor.")}
+                  </small>
+                </span>
               </span>
-            </span>
-            <select
-              name="day"
-              aria-label={storeText("Ziua nașterii")}
-              defaultValue={data.birthday?.day ?? ""}
-              required
-            >
-              <option value="" disabled>
-                {storeText("Zi")}
-              </option>
-              {Array.from({ length: 31 }, (_, index) => index + 1).map((day) => (
-                <option key={day} value={day}>
-                  {day}
-                </option>
-              ))}
-            </select>
-            <select
-              name="month"
-              aria-label={storeText("Luna nașterii")}
-              defaultValue={data.birthday?.month ?? ""}
-              required
-            >
-              <option value="" disabled>
-                {storeText("Lună")}
-              </option>
-              {monthNames.map((month, index) => (
-                <option key={storeText(month)} value={index + 1}>
-                  {storeText(month)}
-                </option>
-              ))}
-            </select>
-            <button disabled={birthdaySaving}>
-              {birthdaySaving ? storeText("Se salvează…") : storeText("Salvează")}
-            </button>
-          </form>
+              <CustomerBirthDateField birthday={birthday} />
+              <button disabled={birthdaySaving} type="submit">
+                {birthdaySaving ? storeText("Se salvează…") : storeText("Salvează")}
+              </button>
+            </form>
+          )}
 
           <label className="mt-4 flex items-start gap-2 text-sm">
             <input

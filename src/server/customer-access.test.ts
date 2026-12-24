@@ -368,9 +368,9 @@ describe("customer contact details and avatars", () => {
       env,
     );
     expect(forged?.status).toBe(400);
-    const missingSector = { ...details, address: { ...details.address, sector: 0 } };
+    const invalidSector = { ...details, address: { ...details.address, sector: 7 } };
     expect(
-      (await handleCustomerProfile(request(profilePath, tokenA, "PUT", missingSector), env))
+      (await handleCustomerProfile(request(profilePath, tokenA, "PUT", invalidSector), env))
         ?.status,
     ).toBe(400);
     for (const displayName of ["Client editat", "Client actualizat"]) {
@@ -405,6 +405,88 @@ describe("customer contact details and avatars", () => {
     ).toBe(200);
     expect(sql.prepare("SELECT count(*) AS n FROM customer_addresses").get()?.n).toBe(0);
     expect(sql.prepare("SELECT count(*) AS n FROM orders").get()?.n).toBe(2);
+  });
+
+  it("keeps partial profile details private and out of the checkout address", async () => {
+    const incomplete = { line1: "Strada QA", city: "București", postalCode: "012" };
+    const save = await handleCustomerProfile(
+      request(profilePath, tokenA, "PUT", {
+        displayName: "Client QA",
+        phone: "",
+        address: incomplete,
+      }),
+      env,
+    );
+    expect(save?.status).toBe(200);
+    const mine = await handleCustomerProfile(request(profilePath), env);
+    expect(await mine!.json()).toMatchObject({
+      data: { displayName: "Client QA", phone: "", address: null, addressDraft: incomplete },
+    });
+    expect(
+      await (await handleCustomerProfile(request(profilePath, tokenB), env))!.json(),
+    ).toMatchObject({ data: { address: null, addressDraft: null } });
+    const complete = await handleCustomerProfile(request(profilePath, tokenA, "PUT", details), env);
+    expect(await complete!.json()).toMatchObject({
+      data: { address: details.address, addressDraft: null },
+    });
+    const newerDraft = await handleCustomerProfile(
+      request(profilePath, tokenA, "PUT", { address: incomplete }),
+      env,
+    );
+    expect(await newerDraft!.json()).toMatchObject({
+      data: { address: details.address, addressDraft: incomplete },
+    });
+    expect(sql.prepare("SELECT COUNT(*) AS n FROM customer_addresses").get()?.n).toBe(1);
+  });
+
+  it("synchronizes both birthday save routes with one private annual calendar entry", async () => {
+    const rewards = "/api/v1/customer/rewards";
+    const birthdayPath = rewards + "/birthday";
+    const profileRequest = async (body?: unknown) =>
+      (await handleCustomerProfile(request(profilePath, tokenA, body ? "PUT" : "GET", body), env))!;
+    const dashboard = async (token = tokenA) =>
+      (await (await handleCustomerLoyalty(request(rewards, token), env))!.json()) as {
+        data: { calendar: Array<{ id: string; eventDay: number; eventMonth: number }> };
+      };
+    const updateBirthday = async (body: unknown) =>
+      (await handleCustomerLoyalty(request(birthdayPath, tokenA, "PUT", body), env))!;
+    expect((await profileRequest({ birthDate: "29/02/2001" })).status).toBe(400);
+    expect((await profileRequest({ birthDate: "01/01/9999" })).status).toBe(400);
+    expect(await (await profileRequest({ birthDate: "06/09/" })).json()).toMatchObject({
+      error: { message: "Introdu o dată de naștere validă în formatul dd/mm/yyyy." },
+    });
+    expect((await updateBirthday({ birthDate: "31/04/2001" })).status).toBe(400);
+    expect((await updateBirthday({ month: 2, day: 29 })).status).toBe(200);
+    expect(await (await profileRequest()).json()).toMatchObject({
+      data: { birthday: { day: 29, month: 2, year: null } },
+    });
+    expect((await profileRequest({ birthDate: "29/02/2000" })).status).toBe(200);
+    expect((await updateBirthday({ month: 2, day: 29 })).status).toBe(200);
+    expect(await (await profileRequest({ phone: "" })).json()).toMatchObject({
+      data: { birthday: { day: 29, month: 2, year: 2000 } },
+    });
+    expect(
+      (await dashboard()).data.calendar.filter((event) => event.id === "account-birthday"),
+    ).toEqual([
+      expect.objectContaining({
+        eventMonth: 2,
+        eventDay: 29,
+        automatic: true,
+        emailEnabled: false,
+      }),
+    ]);
+    expect((await updateBirthday({ birthDate: "06/09/1997" })).status).toBe(200);
+    expect(await (await profileRequest()).json()).toMatchObject({
+      data: { birthday: { day: 6, month: 9, year: 1997 } },
+    });
+    expect(
+      (await dashboard()).data.calendar.filter((event) => event.id === "account-birthday"),
+    ).toEqual([expect.objectContaining({ eventMonth: 9, eventDay: 6 })]);
+    expect((await dashboard(tokenB)).data.calendar.map((event) => event.id)).not.toContain(
+      "account-birthday",
+    );
+    expect((await profileRequest({ birthDate: null })).status).toBe(200);
+    expect((await dashboard()).data.calendar.map((event) => event.id)).toEqual([eventA]);
   });
 
   it("keeps uploaded avatars private and retires a replaced photo", async () => {
