@@ -1,3 +1,7 @@
+## 24 decembrie 2026 · Cardul Descoperă modelul, local
+
+În fișa comună produselor, titlurile subsecțiunilor sunt centrate. „Livrare și costuri” și „Retur și garanție” apar ca linkuri stilizate ca butoane, imediat după „Dincolo de capac”, cu destinații RO/EN. Grupul se poate împărți pe două rânduri pe ecrane înguste. Layout în ruta produsului și `src/styles.css`, cu etichetă localizată și acoperire în testul browser al enciclopediei. Typecheck, lint, build, simularea de deploy și suita de 1.115 teste au trecut. Capturi în `.local-artifacts/product-story-layout-20261224/`.
+
 ## 24 decembrie 2026 · Mesaj de livrare în fișele produselor, local
 
 În `src/components/site/ProductDeliveryEstimate.tsx` și `src/i18n/en.json`, secțiunea „Transport după predare” arată că prețul livrării este vizibil înainte de comandă, împreună cu data estimată când este disponibilă. Metodele afișate depind în continuare de politica publică. Modificare de text, fără migrare. Verificate HTML-ul inițial și afișarea RO/EN în patru probe pe mobil și desktop, 36 de teste țintite, typecheck, lint, build și simularea de deploy asupra configurației de producție. Capturi în `.local-artifacts/product-delivery-copy-20261224/`.

@@ -6,9 +6,6 @@
   text-align: left;
   cursor: pointer;
 }
-.product-encyclopedia-note + .product-about-card__documents {
-  margin-top: 8px;
-}
 .encyclopedia-overlay {
   position: fixed;
   inset: 0;

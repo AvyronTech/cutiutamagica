@@ -140,16 +140,32 @@ for (const [name, engine, width, height, en, ids] of [
       const trigger = p.locator(".product-encyclopedia-note button");
       await trigger.scrollIntoViewIfNeeded();
       const placement = await trigger.evaluate((node) => {
-        const a = node.closest(".product-about-card"),
-          quote = a.querySelector(".product-about-card__closing"),
-          docs = a.querySelector(".product-about-card__documents");
-        const b = node.getBoundingClientRect();
+        const article = node.closest(".product-about-card");
+        const quote = article.querySelector(".product-about-card__closing");
+        const making = article.querySelector(".product-making-note a");
+        const policies = article.querySelector(".product-about-card__policies");
+        const journal = article.querySelector(".product-about-card__documents");
+        const headings = [...article.querySelectorAll("h3")];
+        const triggerRect = node.getBoundingClientRect();
+        const makingRect = making.getBoundingClientRect();
         return {
-          afterQuote: !quote || quote.getBoundingClientRect().bottom <= b.top + 1,
-          beforeDocuments: b.bottom <= docs.getBoundingClientRect().top + 1,
+          afterQuote: !quote || quote.getBoundingClientRect().bottom <= triggerRect.top + 1,
+          beforeMaking: triggerRect.bottom <= makingRect.top + 1,
+          policiesBelowMaking: makingRect.bottom <= policies.getBoundingClientRect().top + 1,
+          journalBelowPolicies:
+            !journal ||
+            policies.getBoundingClientRect().bottom + 8 <= journal.getBoundingClientRect().top,
+          centeredHeadings:
+            headings.length > 0 &&
+            headings.every((heading) => getComputedStyle(heading).textAlign === "center"),
         };
       });
-      assert.ok(placement.afterQuote && placement.beforeDocuments, JSON.stringify(placement));
+      assert.ok(Object.values(placement).every(Boolean), JSON.stringify(placement));
+      const policyLinks = p.locator(".product-about-card__policies a");
+      assert.deepEqual(
+        await policyLinks.evaluateAll((links) => links.map((link) => link.getAttribute("href"))),
+        en ? ["/en/delivery", "/en/returns"] : ["/livrare", "/retur"],
+      );
       const scroll = await p.evaluate(() => scrollY);
       await trigger.click();
       const modal = p.getByRole("dialog");

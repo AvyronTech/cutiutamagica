@@ -803,12 +803,11 @@ function ProductPage() {
           </div>
         )}
         <ProductEncyclopedia key={product.id} product={product} />
-        <p className="product-about-card__documents">
-          <Link to="/livrare">{storeText("Livrare și costuri")}</Link>
-          {" · "}
-          <Link to="/retur">{storeText("Retur și garanție")}</Link>
-        </p>
         <ProductMakingNote />
+        <nav className="product-about-card__policies" aria-label={storeText("Livrare și retur")}>
+          <Link to="/livrare">{storeText("Livrare și costuri")}</Link>
+          <Link to="/retur">{storeText("Retur și garanție")}</Link>
+        </nav>
         <JournalReadingLink
           topic={product.id}
           className="product-about-card__documents underline underline-offset-4"
