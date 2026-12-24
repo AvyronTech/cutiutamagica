@@ -64,6 +64,10 @@ export function MelodySample({
       }
     };
   }, [audio?.url, onPlayingChange]);
+  const clearPlaying = () => {
+    setPlaying(false);
+    onPlayingChange?.(false);
+  };
   const cardAction = placement === "card-action";
   const photo = placement === "photo";
   const label = storeText(playing ? "Pauză melodie" : "Ascultă Piesa");
@@ -126,14 +130,9 @@ export function MelodySample({
             onPlayingChange?.(true);
             if (trackCatalogPlay) trackGrowthEvent("audio_play", { productSlug: slug });
           }}
-          onPause={() => {
-            setPlaying(false);
-            onPlayingChange?.(false);
-          }}
-          onEnded={() => {
-            setPlaying(false);
-            onPlayingChange?.(false);
-          }}
+          onPause={clearPlaying}
+          onEnded={clearPlaying}
+          onError={clearPlaying}
         />
       )}
       {!cardAction && !photo && showTitle && storeText(title)}

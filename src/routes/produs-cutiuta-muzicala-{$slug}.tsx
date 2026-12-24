@@ -46,8 +46,7 @@ import { ProductDeliveryEstimate } from "@/components/site/ProductDeliveryEstima
 import { ProductMobileBuyBar } from "@/components/site/ProductMobileBuyBar";
 import { trackGrowthEvent } from "@/lib/growth-events";
 import { productShareImage, seoHead } from "@/lib/seo-head";
-import { sameMelodyModels } from "@/lib/melody-collection";
-import { productIdFromPublicSlug, productPath, productLink } from "@/lib/product-url";
+import { productIdFromPublicSlug, productPath } from "@/lib/product-url";
 import { getPublicShippingPolicy } from "@/lib/shipping-policy.functions";
 
 const primaryPhotoSizes = "(max-width: 768px) 92vw, 620px";
@@ -650,15 +649,6 @@ function ProductPage() {
             />
           )}
 
-          {sameMelodyModels(product, products).map((model) => (
-            <Link
-              key={model.id}
-              {...productLink(model.id)}
-              className="block text-sm underline underline-offset-4 mt-2"
-            >
-              {storeText("Aceeași melodie, alt model")} · {storeText(model.shortName || model.name)}
-            </Link>
-          ))}
           <ProductShare id={product.id} name={product.name} tagline={product.tagline} />
         </div>
       </div>

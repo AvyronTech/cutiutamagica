@@ -16,10 +16,3 @@ export function melodyGroups(products: readonly Product[]) {
   }
   return [...groups.values()];
 }
-
-export function sameMelodyModels(product: Product, products: readonly Product[]) {
-  if (!product.melody) return [];
-  return (
-    melodyGroups(products).find((group) => group.key === melodyKey(product.melody!))?.products ?? []
-  ).filter((model) => model.id !== product.id);
-}

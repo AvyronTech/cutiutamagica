@@ -1,3 +1,11 @@
+## 24 decembrie 2026 · Audiții în caruselele de pe landing și textul livrării, local
+
+Ramura `codex/storefront-carousel-audio-copy-20261224` pornește din `eba8531`, publicat prin PR #226. În cele trei carusele de produs de pe landing, `RotatingSpotlight` primește starea din playerul existent și suspendă derularea automată pe durata audiției. La pauză, final sau eroare, temporizatorul se poate relua cu același interval, cu respectarea regulilor de vizibilitate, focus și mișcare redusă. Săgețile și glisarea rămân disponibile.
+
+`ProductDeliveryEstimate` afișează „Alege varianta potrivită pentru tine”, cu traducerea în `src/i18n/en.json`. Șablonul comun de produs elimină linkul „Aceeași melodie, alt model”. Gruparea rămâne disponibilă în Melodii prin `src/lib/melody-collection.ts`. Livrare locală fără migrare sau configurare externă.
+
+Cele 1.154 de teste, typecheck, lint, build și simularea de deploy au trecut. `scripts/test-landing-carousel-audio-browser.mjs` verifică toate trei caruselele în Chromium desktop și WebKit mobil prin evenimente audio simulate. Sunt acoperite suspendarea, reluarea după pauză, final sau eroare, apoi avansul manual. Verificate separat 12 răspunsuri HTML de produs, câte șase în RO și EN. Capturi în `.local-artifacts/carousel-audio-qa/`.
+
 ## 24 decembrie 2026 · Galerie manuală și stocurile din Atelier, local
 
 Galeria comună de produs păstrează imaginea selectată până la o glisare, o selecție de miniatură sau navigarea în zoom. Comutatorul de rotație automată din colțul imaginii a fost eliminat împreună cu temporizatorul. Test Drive rămâne în zona dedicată audiției, iar vederea 360° rămâne pe miniatura ei.

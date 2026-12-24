@@ -34,9 +34,7 @@ export function ProductDeliveryEstimate({
           {storeText(policy?.easybox ? "Curier sau Easybox" : "Curier")}
         </p>
         <p className="text-xs leading-relaxed font-sans">
-          {storeText(
-            "Înainte să plasezi comanda, vezi cât costă livrarea și, când este disponibilă, data estimată la care ajunge cutiuța ta.",
-          )}
+          {storeText("Alege varianta potrivită pentru tine")}
         </p>
       </div>
     </section>
