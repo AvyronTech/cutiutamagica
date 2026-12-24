@@ -1,3 +1,7 @@
+## 24 decembrie 2026 · Poziția linkului Magic Digital Experiences, local
+
+Ramură `codex/footer-information-link-20261224`, bază `e93835d`. `Footer.tsx` readuce linkul la finalul coloanei „Informații”; grila și destinațiile localizate rămân cele existente. Testul browser pentru subsol a fost actualizat. Trecute 6 probe RO/EN la 320, 390 și 1440 px, cu 5–26 px mai puțin la înălțimea subsolului față de lotul anterior. Capturi în `.local-artifacts/footer-information-20261224/`. 35 teste relevante, typecheck, lint (un avertisment preexistent), build de producție și dry-run trecute. Corecția este locală, fără migrare.
+
 ## 24 decembrie 2026 · Rafinări cumulative storefront, publicate
 
 [PR #222](https://github.com/AvyronTech/cutiutamagica/pull/222), merge `70e9ded`, Worker `dd08a8d7-7941-4881-acab-11d7740085c1` la 100%, D1 161, Free. Toate cele șase commituri integrate (Înapoi, tranziție produs, subsol, viewport, capitol 04 și estimările Atelier), CI 1.111/1.111, 134 teste locale relevante, probe desktop/mobil și audit live 84 URL-uri fără probleme obligatorii. [Dovezi](qa/2026-12-24-storefront-back-production-release.md). Intrările locale din 24 decembrie de mai jos sunt istorice și fac parte din această lansare.

@@ -202,7 +202,6 @@ export function Footer({ pathname }: { pathname: string }) {
                   <a href={english ? "/en/journal" : "/jurnal"}>
                     {english ? "The Cutiuța Journal" : "Jurnalul Cutiuței"}
                   </a>
-                  <Link to="/asistent-cadouri">Magic Digital Experiences</Link>
                   <div className="magic-footer-preferences">
                     <CurrencyPreference english={english} footer />
                     {pair && (
@@ -240,6 +239,7 @@ export function Footer({ pathname }: { pathname: string }) {
                   >
                     {storeText("Setări cookie-uri")}
                   </button>
+                  <Link to="/asistent-cadouri">Magic Digital Experiences</Link>
                 </>
               )}
             </div>
