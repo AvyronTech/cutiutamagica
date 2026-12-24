@@ -1,3 +1,7 @@
+## 24 decembrie 2026 · Rafinări cumulative storefront, publicate
+
+[PR #222](https://github.com/AvyronTech/cutiutamagica/pull/222), merge `70e9ded`, Worker `dd08a8d7-7941-4881-acab-11d7740085c1` la 100%, D1 161, Free. Toate cele șase commituri integrate (Înapoi, tranziție produs, subsol, viewport, capitol 04 și estimările Atelier), CI 1.111/1.111, 134 teste locale relevante, probe desktop/mobil și audit live 84 URL-uri fără probleme obligatorii. [Dovezi](qa/2026-12-24-storefront-back-production-release.md). Intrările locale din 24 decembrie de mai jos sunt istorice și fac parte din această lansare.
+
 ## 24 decembrie 2026 · Estimări de livrare Atelier, local
 
 [Handoff](handoff/2026-12-24-atelier-shipping-estimates.md). Curier 25 lei, SAMEDAY din politica publică, estimare FANbox 14,99 lei, fără mențiunea de indisponibilitate. RO/EN verificat pe desktop și mobil, 48 de teste relevante trecute. Publicarea cumulativă rămâne amânată.

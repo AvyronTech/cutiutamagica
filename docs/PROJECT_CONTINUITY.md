@@ -1,5 +1,7 @@
 # Continuitatea proiectului Cutiuța Magică
 
+24 decembrie 2026, **rafinări cumulative storefront publicate**: [PR #222](https://github.com/AvyronTech/cutiutamagica/pull/222), runtime `70e9ded`, Worker `dd08a8d7-7941-4881-acab-11d7740085c1` la 100%, D1 161, Free. Șase commituri integrate, CI 1.111/1.111, 42 snapshoturi preîncălzite și audit live 84 URL-uri fără probleme obligatorii. Toate cele cinci intrări locale din 24 decembrie de mai jos sunt integrate. [Dovezi de publicare](qa/2026-12-24-storefront-back-production-release.md).
+
 24 decembrie 2026, [estimări de livrare Atelier](handoff/2026-12-24-atelier-shipping-estimates.md): ajustare locală RO/EN a rezumatului configurației, verificată în preview. Publicarea rămâne amânată.
 
 24 decembrie 2026, [continuitate la capătul subsolului](handoff/2026-12-24-storefront-footer-edge.md): rafinare locală cumulativă, fundal întunecat și margine continuă verificate în preview. Publicarea rămâne amânată.
