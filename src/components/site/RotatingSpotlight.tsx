@@ -289,7 +289,7 @@ export function RotatingSpotlight({
     <div
       className="collection-spotlight"
       role="region"
-      aria-roledescription="carusel"
+      aria-roledescription={storeText("carusel")}
       aria-label={storeText(eyebrow || "Cutiuțele colecției")}
       onPointerEnter={() => setInteracting(true)}
       onPointerLeave={() => setInteracting(false)}

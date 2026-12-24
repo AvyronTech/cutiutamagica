@@ -91,6 +91,10 @@ for (const [engine, width, english, executablePath] of [
     ]) {
       const scene = page.locator(`#${id}`);
       const viewport = scene.locator(".spotlight-viewport");
+      assert.equal(
+        await scene.locator(".collection-spotlight").getAttribute("aria-roledescription"),
+        english ? "carousel" : "carusel",
+      );
       const centerVertically = (node) => {
         const { top, height } = node.getBoundingClientRect();
         // Keep the Embla viewport's horizontal scroll position under Embla's control.

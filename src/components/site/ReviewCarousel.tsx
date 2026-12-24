@@ -111,7 +111,7 @@ export function ReviewCarousel({ data }: { data: ReviewList }) {
           ref={viewportRef}
           className="review-viewport review-viewport--prompts"
           role="region"
-          aria-roledescription="carusel"
+          aria-roledescription={storeText("carusel")}
           aria-label={storeText("Idei de dăruit, nu recenzii de client")}
         >
           <div className="review-track">
@@ -169,7 +169,7 @@ export function ReviewCarousel({ data }: { data: ReviewList }) {
         ref={viewportRef}
         className="review-viewport"
         role="region"
-        aria-roledescription="carusel"
+        aria-roledescription={storeText("carusel")}
         aria-label={storeText("Recenzii despre cutiuțele muzicale")}
       >
         <div className="review-track">
