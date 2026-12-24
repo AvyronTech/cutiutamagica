@@ -1,3 +1,22 @@
+## 24 decembrie 2026 · Două audiții Can’t Help Falling in Love, local
+
+Pisicuță și Lună are o înregistrare nouă de 15 secunde și un stoc fizic de 20 în migrarea `0166_product_falling_in_love_audio.sql`. Titlul este actualizat în catalog, fișa produsului, Melodii, Jurnal, enciclopedie și exemplele de pe paginile Despre cutiuță și Corporate, în RO/EN. Modelul omonim cu inimă primește propriul Test Drive și aceeași audiție din pagina Melodii. SKU-urile și linkurile păstrează valorile existente.
+
+Înregistrarea anterioară a modelului Pisicuță și Lună își păstrează ID-ul media și obiectul original. Este accesibilă în Personalizează Cutiuța prin mecanismul separat `CM-MECH-SUN-REF`, cu un exemplar și cu compatibilitățile deja verificate pentru vechiul mecanism. Mecanismul nu este listat în catalog sau în feedurile comerciale. Configurațiile mai vechi confirmate pentru refren trebuie reverificate înainte de o nouă comandă; comenzile istorice își păstrează snapshoturile.
+
+Verificări locale: fișierele durează 15,000 s, iar răspunsurile R2 și Range sunt corecte. Browser WebKit 390 px RO și Chromium 1440 px EN confirmă audițiile distincte, redarea exclusivă în Melodii, textul din Jurnal și opțiunea din Atelier. Într-o tranzacție reversată, checkoutul a respins aprobarea veche și a acceptat rezervarea unui singur mecanism de refren. Typecheck, lint (avertismentul preexistent din `CarrierMark.tsx`), build și Wrangler dry-run au trecut. Rularea integrală a avut 1.151 de teste trecute și o așteptare cu titlu vechi; după ajustare, toate cele 39 de teste ale pachetului de regresie au trecut. Capturi și măsurători în `.local-artifacts/falling-love-product-audio/`.
+
+### Pregătire la publicarea aprobată
+
+Fișierele AAC se încarcă direct în R2-ul magazinului `cutiutamagica` cu MIME `audio/mp4`, înainte de aplicarea migrării care le activează. Copiile de lansare sunt păstrate local în `.local-artifacts/falling-love-product-audio/`; repo-ul conține manifestul SQL cu amprentele fișierelor.
+
+| Fișier | Cheie în R2 |
+| --- | --- |
+| `cant-help-falling-in-love-pisicuta-si-luna.m4a` | `products/product_kitten/audio/cant-help-falling-in-love-0166.m4a` |
+| `cant-help-falling-in-love-cutiuta.m4a` | `products/product_falling_in_love/audio/cant-help-falling-in-love-0166.m4a` |
+
+Verifică hashurile din migrare, identitatea înregistrării actuale pentru Pisicuță și Lună și rezervările variantei înainte de aplicare. După publicare verifică feedul, HTML-ul celor două produse, experiența audio și răspunsurile Range 206, apoi reîncălzește paginile catalogului folosind fluxul standard al release-ului. Nicio încărcare sau modificare de stoc în producție pentru acest lot local.
+
 ## 24 decembrie 2026 · Subsolul de pe pagina principală, local
 
 Modelul complet de pe pagina principală este standard pentru magazin, inclusiv în Melodii, Arhivă, Jurnal, Ghiduri, Cadouri Corporate, experiențele digitale și paginile de informare. Subsolul compact rămâne pentru accesul direct la urmărirea unei comenzi, un cadou sau un Magic ID. În „Informații”, „Setări cookie-uri” vine imediat după „Magic Digital Experiences”. Jurnalul folosește designul comun cu selectorul de limbă, legătura spre arhivă și fără opțiunea valutară.

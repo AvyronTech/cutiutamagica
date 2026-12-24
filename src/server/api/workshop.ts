@@ -1,4 +1,4 @@
-import { workshopRoseMechanismSlug } from "@/lib/melody-title";
+import { workshopRoseMechanismSlug, workshopSunshineRefrainSlug } from "@/lib/melody-title";
 import { readPublicReturnBenefit } from "../services/public-return-benefit";
 import { mediaApprovalSql, localMediaPreview } from "../media-policy";
 import { z } from "zod";
@@ -61,8 +61,24 @@ export async function handleWorkshop(request: Request, env: Env) {
         `SELECT p.slug,p.name,EXISTS(SELECT 1 FROM product_variants v JOIN inventory_levels il ON il.variant_id=v.id JOIN stock_locations l ON l.id=il.location_id AND l.active=1 WHERE v.product_id=p.id AND v.inventory_policy='deny' AND v.status='active' AND il.on_hand_quantity>il.reserved_quantity+il.safety_stock_quantity) available,s.version,s.profile_json,s.measured FROM studio_profile_versions s JOIN products p ON p.id=s.product_id WHERE p.status='active' AND s.version=(SELECT MAX(version) FROM studio_profile_versions WHERE product_id=p.id) ORDER BY (p.slug='kitten') DESC,p.name`,
       ),
       env.DB.prepare(
-        `SELECT b.slug body,p.slug,COALESCE(NULLIF((SELECT display_name FROM product_audio_config WHERE product_id=p.id),''),m.title) title,c.verified,EXISTS(SELECT 1 FROM inventory_levels il JOIN stock_locations sl ON sl.id=il.location_id AND sl.active=1 WHERE il.variant_id=v.id AND v.inventory_policy='deny' AND il.on_hand_quantity>il.reserved_quantity+il.safety_stock_quantity) available FROM studio_compatibility c JOIN products b ON b.id=c.body_product_id JOIN product_variants v ON v.id=c.mechanism_variant_id JOIN products p ON p.id=v.product_id JOIN melodies m ON m.id=v.melody_id WHERE p.status='active' AND v.status='active' AND p.slug NOT LIKE 'hp-%' AND p.slug!='got-winter' AND v.melody_id NOT IN (SELECT sv.melody_id FROM product_variants sv JOIN products sp ON sp.id=sv.product_id WHERE (sp.slug LIKE 'hp-%' OR sp.slug='got-winter') AND sv.melody_id IS NOT NULL) ORDER BY (p.slug='halloween'),p.name`,
-      ),
+        `SELECT b.slug body,p.slug,COALESCE(NULLIF(a.display_name,''),m.title) title,c.verified,
+          EXISTS(SELECT 1 FROM inventory_levels il JOIN stock_locations sl ON sl.id=il.location_id AND sl.active=1
+           WHERE il.variant_id=v.id AND v.inventory_policy='deny' AND il.on_hand_quantity>il.reserved_quantity+il.safety_stock_quantity) available,
+          CASE WHEN pm.id IS NOT NULL THEN '/media/'||pm.id END auditionUrl
+         FROM studio_compatibility c
+         JOIN products b ON b.id=c.body_product_id
+         JOIN product_variants v ON v.id=c.mechanism_variant_id
+         JOIN products p ON p.id=v.product_id
+         JOIN melodies m ON m.id=v.melody_id
+         LEFT JOIN product_audio_config a ON a.product_id=p.id
+         LEFT JOIN product_media pm ON p.slug=?1 AND pm.id=a.media_id AND pm.product_id=p.id
+          AND a.public_enabled=1 AND a.status='active' AND pm.media_type='audio' AND pm.status='active'
+          AND pm.public_access=1 AND pm.r2_key IS NOT NULL AND ${mediaApprovalSql("pm", localMediaPreview(env))}
+         WHERE p.status='active' AND v.status='active' AND p.slug NOT LIKE 'hp-%' AND p.slug!='got-winter'
+          AND v.melody_id NOT IN (SELECT sv.melody_id FROM product_variants sv JOIN products sp ON sp.id=sv.product_id
+           WHERE (sp.slug LIKE 'hp-%' OR sp.slug='got-winter') AND sv.melody_id IS NOT NULL)
+         ORDER BY (p.slug='halloween'),p.name`,
+      ).bind(workshopSunshineRefrainSlug),
       env.DB.prepare(
         `SELECT s.id,s.name,s.short_description description,b.unit_amount_bani price,s.status,json_extract(s.metadata_json,'$.bodies') bodies FROM service_offerings s JOIN billing_prices b ON b.id=s.id||'-ron' AND b.service_offering_id=s.id WHERE s.id IN ('studio-fragrance','studio-exterior','studio-wrap','studio-restore') AND ${adminRoute ? "s.status NOT IN ('retired','paused')" : "s.status='active' AND b.status='active' AND (s.id!='studio-fragrance' OR json_extract(s.metadata_json,'$.safetyVerified')=1)"} ORDER BY s.rowid`,
       ),
@@ -79,9 +95,9 @@ export async function handleWorkshop(request: Request, env: Env) {
           ? {
               unprofiled: (
                 await env.DB.prepare(
-                  "SELECT slug,name FROM products WHERE status!='archived' AND slug!=?1 AND NOT EXISTS(SELECT 1 FROM studio_profile_versions s WHERE s.product_id=products.id) ORDER BY name",
+                  "SELECT slug,name FROM products WHERE status!='archived' AND slug NOT IN (?1,?2) AND NOT EXISTS(SELECT 1 FROM studio_profile_versions s WHERE s.product_id=products.id) ORDER BY name",
                 )
-                  .bind(workshopRoseMechanismSlug)
+                  .bind(workshopRoseMechanismSlug, workshopSunshineRefrainSlug)
                   .all()
               ).results,
             }

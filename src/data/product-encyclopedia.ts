@@ -7,7 +7,7 @@ const entries: Record<string, { ro: EncyclopediaEntry; en: EncyclopediaEntry }> 
       image:
         "O inimă conturează delicat mesajul de pe lemnul deschis al capacului. Gravura ornamentală continuă pe celelalte laturi, iar marginile mai închise subliniază textura lemnului. Este o imagine a afecțiunii exprimate printr-un gest simplu, ales cu grijă.",
       melody:
-        "Can’t Help Falling in Love evocă o declarație de iubire care se regăsește în numeroase amintiri de cuplu. Titlul gravat creează legătura dintre imaginea inimii și tema muzicală. Manivela pune mecanismul în mișcare, cu un sunet discret, specific unei cutiuțe mecanice. Audiția online va fi adăugată după înregistrarea și verificarea fragmentului.",
+        "Can’t Help Falling in Love evocă o declarație de iubire care se regăsește în numeroase amintiri de cuplu. Titlul gravat creează legătura dintre imaginea inimii și tema muzicală. Manivela pune mecanismul în mișcare, cu un sunet discret, specific unei cutiuțe mecanice. Poți asculta un fragment de 15 secunde înregistrat pe acest model.",
       story:
         "Poate fi o aniversare sau o seară obișnuită, când alegi să îi amintești cuiva cât înseamnă pentru tine. Îți întinzi palma cu o cutiuță mică. Capacul se ridică și mesajul apare. Sunt câteva clipe în care recunoști povestea voastră, cu toate gesturile mici care au adus-o aici.",
     },
@@ -15,7 +15,7 @@ const entries: Record<string, { ro: EncyclopediaEntry; en: EncyclopediaEntry }> 
       image:
         "A heart gently frames the message engraved into the lid’s pale wood. Ornamental engravings continue along the sides, while darker edges bring out the wood texture. It is an image of affection expressed through a simple, carefully chosen gesture.",
       melody:
-        "Can’t Help Falling in Love evokes a declaration of love woven into countless couples’ memories. The engraved title connects the heart imagery with the musical theme. The hand crank operates the movement, producing the gentle sound of a mechanical music box. An online sample will follow once it has been recorded and checked.",
+        "Can’t Help Falling in Love evokes a declaration of love woven into countless couples’ memories. The engraved title connects the heart imagery with the musical theme. The hand crank operates the movement, producing the gentle sound of a mechanical music box. You can hear a 15-second sample recorded on this model.",
       story:
         "It might be an anniversary or an ordinary evening when you choose to remind someone how much they mean to you. You hold out a small box. The lid lifts and the message appears. For a few moments you recognise your shared story, and all the little gestures that brought you here.",
     },
@@ -61,7 +61,7 @@ const entries: Record<string, { ro: EncyclopediaEntry; en: EncyclopediaEntry }> 
       image:
         "O pisicuță privește o lună luminoasă, înconjurată de stele și fluturi. Lemnul deschis și expresia curioasă a puiului fac scena tandră, fără să îi ia aerul de poveste. Poți vedea în ea apropierea de un animal drag sau bucuria de a observa ceva mic. Sensul cel mai frumos rămâne cel pe care îl găsește destinatarul.",
       melody:
-        "You Are My Sunshine spune, chiar din titlu, câtă lumină poate aduce cineva drag într-o zi obișnuită. În cutiuța cu pisicuță și lună se aude refrenul. Melodia însoțește un gest simplu de apropiere: ridici capacul, rotești manivela și îi faci loc unui răgaz. Imaginea delicată și sunetul mecanic se întâlnesc într-un dar pentru cineva care iubește pisicile, amintirile și micile surprize. Povestea lui continuă cu sensul pe care i-l dăruiești tu.",
+        "Can’t Help Falling in Love însoțește ilustrația de pe capacul cutiuței Pisicuță și Lună. Audiția de 15 secunde surprinde sunetul propriului ei mecanism. Melodia însoțește un gest simplu de apropiere: ridici capacul, rotești manivela și îi faci loc unui răgaz. Imaginea delicată și sunetul mecanic se întâlnesc într-un dar pentru cineva care iubește pisicile, amintirile și micile surprize. Povestea lui continuă cu sensul pe care i-l dăruiești tu.",
       story:
         "Pe birou, ziua s-a strâns în liste și lucruri de făcut. Ridici capacul unui dar primit de la cineva care știe cât iubești pisicile. Pisicuța pare încă mirată de mica ei lună, iar câteva note îți schimbă ritmul. Îți amintești un gest blând, nu o ocazie bifată. Pentru acel răgaz, cutiuța și-a găsit deja locul.",
     },
@@ -69,7 +69,7 @@ const entries: Record<string, { ro: EncyclopediaEntry; en: EncyclopediaEntry }> 
       image:
         "A kitten gazes at a glowing moon among stars and butterflies. Light wood and the kitten’s curious expression make the scene tender without losing its storybook atmosphere. You might see the closeness of a beloved pet or the pleasure of noticing something small. Its most personal meaning belongs to the person receiving it.",
       melody:
-        "You Are My Sunshine says, in its title, how much light someone dear can bring to an ordinary day. The Kitten and Moon music box plays the chorus. The melody accompanies a simple gesture of closeness: open the lid, turn the crank and make room for a quiet moment. The delicate illustration and mechanical sound come together in a gift for someone who loves cats, memories and small surprises. Its story continues with the meaning you give it.",
+        "Can’t Help Falling in Love accompanies the artwork under the lid of the Kitten and Moon music box. The 15-second preview captures the sound of its own mechanism. The melody accompanies a simple gesture of closeness: open the lid, turn the crank and make room for a quiet moment. The delicate illustration and mechanical sound come together in a gift for someone who loves cats, memories and small surprises. Its story continues with the meaning you give it.",
       story:
         "Your desk has filled with lists and things to do. You open a small gift from someone who knows how much you love cats. The kitten still seems amazed by its little moon, and a few notes change your pace. You remember a gentle gesture rather than an occasion ticked off. The box has already found its place.",
     },

@@ -1,5 +1,11 @@
 # Can’t Help Falling in Love — lansarea produsului
 
+## Actualizare audio pregătită pentru următoarea publicare
+
+Înregistrarea furnizată pentru acest model este distinctă de cea pentru Pisicuță și Lună, deși titlul melodiei este același. Migrarea `0166_product_falling_in_love_audio.sql` asociază fiecăruia un fișier AAC de 15 secunde. Pentru produsul cu inimă, actualizarea adaugă audiția și actualizează textul care o anunța. Stocul, prețul și imaginile acestui model păstrează configurația existentă.
+
+## Configurația inițială
+
 Model de cutiuță muzicală din lemn bej, cu gravură în formă de inimă și manivelă metalică. Administratorul a confirmat un stoc fizic inițial de 10 exemplare, prețul de vânzare de 119 lei și prețul anterior practicat/verificat de 145 lei.
 
 - Identificator D1 `product_falling_in_love`, variantă `variant_falling_in_love_standard`, SKU `CM-FALLING-IN-LOVE`. Codurile interne CM-P și CM-R se atribuie prin registrul existent la aplicarea migrării. EAN, MPN, cost de achiziție, greutate și informații despre furnizor rămân câmpuri de completat după verificare.

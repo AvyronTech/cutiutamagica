@@ -1,3 +1,4 @@
+import { workshopSunshineRefrainSlug } from "@/lib/melody-title";
 import { approvedWorkshopSummary } from "@/lib/workshop-approved";
 import { workshopMelodyTitle } from "@/lib/workshop";
 import { mediaApprovalSql, localMediaPreview } from "../media-policy";
@@ -160,7 +161,11 @@ export async function handleWorkshopFiles(request: Request, env: Env) {
         .safeParse({
           body: snapshot.body,
           version: snapshot.version,
-          melody: snapshot.mechanism ?? "",
+          melody:
+            snapshot.mechanism === "kitten" &&
+            ["You Are My Sunshine", "You Are My Sunshine - Refren"].includes(snapshot.melody)
+              ? workshopSunshineRefrainSlug
+              : (snapshot.mechanism ?? ""),
           inside,
           outside,
           original,
@@ -189,6 +194,8 @@ export async function handleWorkshopFiles(request: Request, env: Env) {
       const item = await env.DB.prepare(
         `SELECT 1 FROM studio_configurations c JOIN products p ON p.id=c.body_id AND p.status='active' AND p.storefront_state='available' JOIN studio_compatibility cp ON cp.body_product_id=c.body_id AND cp.mechanism_variant_id=c.mechanism_id AND cp.verified=1 JOIN product_variants v ON v.product_id=p.id AND v.status='active' AND v.inventory_policy='deny'
        WHERE c.account_id=?1 AND c.id=?2 AND c.profile_version=(SELECT max(version) FROM studio_profile_versions WHERE product_id=c.body_id)
+       AND NOT EXISTS(SELECT 1 FROM product_variants donor WHERE donor.id=c.mechanism_id AND donor.id='variant_kitten_standard'
+         AND donor.melody_id='melody_cant_help_falling_in_love' AND json_extract(c.snapshot_json,'$.melody') IS NOT 'Can’t Help Falling in Love')
        AND NOT EXISTS(SELECT 1 FROM studio_images i WHERE i.id IN(c.inside_id,c.outside_id,c.original_id) AND i.erased_at IS NOT NULL)
        AND NOT EXISTS(SELECT 1 FROM json_each(c.snapshot_json,'$.extras') j LEFT JOIN billing_prices bp ON bp.id=json_extract(j.value,'$.id')||'-ron' LEFT JOIN service_offerings s ON s.id=bp.service_offering_id WHERE s.status IS NOT 'active' OR bp.status IS NOT 'active' OR bp.unit_amount_bani IS NOT json_extract(j.value,'$.price'))
        AND EXISTS(SELECT 1 FROM inventory_levels il JOIN stock_locations l ON l.id=il.location_id AND l.active=1 WHERE il.variant_id=v.id AND il.on_hand_quantity>il.reserved_quantity+il.safety_stock_quantity)

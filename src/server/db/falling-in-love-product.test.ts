@@ -118,7 +118,7 @@ describe("Can’t Help Falling in Love launch", () => {
           "SELECT public_enabled,media_id,status FROM product_audio_config WHERE product_id='product_falling_in_love'",
         )
         .get(),
-    ).toEqual({ public_enabled: 0, media_id: null, status: "disabled" });
+    ).toEqual({ public_enabled: 1, media_id: "audio_falling_in_love_0166", status: "active" });
   });
   it("keeps the existing media slot order and complete translations, with no nonexistent media", async () => {
     const product = (await catalog()).find((p) => p.slug === slug)!;
@@ -196,7 +196,7 @@ describe("Can’t Help Falling in Love launch", () => {
       expect(
         sql
           .prepare(
-            "SELECT COUNT(*) AS n FROM product_media WHERE product_id='product_falling_in_love'",
+            "SELECT COUNT(*) AS n FROM product_media WHERE product_id='product_falling_in_love' AND media_type='image'",
           )
           .get()?.n,
       ).toBe(10);

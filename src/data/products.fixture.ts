@@ -115,8 +115,8 @@ export const products: Product[] = [
     tagline: "Un gest mic și tandru pentru cineva care iubește pisicile.",
     seoTitle: "Cutiuță muzicală cu pisicuță și manivelă | Cutiuța Magică",
     seoDescription:
-      "Cutiuță muzicală din lemn cu pisicuță și lună, manivelă și mecanism vizibil. Un cadou delicat pentru iubitorii de pisici.",
-    melody: "You Are My Sunshine - Refren",
+      "Cutiuță muzicală cu pisicuță și lună, din lemn cu manivelă. Ascultă Can’t Help Falling in Love și descoperă detaliile modelului.",
+    melody: "Can’t Help Falling in Love",
     category: "Cadouri Speciale",
     image: "/produse/kitten/card.webp",
     gallery: [

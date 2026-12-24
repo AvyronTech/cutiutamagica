@@ -1,3 +1,4 @@
+export const workshopSunshineRefrainSlug = "atelier-sunshine-refrain";
 export const workshopRoseMechanismSlug = "atelier-la-vie-en-rose";
 export const workshopPreviewAudioPath = "/audio/la-vie-en-rose-atelier.m4a";
 
