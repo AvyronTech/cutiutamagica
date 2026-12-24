@@ -47,16 +47,23 @@ const responsiveCards = {
 function SpotlightCard({
   product,
   onQuantityEdit,
+  onMelodyPlayingChange,
   rating,
 }: {
   product: Product;
   onQuantityEdit: () => void;
+  onMelodyPlayingChange: (productId: string, playing: boolean) => void;
   rating?: PublicReviewRating;
 }) {
   const { addToCart, products, promotion } = useShop();
   const [quantity, setQuantity] = useState(1);
   product = products.find((candidate) => candidate.id === product.id) ?? product;
   const available = isAvailable(product);
+  const productId = product.id;
+  const reportMelodyPlaying = useCallback(
+    (playing: boolean) => onMelodyPlayingChange(productId, playing),
+    [onMelodyPlayingChange, productId],
+  );
   const imageBase = product.image
     .replace(/^https:\/\/cutiutamagica\.eu(?=\/)/, "")
     .replace(/\.(avif|webp)$/, "");
@@ -158,6 +165,7 @@ function SpotlightCard({
               slug={product.id}
               melody={product.melody || "Melodie mecanică"}
               placement="card-action"
+              onPlayingChange={reportMelodyPlaying}
             />
             <Link className="spotlight-card__link" {...productLink(product.id)}>
               {storeText("Vezi cutiuța ")}
@@ -193,7 +201,14 @@ export function RotatingSpotlight({
   const [interacting, setInteracting] = useState(false);
   const [cooldown, setCooldown] = useState(false);
   const [quantityEdited, setQuantityEdited] = useState(false);
+  const [playingProduct, setPlayingProduct] = useState<string | null>(null);
   const pauseForQuantity = useCallback(() => setQuantityEdited(true), []);
+  const onMelodyPlayingChange = useCallback((productId: string, playing: boolean) => {
+    setPlayingProduct((current) => {
+      if (playing) return productId;
+      return current === productId ? null : current;
+    });
+  }, []);
   const cooldownTimer = useRef<number | undefined>(undefined);
   const update = useCallback(() => setSelected(api?.selectedScrollSnap() ?? 0), [api]);
   useEffect(() => {
@@ -231,12 +246,23 @@ export function RotatingSpotlight({
       interacting ||
       cooldown ||
       quantityEdited ||
+      playingProduct ||
       products.length < 2
     )
       return;
     const timer = window.setTimeout(() => api.scrollNext(), 4800);
     return () => window.clearTimeout(timer);
-  }, [api, cooldown, interacting, products.length, quantityEdited, reduced, selected, visible]);
+  }, [
+    api,
+    cooldown,
+    interacting,
+    playingProduct,
+    products.length,
+    quantityEdited,
+    reduced,
+    selected,
+    visible,
+  ]);
   useEffect(
     () => () => {
       if (cooldownTimer.current) window.clearTimeout(cooldownTimer.current);
@@ -263,7 +289,7 @@ export function RotatingSpotlight({
     <div
       className="collection-spotlight"
       role="region"
-      aria-roledescription="carusel"
+      aria-roledescription={storeText("carusel")}
       aria-label={storeText(eyebrow || "Cutiuțele colecției")}
       onPointerEnter={() => setInteracting(true)}
       onPointerLeave={() => setInteracting(false)}
@@ -285,6 +311,7 @@ export function RotatingSpotlight({
               <SpotlightCard
                 product={product}
                 onQuantityEdit={pauseForQuantity}
+                onMelodyPlayingChange={onMelodyPlayingChange}
                 rating={ratings?.[product.id]}
               />
             </div>

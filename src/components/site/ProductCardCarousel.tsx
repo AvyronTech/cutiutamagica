@@ -197,7 +197,7 @@ export function ProductCardCarousel({
         ref={viewportRef}
         className="product-card-rail__viewport"
         role="region"
-        aria-roledescription="carusel"
+        aria-roledescription={storeText("carusel")}
         aria-label={storeText(ariaLabel)}
       >
         <div className="product-card-rail__track">

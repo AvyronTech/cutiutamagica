@@ -1,3 +1,4 @@
+import { storeText } from "@/i18n/storefront";
 import * as React from "react";
 import useEmblaCarousel, { type UseEmblaCarouselType } from "embla-carousel-react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
@@ -122,7 +123,7 @@ const Carousel = React.forwardRef<
         onKeyDownCapture={handleKeyDown}
         className={cn("relative", className)}
         role="region"
-        aria-roledescription="carusel"
+        aria-roledescription={storeText("carusel")}
         {...props}
       >
         {children}

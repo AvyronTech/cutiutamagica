@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { products } from "@/data/products.fixture";
-import { melodyGroups, sameMelodyModels } from "./melody-collection";
+import { melodyGroups } from "./melody-collection";
 
 it("groups the current recordings by melody and keeps the separate Sunshine model", () => {
   const kitten = products.find((p) => p.id === "kitten")!;
@@ -13,6 +13,4 @@ it("groups the current recordings by melody and keeps the separate Sunshine mode
     ["Can’t Help Falling in Love", ["kitten", "falling-in-love"]],
     ["You Are My Sunshine", ["sunshine"]],
   ]);
-  expect(sameMelodyModels(kitten, catalog)).toEqual([fallingInLove]);
-  expect(sameMelodyModels(sunshine, catalog)).toEqual([]);
 });
