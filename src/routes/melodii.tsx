@@ -2,7 +2,6 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowDown, ArrowRight, Music2 } from "lucide-react";
 import { MelodySample } from "@/components/site/MelodySample";
 import { ProductImage } from "@/components/site/ProductImage";
-import { PreviousPageLink } from "@/components/site/PreviousPageLink";
 import { catalogProducts } from "@/lib/catalog-products";
 import { productLink } from "@/lib/product-url";
 import { seoHead } from "@/lib/seo-head";
@@ -85,9 +84,6 @@ function MelodiesPage() {
             decoding="async"
           />
         </picture>
-        <div className="melodies-hero__back">
-          <PreviousPageLink fallbackTo="/produse" fallbackLabel="Înapoi la cutiuțe" />
-        </div>
         <div className="melodies-hero__copy">
           <Music2 className="melodies-hero__mark" aria-hidden />
           <h1>{text("Melodiile Cutiuței Magice", "The melodies of Cutiuța Magică")}</h1>

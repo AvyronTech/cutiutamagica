@@ -1,3 +1,23 @@
+## 24 decembrie 2026 · Estimări de livrare Atelier, local
+
+[Handoff](handoff/2026-12-24-atelier-shipping-estimates.md). Curier 25 lei, SAMEDAY din politica publică, estimare FANbox 14,99 lei, fără mențiunea de indisponibilitate. RO/EN verificat pe desktop și mobil, 48 de teste relevante trecute. Publicarea cumulativă rămâne amânată.
+
+## 24 decembrie 2026 · Continuitate la capătul subsolului, local
+
+[Handoff](handoff/2026-12-24-storefront-footer-edge.md). Continuare pe `codex/storefront-back-control-20261224`: canvasul din spatele footerului este în aceeași nuanță închisă, iar suprafața de conținut crem este conservată. 27 combinații rută/device și 18 capturi verificate la ultimii pixeli fizici, 40 teste relevante. Publicarea cumulativă rămâne amânată.
+
+## 24 decembrie 2026 · Fundal dinamic și capitolul 04, local
+
+[Handoff](handoff/2026-12-24-landing-viewport-chapter04.md). Continuare pe `codex/storefront-back-control-20261224`. Fundalul sticky folosește viewportul dinamic, iar toate textele capitolului 04 sunt centrate. Șase scenarii RO/EN, 18 redimensionări și 42 teste relevante trecute. Bara Safari fizică rămâne de verificat după lansare; publicarea este amânată.
+
+## 24 decembrie 2026 · Tranziție produs și subsol, local
+
+[Handoff](handoff/2026-12-24-storefront-transition-footer.md). Continuare pe `codex/storefront-back-control-20261224`, fără publicare. CSS-ul destinației este pregătit înainte de commit, footerul mută Jurnalul, Magic Digital Experiences și preferințele sub Retur, ANPC folosește originalul integral. Șase scenarii RO/EN pe 320/390/1440 px, 555 cadre fără fundal transparent și înălțime redusă în toate cele șase măsurători.
+
+## 24 decembrie 2026 · Navigare Înapoi în upbar, local
+
+[Handoff](handoff/2026-12-24-storefront-back-control.md). Ramură locală `codex/storefront-back-control-20261224`, bază `9e298f4`. Control unic în upbar, fără banda separată și fără duplicatele din hero-uri; autentificarea și checkoutul mobil au bară proprie. Publicarea se face cumulativ după acordul administratorului.
+
 ## 23 decembrie 2026 · Curățare catalog și indexare
 
 [Handoff](handoff/2026-12-23-catalog-cleanup-indexing.md). Ramură separată din `3c854a5`: eliminarea modulelor și resurselor vechi, migrare 0161 pentru retragerea media celor două modele arhivate, legături SEO contextuale RO/EN. Publicat prin [PR #220](https://github.com/AvyronTech/cutiutamagica/pull/220), merge `ff1e1ab`, Worker `c1286473-a062-42b2-9a1c-742e869aa186` la 100%, D1 161, Free. 1.111 teste, CI final și audit live 84 URL-uri fără probleme obligatorii; GSC a acceptat 11/12 solicitări (ultima blocată temporar de cota zilnică). Dovezi și stări în handoff.

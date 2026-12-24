@@ -39,6 +39,7 @@ import { getStoreMenuAdmin, logoutAdminAccount } from "@/lib/admin-auth.function
 import { MenuPreferences } from "./MenuPreferences";
 import { BrandMark } from "./BrandMark";
 import { StorefrontHomeLink } from "./StorefrontHomeLink";
+import { PreviousPageLink } from "./PreviousPageLink";
 import { SoundToggle } from "./SoundToggle";
 import { useLandingMusic } from "./useLandingMusic";
 import { DEFAULT_LANDING_MUSIC } from "@/lib/landing-music";
@@ -61,7 +62,11 @@ const menuIcons: Record<MenuKey, typeof Music2> = {
   archive: Archive,
 };
 
-export function Header() {
+export function Header({
+  back,
+}: {
+  back?: { fallbackTo: string; fallbackLabel: string };
+} = {}) {
   const storyPatternId = useId();
   const { totalQty } = useShop();
   const [cartRequested, setCartRequested] = useState(false);
@@ -335,6 +340,7 @@ export function Header() {
   return (
     <header
       className="site-header sticky top-0 z-50 isolate"
+      data-has-back={Boolean(back) || undefined}
       data-product-page={isProductPage || undefined}
       data-compact={compact || undefined}
       data-hidden={!isProductPage && hidden ? true : undefined}
@@ -389,54 +395,59 @@ export function Header() {
         />
 
         <div className="site-header__inner relative mx-auto max-w-7xl px-4">
-          <StorefrontHomeLink className="site-header__brand group flex min-w-0 items-center gap-2.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--gold)]">
-            <span
-              className={`site-header__emblem relative flex shrink-0 items-center justify-center transition-[width,height] duration-300 ${
-                compact ? "h-10 w-10" : "h-12 w-12 sm:h-14 sm:w-14"
-              }`}
-            >
+          <div className="site-header__identity">
+            {back && <PreviousPageLink {...back} className="site-header__back" />}
+            <StorefrontHomeLink className="site-header__brand group flex min-w-0 items-center gap-2.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--gold)]">
               <span
-                aria-hidden
-                className="absolute inset-0 rounded-full bg-[radial-gradient(circle,rgba(218,170,91,.52),transparent_68%)] blur-md"
-              />
-              <BrandMark
-                sizes="(max-width: 374px) 38px, (max-width: 639px) 44px, 56px"
-                className="relative h-full w-full drop-shadow-[0_3px_8px_rgba(120,80,40,0.4)]"
-              />
-            </span>
-            <span className="site-header__wordmark min-w-0 leading-tight">
-              <span
-                className={`site-header__wordmark-title block whitespace-nowrap font-display tracking-normal transition-[font-size] duration-300 ${
-                  compact ? "text-xl" : "text-[1.35rem] sm:text-2xl"
+                className={`site-header__emblem relative flex shrink-0 items-center justify-center transition-[width,height] duration-300 ${
+                  compact ? "h-10 w-10" : "h-12 w-12 sm:h-14 sm:w-14"
                 }`}
               >
-                <span className="site-header__wordmark-depth" aria-hidden>
-                  {storeText("Cutiuța ")}
-                  <span className="italic">{storeText("Magică")}</span>
+                <span
+                  aria-hidden
+                  className="absolute inset-0 rounded-full bg-[radial-gradient(circle,rgba(218,170,91,.52),transparent_68%)] blur-md"
+                />
+                <BrandMark
+                  sizes="(max-width: 374px) 38px, (max-width: 639px) 44px, 56px"
+                  className="relative h-full w-full drop-shadow-[0_3px_8px_rgba(120,80,40,0.4)]"
+                />
+              </span>
+              <span className="site-header__wordmark min-w-0 leading-tight">
+                <span
+                  className={`site-header__wordmark-title block whitespace-nowrap font-display tracking-normal transition-[font-size] duration-300 ${
+                    compact ? "text-xl" : "text-[1.35rem] sm:text-2xl"
+                  }`}
+                >
+                  <span className="site-header__wordmark-depth" aria-hidden>
+                    {storeText("Cutiuța ")}
+                    <span className="italic">{storeText("Magică")}</span>
+                  </span>
+                  <span className="site-header__wordmark-face">
+                    {storeText("Cutiuța ")}
+                    <span className="site-header__wordmark-magic italic">
+                      {storeText("Magică")}
+                    </span>
+                  </span>
+                  <span className="site-header__wordmark-reflection" aria-hidden>
+                    {storeText("Cutiuța ")}
+                    <span className="italic">{storeText("Magică")}</span>
+                  </span>
                 </span>
-                <span className="site-header__wordmark-face">
-                  {storeText("Cutiuța ")}
-                  <span className="site-header__wordmark-magic italic">{storeText("Magică")}</span>
-                </span>
-                <span className="site-header__wordmark-reflection" aria-hidden>
-                  {storeText("Cutiuța ")}
-                  <span className="italic">{storeText("Magică")}</span>
+                <span className="site-header__spark site-header__spark--one" aria-hidden />
+                <span className="site-header__spark site-header__spark--two" aria-hidden />
+                <span className="site-header__spark site-header__spark--three" aria-hidden />
+                <span
+                  className={`site-header__tagline block whitespace-nowrap uppercase text-[color:var(--wood-dark)]/60 transition-[max-height,opacity] duration-300 ${
+                    compact
+                      ? "max-h-0 overflow-hidden opacity-0"
+                      : "max-h-4 overflow-visible text-[7px] tracking-[0.1em] opacity-100 sm:text-[9px] sm:tracking-[0.18em]"
+                  }`}
+                >
+                  {storeText(ro ? "Lemn · Manivelă · Melodie" : "Wood · Crank · Melody")}
                 </span>
               </span>
-              <span className="site-header__spark site-header__spark--one" aria-hidden />
-              <span className="site-header__spark site-header__spark--two" aria-hidden />
-              <span className="site-header__spark site-header__spark--three" aria-hidden />
-              <span
-                className={`site-header__tagline block whitespace-nowrap uppercase text-[color:var(--wood-dark)]/60 transition-[max-height,opacity] duration-300 ${
-                  compact
-                    ? "max-h-0 overflow-hidden opacity-0"
-                    : "max-h-4 overflow-visible text-[7px] tracking-[0.1em] opacity-100 sm:text-[9px] sm:tracking-[0.18em]"
-                }`}
-              >
-                {storeText(ro ? "Lemn · Manivelă · Melodie" : "Wood · Crank · Melody")}
-              </span>
-            </span>
-          </StorefrontHomeLink>
+            </StorefrontHomeLink>
+          </div>
 
           <div
             className="site-header__actions flex items-center gap-2"

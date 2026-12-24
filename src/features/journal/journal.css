@@ -317,7 +317,7 @@ html:has([data-journal]) .page-story-loader {
   color: var(--j-cream);
   background: #20150f;
   padding: clamp(1.75rem, 3vw, 2.5rem) var(--j-gutter) clamp(6rem, 10vw, 8.5rem);
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: 1fr auto;
   text-align: center;
 }
 .journal-hero__light {
@@ -368,28 +368,6 @@ html:has([data-journal]) .page-story-loader {
   display: flex;
   justify-content: center;
   margin-top: 0.5rem;
-}
-.journal-hero__back,
-.journal-article__back {
-  position: relative;
-  width: min(100%, calc(var(--j-max) - 2 * var(--j-gutter)));
-  justify-self: center;
-  align-self: start;
-  text-align: left;
-  z-index: 2;
-}
-.journal :is(.journal-hero__back, .journal-article__back) .page-back-link {
-  color: #f6e5c7;
-  background: #211a15bf;
-  border-color: #e8c68b66;
-  box-shadow: none;
-}
-.journal :is(.journal-hero__back, .journal-article__back) .page-back-icon {
-  color: #e9c68d;
-  background: #32271b;
-}
-.journal :is(.journal-hero__back, .journal-article__back) .page-back-link:hover {
-  background: #35281f;
 }
 .journal-hero__topics {
   display: flex;

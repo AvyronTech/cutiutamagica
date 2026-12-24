@@ -725,6 +725,10 @@
   --gradient-gold: linear-gradient(135deg, oklch(0.78 0.14 80), oklch(0.62 0.13 65));
   --shadow-warm: 0 20px 60px -20px oklch(0.3 0.06 40 / 0.45);
   --shadow-soft: 0 8px 30px -8px oklch(0.3 0.06 40 / 0.2);
+  --store-paper-background:
+    radial-gradient(at 20% 0%, oklch(0.92 0.04 75 / 0.5), transparent 50%),
+    radial-gradient(at 80% 100%, oklch(0.88 0.05 60 / 0.4), transparent 50%);
+  --store-footer-edge: #191613;
 }
 
 @layer base {
@@ -735,9 +739,7 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-body);
-    background-image:
-      radial-gradient(at 20% 0%, oklch(0.92 0.04 75 / 0.5), transparent 50%),
-      radial-gradient(at 80% 100%, oklch(0.88 0.05 60 / 0.4), transparent 50%);
+    background-image: var(--store-paper-background);
   }
   h1,
   h2,
@@ -745,6 +747,25 @@
   h4 {
     font-family: var(--font-display);
     letter-spacing: -0.01em;
+  }
+}
+
+/* Keep the document canvas continuous with the footer during elastic scrolling.
+   The paper surface belongs to the page content, and the header retains its warm tone. */
+@media screen {
+  html:has(> body > .magic-footer),
+  body:has(> .magic-footer) {
+    background-color: var(--store-footer-edge);
+    background-image: linear-gradient(
+      to bottom,
+      var(--color-background) 0 96px,
+      var(--store-footer-edge) 96px
+    );
+    background-repeat: no-repeat;
+  }
+  body:has(> .magic-footer) > #continut-principal {
+    background-color: var(--color-background);
+    background-image: var(--store-paper-background);
   }
 }
 
@@ -4297,7 +4318,6 @@ body:has(.magic-rewards-page) .magic-scroll-rail {
   body:has(.checkout-page)
     :is(
       .site-header,
-      .page-back-dock,
       .magic-scroll-rail,
       .context-message,
       .floating-contacts,
@@ -5505,7 +5525,9 @@ body::-webkit-scrollbar,
 .hero-world-sticky {
   position: sticky;
   top: 0;
-  height: 100svh;
+  height: 100vh;
+  /* The backdrop follows the visible viewport as mobile browser controls contract. */
+  height: 100dvh;
   overflow: hidden;
 }
 .hero-world {
@@ -6315,9 +6337,10 @@ body::-webkit-scrollbar,
   display: flex;
   flex: 1;
   flex-direction: column;
+  text-align: center;
 }
 .upcoming-copy .scene-eyebrow {
-  justify-content: flex-start;
+  justify-content: center;
   font-size: 9px;
   margin-bottom: 10px;
 }
@@ -6326,6 +6349,7 @@ body::-webkit-scrollbar,
   font-size: 26px;
   line-height: 1.1;
   margin-bottom: 12px;
+  text-wrap: balance;
 }
 .upcoming-copy > p:not(.scene-eyebrow) {
   font-size: 12px;
@@ -6995,7 +7019,7 @@ body::-webkit-scrollbar,
   isolation: isolate;
   display: grid;
   align-items: center;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: 1fr;
   gap: clamp(1rem, 3vw, 2rem);
   min-height: clamp(575px, 85svh, 960px);
   padding: clamp(28px, 3vw, 40px) clamp(30px, 7vw, 132px) 72px;
@@ -8071,6 +8095,7 @@ body::-webkit-scrollbar,
 .footer-scene__edge {
   position: absolute;
   inset: 0;
+  background: linear-gradient(to bottom, transparent calc(100% - 24px), var(--store-footer-edge));
   box-shadow:
     inset 0 24px 32px -24px #191613,
     inset 0 -24px 32px -24px #191613;
@@ -13086,15 +13111,6 @@ body:has(.personalization-page) :is(.magic-scroll-rail, .cart-recovery) {
   transition-duration: 0.18s;
 }
 
-.page-back-dock {
-  width: min(100%, 1280px);
-  margin-inline: auto;
-  padding: clamp(24px, 3.2vw, 36px) clamp(16px, 3vw, 32px) 12px;
-  position: relative;
-  display: flex;
-  justify-content: flex-start;
-  align-items: center;
-}
 .page-back-link {
   display: inline-flex;
   align-items: center;
@@ -20011,8 +20027,7 @@ body:has(.chat-widget[data-open="true"]) .floating-contacts {
 }
 .magic-footer-nav > div {
   gap: 1px;
-  /* Keep the established footer footprint after regrouping the links. */
-  min-block-size: 151.4px;
+  min-width: 0;
 }
 .magic-footer-nav strong {
   margin-bottom: 4px;
@@ -20079,26 +20094,10 @@ body:has(.chat-widget[data-open="true"]) .floating-contacts {
   .magic-footer-workshop {
     margin-block-start: -12px;
   }
-  .magic-footer-nav > div {
-    min-block-size: 125.5px;
-  }
-}
-@media (min-width: 768px) and (max-width: 900px) and (pointer: coarse) {
-  .magic-footer-nav > div {
-    min-block-size: 144.5px;
-  }
 }
 @media (min-width: 521px) and (max-width: 767px) {
   .magic-footer-top {
     gap: 5px;
-  }
-  .magic-footer-nav > div {
-    min-block-size: 165.7px;
-  }
-}
-@media (min-width: 901px) and (pointer: coarse) {
-  .magic-footer-nav > div {
-    min-block-size: 170.4px;
   }
 }
 @media (max-width: 767px) {
@@ -20140,9 +20139,6 @@ body:has(.chat-widget[data-open="true"]) .floating-contacts {
   .magic-footer-shortcuts .magic-footer-contact a {
     min-block-size: 31px;
   }
-  .magic-footer-nav > div {
-    min-block-size: 186.8px;
-  }
   .magic-footer-nav {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 6px;
@@ -20179,11 +20175,6 @@ body:has(.chat-widget[data-open="true"]) .floating-contacts {
   }
 }
 
-@media (max-width: 340px) {
-  .magic-footer-nav > div {
-    min-block-size: 193.6px;
-  }
-}
 
 /* A short calendar cue keeps the reminder and account action in view together. */
 .gift-calendar {
@@ -20686,10 +20677,21 @@ body:has(.chat-widget[data-open="true"]) .floating-contacts {
   height: 30px;
   width: auto;
 }
-@media (max-width: 520px) {
-  .magic-footer .magic-anpc-badge {
-    width: auto;
-  }
+/* Preserve the entire official badge, including the small Details label. */
+.magic-footer .magic-anpc-badge {
+  width: min(100%, 216px);
+  height: auto;
+  min-height: 44px;
+  padding: 2px;
+  border-color: #d5b17b42;
+  border-radius: 9px;
+  background: #e4c18a0c;
+  box-shadow: none;
+}
+.magic-footer .magic-anpc-badge img {
+  width: 100%;
+  height: auto;
+  object-fit: contain;
 }
 
 /* Keep the amount centered inside its own badge. Discount details sit outside it. */
@@ -20828,6 +20830,82 @@ body:has(.chat-widget[data-open="true"]) .floating-contacts {
 .site-header .site-header__actions {
   grid-column: 2;
 }
+.site-header__identity {
+  grid-column: 1;
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 1.25vw, 18px);
+  min-width: 0;
+}
+.site-header__identity .site-header__brand {
+  flex: 0 1 auto;
+}
+.site-header__back {
+  flex: none;
+  min-width: 44px;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+@media (max-width: 639px) {
+  .site-header[data-has-back] .site-header__inner {
+    padding-inline: 8px;
+    column-gap: 6px;
+  }
+  .site-header__identity {
+    gap: 5px;
+  }
+  .site-header__back {
+    width: 44px;
+    padding: 0;
+  }
+  .site-header__back > span:last-child:not(.page-back-icon) {
+    display: none;
+  }
+  .site-header[data-has-back] .site-header__brand {
+    gap: 4px;
+  }
+  .site-header[data-has-back] .site-header__emblem {
+    width: 34px !important;
+    height: 34px !important;
+  }
+  .site-header[data-has-back] .site-header__wordmark-title {
+    font-size: clamp(16px, 4.3vw, 18px) !important;
+  }
+  .site-header[data-has-back] .site-header__tagline {
+    font-size: 6px;
+    letter-spacing: 0.06em;
+  }
+  .site-header[data-has-back] .magic-header-shop {
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+  }
+  .site-header[data-has-back] .magic-header-shop span {
+    display: none;
+  }
+  .site-header[data-has-back] .magic-header-shop svg {
+    display: block;
+  }
+}
+@media (min-width: 390px) and (max-width: 639px) {
+  .site-header[data-has-back] .magic-header-shop {
+    width: auto;
+    padding-inline: 8px;
+  }
+  .site-header[data-has-back] .magic-header-shop span {
+    display: inline;
+  }
+}
+@media (max-width: 375px) {
+  .site-header[data-has-back]:has(.magic-header-shop) .site-header__emblem {
+    display: none !important;
+  }
+  .site-header[data-has-back] .site-header__tagline {
+    display: none;
+  }
+}
+
 .atelier-nav-control,
 .atelier-language-panel button {
   display: inline-flex;
@@ -22278,24 +22356,6 @@ html[data-store-contrast="true"]
   padding-top: 0.65rem;
 }
 
-.about-opening__back {
-  justify-self: start;
-  align-self: start;
-  text-align: left;
-}
-.page-back-link.page-back-link--dark {
-  color: #f6e5c7;
-  background: #211a15bf;
-  border-color: #e8c68b66;
-  box-shadow: none;
-}
-.page-back-link--dark .page-back-icon {
-  color: #e9c68d;
-  background: #32271b;
-}
-.page-back-link.page-back-link--dark:hover {
-  background: #35281f;
-}
 
 /* Chapter 04: keep the complete introduction aligned with the carousel. */
 .upcoming-scene > .scene-heading {
@@ -22327,9 +22387,11 @@ html[data-store-contrast="true"]
 .magic-footer-preferences {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
+  justify-content: flex-start;
+  gap: 4px;
   flex-wrap: wrap;
+  min-width: 0;
+  margin-top: 4px;
 }
 .magic-footer-currency {
   display: inline-flex;
@@ -22349,6 +22411,82 @@ html[data-store-contrast="true"]
 .magic-footer-currency:focus-visible {
   outline: 2px solid #e8c99a;
   outline-offset: 3px;
+}
+.magic-footer-nav .magic-footer-language {
+  min-width: 24px;
+  min-height: 32px;
+  justify-content: center;
+  padding: 3px 6px;
+  border: 1px solid #d5b17b42;
+  border-radius: 6px;
+  font-size: 10px;
+  color: #e6d3b5;
+  line-height: 1.2;
+}
+.magic-footer-nav .magic-footer-language:hover,
+.magic-footer-nav .magic-footer-language:focus-visible {
+  transform: none;
+}
+.magic-footer-nav .magic-footer-language:focus-visible {
+  outline: 2px solid #e8c99a;
+  outline-offset: 3px;
+}
+.magic-footer-language__short {
+  display: none;
+}
+@media (max-width: 520px) {
+  .magic-footer-preferences {
+    gap: 3px;
+    flex-wrap: nowrap;
+  }
+  .magic-footer-preferences .magic-footer-currency {
+    min-width: 0;
+    padding-inline: 3px;
+    gap: 2px;
+    font-size: 9px;
+  }
+  .magic-footer-preferences .magic-footer-currency svg,
+  .magic-footer-language__full {
+    display: none;
+  }
+  .magic-footer-language__short {
+    display: inline;
+  }
+  .magic-footer-nav .magic-footer-language {
+    padding-inline: 3px;
+    font-size: 9px;
+  }
+}
+/* Recover the space used by moving preferences into the navigation column. */
+@media (min-width: 768px) {
+  .magic-footer:not(.magic-footer--journal) .magic-footer-details {
+    padding-top: 16px;
+    padding-bottom: 8px;
+  }
+  .magic-footer-nav {
+    margin-top: 12px;
+    padding-top: 8px;
+  }
+  .magic-footer-bottom {
+    padding-top: 8px;
+  }
+  .magic-footer-preferences {
+    margin-top: 2px;
+  }
+  .magic-footer .magic-anpc-badge {
+    width: min(100%, 200px);
+  }
+}
+@media (max-width: 767px) {
+  .magic-footer:not(.magic-footer--journal) .magic-footer-details {
+    padding-bottom: 10px;
+  }
+  .magic-footer-bottom {
+    padding-top: 8px;
+  }
+  .magic-footer-preferences {
+    margin-top: 2px;
+  }
 }
 .magic-footer-rate {
   margin: 3px auto 0;
@@ -22372,30 +22510,15 @@ html[data-store-contrast="true"]
 .customer-dashboard-topline {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 12px;
   margin-bottom: 18px;
-}
-.customer-dashboard-topline .page-back-link {
-  background: #e9d4af16;
-  border-color: #c3a47565;
-  color: #f2dfbd;
 }
 .customer-dashboard-topline .customer-signout {
   border: 1px solid #c3a47545;
   border-radius: 12px;
   min-height: 44px;
   padding: 8px 12px;
-}
-@media (hover: hover) {
-  .customer-dashboard-topline .page-back-link:hover {
-    background: #e9d4af30;
-  }
-}
-.customer-account-back {
-  display: flex;
-  margin-bottom: 14px;
-  justify-content: flex-start;
 }
 .customer-dashboard-topline button:focus-visible,
 .account-reward-panel button:focus-visible,

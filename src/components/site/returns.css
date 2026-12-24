@@ -1,11 +1,3 @@
-body:has(.return-page) .page-back-dock {
-  position: relative;
-  top: auto;
-  left: auto;
-  max-width: 69rem;
-  margin: 0 auto;
-  padding-inline: clamp(0.85rem, 3vw, 1.8rem);
-}
 .return-page {
   display: grid;
   max-width: 69rem;

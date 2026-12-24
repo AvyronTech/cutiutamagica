@@ -12,21 +12,22 @@ import {
   Scripts,
 } from "@tanstack/react-router";
 import { Toaster } from "sonner";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useState } from "react";
 
 import { isEnglishStore } from "@/i18n/storefront";
-import homeCss from "../styles-home.css?url";
 import homeDeferredCss from "../styles-home-deferred.css?url";
 import heroDisplayFont from "@fontsource/cormorant-garamond/files/cormorant-garamond-latin-400-normal.woff2?url";
 import heroItalicFont from "@fontsource/cormorant-garamond/files/cormorant-garamond-latin-400-italic.woff2?url";
 import heroRomanianFont from "@/assets/mobile/cormorant-garamond-ro-400-normal.woff2?no-inline";
 import { LANDING_HERO_ARTWORK, LANDING_HERO_MOBILE_MEDIA } from "@/lib/landing-artwork";
-import appCss from "../styles.css?url";
-import productCss from "../styles-product.css?url";
+import {
+  activateStorefrontStylesheet,
+  prepareStorefrontStylesheet,
+  storefrontStylesheet,
+} from "@/lib/storefront-route-styles";
 import { StorePreferencesProvider } from "@/store/store-preferences";
 import { ShopProvider, useShop } from "@/store/shop";
 import { Header } from "@/components/site/Header";
-import { PreviousPageLink } from "@/components/site/PreviousPageLink";
 import { Footer } from "@/components/site/Footer";
 import { isJournalPath, JOURNAL_ARCHIVE_STORY_PATH } from "@/features/journal/paths";
 import { SideScrollMagic } from "@/components/site/SideScrollMagic";
@@ -189,6 +190,7 @@ function ErrorComponent({ error }: { error: unknown }) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  beforeLoad: ({ location, preload }) => prepareStorefrontStylesheet(location.pathname, preload),
   loader: async ({ location, context }) => ({
     pricing: needsStorefrontPricing(location.pathname)
       ? await loadStorefrontPricing(context.queryClient)
@@ -270,9 +272,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: React.ReactNode }) {
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const pathname = useRouterState({
+    select: (state) => state.matches.at(-1)?.pathname ?? state.location.pathname,
+  });
   const home = pathname === "/" || pathname === "/en";
-  const product = isProductPath(pathname);
+  const href = storefrontStylesheet(pathname);
+  const [initialHref] = useState(href);
+  useLayoutEffect(() => activateStorefrontStylesheet(href), [href]);
   const english = isEnglishStore();
   return (
     <html lang={english ? "en" : "ro"} suppressHydrationWarning>
@@ -330,7 +336,7 @@ function RootShell({ children }: { children: React.ReactNode }) {
             />
           </>
         )}
-        <link rel="stylesheet" href={home ? homeCss : product ? productCss : appCss} />
+        <link rel="stylesheet" href={initialHref} data-storefront-route-style="" />
         {home && (
           <>
             <link
@@ -376,8 +382,8 @@ function storefrontBackFallback(pathname: string) {
     };
   if (pathname === "/arhiva-colectiilor" || pathname === "/cadouri-din-strainatate")
     return { fallbackTo: "/produse", fallbackLabel: "Înapoi la cutiuțe" };
-  if (pathname === "/comanda") return { fallbackTo: "/cos", fallbackLabel: "Înapoi" };
-  if (pathname === "/cos" || pathname === "/personalizeaza" || isProductPath(pathname))
+  if (pathname === "/comanda") return { fallbackTo: "/cos", fallbackLabel: "Înapoi la coș" };
+  if (["/cos", "/personalizeaza", "/melodii"].includes(pathname) || isProductPath(pathname))
     return { fallbackTo: "/produse", fallbackLabel: "Înapoi la cutiuțe" };
   if (pathname === JOURNAL_ARCHIVE_STORY_PATH)
     return { fallbackTo: "/jurnal", fallbackLabel: "Înapoi la jurnal" };
@@ -401,21 +407,8 @@ function RootComponent() {
   const isChrome = !pathname.startsWith("/admin") && pathname !== "/auth";
   const english = isEnglishStore();
   const isJournalPage = isJournalPath(pathname);
-  const showBack =
-    isChrome &&
-    !isJournalPage &&
-    !isCustomerAccountPath(pathname) &&
-    ![
-      "/",
-      "/melodii",
-      "/en/melodies",
-      "/cadouri-corporate",
-      "/en/corporate-gifts",
-      "/despre-cutiuta",
-      "/en/how-a-music-box-works",
-      "/personalizeaza",
-      "/en/personalised-music-box",
-    ].includes(pathname);
+  const backPath = languagePair(pathname)?.ro ?? pathname;
+  const back = backPath === "/" ? undefined : storefrontBackFallback(backPath);
   const isAccountPage = isCustomerAccountPath(pathname);
   const showStoreWidgets = isChrome && !isAccountPage && !isJournalPage;
   return (
@@ -435,15 +428,10 @@ function RootComponent() {
                 {storeText(english ? "Skip to content" : "Mergi la conținut")}
               </a>
             )}
-            {isChrome && <Header />}
+            {isChrome && <Header back={back} />}
             {showStoreWidgets && <FloatingContacts />}
             {isChrome ? (
               <main id="continut-principal" tabIndex={-1} className="min-h-[60vh]">
-                {showBack && (
-                  <div className="page-back-dock">
-                    <PreviousPageLink {...storefrontBackFallback(pathname)} />
-                  </div>
-                )}
                 <Outlet />
               </main>
             ) : (

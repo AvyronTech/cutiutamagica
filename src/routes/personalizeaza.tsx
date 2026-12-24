@@ -21,7 +21,6 @@ import {
   workshopMelodyTitle,
 } from "@/lib/workshop";
 import Preview from "@/components/workshop/Preview";
-import { PreviousPageLink } from "@/components/site/PreviousPageLink";
 import type { WorkshopCheckout } from "@/components/checkout/CheckoutPage";
 import { DesignPicker } from "@/components/workshop/DesignPicker";
 import PhotoEditor from "@/components/workshop/PhotoEditor";
@@ -200,13 +199,6 @@ function WorkshopPage() {
   return (
     <div className="workshop workshop--page">
       <header className="work-intro">
-        <div className="work-intro__back">
-          <PreviousPageLink
-            fallbackTo="/produse"
-            fallbackLabel="Înapoi la cutiuțe"
-            className="page-back-link--dark"
-          />
-        </div>
         <Link to="/produse">{storeText("Colecția de cutiuțe")}</Link>
         <h1>
           {storeText("Cutiuța muzicală ")}
@@ -402,7 +394,6 @@ function Editor({
       ? outerArt
       : (outsidePhoto?.url ?? (savedOuter ? own(savedOuter) : null));
   const configurationTotal = workshopTotal(data.base, data.extras, extraIds);
-  const courierReference = shipping?.standardEstimateBani;
   const lockerReference = shipping?.lockerPriceBani;
   const hasExterior = extraIds.includes("studio-exterior"),
     p = body.profile;
@@ -1158,19 +1149,19 @@ function Editor({
           </div>
           <div className="work-shipping-reference">
             <p>
-              {storeText("Curier la adresă")} ·{" "}
-              {courierReference == null
-                ? storeText("Tarif după adresă")
-                : `${storeText("Orientativ")} ${money(courierReference)}`}
+              {storeText("Curier la adresă")} · {storeText("Aproximativ")} {money(2500)}
             </p>
             {shipping?.easybox && (
               <p>
                 {storeText("SAMEDAY easybox")} ·{" "}
                 {lockerReference == null
                   ? storeText("Tarif după alegerea lockerului")
-                  : `${storeText("Orientativ")} ${money(lockerReference)}`}
+                  : `${storeText("Aproximativ")} ${money(lockerReference)}`}
               </p>
             )}
+            <p>
+              {storeText("Fan Curier Easybox")} · {storeText("Aproximativ")} {money(1499)}
+            </p>
             <p>{storeText("Tariful final apare după alegerea livrării.")}</p>
           </div>
           {availableToBuy && onGiftConfirmed ? (

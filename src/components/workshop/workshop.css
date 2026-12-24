@@ -1124,7 +1124,7 @@
   color: #482c19;
   font-weight: 650;
 }
-body:has(.work-checkout-dialog) :is(.magic-scroll-rail, .store-widget-trigger, .page-back-dock) {
+body:has(.work-checkout-dialog) :is(.magic-scroll-rail, .store-widget-trigger) {
   display: none;
 }
 @media (max-width: 480px) {
@@ -1137,10 +1137,4 @@ body:has(.work-checkout-dialog) :is(.magic-scroll-rail, .store-widget-trigger, .
 
 .workshop.workshop--page {
   padding-top: clamp(28px, 3vw, 40px);
-}
-.work-intro__back {
-  display: flex;
-  justify-content: flex-start;
-  text-align: left;
-  margin-bottom: clamp(12px, 2vw, 24px);
 }
