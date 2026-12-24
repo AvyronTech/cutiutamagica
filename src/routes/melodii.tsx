@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowDown, ArrowRight, Music2 } from "lucide-react";
 import { MelodySample } from "@/components/site/MelodySample";
+import { ArchiveMelodySample } from "@/features/collection-archive/ArchiveMelodySample";
+import { archiveHarryPotterSlug, historicalBoxes } from "@/features/collection-archive/model";
 import { ProductImage } from "@/components/site/ProductImage";
 import { catalogProducts } from "@/lib/catalog-products";
 import { productLink } from "@/lib/product-url";
@@ -19,7 +21,11 @@ export const Route = createFileRoute("/melodii")({
     ]);
     const groups = melodyGroups(catalogProducts(catalog));
     const visible = new Set(groups.flatMap((group) => group.products.map((product) => product.id)));
-    return { groups, audio: audio.filter((entry) => visible.has(entry.slug)) };
+    return {
+      groups,
+      audio: audio.filter((entry) => visible.has(entry.slug)),
+      archiveAudio: audio.filter((entry) => entry.slug === archiveHarryPotterSlug),
+    };
   },
   head: () =>
     seoHead({
@@ -66,7 +72,7 @@ const differences: Record<string, [string, string]> = {
 };
 
 function MelodiesPage() {
-  const { groups, audio } = Route.useLoaderData();
+  const { groups, audio, archiveAudio } = Route.useLoaderData();
   const en = isEnglishStore();
   const text = (ro: string, english: string) => (en ? english : ro);
   const orderedGroups = [...groups].sort((a, b) => b.products.length - a.products.length);
@@ -188,6 +194,31 @@ function MelodiesPage() {
             )}
           </p>
         )}
+      </section>
+      <section
+        id="piese-care-au-fost"
+        className="melodies-collection melodies-archive"
+        aria-labelledby="melodies-archive-title"
+      >
+        <h2 id="melodies-archive-title">
+          {text("Piese care au fost", "Melodies from past editions")}
+        </h2>
+        <p>
+          {text(
+            "Ascultă melodiile cutiuțelor păstrate în arhivă și redescoperă edițiile care le cântau.",
+            "Listen to recordings from the archive and rediscover the music boxes that played them.",
+          )}
+        </p>
+        {historicalBoxes.map((box) => (
+          <article key={box.id} className="melodies-archive__edition">
+            <h3>{box.title[en ? "en" : "ro"]}</h3>
+            <ArchiveMelodySample box={box} lang={en ? "en" : "ro"} verified={archiveAudio} />
+            <Link to="/arhiva-colectiilor" hash={box.id} className="melody-model__link">
+              {text("Vezi ediția în arhivă", "View the edition in the archive")}{" "}
+              <ArrowRight size={16} aria-hidden />
+            </Link>
+          </article>
+        ))}
       </section>
     </div>
   );

@@ -34,8 +34,8 @@ export function parseMediaRangeHeader(value: string | null, size: number): Media
   return { start, end, length: end - start + 1 };
 }
 
-/** Static Assets does not serve byte ranges, which WebKit needs for the bundled clip. */
-export async function serveBundledWorkshopAudio(request: Request, assets: Pick<Fetcher, "fetch">) {
+/** Static Assets does not serve byte ranges, which WebKit needs for bundled clips. */
+export async function serveBundledMusicBoxAudio(request: Request, assets: Pick<Fetcher, "fetch">) {
   if (request.method !== "GET" && request.method !== "HEAD") {
     return new Response(null, { status: 405, headers: { allow: "GET, HEAD" } });
   }

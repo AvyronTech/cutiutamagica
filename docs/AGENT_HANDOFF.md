@@ -1,3 +1,9 @@
+## 24 decembrie 2026 · Audiții din edițiile trecute, local
+
+„Piese care au fost” este ultima secțiune de conținut din Melodii. Aceleași audiții sunt deasupra statutului de ediție în Arhiva colecțiilor, cu ancore către fiecare model. Arhiva refolosește playerul comun, fără preîncărcare audio. Harry Potter Turcoaz folosește înregistrarea aprobată a modelului Harry Potter WB, rezolvată prin configurația existentă. Pisicuță și Lună citește titlul din catalog, „You Are My Sunshine - Refren” în RO și „You Are My Sunshine - Chorus” în EN.
+
+Cele trei fișiere din `public/audio/arhiva/` provin din materialele încărcate. Au câte 661.500 cadre audio la 44,1 kHz, cu reducere de zgomot, niveluri între −21,9 și −21,5 LUFS și tempo ajustat cu aproximativ +5%, +8% și +3% pentru La Casa de Papel, Star Wars și We Wish You a Merry Christmas. Fișierele AAC se servesc cu intervale de octeți prin ruta folosită și de audiția Atelier. Masterele WAV și probele locale se află în `.local-artifacts/archive-melodies-20261224/`. Au trecut verificările RO/EN pe mobil și desktop, redarea integrală, oprirea audiției anterioare, legăturile către ediții, răspunsurile 200/206/416, testele țintite, typecheck, lint, build și simularea de deploy în configurația de producție.
+
 ## 24 decembrie 2026 · Cardul Descoperă modelul, local
 
 În fișa comună produselor, titlurile subsecțiunilor sunt centrate. „Livrare și costuri” și „Retur și garanție” apar ca linkuri stilizate ca butoane, imediat după „Dincolo de capac”, cu destinații RO/EN. Grupul se poate împărți pe două rânduri pe ecrane înguste. Layout în ruta produsului și `src/styles.css`, cu etichetă localizată și acoperire în testul browser al enciclopediei. Typecheck, lint, build, simularea de deploy și suita de 1.115 teste au trecut. Capturi în `.local-artifacts/product-story-layout-20261224/`.

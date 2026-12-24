@@ -5,7 +5,14 @@ import { isEnglishStore, storeHref, storeText } from "@/i18n/storefront";
 import { productPath } from "@/lib/product-url";
 import { ProductImage } from "@/components/site/ProductImage";
 import type { Product } from "@/data/products";
-import { collectionCopy, collectionRooms, historicalBoxes, type ArchiveLanguage } from "./model";
+import {
+  collectionCopy,
+  collectionRooms,
+  historicalBoxes,
+  type ArchiveLanguage,
+  type VerifiedAudioEntry,
+} from "./model";
+import { ArchiveMelodySample } from "./ArchiveMelodySample";
 import "./archive.css";
 
 const chapters = [
@@ -156,7 +163,7 @@ function CatalogBox({
   );
 }
 
-export function ArchivePage() {
+export function ArchivePage({ archiveAudio }: { archiveAudio: readonly VerifiedAudioEntry[] }) {
   const lang = isEnglishStore() ? "en" : "ro";
   const en = lang === "en";
   const { products, catalogPending, catalogError } = useShop();
@@ -256,7 +263,12 @@ export function ArchivePage() {
         />
         <div className="collection-archive__album">
           {historicalBoxes.map((box, i) => (
-            <article key={box.id} className="collection-archive__album-entry" data-archive-reveal>
+            <article
+              key={box.id}
+              id={box.id}
+              className="collection-archive__album-entry"
+              data-archive-reveal
+            >
               <figure className="collection-archive__print">
                 <ArchiveImage name={box.id} alt={box.title[lang]} product />
                 <figcaption>
@@ -274,6 +286,7 @@ export function ArchivePage() {
                 <p className="collection-archive__motif">{box.motif[lang]}</p>
                 <p>{box.story[lang]}</p>
                 <p>{box.detail[lang]}</p>
+                <ArchiveMelodySample box={box} lang={lang} verified={archiveAudio} />
                 <p className="collection-archive__archived">
                   <Clock3 size={15} aria-hidden="true" />{" "}
                   {en

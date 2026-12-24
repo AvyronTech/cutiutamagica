@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseMediaRangeHeader, serveBundledWorkshopAudio } from "./media-public";
+import { parseMediaRangeHeader, serveBundledMusicBoxAudio } from "./media-public";
 
 describe("parseMediaRangeHeader", () => {
   it("normalizes a bounded range", () => {
@@ -39,7 +39,7 @@ describe("parseMediaRangeHeader", () => {
   });
 });
 
-describe("serveBundledWorkshopAudio", () => {
+describe("serveBundledMusicBoxAudio", () => {
   const url = "https://cutiutamagica.eu/audio/la-vie-en-rose-atelier.m4a";
   const assets = {
     async fetch(input: RequestInfo | URL, init?: RequestInit) {
@@ -52,7 +52,7 @@ describe("serveBundledWorkshopAudio", () => {
   };
 
   it("serves only the bytes requested by the player", async () => {
-    const response = await serveBundledWorkshopAudio(
+    const response = await serveBundledMusicBoxAudio(
       new Request(url, { headers: { range: "bytes=0-1" } }),
       assets,
     );
@@ -64,13 +64,13 @@ describe("serveBundledWorkshopAudio", () => {
   });
 
   it("reports the representation size for invalid ranges and HEAD requests", async () => {
-    const invalid = await serveBundledWorkshopAudio(
+    const invalid = await serveBundledMusicBoxAudio(
       new Request(url, { headers: { range: "bytes=4-" } }),
       assets,
     );
     expect(invalid.status).toBe(416);
     expect(invalid.headers.get("content-range")).toBe("bytes */4");
-    const head = await serveBundledWorkshopAudio(new Request(url, { method: "HEAD" }), assets);
+    const head = await serveBundledMusicBoxAudio(new Request(url, { method: "HEAD" }), assets);
     expect(head.status).toBe(200);
     expect(head.headers.get("accept-ranges")).toBe("bytes");
     expect(head.headers.get("content-length")).toBe("4");
