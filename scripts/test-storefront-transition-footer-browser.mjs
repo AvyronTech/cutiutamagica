@@ -120,7 +120,9 @@ for (const [width, engine] of [
           : ["/cos", "/livrare", "/retur", "/jurnal"],
       );
       const information = footer.locator(".magic-footer-nav > div").nth(2);
-      const digitalExperiences = information.locator(":scope > a:last-child");
+      const digitalExperiences = information.getByRole("link", {
+        name: "Magic Digital Experiences",
+      });
       assert.equal(await digitalExperiences.innerText(), "Magic Digital Experiences");
       assert.equal(
         await digitalExperiences.getAttribute("href"),
@@ -129,6 +131,14 @@ for (const [width, engine] of [
       assert.equal(
         await footer.getByRole("link", { name: "Magic Digital Experiences" }).count(),
         1,
+      );
+      const cookieSettings = information.locator(
+        ":scope > a + button.magic-footer-cookie-settings:last-child",
+      );
+      assert.equal(await cookieSettings.count(), 1);
+      assert.equal(
+        await cookieSettings.innerText(),
+        language === "en" ? "Cookie settings" : "Setări cookie-uri",
       );
       const prefs = orders.locator(".magic-footer-preferences");
       assert.equal(await footer.locator(".magic-footer-preferences").count(), 1);

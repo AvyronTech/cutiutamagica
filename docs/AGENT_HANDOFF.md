@@ -1,3 +1,9 @@
+## 24 decembrie 2026 · Subsolul de pe pagina principală, local
+
+Modelul complet de pe pagina principală este standard pentru magazin, inclusiv în Melodii, Arhivă, Jurnal, Ghiduri, Cadouri Corporate, experiențele digitale și paginile de informare. Subsolul compact rămâne pentru accesul direct la urmărirea unei comenzi, un cadou sau un Magic ID. În „Informații”, „Setări cookie-uri” vine imediat după „Magic Digital Experiences”. Jurnalul folosește designul comun cu selectorul de limbă, legătura spre arhivă și fără opțiunea valutară.
+
+Modificările sunt în `Footer.tsx`, `compact-footer.css`, `storefront-footer.ts` și testele aferente. Nicio migrare. Verificate 90 de pagini în HTML-ul inițial și 110 randări în browser la 320, 390 și 1440 px, 44 de destinații interne, schimbarea limbii și deschiderea preferințelor cookie. Au trecut și cele șase verificări ale tranziției landing–produs, 1.151 de teste în 148 de fișiere, typecheck, lint (avertismentul preexistent din `CarrierMark.tsx`), build și Wrangler dry-run. Capturi și rezultate locale în `.local-artifacts/home-footer-standard-20261224/`. Pregătit pentru următoarea publicare a lotului.
+
 ## 24 decembrie 2026 · Meniu client, comentarii și carusel în Jurnal, local
 
 Continuare pe `codex/customer-profile-birthday-20261224`, după `653a5ee`, peste `9845f9e`. În meniul clientului conectat, Personalizează-ți cutiuța stă imediat deasupra Jurnalului, iar Acces, Monedă și Limbă se văd la derulare. Apăsarea pe Preferințe duce la aceleași controale, inclusiv de la tastatură. Meniul vizitatorilor își păstrează ordinea. Implementarea folosește `Header.tsx`, `storefront-navigation.ts` și stilurile comune.
