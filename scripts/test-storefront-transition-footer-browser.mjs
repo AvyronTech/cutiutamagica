@@ -116,8 +116,19 @@ for (const [width, engine] of [
       assert.deepEqual(
         targets,
         language === "en"
-          ? ["/en/cart", "/en/delivery", "/en/returns", "/en/journal", "/en/gift-finder"]
-          : ["/cos", "/livrare", "/retur", "/jurnal", "/asistent-cadouri"],
+          ? ["/en/cart", "/en/delivery", "/en/returns", "/en/journal"]
+          : ["/cos", "/livrare", "/retur", "/jurnal"],
+      );
+      const information = footer.locator(".magic-footer-nav > div").nth(2);
+      const digitalExperiences = information.locator(":scope > a:last-child");
+      assert.equal(await digitalExperiences.innerText(), "Magic Digital Experiences");
+      assert.equal(
+        await digitalExperiences.getAttribute("href"),
+        language === "en" ? "/en/gift-finder" : "/asistent-cadouri",
+      );
+      assert.equal(
+        await footer.getByRole("link", { name: "Magic Digital Experiences" }).count(),
+        1,
       );
       const prefs = orders.locator(".magic-footer-preferences");
       assert.equal(await footer.locator(".magic-footer-preferences").count(), 1);

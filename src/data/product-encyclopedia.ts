@@ -61,7 +61,7 @@ const entries: Record<string, { ro: EncyclopediaEntry; en: EncyclopediaEntry }> 
       image:
         "O pisicuță privește o lună luminoasă, înconjurată de stele și fluturi. Lemnul deschis și expresia curioasă a puiului fac scena tandră, fără să îi ia aerul de poveste. Poți vedea în ea apropierea de un animal drag sau bucuria de a observa ceva mic. Sensul cel mai frumos rămâne cel pe care îl găsește destinatarul.",
       melody:
-        "You Are My Sunshine spune, chiar din titlu, câtă lumină poate aduce cineva drag într-o zi obișnuită. În cutiuța cu pisicuță și lună, numele melodiei însoțește un gest simplu de apropiere: ridici capacul, rotești manivela și îi faci loc unui răgaz. Imaginea delicată și sunetul mecanic se întâlnesc într-un dar pentru cineva care iubește pisicile, amintirile și micile surprize. Povestea lui continuă cu sensul pe care i-l dăruiești tu.",
+        "You Are My Sunshine spune, chiar din titlu, câtă lumină poate aduce cineva drag într-o zi obișnuită. În cutiuța cu pisicuță și lună se aude refrenul. Melodia însoțește un gest simplu de apropiere: ridici capacul, rotești manivela și îi faci loc unui răgaz. Imaginea delicată și sunetul mecanic se întâlnesc într-un dar pentru cineva care iubește pisicile, amintirile și micile surprize. Povestea lui continuă cu sensul pe care i-l dăruiești tu.",
       story:
         "Pe birou, ziua s-a strâns în liste și lucruri de făcut. Ridici capacul unui dar primit de la cineva care știe cât iubești pisicile. Pisicuța pare încă mirată de mica ei lună, iar câteva note îți schimbă ritmul. Îți amintești un gest blând, nu o ocazie bifată. Pentru acel răgaz, cutiuța și-a găsit deja locul.",
     },
@@ -69,7 +69,7 @@ const entries: Record<string, { ro: EncyclopediaEntry; en: EncyclopediaEntry }> 
       image:
         "A kitten gazes at a glowing moon among stars and butterflies. Light wood and the kitten’s curious expression make the scene tender without losing its storybook atmosphere. You might see the closeness of a beloved pet or the pleasure of noticing something small. Its most personal meaning belongs to the person receiving it.",
       melody:
-        "You Are My Sunshine says, in its title, how much light someone dear can bring to an ordinary day. In the Kitten and Moon music box, the melody’s name accompanies a simple gesture of closeness: open the lid, turn the crank and make room for a quiet moment. The delicate illustration and mechanical sound come together in a gift for someone who loves cats, memories and small surprises. Its story continues with the meaning you give it.",
+        "You Are My Sunshine says, in its title, how much light someone dear can bring to an ordinary day. The Kitten and Moon music box plays the chorus. The melody accompanies a simple gesture of closeness: open the lid, turn the crank and make room for a quiet moment. The delicate illustration and mechanical sound come together in a gift for someone who loves cats, memories and small surprises. Its story continues with the meaning you give it.",
       story:
         "Your desk has filled with lists and things to do. You open a small gift from someone who knows how much you love cats. The kitten still seems amazed by its little moon, and a few notes change your pace. You remember a gentle gesture rather than an occasion ticked off. The box has already found its place.",
     },

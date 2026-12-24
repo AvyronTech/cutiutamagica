@@ -3,6 +3,7 @@ import { Play, Pause } from "lucide-react";
 import { useProductExperience } from "@/lib/use-product-experience";
 import { playStoreAudio, stopStoreAudio } from "@/lib/store-audio";
 import { trackGrowthEvent } from "@/lib/growth-events";
+import { storeText } from "@/i18n/storefront";
 export function GiftAudio({ slug, en, melody }: { slug: string; en: boolean; melody?: string }) {
   const { data, isLoading } = useProductExperience(slug);
   const ref = useRef<HTMLAudioElement>(null);
@@ -61,8 +62,7 @@ export function GiftAudio({ slug, en, melody }: { slug: string; en: boolean; mel
         {playing ? (en ? "Pause" : "Pauză") : en ? "Listen" : "Ascultă piesa"}
       </button>
       <small>
-        {melody ||
-          audio?.display_name ||
+        {storeText(audio?.display_name || melody) ||
           (isLoading ? "…" : en ? "Music box melody" : "Melodia cutiuței")}
       </small>
       {error && (

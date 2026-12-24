@@ -240,3 +240,32 @@
 .melody-model__actions .spotlight-card__play span {
   white-space: normal;
 }
+
+.melodies-archive {
+  row-gap: 1rem;
+}
+.melodies-archive > h2 {
+  margin-bottom: 0;
+}
+.melodies-archive > p {
+  margin-bottom: 0.5rem;
+  color: #e2d2bb;
+}
+.melodies-archive__edition {
+  display: grid;
+  align-content: start;
+  gap: 0.65rem;
+  min-width: 0;
+  padding: clamp(0.9rem, 2vw, 1.3rem);
+  border: 1px solid #d5ab7736;
+  border-radius: 16px;
+  background: #2c211b;
+}
+.melodies-archive__edition h3 {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: clamp(1.3rem, 2.4vw, 1.65rem);
+  color: #fff4e3;
+}
+.melodies-archive__edition .archive-melody {
+  color: #edce9c;
+}

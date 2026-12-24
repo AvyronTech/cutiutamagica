@@ -13,6 +13,7 @@ export function MelodySample({
   showTitle = true,
   verifiedAudio,
   modelName,
+  trackCatalogPlay = true,
 }: {
   slug: string;
   melody: string;
@@ -20,6 +21,7 @@ export function MelodySample({
   showTitle?: boolean;
   verifiedAudio?: ProductExperience["audio"];
   modelName?: string;
+  trackCatalogPlay?: boolean;
   onPlayingChange?: (playing: boolean) => void;
 }) {
   const title = melody;
@@ -122,7 +124,7 @@ export function MelodySample({
           onPlaying={() => {
             setPlaying(true);
             onPlayingChange?.(true);
-            trackGrowthEvent("audio_play", { productSlug: slug });
+            if (trackCatalogPlay) trackGrowthEvent("audio_play", { productSlug: slug });
           }}
           onPause={() => {
             setPlaying(false);

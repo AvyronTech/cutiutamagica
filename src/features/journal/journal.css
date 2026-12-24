@@ -1118,61 +1118,6 @@ html:has([data-journal]) .page-story-loader {
   }
 }
 
-/* Subsol compact, cu aceeași identitate de brand ca magazinul. */
-.magic-footer--journal .journal-footer-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr);
-  gap: clamp(1rem, 3vw, 2rem);
-  align-items: start;
-}
-.magic-footer--journal .journal-footer-layout nav {
-  display: grid;
-  gap: 0.55rem;
-}
-.magic-footer--journal .journal-footer-layout nav strong {
-  color: var(--cream);
-}
-.magic-footer--journal .journal-footer-layout nav :is(a, button) {
-  color: var(--cream);
-  text-align: left;
-  text-decoration: none;
-  font-size: 0.92rem;
-  padding: 0.3rem 0;
-  min-height: 32px;
-}
-.magic-footer--journal .journal-footer-layout nav :is(a, button):hover {
-  text-decoration: underline;
-}
-.magic-footer--journal .journal-footer-end {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  border-top: 1px solid #e8c99a38;
-  margin-top: 1.3rem;
-  padding-top: 1rem;
-}
-.magic-footer--journal .journal-footer-end .magic-footer-avyron {
-  margin: 0;
-  width: min(175px, 45%);
-}
-.magic-footer--journal .journal-footer-end .magic-footer-avyron img {
-  width: 100%;
-  height: auto;
-  object-fit: contain;
-}
-@media (max-width: 767px) {
-  .magic-footer--journal .journal-footer-layout {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .magic-footer--journal .journal-footer-layout .magic-footer-brand {
-    grid-column: 1 / -1;
-  }
-  .magic-footer--journal .journal-footer-end {
-    flex-wrap: wrap;
-  }
-}
-
 .journal-sources {
   margin-top: 2rem;
   padding: 1.15rem;
@@ -1206,14 +1151,6 @@ html:has([data-journal]) .page-story-loader {
   width: 86px;
   height: 86px;
   flex: none;
-}
-
-.magic-footer--journal .journal-footer-cta {
-  margin-top: 0.8rem;
-}
-.magic-footer--journal .journal-footer-cta .magic-footer-cta {
-  width: fit-content;
-  min-height: 44px;
 }
 
 .journal-archive-reading,
@@ -1331,13 +1268,4 @@ html:has([data-journal]) .page-story-loader {
 }
 .journal-share__status:empty {
   min-height: 0;
-}
-.magic-footer--journal .journal-footer-layout nav {
-  gap: 0.18rem;
-}
-.magic-footer--journal .journal-footer-layout nav :is(a, button) {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  line-height: 1.35;
 }

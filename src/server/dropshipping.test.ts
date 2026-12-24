@@ -177,10 +177,11 @@ describe("dropshipping workspace", () => {
   });
   it("accepts general categories as opportunities without inventing music-box catalog products or costs", async () => {
     const env = environment();
+    const productsBefore = sql.prepare("SELECT id FROM products ORDER BY id").all();
     await create(env);
     await call(env, "", { id, data: facts() });
     expect(sql.prepare("SELECT COUNT(*) n FROM dropshipping_opportunities").get()?.n).toBe(1);
-    expect(sql.prepare("SELECT COUNT(*) n FROM products").get()?.n).toBe(0);
+    expect(sql.prepare("SELECT id FROM products ORDER BY id").all()).toEqual(productsBefore);
     expect(contribution(facts())).toEqual({ bani: 9000, percent: 45 });
     expect(contribution({ ...facts(), shippingBani: null })).toBeNull();
     expect(readiness(facts(), "website")).toContain(
@@ -189,6 +190,7 @@ describe("dropshipping workspace", () => {
   });
   it("binds approval to a revision, expires it after editing and rejects stale writes", async () => {
     const env = environment();
+    const productsBefore = sql.prepare("SELECT id FROM products ORDER BY id").all();
     await create(env);
     expect(
       (await call(env, `/${id}/approve`, { expectedVersion: 1, channel: "emag" })).status,
@@ -212,7 +214,7 @@ describe("dropshipping workspace", () => {
     expect(sql.prepare("SELECT name FROM dropshipping_opportunities").get()?.name).toBe(
       changed.name,
     );
-    expect(sql.prepare("SELECT COUNT(*) n FROM products").get()?.n).toBe(0);
+    expect(sql.prepare("SELECT id FROM products ORDER BY id").all()).toEqual(productsBefore);
   });
   it("claims only once, blocks wrong identity, requires public proof and reconciles uncertain outcomes before retry", async () => {
     const env = environment();

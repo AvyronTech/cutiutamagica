@@ -3024,6 +3024,75 @@ describe("atelierul comercial", () => {
         .run(result.orderId),
     ).toThrow("IMMUTABLE");
   });
+  it("uses the same Atelier-only La Vie en Rose stock for both finishes", async () => {
+    const { workshopRoseMechanismSlug } = await import("@/lib/melody-title");
+    const { handleWorkshopFiles } = await import("./api/workshop-configurations");
+    const account = "workshop-rose-buyer";
+    const token = "e".repeat(64);
+    sqlite
+      .prepare(
+        "INSERT INTO review_accounts(id,email,display_name,password_hash,password_salt) VALUES(?,'rose@example.test','Client local','test','test')",
+      )
+      .run(account);
+    sqlite
+      .prepare("INSERT INTO review_sessions VALUES(?,?,?)")
+      .run(await digest(token), account, Math.floor(Date.now() / 1000) + 3600);
+    sqlite.exec(`
+      UPDATE product_variants SET inventory_policy='deny'
+      WHERE id IN ('variant_kitten_standard','variant_sunshine_standard');
+      UPDATE inventory_levels SET on_hand_quantity=8,reserved_quantity=0,safety_stock_quantity=0
+      WHERE variant_id IN ('variant_kitten_standard','variant_sunshine_standard');
+    `);
+
+    const configure = async (body: string) => {
+      const row = sqlite
+        .prepare(
+          "SELECT max(sp.version) AS version FROM studio_profile_versions sp JOIN products p ON p.id=sp.product_id WHERE p.slug=?",
+        )
+        .get(body);
+      const submission = request("/api/v1/workshop/configurations", {
+        body,
+        version: row?.version,
+        melody: workshopRoseMechanismSlug,
+        inside: null,
+        outside: null,
+        original: null,
+        insideBrief: "Mesaj fictiv pentru verificarea Atelierului.",
+        outsideBrief: "",
+        extras: [],
+        confirmed: true,
+      });
+      submission.headers.set("cookie", "cm_reviewer=" + token);
+      return (await handleWorkshopFiles(submission, env as Env))!;
+    };
+
+    for (const body of ["kitten", "sunshine"]) {
+      expect((await configure(body)).status).toBe(201);
+    }
+    const saved = sqlite
+      .prepare(
+        "SELECT mechanism_id, json_extract(snapshot_json,'$.melody') AS melody FROM studio_configurations WHERE account_id=?",
+      )
+      .all(account);
+    expect(saved).toEqual(
+      Array.from({ length: 2 }, () => ({
+        mechanism_id: "variant_atelier_la_vie_en_rose",
+        melody: "La Vie en Rose",
+      })),
+    );
+    expect(
+      sqlite
+        .prepare("SELECT on_hand_quantity,location_id FROM inventory_levels WHERE variant_id=?")
+        .all("variant_atelier_la_vie_en_rose"),
+    ).toEqual([{ on_hand_quantity: 3, location_id: "location_main" }]);
+
+    sqlite.exec(
+      "UPDATE inventory_levels SET on_hand_quantity=0 WHERE variant_id='variant_atelier_la_vie_en_rose'",
+    );
+    for (const body of ["kitten", "sunshine"]) {
+      expect((await configure(body)).status).toBe(409);
+    }
+  });
   it("only offers workshop extras that can be purchased at an active price", async () => {
     const { handleWorkshop } = await import("./api/workshop");
     const catalog = async () => {

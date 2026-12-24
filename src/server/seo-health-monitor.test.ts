@@ -269,9 +269,9 @@ describe("SEO monitor and revision integration", () => {
       path = "/produs-cutiuta-muzicala-pisicuta-si-luna";
 
     sqlite.exec(`INSERT INTO product_media(id,product_id,media_type,source_url,title,usage_type) VALUES('qa-recording','product_kitten','audio','/qa-original.wav','Original recording','audio');
-      INSERT INTO product_audio_config(product_id,media_id,display_name) VALUES('product_kitten','qa-recording','You Are My Sunshine');`);
+      UPDATE product_audio_config SET media_id='qa-recording' WHERE product_id='product_kitten';`);
     const before = (await listPublicCatalog(db)).find((p) => p.slug === "kitten")!;
-    expect(before.melody).toBe("You Are My Sunshine");
+    expect(before.melody).toBe("You Are My Sunshine - Refren");
     const old = await storefrontRevision(db, path),
       list = await storefrontRevision(db, "/melodii");
     sqlite.exec(

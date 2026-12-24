@@ -1,3 +1,43 @@
+## 24 decembrie 2026 · Subsoluri contextuale, local
+
+Jurnalul are un selector vizibil Română–English, acces spre cutiuțe, melodii, arhivă și ghiduri, plus contact și informațiile legale. Articolele trimit la traducerea publicată; când lipsește o pereche, butonul indică explicit ediția Jurnalului în cealaltă limbă. URL-urile pereche păstrează query și fragmentul. Subsolul editorial nu afișează moneda ori cursul.
+
+Modelul complet de pe landing, cu modificarea locală care păstrează Magic Digital Experiences la „Informații”, se folosește pe catalog, fișele produselor, Atelier, cont, coș, checkout și paginile principale de brand, livrare și servicii. În checkout, plata în RON face comutatorul valutar inutil. Arhiva, Melodiile, ghidurile, instrumentele digitale și paginile de informare folosesc un subsol compact cu legături potrivite destinației. Setările cookie, contactul și legăturile legale rămân accesibile. Regulile sunt în `src/lib/storefront-footer.ts`, randarea în `Footer.tsx`, iar stilurile compacte în `compact-footer.css`. 101 randări RO/EN la 320, 390 și 1440 px, 44 de destinații interne cu răspuns 200 și zero depășiri orizontale. Verificate schimbarea limbii cu query și fragment, setările cookie și comutarea monedei pe landing. Au trecut typecheck, lint, build, dry-run pe configurația de producție și toate cele 1.133 de teste. Capturi și verificări în `.local-artifacts/contextual-footer-20261224/`.
+
+## 24 decembrie 2026 · Audiții din edițiile trecute, local
+
+„Piese care au fost” este ultima secțiune de conținut din Melodii. Aceleași audiții sunt deasupra statutului de ediție în Arhiva colecțiilor, cu ancore către fiecare model. Arhiva refolosește playerul comun, fără preîncărcare audio. Harry Potter Turcoaz folosește înregistrarea aprobată a modelului Harry Potter WB, rezolvată prin configurația existentă. Pisicuță și Lună citește titlul din catalog, „You Are My Sunshine - Refren” în RO și „You Are My Sunshine - Chorus” în EN.
+
+Cele trei fișiere din `public/audio/arhiva/` provin din materialele încărcate. Au câte 661.500 cadre audio la 44,1 kHz, cu reducere de zgomot, niveluri între −21,9 și −21,5 LUFS și tempo ajustat cu aproximativ +5%, +8% și +3% pentru La Casa de Papel, Star Wars și We Wish You a Merry Christmas. Fișierele AAC se servesc cu intervale de octeți prin ruta folosită și de audiția Atelier. Masterele WAV și probele locale se află în `.local-artifacts/archive-melodies-20261224/`. Au trecut verificările RO/EN pe mobil și desktop, redarea integrală, oprirea audiției anterioare, legăturile către ediții, răspunsurile 200/206/416, testele țintite, typecheck, lint, build și simularea de deploy în configurația de producție.
+
+## 24 decembrie 2026 · Cardul Descoperă modelul, local
+
+În fișa comună produselor, titlurile subsecțiunilor sunt centrate. „Livrare și costuri” și „Retur și garanție” apar ca linkuri stilizate ca butoane, imediat după „Dincolo de capac”, cu destinații RO/EN. Grupul se poate împărți pe două rânduri pe ecrane înguste. Layout în ruta produsului și `src/styles.css`, cu etichetă localizată și acoperire în testul browser al enciclopediei. Typecheck, lint, build, simularea de deploy și suita de 1.115 teste au trecut. Capturi în `.local-artifacts/product-story-layout-20261224/`.
+
+## 24 decembrie 2026 · Mesaj de livrare în fișele produselor, local
+
+În `src/components/site/ProductDeliveryEstimate.tsx` și `src/i18n/en.json`, secțiunea „Transport după predare” arată că prețul livrării este vizibil înainte de comandă, împreună cu data estimată când este disponibilă. Metodele afișate depind în continuare de politica publică. Modificare de text, fără migrare. Verificate HTML-ul inițial și afișarea RO/EN în patru probe pe mobil și desktop, 36 de teste țintite, typecheck, lint, build și simularea de deploy asupra configurației de producție. Capturi în `.local-artifacts/product-delivery-copy-20261224/`.
+
+## 24 decembrie 2026 · La Vie en Rose în Atelier, local
+
+Continuare pe `codex/footer-information-link-20261224`. Selectorul Atelier păstrează cele trei opțiuni existente, afișează „You Are My Sunshine - Refren” în RO și „You Are My Sunshine - Chorus” în EN, introduce „La Vie en Rose” și așază „Noapte de Halloween” la final. Migrarea aditivă `0163_atelier_la_vie_en_rose_mechanism.sql` înregistrează un singur lot confirmat de trei mecanisme `CM-MECH-LVER`, comun corpurilor bej și negru. Mecanismul nu este listat ca produs public. Disponibilitatea și configurațiile folosesc verificările Atelier existente.
+
+Audiția de 15 secunde provine exclusiv din înregistrarea furnizată. Au fost eliminate pauzele de la capete și reduse zgomotele; tempo-ul a crescut cu aproximativ 23%, cu păstrarea înălțimii notelor. Se încarcă la cerere prin playerul existent. Ruta fișierului răspunde la cereri de interval pentru WebKit. [Limitarea Cloudflare Static Assets](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/)
+
+Verificate în preview local cu date fictive ambele configurații salvate, redarea completă în WebKit mobil RO și Chrome desktop EN, absența din catalog și răspunsurile HTTP 200 / 206 / 416 pentru audiție. Pe copia D1, migrarea păstrează ofertele și stocurile existente; reluarea nu resetează cantitatea și nu dublează recepția. Testul integrat confirmă că epuizarea mecanismului oprește ambele combinații. Au trecut testele țintite, typecheck, lint, build și dry-run. Capturile și masterul WAV se află în `.local-artifacts/atelier-la-vie-en-rose-20261224/`. Pregătit pentru următoarea publicare cumulativă.
+
+## 24 decembrie 2026 · Refren distinct pentru Pisicuță și Lună, local
+
+Continuare cumulativă pe `codex/footer-information-link-20261224`, după `527788b`. Migrarea aditivă `0162_kitten_refrain_display.sql` corectează `product_audio_config` și textele produsului Pisicuță și Lună, cu invalidare prin reviziile SEO existente. În RO, „You Are My Sunshine - Refren”; în EN, „You Are My Sunshine - Chorus”. Modelul You Are My Sunshine are propria înregistrare și propriul grup pe Melodii. Rezolvarea exactă a titlurilor elimină „Aceeași melodie, alt model” de pe ambele fișe. Istoricul comenzilor, SKU-urile, URL-urile, stocul și referințele media din D1 sunt conservate.
+
+Actualizate Melodii, Despre cutiuță, enciclopedia, jurnalul și data `lastmod` a perechii RO/EN, plus etichetele de audiție și selecție în fluxurile de cadouri. Atelierul, catalogul și fișele produselor citesc configurația comună. La conversia unei oferte Corporate, eticheta melodiei din comanda nouă vine de la mecanismul ales. Două referințe audio diferite verificate pe date sintetice, fără redare sau fișiere noi. Capturi în `.local-artifacts/kitten-refrain-20261224/`.
+
+Migrare verificată pe o copie izolată a D1 161: schema 162, reluare fără dublarea textului sau auditului, revizii publice regenerate, zero încălcări FK. 24 probe browser RO/EN la 390 și 1440 px, 38 teste relevante, typecheck, lint (avertismentul preexistent `CarrierMark.tsx`), build de producție și dry-run. Suita integrală a trecut 1.111 din 1.112 teste; unica aserțiune neactualizată din Jurnal a fost adaptată să verifice și „Chorus”. Toate cele 23 de teste din fișierul Jurnalului au trecut la reluare; codul de rulare a rămas identic cu cel testat integral. Corecția și migrarea sunt pregătite local pentru publicarea cumulativă.
+
+## 24 decembrie 2026 · Poziția linkului Magic Digital Experiences, local
+
+Ramură `codex/footer-information-link-20261224`, bază `e93835d`. `Footer.tsx` readuce linkul la finalul coloanei „Informații”; grila și destinațiile localizate rămân cele existente. Testul browser pentru subsol a fost actualizat. Trecute 6 probe RO/EN la 320, 390 și 1440 px, cu 5–26 px mai puțin la înălțimea subsolului față de lotul anterior. Capturi în `.local-artifacts/footer-information-20261224/`. 35 teste relevante, typecheck, lint (un avertisment preexistent), build de producție și dry-run trecute. Corecția este locală, fără migrare.
+
 ## 24 decembrie 2026 · Rafinări cumulative storefront, publicate
 
 [PR #222](https://github.com/AvyronTech/cutiutamagica/pull/222), merge `70e9ded`, Worker `dd08a8d7-7941-4881-acab-11d7740085c1` la 100%, D1 161, Free. Toate cele șase commituri integrate (Înapoi, tranziție produs, subsol, viewport, capitol 04 și estimările Atelier), CI 1.111/1.111, 134 teste locale relevante, probe desktop/mobil și audit live 84 URL-uri fără probleme obligatorii. [Dovezi](qa/2026-12-24-storefront-back-production-release.md). Intrările locale din 24 decembrie de mai jos sunt istorice și fac parte din această lansare.

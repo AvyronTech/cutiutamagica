@@ -1,17 +1,30 @@
 import type { Product } from "@/data/products";
+import { archiveAudioPaths } from "@/lib/bundled-music-box-audio";
+import type { ProductExperience } from "@/lib/use-product-experience";
 
 export type ArchiveLanguage = "ro" | "en";
 type Bilingual = Record<ArchiveLanguage, string>;
 
-export const historicalBoxes: ReadonlyArray<{
+type HistoricalMelody =
+  | { title: string; path: (typeof archiveAudioPaths)[keyof typeof archiveAudioPaths] }
+  | { title: string; productSlug: string };
+
+export type VerifiedAudioEntry = NonNullable<ProductExperience["audio"]> & { slug: string };
+export const archiveHarryPotterSlug = "hp-keeper";
+
+export type HistoricalBox = {
   id: string;
   title: Bilingual;
   motif: Bilingual;
   story: Bilingual;
   detail: Bilingual;
-}> = [
+  melody: HistoricalMelody;
+};
+
+export const historicalBoxes: readonly HistoricalBox[] = [
   {
     id: "la-casa-de-papel",
+    melody: { title: "La Casa de Papel", path: archiveAudioPaths["la-casa-de-papel"] },
     title: { ro: "La Casa de Papel", en: "Money Heist" },
     motif: { ro: "Curajul de a avea un plan", en: "The courage to have a plan" },
     story: {
@@ -25,6 +38,7 @@ export const historicalBoxes: ReadonlyArray<{
   },
   {
     id: "harry-potter-turcoaz",
+    melody: { title: "Hedwig’s Theme", productSlug: archiveHarryPotterSlug },
     title: { ro: "Harry Potter · Turcoaz", en: "Harry Potter · Turquoise" },
     motif: {
       ro: "Farmecul unei lumi descoperite în cărți",
@@ -41,6 +55,7 @@ export const historicalBoxes: ReadonlyArray<{
   },
   {
     id: "star-wars",
+    melody: { title: "Star Wars", path: archiveAudioPaths["star-wars"] },
     title: { ro: "Star Wars · The Force", en: "Star Wars · The Force" },
     motif: { ro: "Speranță într-o galaxie de povești", en: "Hope in a galaxy of stories" },
     story: {
@@ -54,6 +69,10 @@ export const historicalBoxes: ReadonlyArray<{
   },
   {
     id: "craciunul-de-altadata",
+    melody: {
+      title: "We Wish You a Merry Christmas",
+      path: archiveAudioPaths["craciunul-de-altadata"],
+    },
     title: { ro: "Crăciunul de altădată", en: "Christmas of Yesteryear" },
     motif: { ro: "Aproape de cei dragi", en: "Close to the people we love" },
     story: {
@@ -66,6 +85,26 @@ export const historicalBoxes: ReadonlyArray<{
     },
   },
 ];
+
+export function historicalBoxRecording(
+  { melody }: HistoricalBox,
+  verified: readonly VerifiedAudioEntry[],
+): { title: string; audio: ProductExperience["audio"] } {
+  if ("productSlug" in melody) {
+    const audio = verified.find((entry) => entry.slug === melody.productSlug) ?? null;
+    return { title: audio?.display_name?.trim() || melody.title, audio };
+  }
+  return {
+    title: melody.title,
+    audio: {
+      display_name: melody.title,
+      media_id: melody.path,
+      mime_type: "audio/mp4",
+      duration_seconds: 15,
+      url: melody.path,
+    },
+  };
+}
 
 const currentStories: Record<string, { title: Bilingual; description: Bilingual }> = {
   "hp-keeper": {

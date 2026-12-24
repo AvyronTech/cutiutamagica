@@ -1,6 +1,7 @@
 import "./lib/error-capture";
 import { languagePair, retiredEnglishPaths } from "./lib/store-languages";
 import { isParameterizedSearchPage } from "./lib/seo-search-visibility";
+import { bundledMusicBoxAudioPaths } from "./lib/bundled-music-box-audio";
 import { isKnownProductId, productPublicSlug } from "./lib/product-url";
 
 import { safeErrorMetadata } from "./server/security/logging";
@@ -321,6 +322,11 @@ export default {
           const { handleAdminManifest } = await import("./server/api/admin-pwa");
           const manifest = await handleAdminManifest(request, env);
           if (manifest) return withOperationalHeaders(request, manifest, requestId, env);
+        }
+        if (bundledMusicBoxAudioPaths.has(pathname)) {
+          const { serveBundledMusicBoxAudio } = await import("./server/media-public");
+          const audio = await serveBundledMusicBoxAudio(request, env.ASSETS);
+          return withOperationalHeaders(request, audio, requestId, env);
         }
         if (pathname.startsWith("/media/")) {
           const { handlePublicMediaRequest } = await import("./server/media-public");

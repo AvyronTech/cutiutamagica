@@ -172,10 +172,20 @@ export async function handleCorporate(request: Request, env: Env) {
           : "kitten"
         : details.model;
     const donor = await env.DB.prepare(
-      `SELECT p.id AS product_id,p.tax_rate_bps,v.id AS variant_id,v.sku FROM products p JOIN product_variants v ON v.product_id=p.id AND v.status='active' AND v.inventory_policy='deny' JOIN channel_listings cl ON cl.variant_id=v.id AND cl.product_id=p.id AND cl.channel_id='channel_website' AND cl.status='active' WHERE p.slug=? AND p.status='active' AND p.storefront_state='available' ORDER BY v.sort_order,v.created_at LIMIT 1`,
+      `SELECT p.id AS product_id,p.tax_rate_bps,v.id AS variant_id,v.sku,
+         COALESCE(NULLIF(a.display_name,''),m.title) AS melody_name
+       FROM products p JOIN product_variants v ON v.product_id=p.id AND v.status='active' AND v.inventory_policy='deny'
+       LEFT JOIN product_audio_config a ON a.product_id=p.id LEFT JOIN melodies m ON m.id=v.melody_id
+       JOIN channel_listings cl ON cl.variant_id=v.id AND cl.product_id=p.id AND cl.channel_id='channel_website' AND cl.status='active' WHERE p.slug=? AND p.status='active' AND p.storefront_state='available' ORDER BY v.sort_order,v.created_at LIMIT 1`,
     )
       .bind(donorSlug)
-      .first<{ product_id: string; variant_id: string; sku: string; tax_rate_bps: number }>();
+      .first<{
+        product_id: string;
+        variant_id: string;
+        sku: string;
+        tax_rate_bps: number;
+        melody_name: string | null;
+      }>();
     if (!donor)
       throw reviewFailure(
         "Modelul de bază nu este disponibil în catalog. Verifică stocul și disponibilitatea.",
@@ -184,11 +194,15 @@ export async function handleCorporate(request: Request, env: Env) {
     const mechanism =
       details.model === "corporate" && details.melody !== donorSlug
         ? await env.DB.prepare(
-            `SELECT v.id FROM product_variants v JOIN products p ON p.id=v.product_id JOIN studio_compatibility cp ON cp.mechanism_variant_id=v.id AND cp.body_product_id=? AND cp.verified=1 WHERE p.slug=? AND p.status='active' AND v.status='active' AND v.inventory_policy='deny' ORDER BY v.sort_order,v.created_at LIMIT 1`,
+            `SELECT v.id,COALESCE(NULLIF(a.display_name,''),m.title) AS melody_name
+             FROM product_variants v JOIN products p ON p.id=v.product_id
+             JOIN studio_compatibility cp ON cp.mechanism_variant_id=v.id AND cp.body_product_id=? AND cp.verified=1
+             LEFT JOIN product_audio_config a ON a.product_id=p.id LEFT JOIN melodies m ON m.id=v.melody_id
+             WHERE p.slug=? AND p.status='active' AND v.status='active' AND v.inventory_policy='deny' ORDER BY v.sort_order,v.created_at LIMIT 1`,
           )
             .bind(donor.product_id, details.melody)
-            .first<{ id: string }>()
-        : { id: donor.variant_id };
+            .first<{ id: string; melody_name: string | null }>()
+        : { id: donor.variant_id, melody_name: donor.melody_name };
     if (!mechanism)
       throw reviewFailure(
         "Mecanismul ales trebuie verificat și disponibil în atelier înainte de conversie.",
@@ -235,7 +249,7 @@ export async function handleCorporate(request: Request, env: Env) {
           sku,
           productName,
           details.model === "corporate" ? details.finish : null,
-          details.model === "got-winter" ? "Winter Is Coming" : "You Are My Sunshine",
+          mechanism.melody_name,
           details.quantity,
           CORPORATE_PRICE_BANI,
           quote.discount / details.quantity,

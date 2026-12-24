@@ -190,6 +190,11 @@ describe("corporate quote pipeline", () => {
       1,
     );
     expect(
+      sql.prepare("SELECT melody_name FROM order_items WHERE order_id=?").get(data.id),
+    ).toEqual({
+      melody_name: "You Are My Sunshine - Refren",
+    });
+    expect(
       sql
         .prepare("SELECT SUM(quantity) n FROM inventory_reservations WHERE order_id=?")
         .get(data.id)?.n,
@@ -242,6 +247,11 @@ describe("corporate quote pipeline", () => {
     expect(sql.prepare("SELECT total_bani FROM orders WHERE id=?").get(data.id)?.total_bani).toBe(
       45899,
     );
+    expect(
+      sql.prepare("SELECT melody_name FROM order_items WHERE order_id=?").get(data.id),
+    ).toEqual({
+      melody_name: "You Are My Sunshine",
+    });
   });
   it("rejects malformed, paused and incorrect shipping requests", async () => {
     const { sql, env } = database();

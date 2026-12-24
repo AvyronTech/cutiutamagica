@@ -5,7 +5,8 @@ import { products } from "@/data/products.fixture";
 import { englishPaths, languagePair } from "@/lib/store-languages";
 import { needsStorefrontPricing } from "@/lib/storefront-pricing";
 import { floatingWidgetMode } from "@/lib/floating-widgets";
-import { collectionCopy, collectionRooms, historicalBoxes } from "./model";
+import { archiveAudioPaths, bundledMusicBoxAudioPaths } from "@/lib/bundled-music-box-audio";
+import { collectionCopy, collectionRooms, historicalBoxes, historicalBoxRecording } from "./model";
 
 vi.mock("@/lib/store-pricing.functions", () => ({ getStorePricing: vi.fn() }));
 
@@ -27,6 +28,39 @@ describe("collection archive", () => {
       for (const width of [768, 1600, 3840])
         expect(existsSync(`public/arhiva/${box.id}-${width}.webp`)).toBe(true);
     }
+  });
+  it("serves the three archived recordings outside the store catalog", () => {
+    const bundled = historicalBoxes.flatMap((box) => {
+      const recording = historicalBoxRecording(box, []).audio;
+      return recording ? [recording] : [];
+    });
+    expect(bundled.map((audio) => audio.url)).toEqual(Object.values(archiveAudioPaths));
+    for (const audio of bundled) {
+      expect(audio.duration_seconds).toBe(15);
+      expect(bundledMusicBoxAudioPaths.has(audio.url)).toBe(true);
+      expect(existsSync(`public${audio.url}`)).toBe(true);
+    }
+    expect(bundledMusicBoxAudioPaths.has("/audio/arhiva/unknown.m4a")).toBe(false);
+  });
+
+  it("reuses only the verified Harry Potter WB recording for the turquoise edition", () => {
+    const turquoise = historicalBoxes.find((box) => box.id === "harry-potter-turcoaz")!;
+    expect(historicalBoxRecording(turquoise, []).audio).toBeNull();
+    const approved = {
+      slug: "hp-keeper",
+      display_name: "Hedwig's Theme",
+      media_id: "approved-recording",
+      mime_type: "audio/mp4",
+      duration_seconds: 15,
+      url: "/media/approved-recording",
+    };
+    expect(
+      historicalBoxRecording(turquoise, [{ ...approved, slug: "hp-always" }]).audio,
+    ).toBeNull();
+    expect(historicalBoxRecording(turquoise, [approved])).toEqual({
+      title: approved.display_name,
+      audio: approved,
+    });
   });
   it("uses live availability and retains temporarily unavailable models in their own collection", () => {
     const current = product("kitten", "available");

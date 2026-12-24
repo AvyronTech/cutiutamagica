@@ -15,7 +15,7 @@ import {
   Truck,
 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
-import { isEnglishStore, storeHref } from "@/i18n/storefront";
+import { isEnglishStore, storeHref, storeText } from "@/i18n/storefront";
 import { GiftAudio } from "@/features/gift-abroad/GiftAudio";
 import { trackGrowthEvent } from "@/lib/growth-events";
 import { productPath } from "@/lib/product-url";
@@ -32,6 +32,10 @@ type Frame = CorporateRequest["frame"];
 const initialFrame: Frame = { x: 0, y: 0, scale: 1 };
 const emptyName: CorporateNames = { name: "", lines: [] };
 const boxImage = "/corporate/box.webp";
+const corporateMelodyLabels = {
+  sunshine: "You Are My Sunshine",
+  kitten: "You Are My Sunshine - Refren",
+} as const;
 function ExampleMark() {
   return (
     <span className="corporate-monogram">
@@ -318,7 +322,7 @@ export function CorporatePage() {
         "A bright thought for teams, guests and partners.",
       ),
       photo: "/produse/sunshine/card.webp",
-      melody: "You Are My Sunshine",
+      melody: corporateMelodyLabels.sunshine,
     },
     {
       id: "got-winter" as const,
@@ -338,7 +342,7 @@ export function CorporatePage() {
         "Your company's identity and a message for each person.",
       ),
       photo: "",
-      melody: "You Are My Sunshine",
+      melody: corporateMelodyLabels[melody],
     },
   ];
   return (
@@ -637,16 +641,14 @@ export function CorporatePage() {
                       value={melody}
                       onChange={(e) => setMelody(e.target.value as CorporateRequest["melody"])}
                     >
-                      <option value="sunshine">You Are My Sunshine</option>
+                      <option value="sunshine">{corporateMelodyLabels.sunshine}</option>
                       <option value="kitten">
-                        {t(
-                          "You Are My Sunshine · Pisicuță și Lună",
-                          "You Are My Sunshine · Kitten & Moon",
-                        )}
+                        {storeText(corporateMelodyLabels.kitten)} ·{" "}
+                        {t("Pisicuță și Lună", "Kitten & Moon")}
                       </option>
                     </select>
                   </label>
-                  <GiftAudio slug={melody} en={en} melody="You Are My Sunshine" />
+                  <GiftAudio slug={melody} en={en} melody={corporateMelodyLabels[melody]} />
                   <div className="corporate-upload">
                     <button
                       type="button"

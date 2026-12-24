@@ -31,13 +31,11 @@ export function ProductDeliveryEstimate({
       <div className="border-t border-white/15 pt-2 mt-1 space-y-1">
         <strong>{storeText("Transport după predare")}</strong>
         <p className="text-xs leading-relaxed font-sans">
-          {storeText("Curier")}
-          {storeText(policy?.easybox ? " sau Easybox" : "")}
-          {storeText(" · cost în checkout.")}
+          {storeText(policy?.easybox ? "Curier sau Easybox" : "Curier")}
         </p>
         <p className="text-xs leading-relaxed font-sans">
           {storeText(
-            "Termenul estimat apare dacă metoda de livrare îl furnizează. Altfel, se confirmă la expediere.",
+            "Înainte să plasezi comanda, vezi cât costă livrarea și, când este disponibilă, data estimată la care ajunge cutiuța ta.",
           )}
         </p>
       </div>

@@ -224,6 +224,7 @@
   align-items: center;
   padding: 0 clamp(0px, 2vw, 26px) 32px;
   border-bottom: 1px solid var(--archive-line);
+  scroll-margin-top: 100px;
 }
 .collection-archive__album-entry:nth-child(even) {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.11fr);
@@ -284,6 +285,10 @@
   color: var(--archive-muted);
   font-size: 0.96rem;
   text-wrap: pretty;
+}
+.collection-archive__album-copy .archive-melody {
+  color: var(--archive-gold);
+  margin: 3px 0;
 }
 .collection-archive__archived {
   display: flex;
@@ -475,6 +480,7 @@
     text-align: center;
     gap: 10px;
   }
+  .collection-archive__album-copy .archive-melody,
   .collection-archive__archived {
     justify-content: center;
   }
