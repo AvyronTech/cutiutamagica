@@ -9,7 +9,7 @@ export const winterIsComing: JournalArticle = {
   theme: "povesti",
   tone: "winter",
   published: "2026-12-21",
-  modified: "2026-12-22",
+  modified: "2026-12-27",
   order: 1,
   productId: "got-winter",
   hero: journalEditorialPhoto("winter-is-coming"),
@@ -155,9 +155,9 @@ export const winterIsComing: JournalArticle = {
     en: {
       slug: "winter-is-coming-the-wolf-and-the-black-wood",
       title: "Winter Is Coming: House Stark, the wolf of the North and a familiar melody",
-      seoTitle: "Winter Is Coming: the meaning of House Stark | Journal",
+      seoTitle: "What does Winter Is Coming mean in Game of Thrones?",
       description:
-        "Discover the symbolism of House Stark in Game of Thrones, the meaning behind Winter Is Coming and the wooden music box that recalls the world of the North.",
+        "The Stark motto is a warning to prepare for hardship. Explore the direwolf, the dark wood and the tune inside the Winter Is Coming music box.",
       summary:
         "The words of House Stark, the wolf of Winterfell and the melody that made Westeros unforgettable.",
       intro:

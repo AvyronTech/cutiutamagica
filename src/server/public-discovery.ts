@@ -25,7 +25,7 @@ export async function servePublicDiscovery(
     return new Response(method === "HEAD" ? null : `${renderSitemapIndex()}\n`, {
       headers: {
         "Content-Type": contentType,
-        "Cache-Control": "public, max-age=3600",
+        "Cache-Control": "public, max-age=0, must-revalidate",
       },
     });
   }

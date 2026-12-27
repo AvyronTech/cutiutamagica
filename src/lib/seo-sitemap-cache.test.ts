@@ -50,12 +50,12 @@ describe("sitemap availability", () => {
     const first = await loadSitemap(cache, async () => products, 1_000_000, 1);
     const second = await loadSitemap(
       cache,
-      async () => [{ ...products[0], updatedAt: "2026-12-17" }],
+      async () => [{ ...products[0], updatedAt: "2027-01-02" }],
       1_000_001,
       2,
     );
     expect(first.xml).not.toEqual(second.xml);
-    expect(second.xml).toContain("2026-12-17");
+    expect(second.xml).toContain("2027-01-02");
   });
   it("retains the last valid sitemap when the database is temporarily unavailable", async () => {
     const cache = memoryCache();
@@ -80,7 +80,7 @@ describe("sitemap availability", () => {
 
   it("does not treat a corrupt cache value as a valid sitemap", async () => {
     const cache = memoryCache();
-    cache.values.set("seo:sitemap:documents:v15", '{"generatedAt":1000000,"productsXml":"broken"}');
+    cache.values.set("seo:sitemap:documents:v16", '{"generatedAt":1000000,"productsXml":"broken"}');
     const result = await loadSitemap(cache, async () => products, 1_000_001);
     expect(result.stale).toBe(false);
     expect(result.productsXml).toContain("<urlset ");
@@ -89,10 +89,10 @@ describe("sitemap availability", () => {
   it("can fall back to the previous sitemap during an outage on first request after a release", async () => {
     const cache = memoryCache();
     const previous = await loadSitemap(cache, async () => products, 1_000_000);
-    const value = cache.values.get("seo:sitemap:documents:v15");
+    const value = cache.values.get("seo:sitemap:documents:v16");
     expect(value).toBeDefined();
-    cache.values.set("seo:sitemap:documents:v14", value!);
-    cache.values.delete("seo:sitemap:documents:v15");
+    cache.values.set("seo:sitemap:documents:v15", value!);
+    cache.values.delete("seo:sitemap:documents:v16");
     const fallback = await loadSitemap(cache, async () => {
       throw new Error("temporary D1 outage");
     });

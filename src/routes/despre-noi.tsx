@@ -13,7 +13,7 @@ export const Route = createFileRoute("/despre-noi")({
     const seo = seoHead({
       title: "Despre noi | Povestea Cutiuței Magice",
       description:
-        "Descoperă povestea Cutiuței Magice și felul în care alegem cutiuțe muzicale din lemn, cu manivelă, pentru daruri care păstrează emoții.",
+        "Cine este în spatele magazinului Cutiuța Magică? Află cum alegem cutiuțele muzicale din lemn și cum ne poți contacta înainte de comandă.",
       path: "/despre-noi",
       image: "/partajare/despre-noi.jpg",
       imageAlt: "Atelierul Cutiuța Magică, locul unde o melodie devine cadou",

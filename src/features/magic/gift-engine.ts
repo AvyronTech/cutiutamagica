@@ -70,8 +70,8 @@ export const giftTags: Readonly<Record<string, Tags>> = {
   },
   kitten: {
     themes: ["tender", "fairytale"],
-    recipients: ["child", "partner", "friend"],
-    occasions: ["birthday", "love"],
+    recipients: ["child", "partner", "friend", "sibling", "mama", "colleague"],
+    occasions: ["birthday", "love", "women", "thanks"],
   },
   fairy: {
     themes: ["fairytale"],

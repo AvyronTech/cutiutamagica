@@ -418,8 +418,8 @@ function GuidePage() {
             </h2>
             <p>
               {copy(
-                "Pentru aniversare, Secret Santa, Crăciun sau o mulțumire fără dată în calendar, începe cu pasiunile destinatarului. Privește imaginile, ascultă melodia și citește enciclopedia fiecărui model înainte să alegi.",
-                "For an anniversary, Secret Santa, Christmas or a thank-you with no date in the calendar, start with the recipient’s interests. Look at the images, listen to the tune and read each model’s encyclopedia before choosing.",
+                "Pentru aniversare, Dragobete, 8 Martie sau o mulțumire fără dată în calendar, începe cu pasiunile destinatarului. Privește imaginile, ascultă melodia și citește enciclopedia fiecărui model înainte să alegi.",
+                "For an anniversary, Valentine’s Day, 8 March or a thank-you with no date in the calendar, start with the recipient’s interests. Look at the images, listen to the tune and read each model’s encyclopedia before choosing.",
               )}
             </p>
             <div>

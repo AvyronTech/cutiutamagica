@@ -35,6 +35,9 @@ export function validateCatalogSearch(search: Record<string, unknown>): CatalogS
   };
 }
 
+export const featuredKitten = (id: string, available: boolean) =>
+  id === "kitten" && available ? -1 : 0;
+
 const normalize = (text: string) =>
   text
     .normalize("NFD")
@@ -72,7 +75,11 @@ export function filterCatalog(
       );
       return words.every((word) => text.includes(word));
     })
-    .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+    .sort(
+      (a, b) =>
+        featuredKitten(a.id, isAvailable(a)) - featuredKitten(b.id, isAvailable(b)) ||
+        (a.sortOrder ?? 0) - (b.sortOrder ?? 0),
+    );
 }
 
 export const CATALOG_FILTER_KEY = "cutiuta:catalog-filters:v1";

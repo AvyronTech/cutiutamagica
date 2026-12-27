@@ -166,3 +166,58 @@ export async function listPublicCatalog(
     };
   });
 }
+
+// Keep raw catalog reads intact for editorial workflows. Only project storefront copy for public consumers.
+export async function listStorefrontCatalog(
+  db: D1Database,
+  previewUnreviewedMedia = false,
+): Promise<CatalogProduct[]> {
+  const products = await listPublicCatalog(db, previewUnreviewedMedia);
+  return products.map((product) => {
+    const { discovery, editorial: copy } = product;
+    const kitten = product.slug === "kitten";
+    // Keep retired seasonal copy out of public product recommendations without changing source records.
+    const seasonal = /cr[ăa]ciun|christmas|secret santa|mo[șşs] nicolae/iu;
+    if (discovery) {
+      discovery.occasions = discovery.occasions.filter((value) => !seasonal.test(value));
+      discovery.moments = discovery.moments.filter((value) => !seasonal.test(value));
+      discovery.guides = discovery.guides.filter(
+        (value) => !["craciun", "secret-santa", "mos-nicolae"].includes(value),
+      );
+      discovery.fitReasons = discovery.fitReasons?.filter((value) => !seasonal.test(value));
+      if (kitten)
+        discovery.occasions.unshift(
+          "De 8 Martie sau la o aniversare, oferă Pisicuță și Lună cu o amintire despre pisica ei.",
+        );
+    }
+    if (copy && seasonal.test(copy.gift)) {
+      copy.gift = kitten
+        ? "Pentru cineva drag care îți trimite mereu fotografii cu pisici. Alege o amintire cu pisica voastră și scrie-o pe o felicitare."
+        : product.slug === "hp-keeper"
+          ? "Pentru un cititor pasionat de Harry Potter, alături de o carte și o dedicație despre Hogwarts."
+          : product.slug === "got-winter"
+            ? "Pentru un fan Game of Thrones, la aniversare sau după un maraton de seriale împreună."
+            : "Pentru o aniversare sau un gest de mulțumire, alături de o dedicație personală.";
+    }
+
+    return {
+      ...product,
+      details: product.details.filter((detail) => !seasonal.test(detail)),
+      story: seasonal.test(product.story) ? copy?.gift || product.shortDescription : product.story,
+      searchTerms: [
+        ...new Set([
+          ...(kitten
+            ? [
+                "cadou pentru iubitorii de pisici",
+                "cutie muzicală cu pisică și lună",
+                "cat and moon music box",
+              ]
+            : []),
+          ...product.searchTerms.filter((term) => !seasonal.test(term)),
+        ]),
+      ],
+      seoTitle: seasonal.test(product.seoTitle) ? "" : product.seoTitle,
+      seoDescription: seasonal.test(product.seoDescription) ? "" : product.seoDescription,
+    };
+  });
+}

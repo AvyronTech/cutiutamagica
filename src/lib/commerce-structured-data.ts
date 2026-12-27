@@ -75,9 +75,8 @@ export function musicBoxProductSchema({
   return {
     "@context": "https://schema.org",
     "@type": "Product",
-    inLanguage: "ro-RO",
     "@id": `${url}#product`,
-    mainEntityOfPage: { "@type": "WebPage", "@id": url },
+    mainEntityOfPage: { "@type": "WebPage", "@id": url, inLanguage: "ro-RO" },
     name: product.name,
     sku: product.sku || undefined,
     gtin: publishedGtin(product.gtin),

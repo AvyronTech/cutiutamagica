@@ -23,6 +23,7 @@ import {
   catalogCollections,
   filterCatalog,
   validateCatalogSearch,
+  featuredKitten,
   type CatalogSearch,
 } from "@/lib/catalog-filters";
 import { collectionFor } from "@/lib/collections";
@@ -30,6 +31,7 @@ import { useShop } from "@/store/shop";
 import { getPublicReviewRatings } from "@/lib/reviews.functions";
 import { ProductCard } from "@/components/site/ProductCard";
 import { ProductCardCarousel } from "@/components/site/ProductCardCarousel";
+import { hasSearchParameters } from "@/lib/seo-search-visibility";
 import { seoHead } from "@/lib/seo-head";
 import { productPath } from "@/lib/product-url";
 
@@ -50,12 +52,11 @@ export const Route = createFileRoute("/produse")({
     const seo = seoHead({
       title: "Cutii muzicale din lemn cu manivelă | Cutiuța Magică",
       description:
-        "Compară cutiile muzicale din lemn cu manivelă și ascultă melodiile din colecție. Vezi fotografiile, prețurile și modelele disponibile pentru cadou.",
+        "Compară cutiile muzicale din lemn după preț, melodie și stoc. Ascultă Pisicuță și Lună și verifică opțiunile de livrare rapidă în România.",
       path: "/produse",
-      robots:
-        match.search.q || match.search.collection || match.search.available
-          ? "noindex, follow"
-          : undefined,
+      robots: hasSearchParameters("/produse", Object.keys(match.search))
+        ? "noindex, follow"
+        : undefined,
       image: "/partajare/produse.jpg",
       imageAlt: "Cutiuțe muzicale într-un decor de lectură, colecție și daruri",
     });
@@ -78,17 +79,26 @@ export const Route = createFileRoute("/produse")({
                 mainEntity: {
                   "@type": "ItemList",
                   numberOfItems: loaderData?.catalog.length ?? 0,
-                  itemListElement: (loaderData?.catalog ?? []).map((product, index) => ({
-                    "@type": "ListItem",
-                    position: index + 1,
-                    url: `https://cutiutamagica.eu${productPath(product.slug)}`,
-                    name: product.name,
-                    image: product.imageUrl
-                      ? product.imageUrl.startsWith("http")
-                        ? product.imageUrl
-                        : `https://cutiutamagica.eu${product.imageUrl}`
-                      : undefined,
-                  })),
+                  itemListElement: [...(loaderData?.catalog ?? [])]
+                    .sort(
+                      (a, b) =>
+                        Number(b.availability === "available") -
+                          Number(a.availability === "available") ||
+                        featuredKitten(a.slug, a.availability === "available") -
+                          featuredKitten(b.slug, b.availability === "available") ||
+                        a.sortOrder - b.sortOrder,
+                    )
+                    .map((product, index) => ({
+                      "@type": "ListItem",
+                      position: index + 1,
+                      url: `https://cutiutamagica.eu${productPath(product.slug)}`,
+                      name: product.name,
+                      image: product.imageUrl
+                        ? product.imageUrl.startsWith("http")
+                          ? product.imageUrl
+                          : `https://cutiutamagica.eu${product.imageUrl}`
+                        : undefined,
+                    })),
                 },
               },
               {

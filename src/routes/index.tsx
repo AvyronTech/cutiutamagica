@@ -46,7 +46,7 @@ export const Route = createFileRoute("/")({
     seoHead({
       title: "Cutiuțe muzicale din lemn și idei de cadouri | Cutiuța Magică",
       description:
-        "Cutiuțe muzicale din lemn, cu manivelă și fără baterii. Ascultă melodiile și găsește un cadou muzical pentru o aniversare sau pentru cineva drag.",
+        "Descoperă Pisicuță și Lună și celelalte cutiuțe muzicale cu manivelă. Ascultă melodiile, alege un cadou și verifică livrarea în România.",
       path: "/",
       image: "/partajare/acasa.jpg",
       imageAlt: "Cutiuță muzicală din lemn cu manivelă, pregătită pentru un cadou",
@@ -60,7 +60,11 @@ function Index() {
   const homeUrl = SITE_ORIGIN + storeHref("/");
   const heroProducts = products
     .filter(isAvailable)
-    .sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)));
+    .sort(
+      (a, b) =>
+        Number(b.id === "kitten") - Number(a.id === "kitten") ||
+        Number(Boolean(b.featured)) - Number(Boolean(a.featured)),
+    );
   const collectionSchema = {
     "@context": "https://schema.org",
     "@type": "ItemList",

@@ -95,18 +95,22 @@ export const Route = createFileRoute("/produs-cutiuta-muzicala-{$slug}")({
       ...new Set([image, ...loaderData.product.gallery.map((entry) => absolute(entry.src))]),
     ];
     const inStock = isAvailable(loaderData.product);
-    const description =
-      loaderData.product.seoDescription ||
-      [
-        loaderData.product.tagline,
-        productMechanismLabel(loaderData.product.mechanismType),
-        loaderData.product.melody,
-      ]
-        .filter(Boolean)
-        .map((part) => storeText(part))
-        .join(" · ");
+    const kitten = loaderData.product.id === "kitten";
+    const description = kitten
+      ? storeFormat`Pisicuță și Lună, cutiuță muzicală cu manivelă pentru iubitorii de pisici. Melodia: ${loaderData.product.melody || storeText("Vezi detaliile")}. Verifică prețul și livrarea în România.`
+      : loaderData.product.seoDescription ||
+        [
+          loaderData.product.tagline,
+          productMechanismLabel(loaderData.product.mechanismType),
+          loaderData.product.melody,
+        ]
+          .filter(Boolean)
+          .map((part) => storeText(part))
+          .join(" · ");
     const seo = seoHead({
-      title: loaderData.product.seoTitle || `${loaderData.product.name} | Cutiuța Magică`,
+      title: kitten
+        ? "Cutiuță muzicală Pisicuță și Lună cu manivelă"
+        : loaderData.product.seoTitle || `${loaderData.product.name} | Cutiuța Magică`,
       description,
       path,
       image: productShareImage(image),
@@ -379,7 +383,11 @@ function ProductPage() {
                 <span key={currentImage.src} className="product-gallery-frame">
                   <ProductImage
                     src={currentImage.src}
-                    alt={storeFormat`${product.name} — ${currentImage.label}`}
+                    alt={
+                      currentImage.src === product.image
+                        ? storeText(product.name)
+                        : storeText(currentImage.label || product.name)
+                    }
                     loading="eager"
                     fetchPriority="high"
                     sizes={primaryPhotoSizes}

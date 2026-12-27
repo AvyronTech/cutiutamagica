@@ -79,11 +79,23 @@ describe("product discovery and search metadata", () => {
     );
     for (const [ro, en] of [
       ["/despre-cutiuta", "/en/how-a-music-box-works"],
-      ["/personalizeaza", "/en/personalised-music-box"],
       ["/cadouri-corporate", "/en/corporate-gifts"],
-      ["/jurnal", "/en/journal"],
     ]) {
       expect(dates.get(ro)).toBe("2026-12-24");
+      expect(dates.get(en)).toBe(dates.get(ro));
+    }
+    for (const [ro, en] of [
+      ["/jurnal", "/en/journal"],
+      ["/despre-noi", "/en/about-us"],
+      ["/cadouri-din-strainatate", "/en/send-a-gift-to-romania"],
+      ["/arhiva-colectiilor", "/en/collection-archive"],
+      ["/personalizeaza", "/en/personalised-music-box"],
+      ["/livrare", "/en/delivery"],
+      ["/melodii", "/en/melodies"],
+      ["/asistent-cadouri", "/en/gift-finder"],
+      ["/mesaje-si-urari", "/en/messages-and-wishes"],
+    ]) {
+      expect(dates.get(ro)).toBe("2026-12-27");
       expect(dates.get(en)).toBe(dates.get(ro));
     }
     expect(dates.has("/en/music-box/pisicuta-si-luna")).toBe(true);
@@ -153,11 +165,11 @@ describe("product discovery and search metadata", () => {
       "sunshine",
       "kitten",
       "halloween",
-      "hp-always",
-      "fairy",
-      "starwars-dad",
       "falling-in-love",
     ]);
+    expect(giftGuide("craciun")).toBeUndefined();
+    expect(giftGuide("iubitori-de-pisici")?.productIds).toEqual(["kitten"]);
+    expect(giftGuide("valentines-day")?.productIds[0]).toBe("kitten");
     expect(giftGuides.length).toBeGreaterThanOrEqual(16);
     expect(new Set(giftGuides.map((guide) => guide.slug)).size).toBe(giftGuides.length);
     expect(new Set(giftGuides.map((guide) => guide.title)).size).toBe(giftGuides.length);
