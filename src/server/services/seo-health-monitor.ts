@@ -80,7 +80,9 @@ export function buildSeoTargets(
     );
   }
   const all = entries.map((e) => SEO_ORIGIN + e.path);
-  add("/sitemap.xml", "document", { urls: sitemapComponentPaths.map((path) => SEO_ORIGIN + path) });
+  add("/sitemap-index.xml", "document", {
+    urls: sitemapComponentPaths.map((path) => SEO_ORIGIN + path),
+  });
   add("/sitemap.txt", "document", { urls: all, revision: String(revision) });
   add("/sitemap-products.xml", "document", {
     urls: [...byPath.keys()].map((path) => SEO_ORIGIN + path),

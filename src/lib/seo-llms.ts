@@ -172,7 +172,7 @@ export function renderLlmsTxt(products: LlmsProduct[], extra: JournalArticle[] =
     ),
     "",
     "## Liste de URL-uri canonice",
-    link("Sitemap XML", "/sitemap.xml", "Pagini esențiale, produse publicate și ghiduri."),
+    link("Sitemap XML", "/sitemap-index.xml", "Pagini esențiale, produse publicate și ghiduri."),
     link("Sitemap text", "/sitemap.txt", "Aceleași pagini publice, într-o listă simplă."),
     "",
   ];

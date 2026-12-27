@@ -358,7 +358,10 @@ export default {
         }
 
         // The normal production path is the static asset, with a D1-free fallback for the runtime.
-        if (pathname === "/sitemap.xml" && ["GET", "HEAD"].includes(request.method)) {
+        if (
+          (pathname === "/sitemap-index.xml" || pathname === "/sitemap.xml") &&
+          ["GET", "HEAD"].includes(request.method)
+        ) {
           const response = await (
             await import("./server/public-discovery")
           ).servePublicDiscovery(pathname, request.method, env);

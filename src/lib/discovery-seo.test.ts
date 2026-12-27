@@ -68,7 +68,7 @@ describe("product discovery and search metadata", () => {
       "sitemap-core.xml",
       "sitemap-products.xml",
       "sitemap-guides.xml",
-      "sitemap.xml",
+      "sitemap-index.xml",
     ])
       expect(robots).toContain(`Sitemap: https://cutiutamagica.eu/${path}`);
   });
@@ -76,6 +76,7 @@ describe("product discovery and search metadata", () => {
     const robots = readFileSync(resolve("public/robots.txt"), "utf8");
     const xml = readFileSync(resolve("public/sitemap.xml"), "utf8").trim();
     expect(xml).toBe(renderSitemapIndex().trim());
+    expect(readFileSync(resolve("public/sitemap-index.xml"), "utf8").trim()).toBe(xml);
     expect(xml).toContain("sitemap-core.xml</loc><lastmod>2026-12-27</lastmod>");
     expect(robots).not.toContain("Sitemap: https://cutiutamagica.eu/sitemap.txt");
     expect(renderTextSitemap([])).toContain("https://cutiutamagica.eu/melodii");

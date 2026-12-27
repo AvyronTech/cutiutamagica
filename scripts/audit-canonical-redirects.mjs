@@ -23,6 +23,7 @@ for (const source of [
     "/",
     "/produse",
     "/en/music-boxes",
+    "/sitemap-index.xml",
     "/sitemap.xml",
     "/robots.txt",
     "/scenes/landing-hero-atelier-mobile-v2.avif",
@@ -45,7 +46,7 @@ const userAgents = [
   "Mozilla/5.0 (compatible; OAI-SearchBot/1.4; +https://openai.com/searchbot)",
 ];
 for (const agent of userAgents) {
-  for (const path of ["/sitemap.xml", "/sitemap-products.xml"]) {
+  for (const path of ["/sitemap-index.xml", "/sitemap.xml", "/sitemap-products.xml"]) {
     for (const method of ["GET", "HEAD"]) {
       const response = await fetch(canonical + path, {
         method,
@@ -58,7 +59,7 @@ for (const agent of userAgents) {
       assert.equal(response.headers.get("cf-mitigated"), null);
       if (method === "GET") {
         const xml = await response.text();
-        assert.ok(xml.includes(path === "/sitemap.xml" ? "</sitemapindex>" : "</urlset>"));
+        assert.ok(xml.includes(path !== "/sitemap-products.xml" ? "</sitemapindex>" : "</urlset>"));
       }
       sitemapChecks++;
     }

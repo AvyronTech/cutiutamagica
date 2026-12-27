@@ -20,6 +20,7 @@ const { renderCoreSitemap, renderGuideSitemap, renderSitemapIndex } = await impo
   `data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`
 );
 for (const [file, xml] of [
+  ["public/sitemap-index.xml", renderSitemapIndex()],
   ["public/sitemap.xml", renderSitemapIndex()],
   ["public/sitemap-core.xml", renderCoreSitemap()],
   ["public/sitemap-guides.xml", renderGuideSitemap()],
@@ -29,6 +30,8 @@ for (const [file, xml] of [
     if (readFileSync(file, "utf8") !== content) throw new Error(`${file} is out of date`);
   } else {
     writeFileSync(file, content);
-    console.log(`Generated ${file} with ${(xml.match(/<url>/g) ?? []).length} URLs`);
+    const index = xml.includes("<sitemapindex ");
+    const count = xml.match(index ? /<sitemap>/g : /<url>/g)?.length ?? 0;
+    console.log(`Generated ${file} with ${count} ${index ? "sitemaps" : "URLs"}`);
   }
 }

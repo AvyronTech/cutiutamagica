@@ -22,7 +22,7 @@ describe("dynamic llms.txt", () => {
     expect(text).toContain("https://cutiutamagica.eu/cadouri/pentru-mama");
     expect(text).toContain("SAMEDAY easybox și FANbox");
     expect(text).not.toContain("/cadouri/craciun");
-    expect(text).toContain("https://cutiutamagica.eu/sitemap.xml");
+    expect(text).toContain("https://cutiutamagica.eu/sitemap-index.xml");
     expect(text).toContain("https://cutiutamagica.eu/sitemap.txt");
     expect(text).toContain("[Personalizează Cutiuța](https://cutiutamagica.eu/personalizeaza)");
   });

@@ -135,7 +135,7 @@ Disallow: /
 # They are deliberately absent from every sitemap; robots.txt is not access control.
 
 
-Sitemap: https://cutiutamagica.eu/sitemap.xml
+Sitemap: https://cutiutamagica.eu/sitemap-index.xml
 Sitemap: https://cutiutamagica.eu/sitemap-core.xml
 Sitemap: https://cutiutamagica.eu/sitemap-products.xml
 Sitemap: https://cutiutamagica.eu/sitemap-guides.xml
