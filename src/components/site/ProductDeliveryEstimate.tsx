@@ -24,17 +24,17 @@ export function ProductDeliveryEstimate({
           {storeText(
             priority
               ? "Comanda intră cu prioritate în pregătire. Termenul de predare se confirmă."
-              : "Comanda este pregătită în atelier înainte de predarea către curier.",
+              : "Pentru livrare rapidă, verifică separat pregătirea și transportul.",
           )}
         </p>
       </div>
       <div className="border-t border-white/15 pt-2 mt-1 space-y-1">
         <strong>{storeText("Transport după predare")}</strong>
         <p className="text-xs leading-relaxed font-sans">
-          {storeText(policy?.easybox ? "Curier sau Easybox" : "Curier")}
+          {storeText(policy?.easybox ? "Curier · SAMEDAY easybox · FANbox" : "Curier · FANbox")}
         </p>
         <p className="text-xs leading-relaxed font-sans">
-          {storeText("Alege varianta potrivită pentru tine")}
+          {storeText("Verifică opțiunile și termenul la checkout.")}
         </p>
       </div>
     </section>

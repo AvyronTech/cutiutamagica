@@ -4,7 +4,7 @@ import { createServerFn } from "@tanstack/react-start";
 export const getStorePricing = createServerFn({ method: "GET" }).handler(() =>
   guardPublicSnapshot(async () => {
     const [
-      { listPublicCatalog },
+      { listStorefrontCatalog },
       { localMediaPreview },
       { readCartFragrance },
       { readExtraMagic },
@@ -15,7 +15,7 @@ export const getStorePricing = createServerFn({ method: "GET" }).handler(() =>
       import("@/server/services/cart-extra-magic"),
     ]);
     const [catalog, promotion, fragrance, extras] = await Promise.all([
-      listPublicCatalog(env.DB, localMediaPreview(env)),
+      listStorefrontCatalog(env.DB, localMediaPreview(env)),
       env.DB.prepare(
         `SELECT p.value,CAST(pr.value_json AS INTEGER) AS min_quantity FROM promotions p
     JOIN promotion_rules pr ON pr.promotion_id=p.id AND pr.rule_type='min_quantity' AND pr.operator='gte'

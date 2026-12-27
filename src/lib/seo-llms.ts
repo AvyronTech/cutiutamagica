@@ -30,6 +30,9 @@ function link(label: string, path: string, description?: string): string {
 }
 
 export function renderLlmsTxt(products: LlmsProduct[], extra: JournalArticle[] = []): string {
+  const priority = (p: LlmsProduct) =>
+    Number(p.slug === "kitten" && p.availability === "available");
+  const ordered = [...products].sort((a, b) => priority(b) - priority(a));
   const lines = [
     "# Cutiuța Magică",
     "> Magazin online din România cu cutiuțe muzicale din lemn, cu manivelă și mecanism manual. Informațiile despre preț și disponibilitate se verifică în pagina fiecărui produs.",
@@ -88,7 +91,7 @@ export function renderLlmsTxt(products: LlmsProduct[], extra: JournalArticle[] =
     link(
       "Livrare",
       "/livrare",
-      "Curier la adresă și SAMEDAY easybox; oferta finală apare în checkout.",
+      "Curier la adresă, SAMEDAY easybox și FANbox. Verifică disponibilitatea, costul și termenul pentru destinația aleasă la checkout.",
     ),
     link("Retur și garanție", "/retur", "Condiții și pași pentru retur."),
     "",
@@ -117,7 +120,7 @@ export function renderLlmsTxt(products: LlmsProduct[], extra: JournalArticle[] =
           en,
         ),
       ),
-    ...products.map((product) => {
+    ...ordered.map((product) => {
       const melody = product.melody && (english[product.melody] ?? product.melody);
       return link(
         english[product.name] ?? product.name,
@@ -160,7 +163,7 @@ export function renderLlmsTxt(products: LlmsProduct[], extra: JournalArticle[] =
     "În checkout poți compara opțiunile de livrare aplicabile destinației. Condițiile de transport gratuit, informațiile despre retur și regulile Magic Rewards sunt în paginile dedicate.",
     "",
     "## Produse publicate",
-    ...products.map((product) =>
+    ...ordered.map((product) =>
       link(
         product.name,
         productPath(product.slug),

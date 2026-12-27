@@ -8,8 +8,6 @@
       "Hedwig's Theme cu manivelă",
       "cadou Hogwarts",
       "cutiuță din lemn de colecție",
-      "cadou Secret Santa Harry Potter",
-      "cadou Crăciun Potterhead",
       "cadou aniversare cititor",
       "decor bibliotecă fantasy",
       "mecanism muzical fără baterii"
@@ -18,8 +16,6 @@
     "audience": "Un fan Harry Potter, un cititor de fantasy sau un colecționar de obiecte mici cu poveste. Alege modelul după melodia și ilustrația pe care persoana le recunoaște, nu doar după ocazie.",
     "occasions": [
       "Aniversare: pentru prietenul cu care ai văzut filmele Harry Potter de mai multe ori și încă le discuți.",
-      "Crăciun: alături de o carte fantasy și un bilețel cu o amintire de la maratonul vostru de filme.",
-      "Secret Santa: pentru colegul care are mereu o referință la Hogwarts, când darul se încadrează în bugetul stabilit.",
       "O reușită la școală sau facultate: un mic dar pentru un cititor pasionat, potrivit vârstei recomandate.",
       "Casă nouă: un detaliu tematic pentru prima bibliotecă amenajată după gustul lui.",
       "Fără o ocazie anume: când ai văzut modelul și te-ai gândit imediat la fanul Harry Potter din viața ta."
@@ -29,7 +25,7 @@
       "În bibliotecă, alături de volumele Harry Potter și semnul de carte preferat.",
       "În colțul de lectură, la îndemână pentru câteva note înainte de următorul capitol."
     ],
-    "guides": ["secret-santa", "craciun", "mos-nicolae"],
+    "guides": [],
     "fitReasons": [
       "Îi plac filmele Harry Potter și recunoaște atmosfera Hogwarts din primele note.",
       "Revine cu plăcere la cărțile seriei, chiar dacă le-a citit deja.",
@@ -41,7 +37,7 @@
   },
   "got-winter": {
     "title": "Cutiuță muzicală Game of Thrones, Winter Is Coming | Cutiuța Magică",
-    "description": "Cutiuță muzicală Game of Thrones din lemn, cu manivelă și tema seriei. Un cadou pentru fani și colecționari, de aniversare sau Crăciun.",
+    "description": "Cutiuță muzicală Game of Thrones din lemn, cu manivelă și tema seriei. Un cadou pentru fani și colecționari, de ziua lor.",
     "keywords": [
       "cutiuță muzicală Game of Thrones",
       "Winter Is Coming cadou",
@@ -49,8 +45,6 @@
       "cutiuță cu lup direwolf",
       "melodia Game of Thrones manivelă",
       "cadou colecționar fantasy",
-      "cadou Crăciun Game of Thrones",
-      "Secret Santa fan seriale",
       "decor birou medieval fantasy",
       "cutiuță muzicală neagră"
     ],
@@ -58,8 +52,6 @@
     "audience": "Pentru fanii Game of Thrones, cititorii de fantasy și colecționarii care preferă un decor sobru. Verifică fotografiile pentru ilustrația exactă de pe capac și forma mecanismului.",
     "occasions": [
       "Aniversare: pentru prietenul cu care încă dezbați personajele și întorsăturile din Game of Thrones.",
-      "Crăciun: un dar cu atmosferă de iarnă pentru cineva care are deja un loc pentru poveștile din Nord.",
-      "Secret Santa: pentru colegul pasionat de serial, dacă se potrivește bugetului convenit.",
       "Casă nouă: un accent discret pentru biblioteca de fantasy pe care și-o amenajează.",
       "O reușită personală: un mic semn de apreciere pentru cineva care se bucură de obiecte de colecție.",
       "O seară de filme: surpriza de început pentru un prieten care revine cu plăcere la serial."
@@ -69,7 +61,7 @@
       "În bibliotecă, lângă romanele fantasy și obiectele care îți amintesc de universul seriei.",
       "Pe o etajeră de colecție, unde lemnul închis se potrivește unui decor sobru."
     ],
-    "guides": ["craciun", "secret-santa"],
+    "guides": [],
     "fitReasons": [
       "Urmărește Game of Thrones și are personaje despre care poate vorbi oricând.",
       "Îi plac poveștile cu regate, alianțe și aventuri medievale.",
@@ -90,7 +82,6 @@
       "cadou pentru mamă",
       "dar pentru iubită",
       "dar pentru iubit",
-      "cadou Crăciun familie",
       "mic cadou cu semnificație",
       "cutiuță cu manivelă din lemn"
     ],
@@ -101,7 +92,6 @@
       "Zi de naștere: o surpriză pentru cineva drag, alături de o fotografie și câteva rânduri scrise de tine.",
       "Ziua Mamei sau 8 Martie: un gest cald pentru mama care a făcut loc muzicii în copilăria ta.",
       "Valentine's Day sau Dragobete: un dar mic, cu un mesaj afectuos pe care îl poți completa într-un bilețel.",
-      "Crăciun în familie: pentru persoana lângă care cântecul are deja o amintire comună.",
       "Un simplu mulțumesc: pentru prietenul care ți-a fost aproape într-o perioadă grea."
     ],
     "moments": [
@@ -109,7 +99,7 @@
       "Pe noptieră, lângă cartea de seară și un obiect care îți amintește de cineva drag.",
       "Pe raftul cu fotografii, ca mică amintire muzicală a unei relații importante pentru tine."
     ],
-    "guides": ["craciun", "mos-nicolae", "secret-santa"],
+    "guides": [],
     "fitReasons": [
       "Cântecul You Are My Sunshine îi amintește de o persoană sau de un moment frumos.",
       "Apreciază mesajele afectuoase, spuse simplu, fără declarații pompoase.",
@@ -127,20 +117,17 @@
       "cadou iubitor de pisici",
       "cadou pentru iubitoare de pisici",
       "cutiuță din lemn cu pisică",
-      "cadou Secret Santa pisici",
-      "cadou Moș Nicolae adult",
       "cadou aniversare prietenă",
       "decor cu pisici",
       "cutiuță muzicală cu lună",
-      "cadou Crăciun cu pisicuță"
+      "cadou pentru iubitorii de pisici",
+      "cutie muzicală cu pisică și lună",
+      "cat and moon music box"
     ],
     "intro": "Pisicuța, luna și fluturii dau acestui model o atmosferă delicată. Este un punct de plecare bun când cauți un cadou pentru un iubitor de pisici și vrei ca obiectul să fie legat de pasiunea lui, prin imagine și prin gestul de a porni melodia.",
     "audience": "Pentru o prietenă, un prieten, un membru al familiei sau un colecționar de obiecte cu pisici. Modelul este un obiect decorativ și de colecție, nu o jucărie pentru copii mici.",
     "occasions": [
       "Zi de naștere: pentru prietena care îți trimite mereu o nouă fotografie cu pisica ei.",
-      "Secret Santa: pentru colegul iubitor de pisici, dacă darul se încadrează în bugetul stabilit.",
-      "Moș Nicolae: o surpriză mică pentru un adult care se bucură încă de acest obicei.",
-      "Crăciun: alături de o carte și un mesaj pentru cineva care iubește serile liniștite acasă.",
       "Casă nouă: un detaliu delicat pentru primul ei colț de lectură sau birou.",
       "Un gest de mulțumire: pentru persoana care ți-a îngrijit pisica atunci când ai fost plecat."
     ],
@@ -149,7 +136,7 @@
       "În colțul de lectură, alături de o carte și de lucrurile care fac locul să fie al tău.",
       "Pe noptieră sau pe o etajeră, unde pisicuța și luna rămân la vedere."
     ],
-    "guides": ["secret-santa", "mos-nicolae", "craciun"],
+    "guides": [],
     "fitReasons": [
       "Iubește pisicile și observă imediat un obiect care le are în prim-plan.",
       "Îi plac ilustrațiile cu lună, fluturi și atmosferă de seară.",
@@ -179,7 +166,6 @@
     "occasions": [
       "Halloween: pentru gazda serii tematice, în locul unui decor folosit o singură dată.",
       "Aniversare de toamnă: pentru prietenul care alege mereu poveștile cu puțin mister.",
-      "Secret Santa: pentru colegul pasionat de Halloween, dacă se potrivește bugetului convenit.",
       "Casă nouă: un mic accent pentru raftul cu filme și ilustrații misterioase.",
       "O seară de filme: un dar tematic pentru cine a pregătit selecția de povești a serii.",
       "Fără o dată în calendar: pentru cineva care păstrează atmosfera de Halloween tot anul."
@@ -189,7 +175,7 @@
       "Pe raftul cu povești și filme misterioase, alături de celelalte obiecte tematice.",
       "În colțul pregătit pentru o seară de povești, departe de lumânări aprinse și lichide."
     ],
-    "guides": ["halloween", "secret-santa"],
+    "guides": ["halloween"],
     "fitReasons": [
       "Așteaptă Halloweenul cu idei de decor și filme de revăzut.",
       "Îi plac poveștile misterioase mai mult decât decorurile foarte dulci.",
@@ -209,8 +195,6 @@
       "cutiuță LOTR",
       "cadou cititor fantasy",
       "cadou colecționar Lord of the Rings",
-      "cadou Crăciun Tolkien",
-      "Secret Santa pasionat de cărți",
       "decor bibliotecă fantasy",
       "cutiuță muzicală de colecție"
     ],
@@ -218,8 +202,6 @@
     "audience": "Pentru un fan Tolkien, un cititor de fantasy sau un colecționar de obiecte inspirate de Stăpânul Inelelor. Consultă disponibilitatea afișată înainte de a planifica darul pentru o dată fixă.",
     "occasions": [
       "Aniversare: pentru prietenul cu care ai discutat cel mai mult despre călătoriile din Pământul de Mijloc.",
-      "Crăciun: alături de un volum Tolkien și o dedicație care leagă darul de prietenia voastră.",
-      "Secret Santa: pentru cititorul de fantasy din echipă, în limita bugetului stabilit.",
       "Casă nouă: un obiect tematic pentru raftul rezervat cărților de aventură.",
       "O reușită importantă: un mic dar pentru cineva care a dus la capăt propria călătorie dificilă.",
       "Un maraton de filme: o surpriză pentru prietenul care organizează întâlnirea."
@@ -229,7 +211,7 @@
       "În bibliotecă, lângă volumele Tolkien și hărțile lumilor preferate.",
       "Pe o etajeră de colecție, printre amintirile legate de cărți și filme."
     ],
-    "guides": ["craciun", "secret-santa"],
+    "guides": [],
     "fitReasons": [
       "Îi plac cărțile lui Tolkien și aventurile din Pământul de Mijloc.",
       "Revine cu plăcere la filmele The Lord of the Rings.",
@@ -249,16 +231,12 @@
       "cadou Potterhead",
       "cutiuță Harry Potter cu manivelă",
       "cadou fan Hogwarts",
-      "cadou Secret Santa fantasy",
-      "cadou Crăciun Harry Potter",
       "cutiuță muzicală colecție"
     ],
     "intro": "Albastrul și mesajul I Solemnly Swear dau acestui model Harry Potter o identitate diferită în colecție. Poate fi o alegere pentru cine recunoaște imediat Harta Hoinarului și apreciază un capac cu detalii vizibile.",
     "audience": "Pentru fanii Harry Potter care aleg după ilustrație și culoare, dar și pentru cei care strâng obiecte tematice de dimensiuni mici. Compară galeria cu celelalte modele înainte de alegere.",
     "occasions": [
       "Aniversare: pentru fanul Harry Potter care recunoaște imediat referința la Harta Hoinarului.",
-      "Crăciun: un mic dar tematic alături de o carte sau un semn de carte ales cu grijă.",
-      "Secret Santa: pentru colegul cu biroul plin de mici referințe la Hogwarts, în bugetul convenit.",
       "O reușită la studii: pentru cititorul care ar aprecia o pauză muzicală după examene.",
       "Casă nouă: un accent albastru pentru biblioteca pe care și-o amenajează.",
       "O surpriză între prieteni: când o referință la universul preferat spune mai mult decât un cadou generic."
@@ -268,7 +246,7 @@
       "În bibliotecă, unde albastrul modelului se vede printre volumele preferate.",
       "Pe etajera de colecție, lângă obiectele inspirate de Harry Potter."
     ],
-    "guides": ["secret-santa", "craciun"],
+    "guides": [],
     "fitReasons": [
       "Recunoaște mesajul I Solemnly Swear și povestea Hărții Hoinarului.",
       "Îi plac cărțile și filmele Harry Potter.",
@@ -287,7 +265,6 @@
       "cadou iubitoare de fantasy",
       "cutiuță pădure fermecată",
       "cadou aniversare prietenă",
-      "cadou Crăciun delicat",
       "decor colț de lectură",
       "cutiuță muzicală lemn cu manivelă",
       "cadou colecționar zâne"
@@ -296,10 +273,8 @@
     "audience": "Pentru cititori de fantasy, colecționari de ilustrații cu zâne sau o persoană dragă care preferă motivele de pădure fermecată. Alegerea se face după modelul din fotografii și melodia afișată.",
     "occasions": [
       "Zi de naștere: pentru persoana care alege mereu cărți cu păduri fermecate și lumi imaginare.",
-      "Crăciun: o poveste mică din lemn, alături de un volum ilustrat.",
       "Un gest de mulțumire: pentru cineva care observă și apreciază detaliile delicate.",
       "Casă nouă: un accent de poveste pentru un colț de lectură abia amenajat.",
-      "Secret Santa: pentru cititorul de fantasy din grup, dacă se încadrează în buget.",
       "O reușită creativă: o mică atenție pentru prietenul care desenează sau scrie povești."
     ],
     "moments": [
@@ -307,7 +282,7 @@
       "În colțul de lectură, lângă cărți fantasy și ilustrațiile preferate.",
       "Pe o etajeră, unde desenul cu zână poate fi privit de aproape."
     ],
-    "guides": ["craciun", "secret-santa"],
+    "guides": [],
     "fitReasons": [
       "Îi plac poveștile cu zâne și păduri fermecate.",
       "Alege cărți și ilustrații pentru atmosfera lor de basm.",
@@ -326,8 +301,6 @@
       "cutiuță muzicală pirați",
       "cadou aventură pe mare",
       "cadou colecționar filme",
-      "cadou Crăciun pirați",
-      "Secret Santa fan aventură",
       "decor bibliotecă marin",
       "cutiuță corabie furtună"
     ],
@@ -335,8 +308,6 @@
     "audience": "Pentru fanii Pirates of the Caribbean, iubitorii poveștilor de aventură și colecționarii de obiecte tematice. Consultă imaginile pentru culori, capac și mecanism.",
     "occasions": [
       "Zi de naștere: pentru prietenul care propune mereu o nouă seară cu Pirații din Caraibe.",
-      "Crăciun: un dar compact pentru cineva care preferă aventura și poveștile pe mare.",
-      "Secret Santa: pentru colegul pasionat de filmele seriei, dacă bugetul permite.",
       "Casă nouă: un mic accent pentru raftul cu suveniruri de călătorie.",
       "O seară de filme: pentru gazda care a ales încă o dată aventura pe mare.",
       "Un cadou de rămas-bun: pentru un prieten care pleacă într-o călătorie și iubește tema marină."
@@ -346,7 +317,7 @@
       "În bibliotecă, lângă romane de aventuri și povești despre mare.",
       "Pe raftul cu suveniruri, alături de obiectele aduse din călătorii."
     ],
-    "guides": ["craciun", "secret-santa"],
+    "guides": [],
     "fitReasons": [
       "Îi plac filmele Pirates of the Caribbean și aventurile lor pe mare.",
       "Recunoaște corăbiile și atmosfera marină din ilustrațiile tematice.",
@@ -365,7 +336,6 @@
       "cadou pentru tată fan Star Wars",
       "cadou ziua tatălui",
       "cadou aniversare tata",
-      "cadou Crăciun tata",
       "cutiuță muzicală galactică",
       "cadou colecționar Star Wars",
       "cutiuță lemn cu manivelă"
@@ -375,7 +345,6 @@
     "occasions": [
       "Ziua Tatălui: pentru tata, când pasiunea lui pentru Star Wars face parte din glumele familiei.",
       "Aniversarea tatălui: un obiect mic, însoțit de câteva rânduri despre ce înseamnă pentru tine.",
-      "Crăciun: o surpriză tematică pe care o poate păstra lângă lucrurile lui preferate.",
       "Un simplu mulțumesc: pentru ajutorul pe care îl oferă fără să ceară nimic în schimb.",
       "Un birou nou: un detaliu personal pentru locul în care își începe ziua de lucru.",
       "O seară de filme în familie: un dar pentru tata înainte de episodul preferat."
@@ -385,7 +354,7 @@
       "Pe raftul cu obiecte Star Wars, unde mesajul pentru tata rămâne la vedere.",
       "În biblioteca familiei, alături de fotografii și amintiri de la serile de filme."
     ],
-    "guides": ["craciun", "mos-nicolae"],
+    "guides": [],
     "fitReasons": [
       "Tata este fan Star Wars și revine cu plăcere la filmele preferate.",
       "Îl amuză mesajul Best Dad in the Galaxy.",

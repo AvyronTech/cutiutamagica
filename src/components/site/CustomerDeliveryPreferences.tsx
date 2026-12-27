@@ -324,8 +324,8 @@ export function CustomerDeliveryPreferences({
         )}
         <small>
           {t(
-            "Punctele salvate sunt preferințe. Metoda, disponibilitatea și tariful se confirmă la checkout. FANbox rămâne o preferință până la activarea serviciului de expediere.",
-            "Saved points are preferences. Method, availability and cost are confirmed at checkout. FANbox remains a preference until that shipping service is enabled.",
+            "Punctele salvate sunt preferințe. Metoda, disponibilitatea și tariful se confirmă la checkout.",
+            "Saved points are preferences. Method, availability and cost are confirmed at checkout.",
           )}
         </small>
       </article>

@@ -201,6 +201,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   }),
   head: ({ loaderData }) => ({
     meta: [
+      {
+        name: "ahrefs-site-verification",
+        content: "ac4891b6746bc043b24406db5de48b78179c139abbc7e44dc9a0e6c998aded62",
+      },
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { name: "theme-color", content: "#0b1120" },

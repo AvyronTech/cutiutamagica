@@ -302,11 +302,11 @@ export async function handleApiRequest(
   }
 
   if (url.pathname === "/api/v1/catalog/products") {
-    const [{ listPublicCatalog }, { localMediaPreview }] = await Promise.all([
+    const [{ listStorefrontCatalog }, { localMediaPreview }] = await Promise.all([
       import("../db/catalog.repository"),
       import("../media-policy"),
     ]);
-    const products = await listPublicCatalog(env.DB, localMediaPreview(env));
+    const products = await listStorefrontCatalog(env.DB, localMediaPreview(env));
     return json({ data: products, meta: { count: products.length, productType: "music_box" } });
   }
 

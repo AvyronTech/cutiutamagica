@@ -23,7 +23,7 @@ export const magicCopy: Record<MagicTool, { ro: MagicPageCopy; en: MagicPageCopy
       eyebrow: "Magic Message Studio",
       title: "Mesaje și urări personalizate, generator gratuit | Cutiuța Magică",
       description:
-        "Mesaje și urări originale pentru zile de naștere, Crăciun, Paște, nuntă, botez sau dor. Caută, filtrează, copiază și păstrează-le pe cele preferate, gratuit.",
+        "Mesaje și urări originale pentru zile de naștere, Dragobete, 8 Martie, nuntă, botez sau dor. Caută, filtrează, copiază și păstrează-le pe cele preferate, gratuit.",
       h1: "Mesaje și urări pentru oamenii dragi",
       lead: "Descoperă mesaje originale pentru aniversări, iubire, dor, familie și sărbători. Dacă nu găsești unul potrivit, creează un text în funcție de persoană, ocazie și ton, apoi așază-l pe o felicitare.",
       imageAlt: "Rafturi cu cărți vechi într-o bibliotecă luminată cald",
@@ -52,7 +52,7 @@ export const magicCopy: Record<MagicTool, { ro: MagicPageCopy; en: MagicPageCopy
       eyebrow: "Magic Message Studio",
       title: "Personalised messages and wishes – free generator | Cutiuța Magică",
       description:
-        "Original messages and wishes for birthdays, Christmas, Easter, weddings, new babies or missing someone. Search, filter, copy and keep your favourites, free.",
+        "Original messages and wishes for birthdays, Valentine’s Day, 8 March, weddings, new babies or missing someone. Search, filter, copy and keep your favourites, free.",
       h1: "Messages and wishes for the people you love",
       lead: "Find original messages for birthdays, love, family, holidays and missing someone. If none fits, compose a wish for the recipient and occasion, then place it on a greeting card.",
       imageAlt: "Shelves of old books in a warmly lit library",
@@ -200,7 +200,7 @@ export const magicCopy: Record<MagicTool, { ro: MagicPageCopy; en: MagicPageCopy
 };
 
 /** Complete indexable metadata for the RO/EN pair. */
-export function magicHead(tool: MagicTool) {
+export function magicHead(tool: MagicTool, noindex = false) {
   const english = isEnglishStore();
   const copy = magicCopy[tool][english ? "en" : "ro"];
   const pair = magicPaths[tool];
@@ -211,7 +211,7 @@ export function magicHead(tool: MagicTool) {
     path: pair.ro,
     image: `/partajare/${pair.ro.slice(1)}.jpg`,
     imageAlt: copy.imageAlt,
-    robots: "index, follow, max-image-preview:large",
+    robots: noindex ? "noindex, follow" : "index, follow, max-image-preview:large",
   });
   return {
     meta: seo.meta,

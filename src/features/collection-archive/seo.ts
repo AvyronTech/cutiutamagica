@@ -8,13 +8,13 @@ const metadata = {
   ro: {
     title: "Arhiva colecțiilor de cutiuțe muzicale | Cutiuța Magică",
     description:
-      "Răsfoiește albumul cutiuțelor muzicale din lemn: ediții trecute, modele de colecție disponibile și cutiuțe inspirate de filme, povești și sărbători, aflate în pregătire.",
+      "Recunoști cutiuța după capac sau melodie? Compară edițiile trecute cu modelele actuale și verifică ce cutiuțe muzicale din lemn se pot comanda.",
     imageAlt: "Album vechi din piele într-o galerie a colecțiilor Cutiuța Magică",
   },
   en: {
     title: "Music box collection archive | Cutiuța Magică",
     description:
-      "Explore the wooden music box collection archive: past editions, music boxes available today, and upcoming designs inspired by films, stories and festive traditions.",
+      "Recognise a music box from its lid or melody? Compare past editions with current designs and check which wooden music boxes are available to order.",
     imageAlt: "A vintage leather album in the Cutiuța Magică collection gallery",
   },
 };

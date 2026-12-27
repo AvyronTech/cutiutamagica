@@ -5,7 +5,8 @@ import { ArchiveMelodySample } from "@/features/collection-archive/ArchiveMelody
 import { archiveHarryPotterSlug, historicalBoxes } from "@/features/collection-archive/model";
 import { ProductImage } from "@/components/site/ProductImage";
 import { catalogProducts } from "@/lib/catalog-products";
-import { productLink } from "@/lib/product-url";
+import { storeSchema } from "@/i18n/store-schema";
+import { productLink, productPath } from "@/lib/product-url";
 import { seoHead } from "@/lib/seo-head";
 import { loadStorefrontPricing } from "@/lib/storefront-pricing";
 import { getVerifiedMelodyAudio } from "@/lib/melody-catalog.functions";
@@ -27,20 +28,43 @@ export const Route = createFileRoute("/melodii")({
       archiveAudio: audio.filter((entry) => entry.slug === archiveHarryPotterSlug),
     };
   },
-  head: () =>
-    seoHead({
+  head: ({ loaderData }) => {
+    const products = loaderData?.groups.flatMap((group) => group.products) ?? [];
+    const seo = seoHead({
       path: "/melodii",
       title: isEnglishStore()
         ? "Music box melodies | Cutiuța Magică"
         : "Melodiile Cutiuței Magice | Cutiuțe muzicale",
       description: isEnglishStore()
-        ? "Listen to approved music box recordings, discover the boxes that play each tune and choose the design that tells your story."
-        : "Ascultă fragmentele reale ale cutiuțelor muzicale, descoperă modelele care cântă fiecare melodie și alege povestea care ți se potrivește.",
+        ? "Listen to the music boxes by tune. Compare Kitten and Moon with the engraved heart design and check which models are available in Romania."
+        : "Ascultă melodiile cutiuțelor muzicale. Compară Pisicuță și Lună cu modelul cu inimă gravată și descoperă ce cutiuțe cântă piesa preferată.",
       image: "/partajare/melodii.jpg",
       imageAlt: isEnglishStore()
         ? "You Are My Sunshine and Kitten and Moon music boxes"
         : "Cutiuțele muzicale You Are My Sunshine și Pisicuță și Lună",
-    }),
+    });
+    return {
+      ...seo,
+      scripts: products.length
+        ? [
+            {
+              type: "application/ld+json",
+              children: storeSchema({
+                "@context": "https://schema.org",
+                "@type": "ItemList",
+                numberOfItems: products.length,
+                itemListElement: products.map((p, index) => ({
+                  "@type": "ListItem",
+                  position: index + 1,
+                  name: p.name,
+                  url: "https://cutiutamagica.eu" + productPath(p.id),
+                })),
+              }),
+            },
+          ]
+        : [],
+    };
+  },
   component: MelodiesPage,
 });
 

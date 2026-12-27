@@ -6,7 +6,7 @@ export const pisicutaSiLuna: JournalArticle = {
   theme: "povesti",
   tone: "kitten",
   published: "2026-12-21",
-  modified: "2026-12-24",
+  modified: "2026-12-27",
   order: 2,
   productId: "kitten",
   hero: journalEditorialPhoto("pisicuta-si-luna"),
@@ -30,7 +30,7 @@ export const pisicutaSiLuna: JournalArticle = {
       shareText:
         "O pisicuță, o lună cât o minge și melodia Can’t Help Falling in Love: detaliile cutiuței Pisicuță și Lună.",
       body: [
-        { type: "h2", id: "ilustratia", text: "Ce arată ilustrația" },
+        { type: "h2", id: "ilustratia", text: "Ce descoperă un iubitor de pisici sub capac?" },
         {
           type: "p",
           text: "O pisicuță portocalie stă pe lăbuțele din spate și atinge o sferă plină de lumină, ca o lună coborâtă la îndemână. În jur sunt câțiva fluturi și un fundal întunecat, presărat cu stele. Culorile calde ale blăniței și strălucirea sferei ies în față tocmai pentru că fondul este închis.",
@@ -113,7 +113,7 @@ export const pisicutaSiLuna: JournalArticle = {
       shareText:
         "A kitten, a moon the size of a ball and the melody Can’t Help Falling in Love: the Kitten and Moon music box in detail.",
       body: [
-        { type: "h2", id: "artwork", text: "What the picture shows" },
+        { type: "h2", id: "artwork", text: "What will a cat lover find under the lid?" },
         {
           type: "p",
           text: "An orange kitten sits up on its hind legs and touches a sphere full of light, like a moon brought within reach. A few butterflies drift around it, against a dark background scattered with stars. The warm fur and the glow of the sphere come forward precisely because everything behind them is dark.",
@@ -177,7 +177,7 @@ export const pisicutaSiLuna: JournalArticle = {
         eyebrow: "The model in this story",
         title: "Kitten and Moon",
         text: "See the artwork up close and listen to the tune that accompanies the story.",
-        label: "See the music box",
+        label: "See Kitten and Moon",
       },
     },
   },

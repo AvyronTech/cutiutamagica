@@ -25,9 +25,9 @@ export const Route = createFileRoute("/livrare")({
   loader: ({ context }) => loadPublicShippingPolicy(context.queryClient),
   head: () => {
     const seo = seoHead({
-      title: "Livrare prin curier sau SAMEDAY easybox | Cutiuța Magică",
+      title: "Livrare prin curier, SAMEDAY easybox și FANbox | Cutiuța Magică",
       description:
-        "Livrare în România prin curier la adresă sau SAMEDAY easybox. Află cum alegi curierul, cât costă transportul și cum plătești online ori la primire.",
+        "Cauți livrare rapidă în România? Verifică opțiunile pentru adresă, SAMEDAY easybox și FANbox. Compară tariful și termenul disponibil pentru destinația ta.",
       path: "/livrare",
       image: "/partajare/livrare.jpg",
       imageAlt: "O cutiuță muzicală pregătită cu grijă pentru livrare",
@@ -44,7 +44,7 @@ export const Route = createFileRoute("/livrare")({
             url: "https://cutiutamagica.eu/livrare",
             name: "Livrarea comenzii — Cutiuța Magică",
             description:
-              "Informații despre livrarea cutiuțelor muzicale, ofertele de curierat și ridicarea din SAMEDAY easybox.",
+              "Livrarea cutiuțelor muzicale în România la adresă sau la locker, în funcție de destinație și serviciile disponibile.",
             inLanguage: "ro-RO",
             isPartOf: { "@id": "https://cutiutamagica.eu/#website" },
           }),

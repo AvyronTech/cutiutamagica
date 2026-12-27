@@ -123,7 +123,8 @@ Disallow: /
 
 # End crawler preferences
 
-# The public sitemap includes the journal, collection archive and gift delivery pages in both languages.
+# The stable XML index lists core pages, products and guides. The text sitemap is an alternative.
+# Content-Signal expresses reuse preferences. Search crawlers use the Allow and Disallow rules.
 # Private gift/order links use HTTP noindex and private/no-store headers.
 # They are deliberately absent from every sitemap; robots.txt is not access control.
 

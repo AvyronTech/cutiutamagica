@@ -15,7 +15,7 @@ const occasions = [
   ["Onomastică", "Pregătește o urare de ziua numelui.", "Adaugă un gând bun lângă melodie."],
   ["Ziua Mamei", "Se apropie o zi pentru mama.", "Spune-i la ce amintire te întorci cu drag."],
   ["Absolvire", "Mai sunt câteva zile până la absolvire.", "Marchează începutul unui capitol nou."],
-  ["Crăciun", "Se apropie seara darurilor.", "Alege din timp melodia pentru cineva drag."],
+  ["Mulțumire", "Un gest pentru cineva drag.", "Alege o melodie și scrie de ce îi mulțumești."],
 ] as const;
 
 export function GiftCalendarSpotlight() {

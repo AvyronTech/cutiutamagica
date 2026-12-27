@@ -76,7 +76,7 @@ export const Route = createFileRoute("/personalizeaza")({
     const seo = seoHead({
       title: "Cutiuță muzicală personalizată cu poză | Cutiuța Magică",
       description:
-        "Creează un cadou cu fotografia ta și o melodie la alegere. Alege o cutiuță muzicală bej sau neagră și verifică imaginea de pe capac în 3D.",
+        "Alege o cutie muzicală bej sau neagră și o piesă din selecția atelierului. Verifică în 3D cum arată fotografia în interiorul capacului.",
       path: "/personalizeaza",
       robots:
         match.search.model || match.search.resume || match.search.recovery
@@ -211,7 +211,7 @@ function WorkshopPage() {
         </h1>
         <p>
           {storeText(
-            "Alege o cutiuță din lemn bej sau negru, ascultă melodiile și așază fotografia ta pe capac. Poți încerca și o imagine din colecția atelierului, apoi verifici cadoul în previzualizarea 3D.",
+            "Alege lemnul bej sau negru și o melodie din selecția atelierului. În interiorul capacului poți pune fotografia ta sau o imagine din colecție. Verifică încadrarea în 3D.",
           )}
         </p>
       </header>
@@ -1169,7 +1169,7 @@ function Editor({
               </p>
             )}
             <p>
-              {storeText("Fan Curier Easybox")} · {storeText("Aproximativ")} {money(1499)}
+              {storeText("FANbox")} · {storeText("Verifică opțiunile și termenul la checkout.")}
             </p>
             <p>{storeText("Tariful final apare după alegerea livrării.")}</p>
           </div>

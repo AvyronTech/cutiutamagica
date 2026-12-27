@@ -33,9 +33,15 @@ function createFixture() {
       sql.exec(readFileSync("cloudflare/d1/seed/" + file, "utf8"));
     for (const file of migrations.filter((file) => file >= "0019"))
       sql.exec(readFileSync(dir + file, "utf8"));
-    // Reproduce the confirmed public Kitten display configuration, with a synthetic media row.
-    sql.exec(`INSERT INTO product_media(id,product_id,media_type,source_url,title,usage_type,status,public_access,marketing_approved,rights_status,mime_type,duration_seconds) VALUES('qa-kitten-recording','product_kitten','audio','/qa-original.wav','Fixture recording','audio','active',1,1,'cleared','audio/wav',15);
-      INSERT INTO product_audio_config(product_id,media_id,display_name,status,public_enabled) VALUES('product_kitten','qa-kitten-recording','You Are My Sunshine','active',1);`);
+    // Migration 0166 configures the same melody for both designs.
+    assert.equal(
+      sql
+        .prepare(
+          "SELECT melody_id FROM product_audio_config WHERE product_id='product_kitten' AND public_enabled=1",
+        )
+        .get()?.melody_id,
+      "melody_cant_help_falling_in_love",
+    );
     assert.equal(sql.prepare("PRAGMA foreign_key_check").all().length, 0);
   } finally {
     sql.close();
@@ -163,6 +169,36 @@ try {
   copyFileSync(fixtureFile, database);
   runtime = new Miniflare(config());
   const db = await runtime.getD1Database("DB");
+  const retiredGuide = await runtime.dispatchFetch(origin + "/cadouri/craciun", {
+    redirect: "manual",
+  });
+  assert.equal(retiredGuide.status, 301);
+  assert.equal(retiredGuide.headers.get("location"), origin + "/cadouri");
+  for (const path of [
+    "/produse?sort=price",
+    "/produse?page=2",
+    "/asistent-cadouri?result=qa",
+    "/en/gift-finder?result=qa",
+  ]) {
+    const page = await runtime.dispatchFetch(origin + path, { headers: { accept: "text/html" } });
+    assert.equal(page.headers.get("x-robots-tag"), "noindex, follow");
+    assert((await page.text()).includes('name="robots" content="noindex, follow"'));
+  }
+  for (const path of [
+    "/produs-cutiuta-muzicala-pisicuta-si-luna",
+    "/en/music-box/pisicuta-si-luna",
+  ]) {
+    const page = await runtime.dispatchFetch(origin + path, { headers: { accept: "text/html" } });
+    const html = await page.text();
+    const meta = html.match(/<meta name="description"[^>]+>/)?.[0];
+    assert(meta?.includes("Help Falling in Love"));
+    assert(meta.includes(path.startsWith("/en/") ? "cat lovers" : "iubitorii de pisici"));
+    assert(!/cr[ăa]ciun|christmas/iu.test(html));
+    const schema = productSchema(html);
+    assert(!schema.inLanguage);
+    assert(schema.mainEntityOfPage.inLanguage);
+    assert(!/cr[ăa]ciun|christmas/iu.test([schema.keywords, schema.description, meta].join(" ")));
+  }
   await check(db, 1, 119, true);
   await check(db, 0, 119, false);
   await check(db, 0, 117, false);
@@ -198,9 +234,13 @@ try {
     );
     assert(html.includes(origin + alternate));
     if (path.includes("melod"))
-      assert(html.includes("You Are My Sunshine") && html.includes("pisicuta-si-luna"));
+      assert(
+        html.includes("ItemList") &&
+          html.includes("Help Falling in Love") &&
+          html.includes("pisicuta-si-luna"),
+      );
   }
-  for (const path of ["/$", "/%24"]) {
+  for (const path of ["/$", "/%24", "/cadouri/$ocazie", "/cadouri/%24ocazie"]) {
     const response = await runtime.dispatchFetch(origin + path, {
       redirect: "manual",
       headers: { accept: "text/html" },

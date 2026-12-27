@@ -7,12 +7,12 @@ const metadata = {
   ro: {
     title: "Trimite un cadou în România din străinătate | Cutiuța Magică",
     description:
-      "Trimite un cadou în România din Italia, Germania, Franța sau din alte țări. Cutiuțe muzicale, fotografie personalizată și felicitare, cu plată online și livrare în România.",
+      "Comandă din străinătate o cutiuță muzicală și plătește online. Verifică livrarea în România la adresă, la SAMEDAY easybox sau la FANbox.",
   },
   en: {
-    title: "Send a unique gift to Romania from abroad | Cutiuța Magică",
+    title: "Send a music box gift to Romania from abroad | Cutiuța Magică",
     description:
-      "Send a music box gift to family in Romania from the UK, Germany, Italy or abroad. Choose a melody, photo or greeting card. Pay online, with courier or locker delivery in Romania.",
+      "Order from abroad and pay online. Choose a wooden music box, add a card and check courier or locker delivery to your recipient in Romania.",
   },
 };
 export function diasporaHead() {

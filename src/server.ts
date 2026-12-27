@@ -275,8 +275,11 @@ export default {
         const pathname = new URL(request.url).pathname;
         const securityBlock = await guardSecurityEdge(request, env);
         if (securityBlock) return withOperationalHeaders(request, securityBlock, requestId, env);
-        // A leaked root route placeholder is not an alias for the storefront.
-        if (/^\/(?:\$|%24)\/?$/.test(pathname) && ["GET", "HEAD"].includes(request.method)) {
+        // A leaked route placeholder is not an alias for the storefront.
+        if (
+          /^\/(?:(?:\$|%24)|cadouri\/(?:\$|%24)ocazie)\/?$/i.test(pathname) &&
+          ["GET", "HEAD"].includes(request.method)
+        ) {
           const response = withOperationalHeaders(
             request,
             new Response(null, { status: 404 }),
@@ -291,6 +294,7 @@ export default {
           /^\/(?:produs-cutiuta-muzicala-|en\/music-box\/)([a-z0-9-]+)$/,
         );
         const needsCanonicalCheck =
+          pathname === "/cadouri/craciun" ||
           (pathname !== "/" && pathname.endsWith("/")) ||
           pathname !== pathname.toLowerCase() ||
           Object.hasOwn(retiredEnglishPaths, pathname) ||

@@ -7,8 +7,6 @@ import { useShop } from "@/store/shop";
 import { ProductCard } from "@/components/site/ProductCard";
 import { ProductImage } from "@/components/site/ProductImage";
 import "@/components/site/gift-guide-refresh.css";
-import { useEffect } from "react";
-import { trackGrowthEvent } from "@/lib/growth-events";
 import { seoHead } from "@/lib/seo-head";
 import { productLink, productPath } from "@/lib/product-url";
 
@@ -17,7 +15,16 @@ export const Route = createFileRoute("/cadouri/$ocazie")({
     const guide = giftGuide(params.ocazie);
     if (!guide) throw notFound();
     const { catalog } = await loadStorefrontPricing(context.queryClient);
-    return { guide, products: catalog.filter((p) => giftGuideIncludesProduct(guide, p.slug)) };
+    return {
+      guide,
+      products: catalog
+        .filter((p) => giftGuideIncludesProduct(guide, p.slug))
+        .sort(
+          (a, b) =>
+            Number(b.availability === "available") - Number(a.availability === "available") ||
+            guide.productIds.indexOf(a.slug) - guide.productIds.indexOf(b.slug),
+        ),
+    };
   },
   head: ({ loaderData }) => {
     if (!loaderData) return {};
@@ -94,16 +101,12 @@ export const Route = createFileRoute("/cadouri/$ocazie")({
 function GiftGuidePage() {
   const { guide } = Route.useLoaderData();
   const { products } = useShop();
-  const selection = products.filter((p) => giftGuideIncludesProduct(guide, p.id));
+  const selection = products
+    .filter((p) => giftGuideIncludesProduct(guide, p.id))
+    .sort((a, b) => guide.productIds.indexOf(a.id) - guide.productIds.indexOf(b.id));
   const available = selection.filter(isAvailable);
   const upcoming = selection.filter((p) => !isAvailable(p));
   const heroProduct = available[0] ?? upcoming[0];
-  useEffect(() => {
-    trackGrowthEvent("gift_finder_completed", {
-      properties: { guide: guide.slug },
-      once: `gift_finder_completed:${guide.slug}`,
-    });
-  }, [guide.slug]);
   return (
     <article className="gift-guide-page" data-guide-slug={guide.slug}>
       <nav className="gift-breadcrumbs" aria-label="Navigare ierarhică">
@@ -230,8 +233,10 @@ function GiftGuidePage() {
         <h2>Cum alegi o cutiuță pentru cineva drag?</h2>
         <p>
           Pornește de la melodia și ilustrația care îi plac, apoi verifică fotografiile și
-          disponibilitatea în <Link to="/produse">catalogul de cutiuțe muzicale</Link>. Atelierul
-          pentru finisaj și imagine la alegere este în pregătire.
+          disponibilitatea în <Link to="/produse">catalogul de cutiuțe muzicale</Link>. În{" "}
+          <Link to="/personalizeaza">atelier</Link> alegi finisajul, o melodie din selecția
+          disponibilă și fotografia din interiorul capacului. Pentru o dată fixă, verifică{" "}
+          <Link to="/livrare">opțiunile de livrare</Link>.
         </p>
       </section>
       <section>

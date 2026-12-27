@@ -138,20 +138,24 @@ export function GiftPage({
     if (done && result.main)
       trackGrowthEvent("gift_finder_completed", {
         productSlug: result.main.product.slug,
-        once: `magic_gift_completed:${result.main.product.slug}`,
+        once: "magic_gift_completed",
         properties: { source: "magic_gift_finder" },
       });
   }, [done, result.main]);
 
-  const answer = (patch: Partial<GiftAnswers>) => {
+  const recordStart = () => {
     trackGrowthEvent("gift_finder_started", {
       once: "magic_gift_started",
       properties: { source: "magic_gift_finder" },
     });
+  };
+  const answer = (patch: Partial<GiftAnswers>) => {
+    recordStart();
     setAnswers((current) => ({ ...current, ...patch }));
     setStep((current) => current + 1);
   };
   const skip = () => {
+    recordStart();
     const key = stepKeys[step];
     if (key)
       setAnswers((current) => {
@@ -317,6 +321,7 @@ export function GiftPage({
                 type="button"
                 className="mgx-link"
                 onClick={() => {
+                  recordStart();
                   setAnswers(saved.answers);
                   setStep(stepKeys.length);
                 }}

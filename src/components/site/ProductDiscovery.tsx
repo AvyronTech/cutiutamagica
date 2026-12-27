@@ -20,7 +20,12 @@ export function ProductMakingNote() {
 export function ProductDiscovery({ product }: { product: Product }) {
   const content = product.discovery;
   if (!content?.intro) return null;
-  const guides = giftGuidesForProduct(product.id).slice(0, 8);
+  const guides = giftGuidesForProduct(product.id)
+    .filter((g) => !["secret-santa", "mos-nicolae"].includes(g.slug))
+    .sort(
+      (a, b) => Number(b.slug === "iubitori-de-pisici") - Number(a.slug === "iubitori-de-pisici"),
+    )
+    .slice(0, 8);
   return (
     <>
       <details className="product-discovery" aria-labelledby="discovery-title">

@@ -9,7 +9,7 @@ import {
   type GiftGuideGroup,
 } from "@/data/gift-guides";
 import { safeJsonLd } from "@/lib/product-discovery";
-import { trackGrowthEvent } from "@/lib/growth-events";
+
 import { seoHead } from "@/lib/seo-head";
 const description =
   "Idei de cadouri muzicale după buget, persoană, ocazie și pasiune. Ghiduri pentru aniversări, cuplu, părinți, colegi, iubitori de pisici, Harry Potter și fantasy.";
@@ -100,7 +100,6 @@ function GiftHub() {
   const [ready, setReady] = useState(false);
   useEffect(() => {
     setReady(true);
-    trackGrowthEvent("gift_finder_started", { once: "gift_finder_started" });
   }, []);
   const words = foldSearch(query).split(/\s+/).filter(Boolean);
   const filtered = group !== null || words.length > 0;
@@ -173,9 +172,9 @@ function GiftHub() {
           <Link to="/cadouri/$ocazie" params={{ ocazie: "aniversare-cuplu" }}>
             Alege o melodie pentru aniversarea de cuplu
           </Link>
-          . Pentru schimbul de cadouri de la birou, începe cu{" "}
-          <Link to="/cadouri/$ocazie" params={{ ocazie: "secret-santa" }}>
-            ideile de Secret Santa pentru colegi
+          . Pentru cineva care iubește pisicile, descoperă{" "}
+          <Link to="/cadouri/$ocazie" params={{ ocazie: "iubitori-de-pisici" }}>
+            povestea cutiuței Pisicuță și Lună
           </Link>
           .
         </p>
@@ -243,12 +242,6 @@ function GiftHub() {
                   to="/cadouri/$ocazie"
                   params={{ ocazie: guide.slug }}
                   aria-labelledby={`guide-title-${guide.slug}`}
-                  onClick={() =>
-                    trackGrowthEvent("gift_finder_completed", {
-                      properties: { guide: guide.slug },
-                      once: `gift_finder_completed:${guide.slug}`,
-                    })
-                  }
                 >
                   <span>{guide.eyebrow}</span>
                   <h4 id={`guide-title-${guide.slug}`}>{guide.label}</h4>

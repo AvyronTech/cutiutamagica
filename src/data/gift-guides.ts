@@ -143,48 +143,9 @@ export const giftGuides = [
       "Sunt obiecte decorative și de colecție, cu mecanism și componente mici. Citește recomandarea de vârstă de pe produs; acest ghid se adresează alegerii unor daruri pentru adulți și destinatari potriviți modelului.",
   },
   {
-    slug: "craciun",
-    group: "Ocazii",
-    productIds: [
-      "sunshine",
-      "kitten",
-      "hp-keeper",
-      "got-winter",
-      "halloween",
-      "hp-always",
-      "fairy",
-      "starwars-dad",
-    ],
-    label: "Crăciun",
-    eyebrow: "Familie · amintiri · daruri",
-    title: "Cadouri de Crăciun cu poveste: cutiuțe muzicale din lemn",
-    seoTitle: "Cadouri de Crăciun: cutiuțe muzicale cu poveste",
-    description:
-      "Alege un cadou de Crăciun după persoană și melodie: cutiuțe muzicale pentru cuplu, familie, fani de filme, cititori și colecționari.",
-    intro:
-      "Un cadou de Crăciun devine personal atunci când arată că ai observat ce îi place destinatarului. O cutiuță muzicală poate trimite la o carte recitită, un film văzut împreună sau un cântec cu semnificație. În catalog găsești modele cu manivelă, din lemn, pe care le poți compara după melodie, ilustrație și disponibilitate.",
-    sections: [
-      {
-        title: "Pentru fani și colecționari",
-        text: "Harry Potter, Game of Thrones, Lord of the Rings și celelalte universuri din catalog sunt puncte de pornire pentru un dar tematic. Alege după pasiunea persoanei și detaliile exacte din galerie. Pentru un colecționar, culoarea cutiuței și ilustrația de pe capac pot conta la fel de mult ca melodia.",
-      },
-      {
-        title: "Pentru cuplu, părinți și prieteni",
-        text: "You Are My Sunshine poate însoți o amintire comună, iar un model cu pisicuță poate face legătura cu o pasiune apropiată. Pentru tata, caută o cutiuță dedicată care chiar se potrivește intereselor lui. Un bilețel cu motivul alegerii dă sens obiectului, fără să fie nevoie de o personalizare a produsului.",
-      },
-      {
-        title: "Momentul oferirii și pregătirea comenzii",
-        text: "Arată-i persoanei cum se rotește manivela: mecanismul este manual și nu are nevoie de baterii. Pentru o dată fixă, verifică stocul și estimarea curierului înainte de comandă. Magazinul afișează separat modelele în pregătire; nu promitem o dată de sosire care nu este confirmată în fluxul de comandă.",
-      },
-    ],
-    question: "Pot cere altă melodie sau o gravură personalizată?",
-    answer:
-      "Pentru un cadou de Crăciun cu fotografie, deschide configuratorul Personalizează Cutiuța, alege imaginea și ascultă melodiile disponibile. Verifică prețul și estimarea de livrare înainte de comandă.",
-  },
-  {
     slug: "zi-de-nastere",
     group: "Ocazii",
-    productIds: ["sunshine", "kitten", "hp-keeper", "got-winter", "halloween"],
+    productIds: ["kitten", "sunshine", "hp-keeper", "got-winter", "halloween"],
     label: "Zi de naștere",
     eyebrow: "Aniversare · surpriză · amintire",
     title: "Cadou de zi de naștere: o cutiuță muzicală aleasă după persoană",
@@ -214,13 +175,13 @@ export const giftGuides = [
   {
     slug: "aniversare-cuplu",
     group: "Ocazii",
-    productIds: ["falling-in-love", "sunshine", "hp-keeper", "got-winter"],
+    productIds: ["kitten", "falling-in-love", "sunshine", "hp-keeper", "got-winter"],
     label: "Aniversare de cuplu",
     eyebrow: "Cuplu · melodie · poveste comună",
-    title: "Cadou pentru aniversarea de cuplu: o melodie care vă aparține",
-    seoTitle: "Cadou aniversare cuplu: cutiuță muzicală din lemn",
+    title: "Cadou de Dragobete sau aniversarea de cuplu: o melodie care vă aparține",
+    seoTitle: "Cadou de Dragobete sau de aniversare în cuplu",
     description:
-      "Idei de cadou pentru aniversarea de cuplu: cutiuțe muzicale cu manivelă, melodii apropiate și teme din poveștile voastre preferate.",
+      "De Dragobete sau la aniversarea relației, alege o melodie comună. Compară Pisicuță și Lună cu o cutiuță personalizată cu fotografia voastră.",
     intro:
       "Pentru aniversarea relației, un obiect mic poate spune mult atunci când este legat de o amintire comună. Alege cutiuța după cântecul care vă apropie sau după filmul și povestea pe care le-ați descoperit împreună, apoi completează gestul cu câteva cuvinte personale.",
     sections: [
@@ -244,19 +205,19 @@ export const giftGuides = [
   {
     slug: "valentines-day",
     group: "Ocazii",
-    productIds: ["falling-in-love", "sunshine", "hp-keeper"],
+    productIds: ["kitten", "falling-in-love", "sunshine", "hp-keeper"],
     label: "Valentine’s Day",
     eyebrow: "14 februarie · cuplu · gest personal",
     title: "Cadou de Valentine’s Day: o cutiuță muzicală pentru voi doi",
     seoTitle: "Cadou Valentine’s Day: cutiuță muzicală pentru cuplu",
     description:
-      "Un cadou de Valentine’s Day cu melodie și poveste: cutiuțe muzicale din lemn pentru iubită, iubit sau o amintire de cuplu.",
+      "Cadou de Valentine’s Day pentru iubitorii de pisici sau pentru doi îndrăgostiți. Compară Pisicuță și Lună cu modelul cu inimă gravată.",
     intro:
       "De Valentine’s Day, legătura dintre dar și povestea voastră contează mai mult decât dimensiunea lui. O cutiuță muzicală pornește printr-un gest simplu, fără baterii, și poate păstra aproape un cântec ori un univers pe care îl recunoașteți amândoi.",
     sections: [
       {
         title: "Pentru iubită sau iubit",
-        text: "Alege You Are My Sunshine pentru un mesaj tandru sau un model tematic atunci când pasiunea comună este mai importantă decât simbolurile romantice clasice. Verifică fotografiile produsului și ascultă fragmentul audio dacă este disponibil.",
+        text: "Pisicuță și Lună și modelul cu inimă gravată au în colecția actuală aceeași piesă, Can’t Help Falling in Love. Verifică melodia pe fișa fiecărei cutiuțe și alege capacul care vă amintește de voi.",
       },
       {
         title: "Un dar care poate deveni al vostru",
@@ -274,7 +235,7 @@ export const giftGuides = [
   {
     slug: "multumire",
     group: "Ocazii",
-    productIds: ["sunshine", "kitten"],
+    productIds: ["kitten", "sunshine"],
     label: "Mulțumire",
     eyebrow: "Recunoștință · gest mic · atenție",
     title: "Cadou de mulțumire: o cutiuță muzicală cu mesaj cald",
@@ -304,11 +265,11 @@ export const giftGuides = [
   {
     slug: "pentru-ea",
     group: "Pentru cine",
-    productIds: ["falling-in-love", "sunshine", "kitten", "hp-keeper", "fairy"],
+    productIds: ["kitten", "falling-in-love", "sunshine", "hp-keeper"],
     label: "Pentru ea",
     eyebrow: "Iubită · prietenă · soră · colegă",
     title: "Cadou pentru ea: cutiuțe muzicale alese după pasiunea ei",
-    seoTitle: "Cadou pentru ea: cutiuțe muzicale cu poveste",
+    seoTitle: "Cadou pentru ea de 8 Martie și aniversări",
     description:
       "Idei de cadou pentru ea: cutiuțe muzicale pentru iubită, prietenă, soră sau colegă, alese după melodie, pisici, fantasy și amintiri.",
     intro:
@@ -334,7 +295,7 @@ export const giftGuides = [
   {
     slug: "pentru-iubita",
     group: "Pentru cine",
-    productIds: ["falling-in-love", "sunshine", "kitten", "hp-keeper", "fairy"],
+    productIds: ["kitten", "falling-in-love", "sunshine", "hp-keeper"],
     label: "Pentru iubită",
     eyebrow: "Relație · amintire · melodie",
     title: "Cadou pentru iubită: o cutiuță muzicală aleasă din povestea voastră",
@@ -391,7 +352,7 @@ export const giftGuides = [
   {
     slug: "pentru-sora",
     group: "Pentru cine",
-    productIds: ["kitten", "sunshine", "hp-keeper", "fairy"],
+    productIds: ["kitten", "sunshine", "hp-keeper"],
     label: "Pentru soră",
     eyebrow: "Soră · complicitate · amintiri",
     title: "Cadou pentru soră: o cutiuță muzicală aleasă după ce vă apropie",
@@ -456,7 +417,7 @@ export const giftGuides = [
     description:
       "Idei de cadou pentru el: cutiuțe muzicale din lemn pentru iubit, prieten, frate sau coleg pasionat de filme, fantasy și colecții.",
     intro:
-      "Când cauți un cadou pentru el, universul preferat este un reper mai bun decât o categorie generală. O cutiuță inspirată de Game of Thrones, Harry Potter, Tolkien sau aventuri pe mare poate completa o colecție și poate crea un moment surprinzător prin mecanismul ei manual.",
+      "Când alegi un dar pentru el, pornește de la filmul pe care l-ar revedea oricând. Ascultă tema din Game of Thrones sau Hedwig’s Theme și caută simbolul pe care îl va recunoaște imediat pe capac.",
     sections: [
       {
         title: "Pentru un fan de seriale și filme",
@@ -490,7 +451,7 @@ export const giftGuides = [
     sections: [
       {
         title: "Pentru fanul de fantasy și seriale",
-        text: "Game of Thrones și Harry Potter au melodii și simboluri distincte. Alege numai universul pe care îl apreciază cu adevărat și verifică galeria produsului; modelele Tolkien sau Pirates pot fi urmărite separat dacă încă nu sunt disponibile.",
+        text: "Compară lupul Casei Stark de pe cutiuța neagră cu ilustrația de pe Harry Potter WB. Ascultă ambele mecanisme și alege povestea pe care ați urmărit-o împreună.",
       },
       {
         title: "Pentru o poveste care nu depinde de fandom",
@@ -539,9 +500,9 @@ export const giftGuides = [
     label: "Pentru mama",
     eyebrow: "Mamă · familie · recunoștință",
     title: "Cadou pentru mama: o cutiuță muzicală cu emoție",
-    seoTitle: "Cadou pentru mama: cutiuță muzicală cu mesaj",
+    seoTitle: "Cadou pentru mama de 8 Martie sau de ziua ei",
     description:
-      "Un cadou pentru mama cu melodie și semnificație: cutiuțe muzicale din lemn pentru zi de naștere, Crăciun sau un simplu mulțumesc.",
+      "Cadou pentru mama de 8 Martie sau ziua ei. Ascultă You Are My Sunshine și descoperă Pisicuță și Lună, cu o ilustrație în interiorul capacului.",
     intro:
       "Pentru mama, un dar mic devine important prin mesajul care îl însoțește. O melodie caldă și un mecanism pus în mișcare cu mâna pot transforma deschiderea cutiuței într-un moment liniștit, potrivit pentru o zi de naștere, sărbătoare sau mulțumire.",
     sections: [
@@ -550,7 +511,7 @@ export const giftGuides = [
         text: "You Are My Sunshine poate exprima apropierea dintre voi, mai ales dacă îi adaugi câteva rânduri scrise de mână. Dacă mama iubește pisicile, modelul tematic poate fi o alegere mai personală.",
       },
       {
-        title: "Pentru zi de naștere, Crăciun sau 8 Martie",
+        title: "Pentru ziua ei sau 8 Martie",
         text: "Ocazia oferă context, dar motivul alegerii dă valoare darului. Spune-i de ce melodia sau imaginea ți-a amintit de ea și arată-i cum funcționează manivela.",
       },
       {
@@ -592,43 +553,43 @@ export const giftGuides = [
   {
     slug: "pentru-tata",
     group: "Pentru cine",
-    productIds: ["starwars-dad", "got-winter", "hp-keeper"],
+    productIds: ["got-winter", "hp-keeper"],
     label: "Pentru tata",
     eyebrow: "Tată · pasiuni · colecții",
     title: "Cadou pentru tata: o cutiuță muzicală aleasă după pasiunea lui",
     seoTitle: "Cadou pentru tata: cutiuțe muzicale pentru fani",
     description:
-      "Idei de cadou pentru tata: cutiuțe muzicale pentru fani Star Wars, fantasy și povești cunoscute, cu mecanism manual și capac tematic.",
+      "Cadou pentru tata pasionat de fantasy. Compară cutiuțele muzicale Harry Potter WB și Winter Is Coming după capac, melodie și disponibilitate.",
     intro:
       "Un cadou pentru tata poate porni de la filmul pe care îl revede, cartea pe care o recomandă sau colecția pe care o păstrează. Cutiuțele tematice sunt ușor de așezat pe birou sau în bibliotecă și se descoperă printr-un mecanism simplu, fără baterii.",
     sections: [
       {
-        title: "Pentru tata pasionat de science-fiction sau fantasy",
-        text: "Modelul Best Dad in the Galaxy este dedicat unui fan Star Wars, iar cele inspirate de Game of Thrones sau Harry Potter pot fi alese după universul lui preferat. Verifică disponibilitatea fiecăruia înainte de a stabili cadoul.",
+        title: "Pentru tata pasionat de fantasy",
+        text: "Dacă ați văzut împreună filmele Harry Potter, ascultă Hedwig’s Theme. Pentru un fan al Casei Stark, lupul gravat pe lemn negru și tema din Game of Thrones pot fi detaliile pe care le recunoaște imediat.",
       },
       {
         title: "Pentru ziua lui sau pentru sărbători",
-        text: "Poți oferi cutiuța de ziua tatălui, la aniversare ori de Crăciun. Un mesaj despre momentul în care ați descoperit împreună povestea face obiectul mai personal.",
+        text: "De ziua tatălui tău, adaugă o dedicație despre prima dată când ați urmărit împreună povestea. Poți nota inclusiv unde erați și ce v-a făcut să râdeți.",
       },
       {
-        title: "Dacă modelul dedicat nu este încă disponibil",
-        text: "Nu înlocui automat tema. Poți activa notificarea pentru produsul dorit sau poți alege un alt model numai dacă știi că universul respectiv îi place cu adevărat.",
+        title: "Dacă nu îi cunoști filmul preferat",
+        text: "Alege o fotografie dintr-o excursie împreună și verifică în atelier ce melodii îi poți asocia. Compară timpul de pregătire cu data aniversării.",
       },
     ],
-    question: "Modelul Best Dad in the Galaxy poate fi comandat acum?",
+    question: "Cum aleg între Harry Potter și Winter Is Coming?",
     answer:
-      "Starea actuală este afișată în pagina produsului. Dacă apare «În curând», poți solicita o notificare, dar nu îl considera disponibil până când magazinul confirmă acest lucru.",
+      "Ascultă tema fiecărui model și verifică simbolurile de pe capac. Pe fișa cutiuței vezi prețul și stocul înainte să alegi livrarea.",
   },
   {
     slug: "pentru-colegi",
     group: "Pentru cine",
-    productIds: ["hp-keeper", "got-winter", "kitten", "halloween"],
+    productIds: ["kitten", "hp-keeper", "got-winter", "halloween"],
     label: "Pentru colegi",
     eyebrow: "Birou · echipă · pasiuni",
     title: "Cadou pentru colegă sau coleg: o cutiuță muzicală cu personalitate",
     seoTitle: "Cadou pentru colegă sau coleg: idei cu poveste",
     description:
-      "Idei de cadouri pentru colegă sau coleg: cutiuțe muzicale compacte pentru fani, iubitori de pisici, Secret Santa și aniversări la birou.",
+      "Idei de cadouri pentru colegă sau coleg: cutiuțe muzicale compacte pentru fani, iubitori de pisici și aniversări la birou.",
     intro:
       "Pentru un coleg, un cadou reușit arată că ai observat un interes real fără să devină prea personal. O cutiuță muzicală inspirată de un serial, o carte sau pisici poate fi o surpriză potrivită la birou, în special când tema a apărut deja în conversațiile voastre.",
     sections: [
@@ -637,7 +598,7 @@ export const giftGuides = [
         text: "Un fan Harry Potter sau Game of Thrones va înțelege imediat referința, iar un iubitor de pisici va recunoaște alegerea atentă. Dacă nu îi cunoști pasiunile, întreabă discret echipa înainte de a comanda.",
       },
       {
-        title: "Pentru aniversare sau Secret Santa",
+        title: "Pentru o aniversare la birou",
         text: "Verifică bugetul stabilit și prețul actual al produsului. Cutiuța este compactă și poate sta pe birou, dar sunetul mecanic se ascultă cel mai bine într-un moment liniștit.",
       },
       {
@@ -658,7 +619,7 @@ export const giftGuides = [
     title: "Cadou pentru colegă: atent, personal și potrivit relației profesionale",
     seoTitle: "Cadou pentru colegă: cutiuțe muzicale cu poveste",
     description:
-      "Idei de cadou pentru colegă, de la Secret Santa la aniversare sau mulțumire: cutiuțe muzicale alese după pasiuni și bugetul echipei.",
+      "Cadou pentru o colegă de 1 sau 8 Martie. Alege o cutiuță muzicală după pasiunile ei și o urare potrivită pentru un gest de apreciere la birou.",
     intro:
       "Pentru o colegă, cadoul reușit arată că ai observat un interes real, dar păstrează limitele unei relații profesionale. O cutiuță cu pisicuță, Harry Potter ori Game of Thrones este potrivită numai când tema a apărut deja în conversații; altfel, întreabă discret echipa.",
     sections: [
@@ -667,7 +628,7 @@ export const giftGuides = [
         text: "Alege un model compact care poate fi păstrat pe birou sau acasă. Dacă darul este din partea echipei, un cartonaș semnat de colegi este mai potrivit decât o dedicație foarte personală.",
       },
       {
-        title: "Pentru Secret Santa",
+        title: "Pentru 1 Martie sau 8 Martie",
         text: "Respectă plafonul stabilit și verifică transportul înainte de alegere. O pasiune confirmată, precum pisicile sau o serie fantasy, este un indiciu mai sigur decât vârsta, rolul ori stilul vestimentar.",
       },
       {
@@ -715,17 +676,17 @@ export const giftGuides = [
     title: "Cadou pentru iubitorii de pisici: o cutiuță muzicală cu pisicuță",
     seoTitle: "Cadou pentru iubitori de pisici: cutiuță muzicală",
     description:
-      "Cadou pentru iubitori de pisici: cutiuță muzicală din lemn cu pisicuță, lună și manivelă, pentru aniversare, Crăciun sau Secret Santa.",
+      "Pisicuță și Lună, o cutiuță muzicală din lemn cu manivelă pentru iubitorii de pisici. Descoperă desenul din capac, ascultă melodia și verifică livrarea.",
     intro:
-      "Când persoana își fotografiază pisica zilnic și își alege decorațiunile după această pasiune, un model cu pisicuță este o alegere firească. Ilustrația cu lună și fluturi dă cutiuței un aer delicat, iar mecanismul manual adaugă momentul muzical.",
+      "Pisicuță și Lună ascunde sub capac o pisicuță, o lună luminoasă și fluturi. Pentru cineva care îți trimite mereu fotografii cu pisica lui, alege o amintire legată de ea și scrie-o pe o felicitare.",
     sections: [
       {
         title: "Pentru prietenă, colegă sau membru al familiei",
         text: "Modelul se potrivește unui adult care colecționează obiecte cu pisici sau își amenajează un colț de lectură. Este un obiect decorativ și de colecție, nu o jucărie pentru animale ori copii mici.",
       },
       {
-        title: "Un cadou tematic fără să fie generic",
-        text: "Leagă alegerea de pisica persoanei, de o fotografie sau de o întâmplare pe care o știți amândoi. Un mesaj simplu transformă tema vizuală într-un dar personal.",
+        title: "Ce descoperi când ridici capacul?",
+        text: "Privește ilustrația din interior, apoi rotește încet manivela. Ritmul se schimbă odată cu mâna ta. Dacă preferi o fotografie cu pisica voastră, alege separat varianta personalizată din atelier.",
       },
       {
         title: "Verifică detaliile reale",
@@ -739,7 +700,7 @@ export const giftGuides = [
   {
     slug: "fani-harry-potter",
     group: "Pasiuni",
-    productIds: ["hp-keeper", "hp-always"],
+    productIds: ["hp-keeper"],
     label: "Fani Harry Potter",
     eyebrow: "Hogwarts · lectură · colecții",
     title: "Cadou pentru un fan Harry Potter: cutiuțe muzicale cu manivelă",
@@ -751,10 +712,10 @@ export const giftGuides = [
     sections: [
       {
         title: "Pentru Potterhead, cititor sau colecționar",
-        text: "Hedwig’s Theme și simbolurile Hogwarts sunt repere puternice pentru un fan. Modelul albastru I Solemnly Swear are o identitate diferită; verifică dacă este disponibil sau încă în pregătire.",
+        text: "Modelul Harry Potter WB asociază ilustrația de pe capac cu Hedwig’s Theme. Ascultă fragmentul mecanic și uită-te la detaliile galeriei înainte să alegi.",
       },
       {
-        title: "Cadou de Crăciun, aniversare sau Secret Santa",
+        title: "O aniversare pentru un cititor",
         text: "Cutiuța este potrivită când știi deja că persoana iubește seria. Poți adăuga o dedicație despre cartea preferată sau despre primul film văzut împreună.",
       },
       {
@@ -762,9 +723,9 @@ export const giftGuides = [
         text: "Pagina fiecărui model conține imagini ale produsului și, când este disponibil, fragment audio. Nu presupune că ilustrația sau melodia pot fi schimbate la un produs standard.",
       },
     ],
-    question: "Care model Harry Potter este disponibil?",
+    question: "Ce melodie cântă modelul Harry Potter WB?",
     answer:
-      "Disponibilitatea este actualizată în fiecare pagină de produs. Modelele în stoc pot fi adăugate în coș, iar pentru cele viitoare poți solicita notificare.",
+      "Cântă Hedwig’s Theme cât timp rotești manivela. Verifică disponibilitatea produsului și termenul de livrare înainte de comandă.",
   },
   {
     slug: "fani-game-of-thrones",
@@ -784,7 +745,7 @@ export const giftGuides = [
         text: "Verifică detaliile capacului, culoarea lemnului și mecanismul în galerie. Cutiuța funcționează prin rotirea manivelei și nu folosește baterii sau difuzor.",
       },
       {
-        title: "Pentru aniversare, Crăciun sau un raft tematic",
+        title: "Pentru o aniversare sau un raft tematic",
         text: "Este o alegere potrivită numai dacă persoana apreciază universul. Poate însoți o carte, o ediție de colecție sau un mesaj legat de serial.",
       },
       {
@@ -799,23 +760,23 @@ export const giftGuides = [
   {
     slug: "fani-fantasy",
     group: "Pasiuni",
-    productIds: ["hp-keeper", "got-winter", "hp-always", "fairy"],
+    productIds: ["hp-keeper", "got-winter"],
     label: "Fani fantasy",
     eyebrow: "Cărți · filme · lumi imaginare",
     title: "Cadouri pentru fanii fantasy: cutiuțe muzicale din lumi îndrăgite",
     seoTitle: "Cadouri fantasy pentru fani și cititori",
     description:
-      "Idei de cadouri fantasy pentru cititori, cinefili și colecționari: cutiuțe muzicale Harry Potter, Game of Thrones, Tolkien și zâne.",
+      "Cadouri pentru fanii fantasy. Compară cutiuțele Harry Potter WB și Game of Thrones după melodie, simbolul de pe capac și finisajul din lemn.",
     intro:
-      "Fantasy nu înseamnă un singur tip de poveste. Un cititor Tolkien, un Potterhead și un fan Game of Thrones vor recunoaște alte simboluri și alte melodii. Alege universul corect, apoi compară modelele după fotografii, mecanism și disponibilitate.",
+      "Ce recunoaște mai repede persoana căreia îi faci un dar, tema din Harry Potter sau lupul Casei Stark? Ascultă fragmentele și privește ilustrațiile celor două modele înainte de a alege.",
     sections: [
       {
         title: "Pentru cititori și iubitori de filme",
         text: "Pornește de la seria pe care persoana o recitește sau o revede. O cutiuță tematică are sens când continuă acea pasiune și poate sta lângă cărți, ilustrații ori obiecte de colecție.",
       },
       {
-        title: "De la Hogwarts la Westeros și Pământul de Mijloc",
-        text: "Fiecare model are propriul capac și propria melodie. Unele produse sunt disponibile acum, iar altele apar în colecția viitoare; paginile lor indică starea reală.",
+        title: "De la Hogwarts la Westeros",
+        text: "Alege Harry Potter WB pentru Hedwig’s Theme sau Winter Is Coming pentru tema din Game of Thrones și lupul de pe lemnul negru.",
       },
       {
         title: "Un dar pentru colecție, nu o jucărie",
@@ -829,7 +790,7 @@ export const giftGuides = [
   {
     slug: "cadouri-mici",
     group: "Pasiuni",
-    productIds: ["falling-in-love", "sunshine", "kitten", "hp-keeper", "got-winter", "halloween"],
+    productIds: ["kitten", "falling-in-love", "sunshine", "hp-keeper", "got-winter", "halloween"],
     label: "Cadouri mici",
     eyebrow: "Compact · memorabil · ușor de dăruit",
     title: "Cadouri mici cu semnificație: cutiuțe muzicale din lemn",
@@ -868,6 +829,6 @@ export const giftGuideGroups = (["Ocazii", "Pentru cine", "Pasiuni"] as const).m
   label,
   guides: giftGuides.filter((guide) => guide.group === label),
 }));
-export const DISCOVERY_UPDATED = "2026-12-15";
-export const GIFT_HUB_UPDATED = "2026-12-15";
+export const DISCOVERY_UPDATED = "2026-12-27";
+export const GIFT_HUB_UPDATED = "2026-12-27";
 export const GIFT_HUB_IMAGE = "/scenes/cadouri/atelier-840.webp";

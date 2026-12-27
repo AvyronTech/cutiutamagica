@@ -28,6 +28,7 @@ for (const [id, slug] of productPublicSlugEntries) {
   canonicalPaths.set(`/produs-cutiuta-muzicala-${id}`, ro);
   canonicalPaths.set(`/en/music-box/${id}`, en);
 }
+canonicalPaths.set("/cadouri/craciun", "/cadouri");
 for (const [from, to] of Object.entries(retiredEnglishPaths)) canonicalPaths.set(from, to);
 
 export function publicCanonicalRedirect(pathname: string): string | null {
