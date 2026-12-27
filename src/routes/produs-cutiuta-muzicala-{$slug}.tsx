@@ -96,17 +96,24 @@ export const Route = createFileRoute("/produs-cutiuta-muzicala-{$slug}")({
     ];
     const inStock = isAvailable(loaderData.product);
     const kitten = loaderData.product.id === "kitten";
-    const description = kitten
-      ? storeFormat`Pisicuță și Lună, cutiuță muzicală cu manivelă pentru iubitorii de pisici. Melodia: ${loaderData.product.melody || storeText("Vezi detaliile")}. Verifică prețul și livrarea în România.`
-      : loaderData.product.seoDescription ||
-        [
-          loaderData.product.tagline,
-          productMechanismLabel(loaderData.product.mechanismType),
-          loaderData.product.melody,
-        ]
-          .filter(Boolean)
-          .map((part) => storeText(part))
-          .join(" · ");
+    const savedDescription = loaderData.product.seoDescription;
+    // Keep subsequent merchant edits authoritative.
+    const description =
+      savedDescription ===
+        "Cutiuță muzicală Can’t Help Falling in Love din lemn bej, cu inimă gravată și manivelă. Cadou romantic pentru cupluri, aniversări, Dragobete sau Valentine’s Day." &&
+      loaderData.product.id === "falling-in-love"
+        ? "Cutiuță muzicală Can’t Help Falling in Love din lemn bej, cu inimă gravată și manivelă. Un cadou romantic pentru aniversări și Dragobete."
+        : kitten
+          ? storeFormat`Pisicuță și Lună, cutiuță muzicală cu manivelă pentru iubitorii de pisici. Melodia: ${loaderData.product.melody || storeText("Vezi detaliile")}. Verifică prețul și livrarea în România.`
+          : loaderData.product.seoDescription ||
+            [
+              loaderData.product.tagline,
+              productMechanismLabel(loaderData.product.mechanismType),
+              loaderData.product.melody,
+            ]
+              .filter(Boolean)
+              .map((part) => storeText(part))
+              .join(" · ");
     const seo = seoHead({
       title: kitten
         ? "Cutiuță muzicală Pisicuță și Lună cu manivelă"

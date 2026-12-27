@@ -12,7 +12,7 @@ import { safeJsonLd } from "@/lib/product-discovery";
 
 import { seoHead } from "@/lib/seo-head";
 const description =
-  "Idei de cadouri muzicale după buget, persoană, ocazie și pasiune. Ghiduri pentru aniversări, cuplu, părinți, colegi, iubitori de pisici, Harry Potter și fantasy.";
+  "Găsește un cadou muzical după buget, persoană sau pasiune. Compară idei pentru aniversări, cupluri, părinți, colegi și iubitorii de pisici.";
 
 export const Route = createFileRoute("/cadouri/")({
   component: GiftHub,

@@ -301,7 +301,7 @@ export const giftGuides = [
     title: "Cadou pentru iubită: o cutiuță muzicală aleasă din povestea voastră",
     seoTitle: "Cadou pentru iubită: cutiuță muzicală cu poveste",
     description:
-      "Idei de cadou pentru iubită, alese după melodia, amintirea sau universul vostru comun. Compară cutiuțe muzicale din lemn, ilustrații și disponibilitatea modelelor.",
+      "Ce cadou i se potrivește iubitei tale? Alege o cutiuță muzicală după o amintire comună, melodia preferată sau desenul de pe capac.",
     intro:
       "Un cadou pentru iubită nu trebuie să repete aceleași simboluri romantice. Poate porni de la cântecul pe care îl fredonați, de la filmul pe care îl revedeți sau de la pisica despre care vorbiți în fiecare zi. Cutiuța potrivită este cea pe care o poți lega de o amintire concretă dintre voi.",
     sections: [

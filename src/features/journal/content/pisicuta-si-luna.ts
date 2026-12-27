@@ -19,7 +19,7 @@ export const pisicutaSiLuna: JournalArticle = {
       title: "Pisicuță și Lună: o mică poveste printre stele",
       seoTitle: "Pisicuță și Lună: cutiuța muzicală ilustrată | Jurnal",
       description:
-        "Detaliile cutiuței muzicale Pisicuță și Lună: ilustrația colorată de sub capac, lemnul deschis cu ornamente, mecanismul la vedere și melodia Can’t Help Falling in Love.",
+        "Descoperă ilustrația de sub capacul cutiuței Pisicuță și Lună, mecanismul cu manivelă și povestea melodiei Can’t Help Falling in Love.",
       summary:
         "Ilustrația de sub capac, ornamentele din lemn deschis și melodia Can’t Help Falling in Love.",
       intro:
@@ -102,7 +102,7 @@ export const pisicutaSiLuna: JournalArticle = {
       title: "Kitten and Moon: a little story among the stars",
       seoTitle: "Kitten and Moon music box: lid artwork | Journal",
       description:
-        "The details of the Kitten and Moon music box: the colour artwork under the lid, pale wood with fine ornament, an open mechanism and the melody Can’t Help Falling in Love.",
+        "Look inside the Kitten and Moon music box. Explore the artwork under the lid, the pale wood and the hand crank that plays Can’t Help Falling in Love.",
       summary:
         "The artwork under the lid, the pale ornamented wood and the melody Can’t Help Falling in Love.",
       intro:
