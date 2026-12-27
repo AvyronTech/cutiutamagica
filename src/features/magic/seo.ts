@@ -1,6 +1,7 @@
 import { isEnglishStore } from "@/i18n/storefront";
 import { safeJsonLd } from "@/lib/product-discovery";
 import { SITE_ORIGIN, seoHead } from "@/lib/seo-head";
+import { RECIPIENTS, options } from "./taxonomy";
 import styles from "./magic.css?url";
 import { magicPaths, type MagicTool } from "./paths";
 
@@ -23,7 +24,7 @@ export const magicCopy: Record<MagicTool, { ro: MagicPageCopy; en: MagicPageCopy
       eyebrow: "Magic Message Studio",
       title: "Mesaje și urări personalizate, generator gratuit | Cutiuța Magică",
       description:
-        "Mesaje și urări originale pentru zile de naștere, Dragobete, 8 Martie, nuntă, botez sau dor. Caută, filtrează, copiază și păstrează-le pe cele preferate, gratuit.",
+        "Mesaje și urări pentru zile de naștere, Dragobete, 8 Martie, nuntă sau botez. Alege tonul potrivit, copiază textul și salvează gratuit preferatele.",
       h1: "Mesaje și urări pentru oamenii dragi",
       lead: "Descoperă mesaje originale pentru aniversări, iubire, dor, familie și sărbători. Dacă nu găsești unul potrivit, creează un text în funcție de persoană, ocazie și ton, apoi așază-l pe o felicitare.",
       imageAlt: "Rafturi cu cărți vechi într-o bibliotecă luminată cald",
@@ -52,7 +53,7 @@ export const magicCopy: Record<MagicTool, { ro: MagicPageCopy; en: MagicPageCopy
       eyebrow: "Magic Message Studio",
       title: "Personalised messages and wishes – free generator | Cutiuța Magică",
       description:
-        "Original messages and wishes for birthdays, Valentine’s Day, 8 March, weddings, new babies or missing someone. Search, filter, copy and keep your favourites, free.",
+        "Find a birthday wish, a Valentine’s note or a message for a wedding or a new baby. Choose a tone, copy the text and save your favourites for free.",
       h1: "Messages and wishes for the people you love",
       lead: "Find original messages for birthdays, love, family, holidays and missing someone. If none fits, compose a wish for the recipient and occasion, then place it on a greeting card.",
       imageAlt: "Shelves of old books in a warmly lit library",
@@ -222,8 +223,25 @@ export function magicHead(tool: MagicTool, noindex = false) {
         children: safeJsonLd({
           "@context": "https://schema.org",
           "@graph": [
+            ...(tool === "library"
+              ? [
+                  {
+                    "@type": "ItemList",
+                    "@id": url + "#recipients",
+                    name: english ? "Messages by recipient" : "Mesaje după destinatar",
+                    itemListElement: options(RECIPIENTS, english ? "en" : "ro").map(
+                      ({ label }, i) => ({
+                        "@type": "ListItem",
+                        position: i + 1,
+                        name: label,
+                      }),
+                    ),
+                  },
+                ]
+              : []),
             {
               "@type": "WebApplication",
+              ...(tool === "library" ? { about: { "@id": url + "#recipients" } } : {}),
               "@id": `${url}#app`,
               name: copy.h1,
               url,

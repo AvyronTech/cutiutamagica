@@ -41,7 +41,7 @@ export const Route = createFileRoute("/auth")({
     seoHead({
       title: "Intră în cont | Cutiuța Magică",
       description:
-        "Conectează-te sau creează un cont pentru comenzile tale, preferințe și beneficiile Magic Rewards.",
+        "Intră în contul Cutiuța Magică sau creează unul pentru a consulta comenzile, a salva preferințele și a urmări beneficiile Magic Rewards.",
       path: "/auth",
       image: "/partajare/auth.jpg",
       imageAlt: "Bun venit în atelierul Cutiuța Magică",

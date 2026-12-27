@@ -20,6 +20,7 @@ import { renderLlmsTxt } from "./seo-llms";
 import {
   isGuideSitemapPath,
   renderProductSitemap,
+  renderSitemapIndex,
   renderSitemap,
   renderTextSitemap,
   sitemapEntries,
@@ -67,10 +68,21 @@ describe("product discovery and search metadata", () => {
       "sitemap-core.xml",
       "sitemap-products.xml",
       "sitemap-guides.xml",
-      "sitemap.txt",
+      "sitemap.xml",
     ])
       expect(robots).toContain(`Sitemap: https://cutiutamagica.eu/${path}`);
   });
+  it("declares XML discovery endpoints and keeps the text mirror usable independently", () => {
+    const robots = readFileSync(resolve("public/robots.txt"), "utf8");
+    const xml = readFileSync(resolve("public/sitemap.xml"), "utf8").trim();
+    expect(xml).toBe(renderSitemapIndex().trim());
+    expect(xml).toContain("sitemap-core.xml</loc><lastmod>2026-12-27</lastmod>");
+    expect(robots).not.toContain("Sitemap: https://cutiutamagica.eu/sitemap.txt");
+    expect(renderTextSitemap([])).toContain("https://cutiutamagica.eu/melodii");
+    for (const agent of ["DeepseekBot", "xAI-Bot"])
+      expect(robots).toContain(`User-agent: ${agent}\nDisallow: /`);
+  });
+
   it("uses the same verified change date for related RO and EN pages", () => {
     const dates = new Map(
       sitemapEntries([{ slug: "kitten", imageUrl: null, gallery: [], updatedAt: "invalid" }]).map(
@@ -81,7 +93,7 @@ describe("product discovery and search metadata", () => {
       ["/despre-cutiuta", "/en/how-a-music-box-works"],
       ["/cadouri-corporate", "/en/corporate-gifts"],
     ]) {
-      expect(dates.get(ro)).toBe("2026-12-24");
+      expect(dates.get(ro)).toBe("2026-12-27");
       expect(dates.get(en)).toBe(dates.get(ro));
     }
     for (const [ro, en] of [

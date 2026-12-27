@@ -25,7 +25,7 @@ const base = "https://cutiutamagica.eu";
 const PRODUCT_EXPERIENCE_UPDATED = "2026-12-27";
 const DELIVERY_UPDATED = "2026-12-27";
 const CATALOG_UPDATED = "2026-12-27";
-const WORKSHOP_MELODY_UPDATED = "2026-12-24";
+const GUIDE_AND_CORPORATE_UPDATED = "2026-12-27";
 const HOME_UPDATED = "2026-12-27";
 const EDITORIAL_RELEASE_UPDATED = "2026-12-21";
 const EDITORIAL_HUB_REFINEMENT_UPDATED = "2026-12-22";
@@ -85,7 +85,7 @@ export function sitemapEntries(products: SitemapProduct[], extraArticles: Journa
     },
     {
       path: "/despre-cutiuta",
-      lastmod: WORKSHOP_MELODY_UPDATED,
+      lastmod: GUIDE_AND_CORPORATE_UPDATED,
       images: aboutBoxImages,
     },
     {
@@ -131,7 +131,7 @@ export function sitemapEntries(products: SitemapProduct[], extraArticles: Journa
     })),
     {
       path: "/cadouri-corporate",
-      lastmod: WORKSHOP_MELODY_UPDATED,
+      lastmod: GUIDE_AND_CORPORATE_UPDATED,
       images: ["/partajare/cadouri-corporate.jpg"],
     },
     {
@@ -185,7 +185,7 @@ export function sitemapEntries(products: SitemapProduct[], extraArticles: Journa
           path === "/en/melodies"
             ? later(CATALOG_UPDATED, [catalogDate])
             : ["/en/corporate-gifts", "/en/how-a-music-box-works"].includes(path)
-              ? WORKSHOP_MELODY_UPDATED
+              ? GUIDE_AND_CORPORATE_UPDATED
               : [
                     "/en/personalised-music-box",
                     "/en/gift-finder",
@@ -287,8 +287,17 @@ export const sitemapComponentPaths = [
 ] as const;
 
 export function renderSitemapIndex(): string {
+  // Only the static core file has a known revision at build time.
+  const coreModified = sitemapEntries([])
+    .filter(({ path }) => !isGuideSitemapPath(path))
+    .map(({ lastmod }) => lastmod)
+    .sort()
+    .at(-1);
   return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapComponentPaths
-    .map((path) => `  <sitemap><loc>${base}${path}</loc></sitemap>`)
+    .map(
+      (path) =>
+        `  <sitemap><loc>${base}${path}</loc>${path === "/sitemap-core.xml" && coreModified ? `<lastmod>${coreModified}</lastmod>` : ""}</sitemap>`,
+    )
     .join("\n")}\n</sitemapindex>`;
 }
 

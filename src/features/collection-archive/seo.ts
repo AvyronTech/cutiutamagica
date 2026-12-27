@@ -1,3 +1,4 @@
+import { historicalBoxes } from "./model";
 import { safeJsonLd } from "@/lib/product-discovery";
 import { seoHead, SITE_ORIGIN } from "@/lib/seo-head";
 import { isEnglishStore } from "@/i18n/storefront";
@@ -45,6 +46,15 @@ export function archiveHead() {
               inLanguage: en ? "en-GB" : "ro-RO",
               isPartOf: { "@id": SITE_ORIGIN + "/#website" },
               breadcrumb: { "@id": url + "#breadcrumb" },
+              mainEntity: {
+                "@type": "ItemList",
+                name: en ? "Past music box editions" : "Ediții anterioare de cutiuțe muzicale",
+                itemListElement: historicalBoxes.map((box, i) => ({
+                  "@type": "ListItem",
+                  position: i + 1,
+                  name: box.title[en ? "en" : "ro"],
+                })),
+              },
               primaryImageOfPage: {
                 "@type": "ImageObject",
                 url: SITE_ORIGIN + "/arhiva/hero-1600.webp",

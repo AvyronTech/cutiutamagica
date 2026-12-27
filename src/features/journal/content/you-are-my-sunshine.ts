@@ -6,7 +6,7 @@ export const youAreMySunshine: JournalArticle = {
   theme: "povesti",
   tone: "sunshine",
   published: "2026-12-21",
-  modified: "2026-12-22",
+  modified: "2026-12-27",
   order: 3,
   productId: "sunshine",
   hero: journalEditorialPhoto("you-are-my-sunshine"),
@@ -19,7 +19,7 @@ export const youAreMySunshine: JournalArticle = {
       title: "You Are My Sunshine: un dar pentru omul care îți luminează ziua",
       seoTitle: "You Are My Sunshine: cui îi dăruiești cutiuța | Jurnal",
       description:
-        "Ce spune cutiuța muzicală You Are My Sunshine și cui i se potrivește: mesajul de sub capac, lemnul închis, melodia și câteva momente în care are rost să o dăruiești.",
+        "Descoperă mesajul de sub capacul cutiuței You Are My Sunshine, cum sună melodia și cui i-ai putea dărui acest model din lemn închis.",
       summary: "Ce transmite mesajul de sub capac și pentru cine este un dar potrivit.",
       intro:
         "Unele daruri vin cu o propoziție gata scrisă. La acest model, ea se află sub capac: „you are my sunshine”, lângă un soare care zâmbește. Rămâne de hotărât doar cui i-o spui.",

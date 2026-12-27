@@ -6,7 +6,7 @@ export const atelierulDePersonalizare: JournalArticle = {
   theme: "magazin",
   tone: "workshop",
   published: "2026-12-21",
-  modified: "2026-12-22",
+  modified: "2026-12-27",
   order: 4,
   hero: journalEditorialPhoto("atelierul-de-personalizare"),
   shareImage: "/jurnal/partajare/atelierul-de-personalizare-editorial-v2.jpg",
@@ -19,7 +19,7 @@ export const atelierulDePersonalizare: JournalArticle = {
       title: "Ce poți alege în Atelierul de personalizare",
       seoTitle: "Atelierul de personalizare: ce poți alege | Jurnal",
       description:
-        "Un tur al Atelierului de personalizare: culoarea lemnului, melodia, imaginea de pe capac, descrierea pentru atelier, previzualizarea 3D și rezumatul configurației.",
+        "Ghidul Atelierului de personalizare. Vezi cum se aleg lemnul, melodia și imaginea de pe capac și ce poți verifica în previzualizarea 3D.",
       summary: "Cum transformi o fotografie și o melodie preferată într-un dar cu poveste proprie.",
       intro:
         "O fotografie dintr-o călătorie, o imagine de familie sau cântecul pe care îl asociezi cu o persoană dragă pot deveni începutul unei cutiuțe muzicale personale. În Atelier alegi corpul, melodia și imaginea, apoi vezi cum se întâlnesc în configurator.",
@@ -101,7 +101,7 @@ export const atelierulDePersonalizare: JournalArticle = {
       title: "What you can choose in the Personalisation Workshop",
       seoTitle: "Personalisation workshop: music box options | Journal",
       description:
-        "A tour of the Personalisation Workshop: wood colour, tune, the picture on the lid, a written brief for the workshop, the 3D preview and the summary of your design.",
+        "Explore the Personalisation Workshop. See how the wood, melody and lid illustration fit together and what to check in the 3D preview.",
       summary:
         "How to turn a photograph and a favourite melody into a gift with a story of its own.",
       intro:

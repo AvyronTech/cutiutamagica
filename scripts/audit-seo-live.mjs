@@ -170,7 +170,7 @@ async function main() {
   )
     problems.push("/retragere: destinație incorectă.");
   const robots = resources.get("/robots.txt");
-  for (const path of ["/sitemap.xml", ...sitemapPaths, "/sitemap.txt"]) {
+  for (const path of ["/sitemap.xml", ...sitemapPaths]) {
     if (!robots.includes(`Sitemap: ${new URL(path, site).href}`)) {
       problems.push(`robots.txt nu declară ${path}.`);
     }

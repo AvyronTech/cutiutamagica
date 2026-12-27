@@ -33,6 +33,12 @@ Disallow: /admin
 Disallow: /api/
 
 # Training crawlers
+User-agent: DeepseekBot
+Disallow: /
+
+User-agent: xAI-Bot
+Disallow: /
+
 User-agent: Amazonbot
 Disallow: /
 
@@ -133,4 +139,3 @@ Sitemap: https://cutiutamagica.eu/sitemap.xml
 Sitemap: https://cutiutamagica.eu/sitemap-core.xml
 Sitemap: https://cutiutamagica.eu/sitemap-products.xml
 Sitemap: https://cutiutamagica.eu/sitemap-guides.xml
-Sitemap: https://cutiutamagica.eu/sitemap.txt

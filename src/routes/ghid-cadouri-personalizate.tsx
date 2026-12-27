@@ -23,7 +23,7 @@ const searchTitle = () =>
   copy("Ghiduri de cadouri: bugete și emoții", "Gift guides: budgets and feelings");
 const description = () =>
   copy(
-    "Alege o cutiuță muzicală după destinatar, emoție și buget: sub 150 sau 200 lei. Idei pentru familie, prieteni și pasionați de povești, plus ghiduri de întreținere.",
+    "Alege o cutiuță muzicală după destinatar, emoție și buget. Compară idei de cadouri sub 150 sau 200 lei și află cum îngrijești mecanismul.",
     "Choose a music box by recipient, feeling and budget: under RON 150 or 200. Ideas for family, friends and story lovers, plus practical care guides.",
   );
 export const Route = createFileRoute("/ghid-cadouri-personalizate")({
@@ -50,6 +50,26 @@ export const Route = createFileRoute("/ghid-cadouri-personalizate")({
           url: "https://cutiutamagica.eu" + storeHref("/ghid-cadouri-personalizate"),
           inLanguage: isEnglishStore() ? "en-GB" : "ro-RO",
           dateModified: GUIDE_HUB_UPDATED,
+          mainEntity: {
+            "@type": "ItemList",
+            name: copy("Cuprins ghiduri", "Guide contents"),
+            itemListElement: [
+              ["destinatar", copy("Pentru cine", "For whom")],
+              ["buget", copy("După buget", "By budget")],
+              ["emotie", copy("După emoție", "By feeling")],
+              ["personalizate", copy("Personalizate", "Personalised")],
+              ["tehnice", copy("Ghiduri tehnice", "Technical guides")],
+            ].map(([fragment, name], i) => ({
+              "@type": "ListItem",
+              position: i + 1,
+              name,
+              url:
+                "https://cutiutamagica.eu" +
+                storeHref("/ghid-cadouri-personalizate") +
+                "#" +
+                fragment,
+            })),
+          },
           about: [
             copy("Cadouri după destinatar", "Gifts by recipient"),
             copy("Cadouri după buget", "Gifts by budget"),

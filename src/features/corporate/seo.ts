@@ -11,8 +11,8 @@ export function corporateHead() {
     ? "Personalised corporate music box gifts | Cutiuța Magică"
     : "Cadouri corporate personalizate cu logo și melodie | Cutiuța Magică";
   const description = en
-    ? "Wooden hand-crank music boxes for employees, business partners and events. Custom logo and names, 149 RON per box, free delivery in Romania from 10, 10% off from 20."
-    : "Cadouri corporate B2B pentru angajați, parteneri și evenimente: cutiuțe muzicale din lemn personalizate cu logo și nume. 149 lei/bucată, livrare gratuită de la 10 și reducere 10% de la 20.";
+    ? "Wooden music boxes with your company logo and names, RON 149 each. Free delivery in Romania for 10 or more boxes and 10% off orders of 20 or more."
+    : "Cadouri corporate pentru echipă și parteneri. Cutiuțe muzicale cu logo și nume, 149 lei/bucată. Livrare gratuită de la 10 bucăți și 10% reducere de la 20.";
   return {
     ...seoHead({
       title,
