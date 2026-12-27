@@ -3,6 +3,7 @@ import {
   cacheableStorefrontDocument,
   renderStorefrontDocument,
   storefrontDocumentKey,
+  storefrontSnapshotKind,
 } from "./storefront-document-cache";
 
 const origin = "https://cutiutamagica.eu";
@@ -17,6 +18,24 @@ const html = (headers?: Record<string, string>, status = 200) =>
 afterEach(() => vi.unstubAllGlobals());
 
 describe("public storefront document cache", () => {
+  it.each([
+    "/cadouri/iubitori-de-pisici",
+    "/cadouri-din-strainatate",
+    "/en/send-a-gift-to-romania",
+    "/en/gift-finder",
+    "/mesaje-si-urari",
+    "/en/greeting-card-maker",
+    "/articole/o-melodie-pentru-o-pauza-fara-ecrane",
+  ])("shares only clean public gift documents with commerce invalidation for %s", (path) => {
+    expect(storefrontSnapshotKind(path)).toBe("commerce");
+    expect(storefrontDocumentKey(page(path), "release", true)).toBeTruthy();
+    expect(storefrontDocumentKey(page(path + "?message=private"), "release", true)).toBeNull();
+    expect(
+      storefrontDocumentKey(page(path, { headers: { cookie: "session=user" } }), "release", true),
+    ).toBeNull();
+    expect(storefrontSnapshotKind("/cadouri/unknown")).toBeNull();
+  });
+
   it("isolates locale, canonical URL and the exact Worker release", () => {
     const ro = storefrontDocumentKey(page(), "one")?.url;
     const en = storefrontDocumentKey(page("/en"), "one")?.url;
