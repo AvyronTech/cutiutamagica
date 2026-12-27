@@ -36,6 +36,28 @@ describe("public storefront document cache", () => {
     expect(storefrontSnapshotKind("/cadouri/unknown")).toBeNull();
   });
 
+  it.each([
+    "/cadouri/iubitori-de-pisici",
+    "/produs-cutiuta-muzicala-pisicuta-si-luna",
+    "/en/music-box/pisicuta-si-luna",
+  ])("reuses the clean document for Google attribution on %s", (path) => {
+    const clean = storefrontDocumentKey(page(path), "release", true);
+    expect(clean).not.toBeNull();
+    expect(storefrontDocumentKey(page(path + "?srsltid=source"), "release", true)?.url).toBe(
+      clean?.url,
+    );
+    expect(
+      storefrontDocumentKey(page(path + "?srsltid=source&message=private"), "release", true),
+    ).toBeNull();
+    expect(
+      storefrontDocumentKey(
+        page(path + "?srsltid=source", { headers: { cookie: "sessionid=private" } }),
+        "release",
+        true,
+      ),
+    ).toBeNull();
+  });
+
   it("isolates locale, canonical URL and the exact Worker release", () => {
     const ro = storefrontDocumentKey(page(), "one")?.url;
     const en = storefrontDocumentKey(page("/en"), "one")?.url;

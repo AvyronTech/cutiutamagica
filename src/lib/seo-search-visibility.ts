@@ -1,6 +1,6 @@
 import { languagePair } from "./store-languages";
 
-const attribution = new Set(["gclid", "fbclid", "msclkid"]);
+const attribution = new Set(["gclid", "fbclid", "msclkid", "srsltid"]);
 export function isParameterizedSearchPage(url: URL): boolean {
   return hasSearchParameters(url.pathname, [...url.searchParams.keys()]);
 }

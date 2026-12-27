@@ -33,7 +33,7 @@ export const Route = createFileRoute("/despre-cutiuta")({
             description:
               "Cum funcționează o cutiuță muzicală din lemn cu manivelă și cum o păstrezi în colecția ta.",
             inLanguage: "ro-RO",
-            dateModified: "2026-12-27",
+            dateModified: "2026-12-27T21:12:08+02:00",
             mainEntity: {
               "@type": "Article",
               "@id": "https://cutiutamagica.eu/despre-cutiuta#article",
@@ -41,7 +41,7 @@ export const Route = createFileRoute("/despre-cutiuta")({
                 ? "How a hand-crank music box works"
                 : "Cum funcționează o cutiuță muzicală cu manivelă",
               mainEntityOfPage: { "@id": "https://cutiutamagica.eu/despre-cutiuta#page" },
-              dateModified: "2026-12-24",
+              dateModified: "2026-12-24T09:47:52+02:00",
               inLanguage: "ro-RO",
               author: {
                 "@type": "Organization",
