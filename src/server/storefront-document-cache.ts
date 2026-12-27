@@ -47,6 +47,7 @@ const attributionParams = new Set([
   "utm_term",
   "utm_id",
   "gclid",
+  "srsltid",
   "fbclid",
   "msclkid",
 ]);
@@ -89,7 +90,8 @@ export function storefrontDocumentKey(
   // identical to the clean canonical route and includes no tracking cookie.
   const allowsAttribution =
     (Boolean(kind) && !giftDocuments.has(languagePair(url.pathname)?.ro ?? url.pathname)) ||
-    url.pathname === "/cadouri";
+    url.pathname === "/cadouri" ||
+    (url.pathname.startsWith("/cadouri/") && giftDocuments.has(url.pathname));
   const allowedParam = (key: string) =>
     discovery ? key === "revision" : allowsAttribution && attributionParams.has(key);
   if (
