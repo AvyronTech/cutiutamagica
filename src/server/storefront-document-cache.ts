@@ -1,5 +1,18 @@
 import { editorialArticles, editorialArticlePath } from "@/data/editorial-articles";
+import { giftGuides } from "@/data/gift-guides";
 import { englishPaths, languagePair } from "@/lib/store-languages";
+
+// Only anonymous canonical pages. Gift selections and drafts must bypass shared storage.
+const giftDocuments = new Set([
+  "/cadouri",
+  "/ghid-cadouri-personalizate",
+  "/cadouri-din-strainatate",
+  "/asistent-cadouri",
+  "/mesaje-si-urari",
+  "/felicitari-personalizate",
+  ...giftGuides.map((guide) => "/cadouri/" + guide.slug),
+  ...editorialArticles.map((article) => editorialArticlePath(article.slug)),
+]);
 
 const publicPaths = new Set([
   ...Object.keys(englishPaths).filter((path) => path !== "/cos" && path !== "/personalizeaza"),
@@ -48,6 +61,9 @@ export function storefrontSnapshotKind(pathname: string): SnapshotKind | null {
   if (["/despre-cutiuta", "/despre-noi", "/cadouri-corporate"].includes(ro)) return "static";
   if (ro === "/") return "home";
   if (["/produse", "/melodii"].includes(ro) || productPath.test(pathname)) return "commerce";
+  // The global revision includes related products, price schedules, shipping and promotions.
+  if (giftDocuments.has(ro) && (pathname === ro || englishPaths[ro] === pathname))
+    return "commerce";
   if (journalPath.test(pathname)) return "journal";
   return null;
 }
@@ -71,7 +87,9 @@ export function storefrontDocumentKey(
   const cookie = headers.get("cookie");
   // The actual browser keeps its full attribution URL; the SSR document is
   // identical to the clean canonical route and includes no tracking cookie.
-  const allowsAttribution = Boolean(kind) || url.pathname === "/en" || url.pathname === "/cadouri";
+  const allowsAttribution =
+    (Boolean(kind) && !giftDocuments.has(languagePair(url.pathname)?.ro ?? url.pathname)) ||
+    url.pathname === "/cadouri";
   const allowedParam = (key: string) =>
     discovery ? key === "revision" : allowsAttribution && attributionParams.has(key);
   if (

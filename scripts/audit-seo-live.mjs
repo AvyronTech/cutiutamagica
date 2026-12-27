@@ -375,8 +375,15 @@ async function main() {
         problems.push(`${url}: descriere sau SKU Product absent.`);
       if (Array.isArray(productData.review) && productData.review.length === 0)
         problems.push(`${url}: review este un tablou gol; câmpul opțional trebuie omis.`);
-      if (productData.inLanguage !== (english ? "en-GB" : "ro-RO"))
-        problems.push(`${url}: limba Product nu corespunde paginii.`);
+      const productPage = productData.mainEntityOfPage;
+      if (
+        productPage?.["@type"] !== "WebPage" ||
+        productPage["@id"] !== url ||
+        productPage.inLanguage !== (english ? "en-GB" : "ro-RO")
+      )
+        problems.push(`${url}: pagina principală a produsului sau limba ei nu corespunde adresei.`);
+      if ("inLanguage" in productData)
+        problems.push(`${url}: inLanguage trebuie declarat pe WebPage, în afara Product.`);
       if (!productData.aggregateRating)
         optionalReviewNotices.push({
           url,
