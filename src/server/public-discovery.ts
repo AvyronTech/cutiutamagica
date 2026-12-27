@@ -21,7 +21,7 @@ export async function servePublicDiscovery(
   const contentType = pathname.endsWith(".xml")
     ? "application/xml; charset=utf-8"
     : "text/plain; charset=utf-8";
-  if (pathname === "/sitemap.xml") {
+  if (pathname === "/sitemap-index.xml" || pathname === "/sitemap.xml") {
     return new Response(method === "HEAD" ? null : `${renderSitemapIndex()}\n`, {
       headers: {
         "Content-Type": contentType,

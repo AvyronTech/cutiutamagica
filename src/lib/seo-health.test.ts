@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { inspectSeoResponse, SEO_ORIGIN } from "./seo-health";
 const path = "/produse";
@@ -59,6 +60,24 @@ describe("SEO response checks", () => {
       expect.arrayContaining(["canonical", "json-ld", "noindex", "soft-404"]),
     );
   });
+  it("accepts XML-only discovery while still detecting missing or blocked sitemaps", () => {
+    const robots = readFileSync("public/robots.txt", "utf8");
+    const check = (body: string) =>
+      inspectSeoResponse(
+        "/robots.txt",
+        "document",
+        {},
+        200,
+        new Headers({ "content-type": "text/plain" }),
+        body,
+      ).issues;
+    expect(check(robots)).toEqual([]);
+    expect(check(robots.replace("/sitemap-index.xml", "/sitemap.xml"))[0]?.code).toBe(
+      "robots-invalid",
+    );
+    expect(check(robots.replace("Allow: /", "Disallow: /"))[0]?.code).toBe("robots-invalid");
+  });
+
   it("detects a repeated sitemap URL and wrong merchant price", () => {
     expect(
       inspectSeoResponse(

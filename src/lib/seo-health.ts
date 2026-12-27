@@ -262,11 +262,10 @@ export function inspectSeoResponse(
         body.split(/(?=User-agent:)/i).find((block) => /^User-agent:\s*\*/i.test(block)) ?? "";
       if (
         ![
-          "/sitemap.xml",
+          "/sitemap-index.xml",
           "/sitemap-core.xml",
           "/sitemap-products.xml",
           "/sitemap-guides.xml",
-          "/sitemap.txt",
         ].every((path) => body.includes(`Sitemap: ${SEO_ORIGIN}${path}`)) ||
         /^Disallow:\s*\/\s*$/im.test(defaultBlock)
       )

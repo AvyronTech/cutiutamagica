@@ -119,6 +119,7 @@ async function main() {
   const resources = new Map();
   for (const path of [
     "/robots.txt",
+    "/sitemap-index.xml",
     "/sitemap.xml",
     ...sitemapPaths,
     "/sitemap.txt",
@@ -130,7 +131,9 @@ async function main() {
     if (response.status !== 200) problems.push(`${path}: HTTP ${response.status}`);
   }
 
-  const primary = resources.get("/sitemap.xml");
+  const primary = resources.get("/sitemap-index.xml");
+  if (primary.trim() !== resources.get("/sitemap.xml").trim())
+    problems.push("Indexul activ și cel de compatibilitate diferă.");
   if (!primary.includes("<sitemapindex ") || !primary.trimEnd().endsWith("</sitemapindex>"))
     problems.push("Sitemapul principal nu este un index XML.");
   const primaryUrls = locs(primary);
@@ -170,7 +173,7 @@ async function main() {
   )
     problems.push("/retragere: destinație incorectă.");
   const robots = resources.get("/robots.txt");
-  for (const path of ["/sitemap.xml", ...sitemapPaths]) {
+  for (const path of ["/sitemap-index.xml", ...sitemapPaths]) {
     if (!robots.includes(`Sitemap: ${new URL(path, site).href}`)) {
       problems.push(`robots.txt nu declară ${path}.`);
     }

@@ -146,6 +146,7 @@ export function isPublicStoryPath(pathname: string) {
     pathname === "/en/cart" ||
     isCustomerAccountPath(pathname) ||
     pathname.startsWith("/api/") ||
+    pathname === "/sitemap-index.xml" ||
     pathname === "/sitemap.xml" ||
     pathname === "/sitemap.txt" ||
     pathname === "/sitemap-core.xml" ||

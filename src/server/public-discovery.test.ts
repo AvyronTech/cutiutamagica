@@ -24,6 +24,7 @@ beforeEach(() => {
 
 describe("public discovery HTTP responses", () => {
   it.each([
+    ["/sitemap-index.xml", "application/xml", "<sitemapindex"],
     ["/sitemap.xml", "application/xml", "<sitemapindex"],
     ["/sitemap-products.xml", "application/xml", "<urlset"],
     ["/sitemap-guides.xml", "application/xml", "<urlset"],
