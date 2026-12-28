@@ -194,11 +194,7 @@ export default function Layout({
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [navSearch, setNavSearch] = useState("");
-  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({
-    Operațiuni: true,
-    "Clienți și creștere": true,
-    "Analiză și control": true,
-  });
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   const [soundEnabled, setSoundEnabled] = useState(false);
   const previousUnread = useRef(0);
   const location = useRouterState({ select: (s) => s.location });
@@ -368,12 +364,13 @@ export default function Layout({
           {/* Navigation */}
           <nav aria-label="Navigare administrare" className="flex-1 overflow-y-auto px-3 py-3">
             {visibleGroups.map((group) => {
-              const hasActiveItem = group.items.some(
-                (item) =>
-                  location.pathname === item.path ||
-                  (item.path !== "/admin" && location.pathname.startsWith(`${item.path}/`)),
-              );
-              const collapsed = collapsedGroups[group.label] && !hasActiveItem;
+              const hasActiveItem = group.items.some((item) => item.path === activeNavItem?.path);
+              const collapsed =
+                collapsedGroups[group.label] ??
+                (!hasActiveItem &&
+                  ["Operațiuni", "Clienți și creștere", "Analiză și control"].includes(
+                    group.label,
+                  ));
               return (
                 <section key={group.label} className="mb-2">
                   <button
@@ -381,7 +378,7 @@ export default function Layout({
                     onClick={() =>
                       setCollapsedGroups((current) => ({
                         ...current,
-                        [group.label]: !current[group.label],
+                        [group.label]: !collapsed,
                       }))
                     }
                     className="mb-1.5 flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400 transition hover:bg-white/5 hover:text-white"

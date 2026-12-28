@@ -1,3 +1,15 @@
+## 28 decembrie 2026 · Furnizori, import și meniu, lot local cumulativ
+
+Ramura `codex/overview-order-insights-20261228` continuă după `7fe0f2d`. Publicarea comună și aplicarea migrărilor în producție rămân amânate.
+
+- `src/admin/Layout.tsx` respectă apăsarea săgeții și când pagina activă se află în grupul restrâns. Verificat în Opera cu Agent Codex activ.
+- `admin.functions`, `inventory-workspace` și `Inventory` limitează excluderea modelelor hp-always, starwars-dad și fairy la spațiul de stocuri și aprovizionare. Lista, locațiile și numărătorile sunt coerente. Disponibilul pozitiv are prioritate, urmat de stocul zero și variantele neconfigurate. Catalogul, rezervările, soldurile și istoricul rămân intacte.
+- `UnifiedWorkspaces`, `SupplyPanel`, `SupplyDirectory` și `SupplyPartnerForm` afișează fișe independente de catalog, cercetarea opțională existentă și apoi partenerii de transport pentru import din China. Pentru fiecare partener se pot înregistra contacte, oferte, rute, tarife și condiții. Prețurile goale rămân neconfirmate, iar zero este o valoare explicită. Alibaba este o sursă editabilă. Nu există sincronizare comercială, mesaje sau achiziții automate.
+- `0169_supply_partners.sql` adaugă tabelul intern D1. Aplicați migrarea numai la lansarea aprobată. `supply-partners`, `supply-partners.functions` și `supply-partners.repository` verifică datele și versiunile, cu acces prin inventory.read și inventory.write. Salvările sunt auditate fără copierea datelor de contact în jurnal. Conflictele păstrează formularul, iar o reîncercare identică nu dublează fișa. Nu au fost introduse firme în producție.
+- Teste în `admin.repository.test` și `supply-partners.test`. Previzualizare autonomă `Aprovizionare.html`, cu salvare simulată în memorie. Capturi în sesiunea Opera pe desktop și la 390 și 320 px. Verificate meniul, filtrarea, previzualizarea, formularul de editare și adăugarea unei firme și a unui transportator.
+
+Au trecut 1.187 de teste din 154 de fișiere (`npm test -- --testTimeout=20000`), verificarea TypeScript, lint cu avertismentul existent din CarrierMark, build-ul și simularea de deploy Cloudflare.
+
 ## 28 decembrie 2026 · Atelier, lot local cumulativ
 
 Ramura `codex/overview-order-insights-20261228` continuă după `da5c884`. Publicarea comună rămâne amânată. Nu au fost scrise date în D1 sau R2 din producție.

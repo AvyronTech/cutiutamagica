@@ -1,3 +1,4 @@
+import { visibleInventoryProducts } from "./inventory-workspace";
 import { productIdFromPublicSlug } from "@/lib/product-url";
 import { registerSamedayAwb, samedayAwbInput } from "@/server/services/sameday-eawb-fulfillment";
 import { safeErrorMetadata } from "@/server/security/logging";
@@ -126,7 +127,12 @@ export const getAdminInventoryProducts = createServerFn({ method: "GET" })
         available: number | null;
       }>(),
     ]);
-    return { products, locations: locations.results };
+    const visible = visibleInventoryProducts(products);
+    const ids = new Set(visible.map((item) => item.id));
+    return {
+      products: visible,
+      locations: locations.results.filter((location) => ids.has(location.productId)),
+    };
   });
 
 export const getAdminDashboard = createServerFn({ method: "GET" })

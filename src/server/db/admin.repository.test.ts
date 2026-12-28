@@ -694,3 +694,67 @@ describe("connector notifications", () => {
     );
   });
 });
+
+describe("private supply directory", () => {
+  it("keeps multi-product quotes, independent freight and audited versioned changes", async () => {
+    const { partnerSchema, newPartner, newOffer, newRoute, matchesPartner } =
+      await import("@/lib/supply-partners");
+    const { listSupplyPartners, saveSupplyPartner } = await import("./supply-partners.repository");
+    const { listBackupTables } = await import("../services/backup-center");
+    const db = database();
+    const supplier = newPartner("supplier");
+    Object.assign(supplier.profile, {
+      name: "Fabrică QA",
+      email: "qa@example.test",
+      contact: "Reprezentant test",
+      offers: [
+        { ...newOffer(), name: "Cutiuțe", quantity: "100", minimum: "5", price: "4,1205" },
+        { ...newOffer(), name: "Mecanisme", quantity: "250", price: "" },
+      ],
+      routes: [
+        { ...newRoute(), cost: "0" },
+        { ...newRoute(), mode: "Maritim", cost: "41,50", basis: "m³", currency: "EUR" },
+      ],
+    });
+    const first = partnerSchema.parse(supplier);
+    const freight = newPartner("freight");
+    Object.assign(freight.profile, {
+      name: "Logistică QA",
+      routes: [{ ...newRoute(), mode: "Feroviar", cost: "42", terms: "DDP" }],
+    });
+    const save = (value: typeof supplier) => saveSupplyPartner(db, value, "admin-test");
+    expect((await save(first)).conflict).toBe(false);
+    expect((await save(first)).conflict).toBe(false);
+    expect((await save(partnerSchema.parse(freight))).conflict).toBe(false);
+    const saved = await listSupplyPartners(db);
+    expect(saved).toHaveLength(2);
+    expect(saved.find((v) => v.kind === "supplier")).toMatchObject({
+      version: 1,
+      profile: {
+        source: "Alibaba",
+        offers: [{ name: "Cutiuțe", price: "4.1205" }, { price: "" }],
+        routes: [{ cost: "0" }, { cost: "41.50", basis: "m³" }],
+      },
+    });
+    expect(saved.find((v) => v.kind === "freight")?.profile.routes[0].terms).toBe("DDP");
+    expect(matchesPartner(first.profile, "cutiute")).toBe(true);
+    expect(matchesPartner(first.profile, "mecanisme")).toBe(true);
+    const edited = {
+      ...first,
+      version: 1,
+      profile: { ...first.profile, name: "Firma actualizată" },
+    };
+    expect((await save(edited)).conflict).toBe(false);
+    expect((await save(edited)).conflict).toBe(false);
+    expect((await save({ ...first, version: 1 })).conflict).toBe(true);
+    expect((await listSupplyPartners(db)).find((v) => v.id === first.id)?.profile.name).toBe(
+      "Firma actualizată",
+    );
+    const log = sqlite
+      .prepare("SELECT metadata_json FROM audit_log WHERE entity_type='supply_partner'")
+      .all();
+    expect(log).toHaveLength(3);
+    expect(JSON.stringify(log)).not.toContain("qa@example.test");
+    expect(await listBackupTables(db, false)).not.toContain("supply_partners");
+  });
+});
