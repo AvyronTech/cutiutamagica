@@ -1,8 +1,16 @@
 import { z } from "zod";
+export const easyboxPack = { size: 5, unitBani: 1199 } as const;
 export const shippingCostInput = z.object({
   id: z.string().uuid(),
   version: z.number().int().min(0),
   shipmentId: z.string().max(128),
+  samedayPack: z
+    .string()
+    .trim()
+    .normalize("NFKC")
+    .toUpperCase()
+    .regex(/^[A-Z0-9][A-Z0-9._/-]{1,79}$/)
+    .optional(),
   supplier: z.string().trim().min(2).max(120),
   service: z.string().trim().min(2).max(160),
   leg: z.enum(["outbound", "return", "pickup", "cod", "other"]),

@@ -1,5 +1,9 @@
 import { visibleInventoryProducts } from "./inventory-workspace";
 import { productIdFromPublicSlug } from "@/lib/product-url";
+import {
+  shippingDiagnostics,
+  shippingMethodDiagnostic,
+} from "@/server/services/shipping-diagnostics";
 import { registerSamedayAwb, samedayAwbInput } from "@/server/services/sameday-eawb-fulfillment";
 import { safeErrorMetadata } from "@/server/security/logging";
 import { env } from "cloudflare:workers";
@@ -349,7 +353,24 @@ export const getAdminIntegrations = createServerFn({ method: "GET" })
   .middleware([requireAdminAuth])
   .handler(async ({ context }) => {
     assertPermission(context.admin, "integrations.read");
-    return getAdminIntegrationsData(env.DB);
+    const [data, smartship] = await Promise.all([
+      getAdminIntegrationsData(env.DB),
+      shippingDiagnostics(env.DB, Boolean((env as CommerceEnv).SMARTSHIP_API_KEY)),
+    ]);
+    return {
+      ...data,
+      smartship,
+      shippingMethods: data.shippingMethods.map((method) =>
+        shippingMethodDiagnostic(method, smartship),
+      ),
+      accounts: data.accounts.map((account) =>
+        account.provider === "smartship" &&
+        account.environment === "production" &&
+        !["disabled", "revoked", "degraded"].includes(account.status)
+          ? { ...account, status: smartship.status }
+          : account,
+      ),
+    };
   });
 
 export const saveAvyronCrmAccount = createServerFn({ method: "POST" })

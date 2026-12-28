@@ -117,8 +117,8 @@ export default function TransportCostList({ onSelect }: { onSelect: (id: string)
                     </p>
                     {row.portal != null && (
                       <p className="text-amber-200">
-                        Portal: {money(row.portal)} · se verifică împreună cu abonamentul și
-                        decontul; nu este adăugat automat la cost.
+                        Portal · {money(row.portal)}. Verifică decontul și ruta înainte de alocarea
+                        costului.
                       </p>
                     )}
                   </div>

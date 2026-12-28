@@ -74,6 +74,7 @@ function ShippingSettings() {
     onSuccess: () => {
       toast.success("Politica de transport a fost salvată");
       client.invalidateQueries({ queryKey: ["admin", "commerce-operations"] });
+      client.invalidateQueries({ queryKey: ["admin", "integrations"] });
     },
     onError: (error) =>
       toast.error("Configurația nu a fost salvată", { description: error.message }),
@@ -343,8 +344,8 @@ function ShippingSettings() {
                 : "2. Afișează tariful fix clientului și verifică ofertele live în administrare la emiterea AWB."}
             </li>
             <li>
-              3. Pentru Easybox folosește ruta locker–locker din contul SAMEDAY eAWB. Alege lockerul
-              de predare și păstrează lockerul de destinație din comandă.
+              3. În SAMEDAY eAWB păstrează destinația din comandă. Numai ruta easybox → easybox
+              poate folosi un loc din pachet. Dacă intervine curierul, verifică tariful separat.
             </li>
             <li>
               4. Verifică plata confirmată sau suma de ramburs înainte de emitere. Salvează în

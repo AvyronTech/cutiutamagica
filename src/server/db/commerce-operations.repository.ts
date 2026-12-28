@@ -1,3 +1,4 @@
+import { checkoutDelivery, deliveryCountries } from "../services/shipping-diagnostics";
 import { assessWithdrawal, type ReturnLine } from "../services/workshop-returns";
 import {
   returnHandoffSchema,
@@ -31,15 +32,6 @@ function parseJson<T>(value: DbValue | undefined, fallback: T): T {
     return fallback;
   }
 }
-function countryList(value: DbValue | undefined): string[] {
-  const parsed = parseJson<unknown>(value, ["RO"]);
-  return Array.isArray(parsed) &&
-    parsed.length &&
-    parsed.every((v) => typeof v === "string" && /^[A-Z]{2}$/.test(v))
-    ? parsed
-    : ["RO"];
-}
-
 function normalizePhone(phone: string): string | null {
   if (!phone.trim()) return null;
   const compact = phone.replace(/[\s().-]/g, "");
@@ -82,7 +74,7 @@ export async function getCommercePublicConfig(
   const returnRules = parseJson<{ withdrawal_days?: number }>(returns?.content_json, {});
   const warrantyRules = parseJson<{ legal_guarantee_months?: number }>(warranty?.content_json, {});
   const shippingVerified = shipping.validation_status === "verified";
-  const allowedCountries = countryList(shipping.allowed_countries_json);
+  const allowedCountries = deliveryCountries(shipping.allowed_countries_json);
 
   return {
     seller: {
@@ -100,13 +92,7 @@ export async function getCommercePublicConfig(
     },
     shipping: {
       homeQuoteRequired: numberValue(shipping.use_live_quotes) === 1,
-      liveQuotesEnabled:
-        availability.smartship && shippingVerified && numberValue(shipping.use_live_quotes) === 1,
-      easyboxEnabled:
-        availability.smartship &&
-        shippingVerified &&
-        numberValue(shipping.easybox_enabled) === 1 &&
-        shipping.locker_price_bani != null,
+      ...checkoutDelivery(shipping, availability.smartship),
       standardPrice:
         shippingVerified && shipping.standard_price_bani != null
           ? numberValue(shipping.standard_price_bani) / 100
@@ -492,7 +478,7 @@ export async function getAdminCommerceOperations(db: D1Database): Promise<AdminC
   ]);
   const entity = results[0].results[0] ?? {};
   const shipping = results[6].results[0] ?? {};
-  const shippingCountries = countryList(shipping.allowed_countries_json);
+  const shippingCountries = deliveryCountries(shipping.allowed_countries_json);
   return {
     legalEntity: {
       legalName: stringValue(entity.legal_name),

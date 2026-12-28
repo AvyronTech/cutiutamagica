@@ -315,3 +315,143 @@ describe("shipping expense dates", () => {
     });
   });
 });
+
+describe("shipping readiness and SAMEDAY packages", () => {
+  it("uses verified policy, real recent activity and failures instead of initial shipping flags", async () => {
+    const { db, sql } = database();
+    const { shippingDiagnostics, shippingMethodDiagnostic } =
+      await import("./shipping-diagnostics");
+    sql.exec(`UPDATE shipping_policy_configs SET validation_status='verified',use_live_quotes=1,easybox_enabled=1,locker_price_bani=1500;
+      UPDATE provider_configurations SET status='ready_for_test' WHERE provider='smartship';
+      INSERT INTO shipping_quotes(id,provider,method_code,courier_id,amount_bani,request_hash,expires_at) VALUES('fallback','fixed_fallback','home_delivery',0,3200,'fake','2030-01-01');`);
+    const method = (code: string) => ({
+      id: code,
+      code,
+      name: code,
+      type: "locker",
+      provider: "sameday",
+      status: "setup_required",
+    });
+    const noKey = await shippingDiagnostics(db, false);
+    expect(shippingMethodDiagnostic(method("manual-pickup"), noKey).status).toBe("unavailable");
+    expect(shippingMethodDiagnostic(method("sameday-easybox"), noKey).status).toBe(
+      "setup_required",
+    );
+    const enabled = await shippingDiagnostics(db, true);
+    expect(enabled).toMatchObject({ status: "checkout_enabled", lastActivity: null });
+    expect(
+      shippingMethodDiagnostic({ ...method("smartship-international"), status: "active" }, enabled)
+        .status,
+    ).toBe("inactive");
+    expect(shippingMethodDiagnostic(method("sameday-easybox"), enabled).status).toBe(
+      "checkout_enabled",
+    );
+    expect(shippingMethodDiagnostic(method("sameday-home"), enabled).status).toBe("on_quote");
+    sql.exec("UPDATE shipping_quotes SET provider='smartship',courier_id=15");
+    expect((await shippingDiagnostics(db, true)).status).toBe("operational");
+    sql.exec("UPDATE provider_configurations SET status='degraded' WHERE provider='smartship'");
+    expect((await shippingDiagnostics(db, true)).status).toBe("degraded");
+    sql.exec("UPDATE provider_configurations SET status='disabled' WHERE provider='smartship'");
+    expect((await shippingDiagnostics(db, true)).status).toBe("disabled");
+  });
+  it("allocates at most five confirmed locker-to-locker costs and keeps mixed routes and customer prices separate", async () => {
+    const { db, sql, actor } = database();
+    const { registerSamedayAwb } = await import("./sameday-eawb-fulfillment");
+    const ids: string[] = [];
+    for (let i = 0; i < 8; i++) {
+      const orderId = crypto.randomUUID();
+      sql.exec(`INSERT INTO orders(id,order_number,public_token,idempotency_key,channel_id,subtotal_bani,shipping_bani,total_bani,customer_name,customer_phone_e164,order_status,payment_method_requested,payment_status,shipping_option_requested)
+      VALUES('${orderId}','ORDER${i}','token${i}','idem${i}','channel_website',10000,1500,11500,'Test','0700000000','confirmed','cash_on_delivery','unpaid','${i === 7 ? "home_delivery" : "easybox"}');
+      INSERT INTO order_addresses(id,order_id,address_type,full_name,phone_e164,line1,city,county,country_code,pickup_point_id,pickup_point_provider)
+      VALUES('addr${i}','${orderId}','shipping','Test','0700000000','Test','Iași','Iași','RO','locker','sameday');`);
+      if (i === 7)
+        sql.exec(
+          `INSERT INTO shipments(id,order_id,provider,awb,status) VALUES('home','${orderId}','smartship','HOMEQA','label_created')`,
+        );
+      else {
+        const registration = {
+          orderId,
+          awb: "SAMEDAYQA" + i,
+          verifiedRouteAndAmount: true as const,
+        };
+        await registerSamedayAwb(
+          db,
+          i === 6
+            ? { ...registration, handover: "courier" }
+            : { ...registration, originLocker: "easybox Test" },
+          actor,
+        );
+        if (i === 6)
+          await expect(
+            registerSamedayAwb(db, { ...registration, originLocker: "easybox Test" }, actor),
+          ).rejects.toThrow("altă predare");
+      }
+      ids.push(String(sql.prepare("SELECT id FROM shipments WHERE order_id=?").get(orderId)!.id));
+    }
+    const input = (i: number) => ({
+      id: crypto.randomUUID(),
+      version: 0,
+      shipmentId: ids[i],
+      samedayPack: "lot-1",
+      supplier: "SAMEDAY",
+      service: "Pachet",
+      leg: "outbound" as const,
+      origin: "Test",
+      destination: "Test",
+      amountBani: 1199,
+      direction: "debit" as const,
+      documentReference: "INV-1",
+      documentLine: String(i + 1),
+      documentId: "",
+      occurredOn: "2026-12-01",
+      note: "",
+    });
+    for (const i of [6, 7])
+      await expect(saveShippingCost(db, input(i), actor)).rejects.toThrow("doar pentru");
+    await expect(saveShippingCost(db, { ...input(1), amountBani: 1200 }, actor)).rejects.toThrow(
+      "11,99",
+    );
+    const first = input(0);
+    await saveShippingCost(db, first, actor);
+    await saveShippingCost(db, first, actor);
+    await expect(
+      saveShippingCost(db, { ...input(0), documentLine: "duplicate", samedayPack: "lot-2" }, actor),
+    ).rejects.toThrow();
+    for (let i = 1; i < 5; i++) await saveShippingCost(db, input(i), actor);
+    await expect(saveShippingCost(db, input(5), actor)).rejects.toThrow("5 expedieri");
+    await expect(
+      saveShippingCost(
+        db,
+        { ...input(5), samedayPack: undefined, shipmentId: "", amountBani: 5995 },
+        actor,
+      ),
+    ).rejects.toThrow();
+    expect((await readShippingCosts(db)).totals[0].total_bani).toBe(5995);
+    await saveShippingCost(
+      db,
+      { ...input(6), samedayPack: undefined, service: "Curier → easybox", amountBani: 1950 },
+      actor,
+    );
+    await saveShippingCost(
+      db,
+      { ...input(7), samedayPack: undefined, service: "easybox → curier", amountBani: 2275 },
+      actor,
+    );
+    const report = await readShippingCosts(db);
+    expect(report.packs).toEqual([{ code: "LOT-1", used: 5 }]);
+    expect(report.shipments.every((r) => r.shipping_bani === 1500)).toBe(true);
+    expect(report.shipments.find((r) => r.id === ids[6])).toMatchObject({
+      route: "courier_easybox",
+      confirmed_cost_bani: 1950,
+    });
+    expect(report.totals[0].total_bani).toBe(10220);
+    await saveShippingCost(db, { ...first, version: 1, samedayPack: "lot-2" }, actor);
+    await saveShippingCost(db, input(5), actor);
+    expect((await readShippingCosts(db)).packs).toEqual(
+      expect.arrayContaining([
+        { code: "LOT-1", used: 5 },
+        { code: "LOT-2", used: 1 },
+      ]),
+    );
+  });
+});

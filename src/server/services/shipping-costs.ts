@@ -1,9 +1,38 @@
-import { shippingCostInput, type ShippingCostInput } from "@/lib/shipping-costs";
+import { easyboxPack, shippingCostInput, type ShippingCostInput } from "@/lib/shipping-costs";
 
 type Row = Record<string, string | number | null>;
+// Do not infer the origin from the recipient locker or a checkout price.
+// Older direct eAWBs required a verified origin locker before registration.
+const routeSql = `CASE WHEN s.provider='sameday_eawb' AND o.channel_id='channel_website'
+  AND o.shipping_option_requested='easybox' AND EXISTS(
+    SELECT 1 FROM order_addresses a WHERE a.order_id=o.id AND a.address_type='shipping'
+      AND a.pickup_point_provider='sameday' AND a.pickup_point_id IS NOT NULL)
+  THEN (SELECT CASE WHEN json_extract(l.after_json,'$.route')='courier_easybox' THEN 'courier_easybox'
+      WHEN COALESCE(json_extract(l.after_json,'$.route'),'easybox_easybox')='easybox_easybox'
+        AND length(trim(json_extract(l.after_json,'$.originLocker')))>=2 THEN 'easybox_easybox' END
+    FROM audit_log l WHERE l.entity_id=s.id AND l.action='shipping.sameday_awb.record'
+    ORDER BY l.created_at DESC LIMIT 1) END`;
+
+// These predicates run inside the write so simultaneous requests cannot
+// allocate a sixth shipment or charge the same outbound leg twice.
+const packGuard = ` AND (json_extract(?7,'$.samedayPack') IS NULL OR (
+    (SELECT COUNT(*) FROM financial_entries f WHERE f.entry_type='shipping' AND f.id<>?1
+       AND json_extract(f.metadata_json,'$.samedayPack')=json_extract(?7,'$.samedayPack'))<${easyboxPack.size}
+    AND NOT EXISTS(SELECT 1 FROM financial_entries f WHERE f.entry_type='shipping' AND f.id<>?1
+      AND f.direction='debit' AND json_extract(f.metadata_json,'$.shipmentId')=''
+      AND upper(trim(f.external_id))=upper(trim(?6)) AND json_extract(f.metadata_json,'$.supplier')='sameday')
+    ))
+    AND NOT EXISTS(SELECT 1 FROM financial_entries f WHERE f.entry_type='shipping' AND f.id<>?1 AND ?3='debit'
+      AND json_extract(f.metadata_json,'$.samedayPack') IS NOT NULL AND (
+        (json_extract(?7,'$.shipmentId')='' AND json_extract(?7,'$.supplier')='sameday' AND upper(trim(f.external_id))=upper(trim(?6))) OR
+        (json_extract(?7,'$.leg')='outbound' AND json_extract(f.metadata_json,'$.shipmentId')=json_extract(?7,'$.shipmentId'))))
+    AND (json_extract(?7,'$.samedayPack') IS NULL OR NOT EXISTS(
+      SELECT 1 FROM financial_entries f WHERE f.entry_type='shipping' AND f.id<>?1 AND f.direction='debit'
+      AND json_extract(f.metadata_json,'$.leg')='outbound' AND json_extract(f.metadata_json,'$.shipmentId')=json_extract(?7,'$.shipmentId')))`;
+
 export async function readShippingCosts(db: D1Database) {
-  const [shipments, entries, totals, documents] = await db.batch<Row>([
-    db.prepare(`SELECT s.id,s.awb,s.provider,s.status,o.order_number,o.shipping_bani,o.currency,o.id AS order_id,
+  const [shipments, entries, totals, documents, packs] = await db.batch<Row>([
+    db.prepare(`SELECT s.id,s.awb,s.provider,s.status,${routeSql} AS route,o.order_number,o.shipping_bani,o.currency,o.id AS order_id,
       (SELECT SUM(CASE f.direction WHEN 'credit' THEN -f.amount_bani ELSE f.amount_bani END) FROM financial_entries f WHERE f.entry_type='shipping' AND f.currency='RON' AND (json_extract(f.metadata_json,'$.shipmentId')=s.id OR (json_extract(f.metadata_json,'$.source')='delivery_failure' AND EXISTS(SELECT 1 FROM delivery_failures df WHERE df.shipment_id=s.id AND df.order_id=f.order_id)))) AS confirmed_cost_bani,
       (SELECT COUNT(*) FROM financial_entries f WHERE f.entry_type='shipping' AND (json_extract(f.metadata_json,'$.shipmentId')=s.id OR (json_extract(f.metadata_json,'$.source')='delivery_failure' AND EXISTS(SELECT 1 FROM delivery_failures df WHERE df.shipment_id=s.id AND df.order_id=f.order_id)))) AS cost_count,
       (SELECT json_extract(a.after_json,'$.portalDisplayedShippingBani') FROM audit_log a WHERE a.entity_id=s.id AND a.action='shipping.sameday_awb.record' ORDER BY a.created_at DESC LIMIT 1) AS portal_displayed_bani,
@@ -21,12 +50,17 @@ export async function readShippingCosts(db: D1Database) {
     db.prepare(
       "SELECT id,filename,document_type FROM business_documents WHERE status='active' AND retention_class IN ('business','fiscal','legal_hold') ORDER BY created_at DESC LIMIT 100",
     ),
+    db.prepare(`SELECT json_extract(metadata_json,'$.samedayPack') AS code,COUNT(*) AS used FROM financial_entries
+      WHERE entry_type='shipping' AND json_extract(metadata_json,'$.samedayPack') IS NOT NULL
+      GROUP BY code ORDER BY MAX(occurred_at) DESC LIMIT 100`),
   ]);
   return {
+    packs: packs.results.map((r) => ({ code: String(r.code), used: Number(r.used) })),
     shipments: shipments.results.map((row) => ({
       id: String(row.id),
       awb: String(row.awb),
       provider: String(row.provider ?? ""),
+      route: row.route == null ? null : String(row.route),
       status: String(row.status),
       order_number: String(row.order_number),
       order_id: String(row.order_id),
@@ -71,11 +105,28 @@ export async function saveShippingCost(db: D1Database, raw: ShippingCostInput, a
   const input = shippingCostInput.parse(raw);
   const shipment = await db
     .prepare(
-      "SELECT s.order_id,s.awb FROM shipments s JOIN orders o ON o.id=s.order_id WHERE s.id=?1 AND s.awb IS NOT NULL AND o.currency='RON'",
+      `SELECT s.order_id,s.awb,s.status,${routeSql} AS route FROM shipments s JOIN orders o ON o.id=s.order_id WHERE s.id=?1 AND s.awb IS NOT NULL AND o.currency='RON'`,
     )
     .bind(input.shipmentId)
-    .first<{ order_id: string; awb: string }>();
+    .first<{ order_id: string; awb: string; route: string | null; status: string }>();
   if (input.shipmentId && !shipment) throw new Error("Selectează un AWB înregistrat în magazin.");
+  if (input.samedayPack) {
+    if (
+      shipment?.route !== "easybox_easybox" ||
+      shipment.status === "cancelled" ||
+      !shipment.awb.trim()
+    )
+      throw new Error(
+        "Pachetul este valabil doar pentru un AWB SAMEDAY easybox → easybox confirmat.",
+      );
+    if (
+      input.amountBani !== easyboxPack.unitBani ||
+      input.leg !== "outbound" ||
+      input.direction !== "debit" ||
+      input.supplier.toUpperCase() !== "SAMEDAY"
+    )
+      throw new Error("O alocare din pachet acoperă doar expedierea SAMEDAY de 11,99 lei.");
+  }
   if (input.documentId) {
     const document = await db
       .prepare(
@@ -134,7 +185,7 @@ export async function saveShippingCost(db: D1Database, raw: ShippingCostInput, a
       ? db
           .prepare(
             `INSERT INTO financial_entries(id,order_id,entry_type,direction,amount_bani,currency,occurred_at,external_id,metadata_json)
-      SELECT ?1,?2,'shipping',?3,?4,'RON',?5,?6,?7 WHERE NOT EXISTS(SELECT 1 FROM financial_entries WHERE id=?1) AND (?3='credit' OR NOT EXISTS(SELECT 1 FROM financial_entries WHERE order_id=?2 AND entry_type='shipping' AND json_extract(metadata_json,'$.source')='delivery_failure' AND json_extract(metadata_json,'$.leg')=?8))`,
+      SELECT ?1,?2,'shipping',?3,?4,'RON',?5,?6,?7 WHERE NOT EXISTS(SELECT 1 FROM financial_entries WHERE id=?1) AND (?3='credit' OR NOT EXISTS(SELECT 1 FROM financial_entries WHERE order_id=?2 AND entry_type='shipping' AND json_extract(metadata_json,'$.source')='delivery_failure' AND json_extract(metadata_json,'$.leg')=?8))${packGuard}`,
           )
           .bind(
             input.id,
@@ -150,7 +201,7 @@ export async function saveShippingCost(db: D1Database, raw: ShippingCostInput, a
           .prepare(
             `UPDATE financial_entries SET direction=?3,amount_bani=?4,occurred_at=?5,external_id=?6,metadata_json=?7
       WHERE id=?1 AND order_id IS ?2 AND entry_type='shipping' AND json_extract(metadata_json,'$.source')='shipping_cost'
-      AND json_extract(metadata_json,'$.version')=?8 AND json_extract(metadata_json,'$.shipmentId')=?9`,
+      AND json_extract(metadata_json,'$.version')=?8 AND json_extract(metadata_json,'$.shipmentId')=?9${packGuard}`,
           )
           .bind(
             input.id,
@@ -190,6 +241,7 @@ export async function saveShippingCost(db: D1Database, raw: ShippingCostInput, a
       if (
         saved.source === "shipping_cost" &&
         saved.version === input.version + 1 &&
+        saved.samedayPack === input.samedayPack &&
         Object.keys(input).every(
           (key) =>
             key === "version" ||
@@ -201,6 +253,10 @@ export async function saveShippingCost(db: D1Database, raw: ShippingCostInput, a
       )
         return { saved: true };
     }
+    if (!current || input.samedayPack)
+      throw new Error(
+        "Verifică disponibilitatea pachetului de 5 expedieri, costul deja alocat AWB-ului și documentele comune. Reîncarcă registrul.",
+      );
     throw new Error(
       "Înregistrarea a fost modificată între timp. Reîncarcă registrul înainte de salvare.",
     );

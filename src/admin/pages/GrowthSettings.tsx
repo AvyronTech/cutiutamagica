@@ -88,6 +88,8 @@ export function CredentialPanel({
       form.reset();
       await client.invalidateQueries({ queryKey: ["admin", "growth"] });
       await client.invalidateQueries({ queryKey: ["admin", "commerce-operations"] });
+      if (provider === "smartship")
+        await client.invalidateQueries({ queryKey: ["admin", "integrations"] });
       toast.success("Cheia a fost salvată criptat");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Salvare nereușită");
