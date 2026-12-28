@@ -1,3 +1,4 @@
+import { workshopFallingMechanismSlug } from "@/lib/melody-title";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { WorkshopMaterials, type StockMaterial, type Recipe } from "./WorkshopMaterials";
 import type { PrintProfile } from "@/lib/workshop-print";
@@ -132,6 +133,11 @@ export function WorkshopSettings() {
                       }
                     />{" "}
                     {m.title}
+                    {m.slug === workshopFallingMechanismSlug
+                      ? " · Mecanism Atelier"
+                      : m.slug === "kitten"
+                        ? " · Cutiuță Pisicuță și Lună"
+                        : ""}
                   </label>
                 ))}
             </fieldset>
@@ -149,7 +155,14 @@ export function WorkshopSettings() {
       </details>
       {data.returnPolicy && (
         <details className="rounded border p-3">
-          <summary>Retur comercial · validare administrator</summary>
+          <summary className="cursor-pointer">
+            Retur comercial ·{" "}
+            {data.returnPolicy.status === "active"
+              ? "Activ"
+              : data.returnPolicy.status === "draft"
+                ? "De validat"
+                : "Inactiv"}
+          </summary>
           <p>{data.returnPolicy.text}</p>
           {data.returnPolicy.status === "draft" ? (
             <form

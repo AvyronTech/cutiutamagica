@@ -14,5 +14,5 @@ export const Route = createFileRoute("/_authenticated/admin/personalizations")({
 
 function PersonalizationsPage() {
   const { orderId } = Route.useSearch();
-  return <PersonalizationProcurement orderId={orderId} />;
+  return <PersonalizationProcurement key={orderId ?? "all"} orderId={orderId} />;
 }

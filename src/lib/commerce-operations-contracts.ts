@@ -172,6 +172,7 @@ export interface AdminCommerceOperations {
     requestType: string;
     status: string;
     eligibilityStatus: string;
+    workshopDeadline?: string | null;
     submittedAt: string;
     reason: string;
     details: string | null;

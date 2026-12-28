@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { workshopFallingMechanismSlug } from "./melody-title";
 
 export const profileShape = z
   .object({
@@ -58,6 +59,21 @@ export type WorkshopMechanism = {
   available: number;
   auditionUrl?: string | null;
 };
+// Keep the original mechanism when already fitted. For another body use
+// a spare first, so that a complete box is not reserved as a donor.
+export function workshopMelodyOptions(
+  compatible: WorkshopMechanism[],
+  body: string,
+  saved?: string,
+) {
+  const spare = compatible.find((m) => m.slug === workshopFallingMechanismSlug);
+  const fitted = compatible.find((m) => m.slug === "kitten");
+  if (!spare || !fitted || spare.title !== fitted.title) return compatible;
+  const useFitted =
+    saved === fitted.slug ||
+    (saved !== spare.slug && fitted.available && (body === fitted.slug || !spare.available));
+  return compatible.filter((m) => m !== (useFitted ? spare : fitted));
+}
 export type WorkshopExtra = {
   bodies?: string | null;
   id: string;

@@ -11,6 +11,7 @@ export async function readWorkshopStockOverview(db: D1Database): Promise<Worksho
             THEN 'box' ELSE 'workshop-mechanism' END kind
         FROM products p
         WHERE p.status!='archived' AND p.product_type='music_box'
+          AND p.slug NOT IN ('fairy','starwars-dad','hp-always')
           AND (EXISTS(SELECT 1 FROM channel_listings cl WHERE cl.product_id=p.id AND cl.channel_id='channel_website')
             OR EXISTS(SELECT 1 FROM studio_profile_versions sp WHERE sp.product_id=p.id)
             OR EXISTS(SELECT 1 FROM studio_compatibility cp JOIN product_variants donor ON donor.id=cp.mechanism_variant_id WHERE donor.product_id=p.id))
@@ -38,8 +39,9 @@ export async function readWorkshopStockOverview(db: D1Database): Promise<Worksho
       FROM workshop_products p JOIN product_variants v ON v.product_id=p.id AND v.status!='archived'
       LEFT JOIN balances b ON b.variant_id=v.id
       LEFT JOIN melodies m ON m.id=v.melody_id
-      LEFT JOIN product_audio_config a ON a.product_id=p.id
-      LEFT JOIN product_media pm ON pm.id=a.media_id AND pm.product_id=p.id AND pm.media_type='audio'
+      LEFT JOIN product_audio_config a ON a.product_id=CASE WHEN p.slug='atelier-falling-in-love' THEN 'product_kitten' ELSE p.id END
+        AND (p.slug!='atelier-falling-in-love' OR a.melody_id=v.melody_id)
+      LEFT JOIN product_media pm ON pm.id=a.media_id AND pm.product_id=a.product_id AND pm.media_type='audio'
       ORDER BY p.kind,p.name,v.sort_order,v.sku
     `),
     db.prepare(`

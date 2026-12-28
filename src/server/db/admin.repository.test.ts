@@ -25,6 +25,7 @@ import {
   getWorkshopOrderDetails,
   listWorkshopOrders,
   listWorkshopProjects,
+  workshopProjectImage,
 } from "./workshop-admin.repository";
 
 let sqlite: DatabaseSync;
@@ -426,8 +427,23 @@ describe("admin creation flows", () => {
       )
       .run(manual, standard);
     const result = await listWorkshopOrders(database(), manual);
+    expect(result.totals?.all).toBe(1);
+    expect(result.totals!.new + result.totals!.processing).toBe(1);
+    const filtered = await listWorkshopOrders(
+      database(),
+      manual,
+      undefined,
+      result.totals?.new ? "new" : "processing",
+    );
+    expect(filtered.orders.map((o) => o.id)).toEqual([manual]);
     expect(result.orders).toEqual([
-      expect.objectContaining({ id: manual, units: 1, producedUnits: 0, manual: true }),
+      expect.objectContaining({
+        id: manual,
+        units: 1,
+        producedUnits: 0,
+        manual: true,
+        draft: true,
+      }),
     ]);
     const general = await searchAdminOrders(database(), {
       section: "all",
@@ -475,6 +491,23 @@ describe("admin creation flows", () => {
       inside: { attached: true, crop: { sourceWidth: 1200 } },
     });
     expect(JSON.stringify(draft)).not.toContain("7ece8306-3a64-4118-b138-38ddfe690f82");
+    const id = "7ece8306-3a64-4118-b138-38ddfe690f82",
+      key = "private/personalizations/workshop/" + id + ".png";
+    sqlite
+      .prepare(
+        "INSERT INTO studio_images(id,account_id,storage_key,width,height,bytes,state) VALUES(?,'draft-test',?,200,150,500,'ready')",
+      )
+      .run(id, key);
+    const preview = (revision: number) =>
+      workshopProjectImage(database(), "draft", "draft-test", revision);
+    expect(await preview(2)).toEqual({ storage_key: key, bytes: 500 });
+    expect(await preview(1)).toBeNull();
+    expect(await workshopProjectImage(database(), "draft", "draft-old", 1)).toBeNull();
+    sqlite.exec("UPDATE studio_images SET account_id='draft-old'");
+    expect(await preview(2)).toBeNull();
+    expect(await workshopProjectImage(database(), "draft", "draft-old", 1)).toBeNull();
+    sqlite.exec("UPDATE studio_images SET account_id='draft-test',erased_at=CURRENT_TIMESTAMP");
+    expect(await preview(2)).toBeNull();
   });
 });
 

@@ -138,9 +138,24 @@ export default function Returns() {
                         <span
                           className={`rounded px-2 py-0.5 text-[10px] ${request.eligibilityStatus === "eligible" ? "bg-emerald-400/10 text-emerald-300" : "bg-amber-400/10 text-amber-300"}`}
                         >
-                          {request.eligibilityStatus}
+                          {request.eligibilityStatus === "eligible"
+                            ? "Eligibilă"
+                            : request.eligibilityStatus === "not_eligible"
+                              ? "Termen depășit"
+                              : "Verificare manuală"}
                         </span>
                       </div>
+                      {request.workshopDeadline && (
+                        <p className="mt-1 text-xs text-violet-200">
+                          Retur comercial · Doar pentru personalizări · 3 zile calendaristice, până
+                          la{" "}
+                          {new Intl.DateTimeFormat("ro-RO", {
+                            timeZone: "Europe/Bucharest",
+                            dateStyle: "medium",
+                            timeStyle: "short",
+                          }).format(new Date(request.workshopDeadline))}
+                        </p>
+                      )}
                       <p className="mt-1 text-xs text-slate-400">
                         <Link
                           to="/admin/orders"

@@ -2,7 +2,7 @@ import { readWorkshopStockOverview } from "../db/workshop-stock.repository";
 import { savedManualWorkshopPhotoKey } from "../services/workshop-framing";
 import { withCartFragrance, workshopCartSelectionsSql } from "../services/cart-fragrance";
 import type { WorkshopUnit } from "@/lib/workshop-dossier";
-import { sanitizeWorkshopPng } from "../services/workshop-png";
+import { sanitizeWorkshopPng, workshopThumbnail } from "../services/workshop-png";
 import { boundedBytes } from "./bounded-json";
 import { z } from "zod";
 import { authenticateAdminRequest } from "@/lib/admin-auth";
@@ -12,6 +12,7 @@ import {
   getWorkshopOrderDetails,
   listWorkshopOrders,
   listWorkshopProjects,
+  workshopProjectImage,
 } from "../db/workshop-admin.repository";
 const stage = z.enum([
   "validation",
@@ -185,6 +186,7 @@ export async function handleWorkshopProduction(request: Request, env: Env) {
     const ops = path === "/api/v1/admin/workshop/production",
       settings = path === "/api/v1/admin/workshop/settings",
       orders = path === "/api/v1/admin/workshop/orders",
+      preview = path === "/api/v1/admin/workshop/projects/thumbnail",
       projects = path === "/api/v1/admin/workshop/projects",
       order = path.match(/^\/api\/v1\/admin\/workshop\/orders\/([\w-]{1,100})$/),
       file = path.match(/^\/api\/v1\/admin\/workshop\/images\/([a-f0-9-]{36})$/);
@@ -194,9 +196,19 @@ export async function handleWorkshopProduction(request: Request, env: Env) {
     const archive = path.match(
       /^\/api\/v1\/admin\/workshop\/documents\/([a-f0-9]{32})\/(\d{1,8})\/(photo|label|paper|card)$/,
     );
-    if (!ops && !settings && !orders && !projects && !order && !file && !processed && !archive)
+    if (
+      !ops &&
+      !settings &&
+      !orders &&
+      !projects &&
+      !preview &&
+      !order &&
+      !file &&
+      !processed &&
+      !archive
+    )
       return reviewJson({ error: "Rută necunoscută." }, 404);
-    if ((orders || projects || order) && request.method !== "GET")
+    if ((orders || projects || preview || order) && request.method !== "GET")
       return reviewJson({ error: "Metodă nepermisă." }, 405);
     const permission = settings
       ? request.method === "GET"
@@ -206,6 +218,29 @@ export async function handleWorkshopProduction(request: Request, env: Env) {
         ? "orders.read"
         : "orders.write";
     const admin = await authenticateAdminRequest(request, env, permission);
+    if (preview) {
+      const params = u.searchParams;
+      const image = await workshopProjectImage(
+        env.DB,
+        params.get("kind") ?? "",
+        params.get("id") ?? "",
+        Number(params.get("revision")),
+      );
+      const object = image && (await env.MEDIA.get(image.storage_key));
+      if (!image || !object || object.size !== image.bytes)
+        return reviewJson({ error: "Miniatură indisponibilă." }, 404);
+      const thumb = await workshopThumbnail(new Uint8Array(await object.arrayBuffer()));
+      return new Response(thumb, {
+        headers: {
+          "content-type": "image/png",
+          "cache-control": "private, no-store",
+          "x-content-type-options": "nosniff",
+          "referrer-policy": "no-referrer",
+          "x-robots-tag": "noindex, nofollow",
+          "cross-origin-resource-policy": "same-origin",
+        },
+      });
+    }
     if (projects) return reviewJson({ data: await listWorkshopProjects(env.DB) });
     if (order) {
       const detail = await getWorkshopOrderDetails(env.DB, order[1]);
@@ -221,7 +256,11 @@ export async function handleWorkshopProduction(request: Request, env: Env) {
         placedAt && placedAt.length <= 60 && id && /^[\w-]{1,100}$/.test(id)
           ? { placedAt, id }
           : undefined;
-      return reviewJson({ data: await listWorkshopOrders(env.DB, search, cursor) });
+      const queue = z
+        .enum(["all", "new", "processing", "payment"])
+        .catch("all")
+        .parse(u.searchParams.get("queue"));
+      return reviewJson({ data: await listWorkshopOrders(env.DB, search, cursor, queue) });
     }
     if (archive) {
       const [, serial, revision, material] = archive,
