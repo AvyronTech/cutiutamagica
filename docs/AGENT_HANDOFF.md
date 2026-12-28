@@ -1,3 +1,13 @@
+## 28 decembrie 2026 · SmartShip, SAMEDAY și costurile de transport, lot local cumulativ
+
+Ramura `codex/overview-order-insights-20261228` include `d6edaaf` după `ca149ad`. Nu sunt necesare migrații. Nu s-au modificat tarifele din checkout, contractele, cheile, datele financiare existente sau configurația live. Nu s-au emis AWB-uri și nu s-a cumpărat niciun abonament.
+
+- În Opera, înainte de publicare, Integrări arăta SmartShip pregătit pentru test, deși în Livrare apăreau 72 de oferte SmartShip și 4 selectate în 30 de zile, plus 3 AWB-uri în raportul de tracking. API-ul public confirma cotațiile live și easybox active, cu destinații în RO. Aceste observații nu reprezintă un nou test al cheii.
+- `Integrations`, `GrowthSettings`, `Shipping`, `admin.functions`, `commerce-operations.repository` și `shipping-diagnostics` corelează politica publică și utilizarea reală din D1. Configurarea, verificarea API și ultima activitate sunt distincte. Un eșec sau o dezactivare rămân vizibile. SAMEDAY la adresă depinde de ofertele SmartShip. Ridicarea personală este indisponibilă temporar. Curieratul internațional apare inactiv pentru politica exclusiv RO.
+- `SamedayOrderFulfillment` și `sameday-eawb-fulfillment` păstrează destinația easybox și înregistrează predarea în audit. Schimbarea între locker și curier cere reconfirmare. La adresă se păstrează fluxul de curier existent. `ShippingCostLedger`, `TransportCostList` și ambele module `shipping-costs` permit alocarea manuală a maximum cinci expedieri de 1.199 bani pe cod de pachet. Un cod unic se reutilizează pentru toate pozițiile pachetului. Sunt necesare AWB eligibil, confirmare și referință justificativă. Rutele mixte și serviciile suplimentare se contabilizează separat, conform documentului. Registrul numără alocările interne, fără a pretinde că arată soldul din portal. Nu se deduce achiziția unui pachet din prețul clientului.
+- `shipping-costs.test.ts` verifică stări, eligibilitate, corecții, duplicate, plafon, costuri mixte și separarea transportului facturat clientului. Verificări reușite cu typecheck, lint (avertisment anterior CarrierMark), build, simularea Wrangler și 1.196 de teste din 155 de fișiere la reluarea integrală după corecția pentru destinațiile internaționale.
+- Capturi în sesiunea Opera, desktop și 390/320 px pentru fluxurile modificate. Previzualizare autonomă `SmartShip-SAMEDAY.html`, date fictive, salvare dezactivată. Verificarea paginilor publice Catalog, Coș și Cont în Opera a fost numai de afișare pe desktop și mobil, fără autentificare nouă sau comandă.
+
 ## 28 decembrie 2026 · Clienți și trafic Google, lot local cumulativ
 
 Ramura `codex/overview-order-insights-20261228` continuă după `dcdd5da`. Nu se modifică schema D1. Nu s-au publicat cod sau setări.
