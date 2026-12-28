@@ -1,9 +1,24 @@
+import { canOpenAdminPath, adminPathPermission } from "./admin-access-policy";
 import { describe, expect, it } from "vitest";
 import { readWorkspaceSearch, workspaceHref } from "./admin-workspaces";
 import { matchesSocialDraftDestination } from "./social-destination";
 import { adminNotificationLink } from "./admin-notification-link";
 
 describe("consolidated admin workflow destinations", () => {
+  it.each([
+    ["/admin/suppliers", "/admin/inventory", "inventory.read"],
+    ["/admin/posts", "/admin/social", "marketing.read"],
+    ["/admin/qr-generator", "/admin/products/identification", "catalog.read"],
+  ])(
+    "authorizes the exact alias %s like its destination before routing",
+    (alias, target, permission) => {
+      expect(adminPathPermission(alias)).toEqual(adminPathPermission(target));
+      expect(canOpenAdminPath(alias, [permission])).toBe(true);
+      expect(canOpenAdminPath(alias + "/", [permission])).toBe(true);
+      expect(canOpenAdminPath(alias, ["admin.access", "dashboard.read"])).toBe(false);
+      expect(canOpenAdminPath(alias + "/unknown", [permission])).toBe(false);
+    },
+  );
   it("redirects existing notification links into the right workspace with their context", () => {
     expect(adminNotificationLink("/admin/posts?account=official_instagram")).toBe(
       "/admin/social?tab=posts&account=official_instagram",

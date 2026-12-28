@@ -1,3 +1,12 @@
+## 28 decembrie 2026 · Lansare cumulativă și verificări după publicare
+
+[PR #234](https://github.com/AvyronTech/cutiutamagica/pull/234) a integrat cele 10 commituri din lotul de administrare în `0d747a9`. Workerul `cutiuta-magica-store` a primit versiunea `d2dcc9b3-f7ef-4bd8-9454-cc19d39f930a` la 100%, cu aceleași 18 legături ca înainte. Au trecut verificările GitHub pe PR și după integrare. Testele locale au trecut în 156 fișiere. Verificarea de securitate a raportat zero constatări și auditul npm zero vulnerabilități.
+
+- D1 a trecut de la 166 la 170 prin consola Cloudflare, după verificarea bazei și obținerea marcajului de recuperare. Nu s-au extins drepturile Wrangler. Migrațiile 0167–0170 au fiecare o intrare în registru, fără încălcări FK. Sunt confirmate o recepție de 20 de mecanisme, politica activă atelier-3-v2 și înscrierea în audit, registrul de furnizori, indexul playlistului și închiderea ofertei vechi.
+- Verificările live au acoperit 24 redirecționări, 24 probe sitemap, 10 probe de recuperare, 83 URL-uri, 6 produse și 125 imagini. În Opera s-au verificat paginile publice, graficele și ecranele de administrare, inclusiv 12 secțiuni la 390 px. Capturi inspectate în sesiune, fără export de date de clienți.
+- Importurile eMAG prin colector și Trendyol aveau rulări recente. Testul direct eMAG din Worker, autorizarea Google pentru rapoarte, serviciile locale AI și înregistrarea autorizată a celei de-a doua melodii rămân separate de publicare. Nu au fost create comenzi, facturi sau expedieri de test în producție.
+- Verificarea în Opera a găsit 403 pentru vechea cale a furnizorilor, înainte de redirecționare. Remedierea din `src/lib/admin-access-policy.ts` și `src/lib/admin-workspaces.test.ts` folosește permisiunile destinației pentru aliasurile exacte furnizori, postări și QR. Nicio migrare nouă. Nouă probe țintite trecute, inclusiv paginarea facturilor.
+
 ## 28 decembrie 2026 · Conturi, preferințe și securitate, lot local cumulativ
 
 Ramura `codex/overview-order-insights-20261228`, după `49e2e04`. Fără migrații, fără publicare și fără schimbări de chei, IP-uri, tarife, politici de livrare sau abonamente.
