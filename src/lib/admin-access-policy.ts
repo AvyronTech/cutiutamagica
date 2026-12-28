@@ -39,7 +39,15 @@ const entries: Record<string, string | readonly string[]> = {
   "/admin/settings": "team.write",
   "/admin/security": "admin.access",
 };
-export function adminPathPermission(path: string) {
+// The server guard runs before the router redirects the old workspace URLs.
+// Share the destination's permissions only for these exact aliases.
+const workspaceAliases = new Map([
+  ["/admin/suppliers", "/admin/inventory"],
+  ["/admin/posts", "/admin/social"],
+  ["/admin/qr-generator", "/admin/products/identification"],
+]);
+export function adminPathPermission(requestPath: string) {
+  const path = workspaceAliases.get(requestPath.replace(/\/$/, "")) ?? requestPath;
   const key = Object.keys(entries)
     .sort((a, b) => b.length - a.length)
     .find((key) => path === key || (key !== "/admin" && path.startsWith(key + "/")));
