@@ -1,3 +1,15 @@
+## 28 decembrie 2026 · Playlist de fundal și promoții, lot local cumulativ
+
+Ramura `codex/overview-order-insights-20261228` continuă după `875c16f`. Lansarea comună rămâne amânată. Biblioteca live a fost citită în Opera și conținea doar „Ceas de poveste”. Nu au fost încărcate fișiere în magazin.
+
+- `LandingMusic` și `AudioClipUpload` permit alegerea directă a fișierului, titlu automat, decupare, previzualizare opțională și salvare privată. Confirmarea difuzării este individuală. „Carol of the Bells” reprezintă un preset de 20–165 s. Pentru difuzare lipsește înregistrarea autorizată. Nicio probă QA nu face parte din pachetul de producție.
+- `public-landing-music`, API-ul `landing-music`, `routes/index`, `Header`, `useLandingMusic` și `landing-playlist` folosesc aceeași ordine. Prima este piesa inclusă dacă rămâne activă, apoi piesele active cu titlu care conține „Carol of the Bells”, apoi celelalte în ordinea încărcării. Pornire la gestul vizitatorului, reluare ciclică, statistici pe piesă cu consimțământ. Oprire la întrerupere sau la ascunderea paginii.
+- `Promotions`, `promotions.functions` și `inventory-workspace` filtrează prețurile din magazinul propriu, exclud arhivatele și cele trei modele hp-always, starwars-dad, fairy la listare și verificarea editării. Magic Duo și Trio folosesc `magicBundlePrice` din coș. Fără modificarea prețurilor de bază sau a comenzilor.
+- `0170_landing_playlist_and_promotions.sql` se aplică după 0169 la lansarea aprobată. Elimină unicitatea piesei active și închide campania de volum istorică dacă mai este deschisă. Probe SQLite pentru cele trei stări inițiale (piesă inclusă, fundal oprit, înregistrare activă), campanie activă și concordanța selecției la citire și scriere. La lansare trebuie verificate starea inițială, răspunsurile audio R2 și reîmprospătarea paginilor RO/EN.
+- Teste în `landing-playlist.test` și `storefront-experience.test` cu autentificare și stocare simulate. Capturi în sesiunea Opera, desktop și 390/320 px. Previzualizare autonomă `Melodii-si-promotii.html` cu date demonstrative și stocare în memorie. Fișiere WAV silențioase pentru proba de decupare, poziția a doua, adăugarea unei a treia piese și bucla 19 s → 16 s → 19 s. Nu s-au efectuat comenzi reale.
+
+Au trecut 1.191 de teste din 155 de fișiere (`npm test -- --testTimeout=20000`), 58 de teste focalizate reluate după ajustarea interfeței, verificarea TypeScript, lint cu avertismentul existent din CarrierMark, build și simularea de deploy Cloudflare.
+
 ## 28 decembrie 2026 · Furnizori, import și meniu, lot local cumulativ
 
 Ramura `codex/overview-order-insights-20261228` continuă după `7fe0f2d`. Publicarea comună și aplicarea migrărilor în producție rămân amânate.

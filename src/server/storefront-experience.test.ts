@@ -1296,3 +1296,81 @@ describe("product worlds, public messages and sales workbench", () => {
     expect((await handleStorefrontDesign(req, env))!.status).toBe(413);
   });
 });
+
+describe("landing playlist API", () => {
+  it("stores privately, requires rights, keeps other tracks active and orders both views consistently", async () => {
+    const { handleLandingMusic, readLandingMusic } = await import("./api/landing-music");
+    for (const name of [
+      "0124_landing_background_music.sql",
+      "0129_landing_music_and_inventory_locations.sql",
+      "0170_landing_playlist_and_promotions.sql",
+    ])
+      sqlite.exec(readFileSync(resolve(migrations, name), "utf8"));
+    const env = bindings();
+    Object.assign(env.MEDIA, { head: async () => ({}) });
+    const origin = "https://test.local";
+    const url = origin + "/api/v1/admin/landing-music";
+    const upload = async (title: string) => {
+      const buffer = new Float32Array(16000 * 15);
+      const wav = encodeAudioClip(
+        {
+          numberOfChannels: 1,
+          sampleRate: 16000,
+          length: buffer.length,
+          getChannelData: () => buffer,
+        },
+        0,
+        15,
+        "stereo24",
+      );
+      const res = await handleLandingMusic(
+        new Request(url + "?title=" + encodeURIComponent(title), {
+          method: "POST",
+          body: wav,
+          headers: { origin, "content-type": "audio/wav", "x-audio-size": String(wav.size) },
+        }),
+        env,
+      );
+      expect(res?.status).toBe(201);
+      return ((await res!.json()) as { data: { id: string } }).data.id;
+    };
+    const set = async (id: string, active: boolean, rightsConfirmed = true) =>
+      (
+        await handleLandingMusic(
+          new Request(url, {
+            method: "PUT",
+            body: JSON.stringify({ id, active, rightsConfirmed }),
+            headers: { origin, "content-type": "application/json" },
+          }),
+          env,
+        )
+      )?.status;
+    const ids = async () => (await readLandingMusic(env.DB)).map((t) => t.id);
+    const first = "ceas-de-poveste",
+      extra = await upload("Test"),
+      carol = await upload("Test — Carol of the Bells");
+    expect(await ids()).toEqual([first]);
+    expect(await set(extra, true, false)).toBe(400);
+    expect(await set(extra, true)).toBe(200);
+    expect(await set(carol, true)).toBe(200);
+    expect(await ids()).toEqual([first, carol, extra]);
+    const list = await handleLandingMusic(new Request(url), env);
+    expect(((await list!.json()) as { data: { id: string }[] }).data.map((t) => t.id)).toEqual(
+      await ids(),
+    );
+    expect(await set(first, false)).toBe(200);
+    expect(await ids()).toEqual([carol, extra]);
+    expect(await set(first, true)).toBe(200);
+    expect(
+      await handleLandingMusic(
+        new Request(url + "/" + carol, { method: "DELETE", headers: { origin } }),
+        env,
+      ),
+    ).toHaveProperty("status", 200);
+    expect(await ids()).toEqual([first, extra]);
+    expect(await set(extra, false)).toBe(200);
+    expect(await ids()).toEqual([first]);
+    expect(await set(first, false)).toBe(200);
+    expect(await ids()).toEqual([]);
+  });
+});

@@ -3,7 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { assertPermission, requireAdminAuth } from "./admin-auth";
-import { activity } from "@/server/services/growth-settings";
+import { excludedWorkspaceSlugs } from "./inventory-workspace";
 const money = z
   .number()
   .finite()
@@ -45,12 +45,11 @@ export const getPromotionsAdmin = createServerFn({ method: "GET" })
     FROM price_list_items pi JOIN price_lists pl ON pl.id=pi.price_list_id JOIN sales_channels sc ON sc.id=pl.channel_id
     JOIN product_variants pv ON pv.id=pi.variant_id JOIN products p ON p.id=pv.product_id
     LEFT JOIN price_reference_evidence pre ON pre.price_item_id=pi.id
-    WHERE p.product_type='music_box' AND sc.code='website' AND pl.status='active' AND pi.min_quantity=1 ORDER BY p.name`,
-    ).all<Record<string, string | number | null>>();
-    const promotion = await env.DB.prepare(
-      "SELECT p.status,p.value,pr.value_json AS min_quantity FROM promotions p JOIN promotion_rules pr ON pr.promotion_id=p.id WHERE p.id='promotion_website_volume_2' AND pr.rule_type='min_quantity'",
-    ).first<{ status: string; value: number; min_quantity: string }>();
-    return { prices: prices.results, promotion };
+    WHERE p.product_type='music_box' AND p.status='active' AND p.slug NOT IN (?1,?2,?3) AND sc.code='website' AND pl.status='active' AND pi.min_quantity=1 ORDER BY p.name`,
+    )
+      .bind(...excludedWorkspaceSlugs)
+      .all<Record<string, string | number | null>>();
+    return { prices: prices.results };
   });
 export const saveProductPrice = createServerFn({ method: "POST" })
   .middleware([requireAdminAuth])
@@ -59,9 +58,9 @@ export const saveProductPrice = createServerFn({ method: "POST" })
     origin();
     assertPermission(context.admin, "promotions.write");
     const row = await env.DB.prepare(
-      "SELECT pi.price_bani,pre.reference_bani FROM price_list_items pi LEFT JOIN price_reference_evidence pre ON pre.price_item_id=pi.id WHERE pi.id=?1",
+      "SELECT pi.price_bani,pre.reference_bani FROM price_list_items pi JOIN product_variants pv ON pv.id=pi.variant_id JOIN products p ON p.id=pv.product_id JOIN price_lists pl ON pl.id=pi.price_list_id JOIN sales_channels sc ON sc.id=pl.channel_id LEFT JOIN price_reference_evidence pre ON pre.price_item_id=pi.id WHERE pi.id=?1 AND p.product_type='music_box' AND p.status='active' AND p.slug NOT IN (?2,?3,?4) AND sc.code='website' AND pl.status='active' AND pi.min_quantity=1",
     )
-      .bind(data.id)
+      .bind(data.id, ...excludedWorkspaceSlugs)
       .first<{ price_bani: number; reference_bani: number | null }>();
     if (!row || row.price_bani !== data.previousPriceBani)
       throw new Error("Prețul a fost modificat. Reîncarcă pagina.");
@@ -103,32 +102,5 @@ export const saveProductPrice = createServerFn({ method: "POST" })
     ]);
     if (!results[1].meta.changes)
       throw new Error("Prețul a fost modificat simultan. Reîncarcă pagina.");
-    return { ok: true };
-  });
-export const saveVolumePromotion = createServerFn({ method: "POST" })
-  .middleware([requireAdminAuth])
-  .validator(
-    z.object({
-      active: z.boolean(),
-      unitPrice: money,
-      minQuantity: z.number().int().min(2).max(40),
-    }),
-  )
-  .handler(async ({ context, data }) => {
-    origin();
-    assertPermission(context.admin, "promotions.write");
-    await env.DB.batch([
-      env.DB.prepare(
-        "UPDATE promotions SET status=?1,value=?2,updated_at=?3 WHERE id='promotion_website_volume_2'",
-      ).bind(
-        data.active ? "active" : "paused",
-        Math.round(data.unitPrice * 100),
-        new Date().toISOString(),
-      ),
-      env.DB.prepare(
-        "UPDATE promotion_rules SET value_json=?1 WHERE promotion_id='promotion_website_volume_2' AND rule_type='min_quantity'",
-      ).bind(String(data.minQuantity)),
-      activity(env.DB, context.admin.id, "promotion.updated", "promotion_website_volume_2"),
-    ]);
     return { ok: true };
   });
