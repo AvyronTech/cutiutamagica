@@ -143,6 +143,9 @@ export async function readDashboardOrderTrend(
   now = new Date(),
 ) {
   const period = analyticsPeriod(days, now);
+  // Same number of calendar days, including only the same fraction of the final UTC day.
+  const previousNow = new Date(now.getTime() - days * 86_400_000);
+  const previousPeriod = analyticsPeriod(days, previousNow);
   const result = await db
     .prepare(
       `SELECT date(o.placed_at) AS day,o.currency,
@@ -152,24 +155,28 @@ export async function readDashboardOrderTrend(
     SUM(CASE WHEN ${valid} AND o.fulfillment_status='returned' THEN 1 ELSE 0 END) AS returned,
     SUM(CASE WHEN ${valid} THEN o.total_bani-o.refunded_bani ELSE 0 END)/100.0 AS ordered
     FROM orders o JOIN sales_channels sc ON sc.id=o.channel_id
-    WHERE julianday(o.placed_at)>=julianday(?1) AND julianday(o.placed_at)<julianday(?2)
+    WHERE julianday(o.placed_at)>=julianday(?1) AND julianday(o.placed_at)<=julianday(?2)
+    AND (julianday(o.placed_at)>=julianday(?4) OR julianday(o.placed_at)<=julianday(?5))
     AND ${eligible} AND (?3='all' OR (?3='website' AND sc.code='website')
       OR (?3='marketplaces' AND sc.channel_type='marketplace'))
     GROUP BY day,o.currency ORDER BY day,o.currency`,
     )
-    .bind(period.from, period.until, source)
+    .bind(previousPeriod.from, now.toISOString(), source, period.from, previousNow.toISOString())
     .all<Row>();
+  const daily = result.results.map((r) => ({
+    day: String(r.day),
+    currency: String(r.currency),
+    registered: n(r, "registered"),
+    cancelled: n(r, "cancelled"),
+    delivered: n(r, "delivered"),
+    returned: n(r, "returned"),
+    ordered: n(r, "ordered"),
+  }));
   return {
     period,
-    rows: result.results.map((r) => ({
-      day: String(r.day),
-      currency: String(r.currency),
-      registered: n(r, "registered"),
-      cancelled: n(r, "cancelled"),
-      delivered: n(r, "delivered"),
-      returned: n(r, "returned"),
-      ordered: n(r, "ordered"),
-    })),
+    previousPeriod,
+    rows: daily.filter((row) => row.day >= period.startDay),
+    previousRows: daily.filter((row) => row.day < period.startDay),
   };
 }
 

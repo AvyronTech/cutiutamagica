@@ -864,7 +864,10 @@ export async function getAdminDashboardData(db: D1Database): Promise<AdminDashbo
 
   return {
     stats: mapDashboard(dashboardResult.results[0] ?? null),
-    recentOrders: ordersResult.results.map(mapOrder),
+    recentOrders: ordersResult.results.map((row) => ({
+      ...mapOrder(row),
+      placedAt: stringValue(row.placed_at),
+    })),
     channels: channelsResult.results.map(mapChannel),
     shipping, // Existing clients keep their explicitly SmartShip-only legacy summary until reload.
   };

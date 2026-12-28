@@ -144,7 +144,7 @@ export interface AdminDashboardStats {
 
 export interface AdminDashboardData {
   stats: AdminDashboardStats;
-  recentOrders: AdminOrder[];
+  recentOrders: Array<AdminOrder & { placedAt: string }>;
   channels: AdminChannelMetric[];
   /** Compatibility for already loaded clients; the new overview uses the unified report. */
   shipping: AdminShippingInsights["summary"];

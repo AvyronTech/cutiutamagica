@@ -577,7 +577,11 @@ describe("overview order and channel integrity", () => {
     insert.run("qa-emag", "channel_emag", "confirmed", "cash_on_delivery");
     insert.run("qa-cancelled", "channel_website", "cancelled", "cash_on_delivery");
     insert.run("qa-unpaid", "channel_website", "pending", "card");
+    sqlite.prepare("UPDATE orders SET placed_at='2031-07-14T20:12:42Z' WHERE id='qa-ty'").run();
     const after = await getAdminDashboardData(database());
+    expect(after.recentOrders.find((order) => order.id === "qa-ty")?.placedAt).toBe(
+      "2031-07-14T20:12:42Z",
+    );
     expect(after.stats.ordersTotal).toBe(before.stats.ordersTotal + 3);
     expect(after.stats.ordersCancelled).toBe(before.stats.ordersCancelled + 1);
     expect(after.recentOrders.some((row) => row.id === "qa-unpaid")).toBe(false);

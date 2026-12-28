@@ -473,7 +473,7 @@ function Board({ report, currency }: { report: Report; currency?: string }) {
           </Panel>
           <Panel
             title="Comenzi pe platformă"
-            note={`Comenzi neanulate · ${formatCount(report.summary.orders)} în total.`}
+            note={`Comenzi Valide · ${formatCount(report.summary.orders)} în total.`}
           >
             <Ranking rows={channels} title="Comenzi pe platformă" unit="comenzi" />
           </Panel>

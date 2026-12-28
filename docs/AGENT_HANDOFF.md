@@ -1,3 +1,11 @@
+## 28 decembrie 2026 · Prezentare generală, local
+
+Ramura `codex/overview-order-insights-20261228` pleacă din `d79dda1`. Păstrați lotul local până la aprobarea publicării comune. Fără migrații, configurări externe sau modificări în magazinul public.
+
+`DashboardOrderTrend`, `OrderTimeline` și `order-insights` prezintă seriile zilnice și cumulate pe sursă și monedă. `analytics-overview` compară intervale UTC egale, până la aceeași oră în ultima zi. Stările de livrare sunt cele curente ale comenzilor grupate după plasare. `Dashboard`, `DashboardSales`, `access`, `admin-contracts` și `admin.repository` separă ponderile pe tot istoricul de sincronizare și deschid fiecare comandă cu orderId. Ora plasării este afișată în Europe/Bucharest. Eticheta „Comenzi Valide” se regăsește și în `Statistics`.
+
+Verificări locale în Opera cu date fictive pe desktop și la 390 și 320 px. Verificarea vizuală a inclus filtre, tastatură, detalii pe zile, procente și orele celor șase comenzi. Previzualizare HTML separată de aplicație. Nu a fost verificat fluxul autentificat al versiunii noi în producție. Au trecut 1.173 de teste, typecheck, lint (avertismentul existent din CarrierMark), build și simularea Wrangler. Testele specifice sunt în `order-insights.test.ts`, `growth.test.ts` și `admin.repository.test.ts`.
+
 ## 24 decembrie 2026 · Audiții în caruselele de pe landing și textul livrării, local
 
 Ramura `codex/storefront-carousel-audio-copy-20261224` pornește din `eba8531`, publicat prin PR #226. În cele trei carusele de produs de pe landing, `RotatingSpotlight` primește starea din playerul existent și suspendă derularea automată pe durata audiției. La pauză, final sau eroare, temporizatorul se poate relua cu același interval, cu respectarea regulilor de vizibilitate, focus și mișcare redusă. Săgețile și glisarea rămân disponibile.

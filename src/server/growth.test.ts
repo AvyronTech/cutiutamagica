@@ -1340,6 +1340,27 @@ describe("growth and commerce integration", () => {
     const now = new Date("2026-12-11T12:00:00Z");
     const all = await readDashboardOrderTrend(db, 7, "all", now);
     expect(all.rows).toHaveLength(2);
+    add(
+      "prev-before",
+      "channel_website",
+      "RON",
+      "confirmed",
+      "cash_on_delivery",
+      "2026-12-04T11:59:59Z",
+    );
+    add(
+      "prev-after",
+      "channel_website",
+      "RON",
+      "confirmed",
+      "cash_on_delivery",
+      "2026-12-04T12:00:01Z",
+    );
+    const compared = await readDashboardOrderTrend(db, 7, "website", now);
+    expect(compared.previousRows).toMatchObject([{ day: "2026-12-04", registered: 1 }]);
+    expect(compared.rows).toHaveLength(1);
+    expect((await readDashboardOrderTrend(db, 7, "marketplaces", now)).previousRows).toEqual([]);
+    sql.exec("DELETE FROM orders WHERE id IN ('prev-before','prev-after')");
     expect(all.rows.find((r) => r.currency === "RON")).toMatchObject({
       registered: 2,
       cancelled: 1,
