@@ -407,9 +407,12 @@ async function getState(request: Request, env: Env): Promise<Response> {
          END`,
     ).all(),
     env.DB.prepare(
-      `SELECT id, provider, account_type, label, capabilities_json, status, last_synced_at
-         FROM social_accounts
-         WHERE provider IN ('facebook', 'instagram', 'tiktok')
+      `SELECT a.id, a.provider, a.account_type, a.label, a.capabilities_json,
+           CASE WHEN a.status='active' AND (c.status IS NOT 'active' OR c.verified_at IS NULL
+             OR NULLIF(a.external_account_id,'') IS NULL OR (c.expires_at IS NOT NULL AND COALESCE(julianday(c.expires_at),0)<=julianday('now')))
+             THEN 'setup_required' ELSE a.status END AS status, a.last_synced_at
+         FROM social_accounts a JOIN social_api_connections c ON c.account_id=a.id
+         WHERE a.provider IN ('facebook','instagram','threads')
          ORDER BY provider, account_type`,
     ).all(),
     env.DB.prepare(

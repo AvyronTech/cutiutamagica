@@ -3,6 +3,7 @@ import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import {
+  listAdminNotifications,
   createAdminOrder,
   getAdminDashboardData,
   findAdminOrder,
@@ -587,6 +588,72 @@ describe("overview order and channel integrity", () => {
     expect(after.channels.some((row) => row.code === "esteto")).toBe(false);
     expect(after.channels.reduce((sum, row) => sum + row.ordersCount, 0)).toBe(
       after.stats.ordersTotal,
+    );
+  });
+});
+
+describe("connector notifications", () => {
+  it("requires evidence for resolved alerts and preserves the audit trail", async () => {
+    const db = database();
+    const id = seedOrder("website", "product_hp_keeper");
+    sqlite.exec(`DELETE FROM admin_notifications;
+ INSERT INTO admin_notifications(id,title,message,notification_type,entity_type,entity_id,created_at) VALUES
+ ('sameday-sync:test','sync','test','integration','integration','sameday','2026-01-01'),
+ ('invoice-workflow/issue/${id}','issue','test','integration','order','${id}','2026-01-01'),
+ ('invoice-workflow/email/${id}','email','test','integration','order','${id}','2026-01-01'),
+ ('sameday-cod-check/${id}','cod','test','payment','order','${id}','2026-01-01');
+ INSERT INTO invoices(id,order_id,status) VALUES('inv','${id}','draft');
+ INSERT INTO order_invoice_workflows(order_id,trigger_event,status,invoice_id) VALUES('${id}','delivery','review','inv');
+ UPDATE orders SET payment_status='paid',paid_bani=total_bani WHERE id='${id}';
+ INSERT OR REPLACE INTO operational_settings(key,updated_at,value_json) VALUES('sameday.status_sync','2026-02-01','{"end":1800000001,"checkedAt":1800000000,"lastError":"error"}');`);
+    expect(await listAdminNotifications(db)).toHaveLength(4);
+    sqlite.exec(`UPDATE invoices SET status='issued' WHERE id='inv';
+ UPDATE order_invoice_workflows SET status='issued' WHERE invoice_id='inv';
+ UPDATE operational_settings SET value_json=json_set(value_json,'$.lastError',NULL) WHERE key='sameday.status_sync';
+ INSERT INTO payment_attempts(id,order_id,provider,payment_method,idempotency_key,status,amount_bani,currency)
+ VALUES('pay','${id}','courier_cod','cash_on_delivery','pay','captured',10000,'RON');`);
+    expect((await listAdminNotifications(db)).map((n) => n.title)).toEqual(["email"]);
+    expect(
+      sqlite
+        .prepare(
+          "SELECT COUNT(*) AS n FROM admin_notifications WHERE dismissed_at IS NULL AND read_at IS NULL",
+        )
+        .get()?.n,
+    ).toBe(4);
+  });
+
+  it("ranks reminders before pagination and never folds unrelated orders or revives dismissed copies", async () => {
+    const db = database();
+    sqlite.exec(`DELETE FROM admin_notifications;
+ INSERT INTO admin_notifications(id,title,message,notification_type,entity_type,entity_id,created_at,deduplication_key,expires_at) VALUES
+ ('old','old','msg','integration','ai_agent','agent_marketing_orders','2026-01-01','marketing-agent:gsc_credential_unverified:2026-01-01',NULL),
+ ('new','new','msg','integration','ai_agent','agent_marketing_orders','2026-01-02','marketing-agent:gsc_credential_unverified:2026-01-02',NULL),
+ ('social','new','msg','integration','ai_agent','agent_marketing_orders','2026-01-03','marketing-agent:social_connector_unverified:2026-01-03',NULL),
+ ('expired','expired','msg','integration','ai_agent','agent_marketing_orders','2026-01-05',NULL,'2026-01-06'),
+ ('a','order','msg','order',NULL,NULL,'2025-01-01',NULL,NULL),
+ ('b','order','msg','order',NULL,NULL,'2025-01-02',NULL,NULL)`);
+    const rows = await listAdminNotifications(db, 4);
+    expect(rows.map((r) => r.id)).toEqual(["social", "new", "b", "a"]);
+    expect(rows.slice(0, 2).map((r) => r.actionUrl)).toEqual(["/admin/social", "/admin/accounts"]);
+    sqlite.exec("UPDATE admin_notifications SET dismissed_at='2026-01-03' WHERE id='new'");
+    expect((await listAdminNotifications(db)).map((r) => r.id)).toEqual(["social", "b", "a"]);
+  });
+  it("keeps an unverified browser connection blocked and retires only the resolved alert", async () => {
+    const { processMarketingAgentMonitoring: run } =
+      await import("../services/marketing-agent-monitor");
+    const db = database();
+    sqlite.exec("UPDATE account_connections SET status='active' WHERE provider='metricool'");
+    const now = new Date(Date.now() - 4 * 3600000);
+    await run(db, now);
+    const active = async () => (await listAdminNotifications(db)).map((n) => n.actionUrl);
+    expect(await active()).toEqual(expect.arrayContaining(["/admin/social", "/admin/accounts"]));
+    sqlite.exec(
+      "INSERT INTO integration_credentials(provider,ciphertext,iv,updated_at,check_status) VALUES('google','test','test','2026-01-01','verified')",
+    );
+    await run(db, new Date(now.getTime() + 7200000));
+    expect(await active()).not.toContain("/admin/accounts");
+    expect(await active()).toEqual(
+      expect.arrayContaining(["/admin/social", "/admin/traffic-sources"]),
     );
   });
 });

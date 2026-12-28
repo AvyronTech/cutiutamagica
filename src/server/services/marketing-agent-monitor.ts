@@ -93,12 +93,12 @@ const blockerCopy: Record<MarketingAgentBlocker, { title: string; message: strin
   social_connector_unverified: {
     title: "Conectorii sociali necesită verificare",
     message:
-      "Sesiunea browser Metricool nu este un conector backend. Verifică identitatea și starea exactă înaintea oricărei publicări.",
+      "Verifică identitatea și accesul API în Rețele sociale și postări. Sesiunea Metricool din browser nu acordă acces serverului.",
   },
   gsc_credential_unverified: {
     title: "Accesul GSC nu este verificat intern",
     message:
-      "Proprietatea este fixată la sc-domain:cutiutamagica.eu, dar tokenul Google readonly nu este confirmat în Seiful de conturi.",
+      "În Seiful de conturi, verifică accesul Google de citire la sc-domain:cutiutamagica.eu. Apoi importă datele din Surse de trafic.",
   },
   gsc_data_stale: {
     title: "Datele GSC trebuie reîmprospătate",
@@ -155,12 +155,16 @@ export async function processMarketingAgentMonitoring(db: D1Database, now = new 
     unverifiedScheduled,
   ] = await Promise.all([
     db
-      .prepare("SELECT COUNT(*) AS total FROM social_accounts WHERE status = 'active'")
+      .prepare(
+        "SELECT COUNT(*) AS total FROM social_accounts a JOIN social_api_connections c ON c.account_id=a.id WHERE a.status='active' AND c.status='active' AND c.verified_at IS NOT NULL AND NULLIF(a.external_account_id,'') IS NOT NULL AND (c.expires_at IS NULL OR julianday(c.expires_at)>julianday('now'))",
+      )
       .first<{ total: number }>(),
     db
       .prepare(
         `SELECT COUNT(*) AS total FROM account_connections
-           WHERE owner = 'cutiuta_magica' AND provider = 'metricool' AND status = 'active'`,
+           WHERE owner = 'cutiuta_magica' AND provider = 'metricool' AND status = 'active'
+             AND auth_method IN ('oauth','api_key','service_token') AND last_verified_at IS NOT NULL
+             AND (expires_at IS NULL OR julianday(expires_at)>julianday('now'))`,
       )
       .first<{ total: number }>(),
     db
@@ -217,7 +221,10 @@ export async function processMarketingAgentMonitoring(db: D1Database, now = new 
            id, notification_type, severity, title, message, entity_type, entity_id,
            deduplication_key, action_url, created_at, expires_at
          ) VALUES (?1, 'integration', 'warning', ?2, ?3, 'ai_agent',
-           'agent_marketing_orders', ?4, '/admin/ai', ?5, ?6)`,
+           'agent_marketing_orders', ?4, ?7, ?5, ?6)
+           ON CONFLICT(deduplication_key) DO UPDATE SET expires_at=excluded.expires_at,
+             created_at=excluded.created_at,read_at=NULL,action_url=excluded.action_url,message=excluded.message
+           WHERE admin_notifications.dismissed_at IS NULL AND admin_notifications.expires_at<=excluded.created_at`,
       )
       .bind(
         crypto.randomUUID(),
@@ -226,6 +233,13 @@ export async function processMarketingAgentMonitoring(db: D1Database, now = new 
         `marketing-agent:${blocker}:${bucharestDay(now)}`,
         createdAt,
         expiry,
+        blocker === "gsc_credential_unverified"
+          ? "/admin/accounts"
+          : blocker === "gsc_data_stale"
+            ? "/admin/traffic-sources"
+            : blocker === "failed_operations"
+              ? "/admin/ai"
+              : "/admin/social",
       );
   });
 
@@ -243,6 +257,23 @@ export async function processMarketingAgentMonitoring(db: D1Database, now = new 
         JSON.stringify({ operation: "flow_monitor", settings }),
         JSON.stringify({ snapshot, blockers, expiredApprovals, externalCalls: 0 }),
         createdAt,
+      ),
+    db
+      .prepare(
+        `UPDATE admin_notifications SET expires_at=?1
+      WHERE entity_type='ai_agent' AND entity_id='agent_marketing_orders'
+      AND dismissed_at IS NULL AND expires_at>?1
+      AND deduplication_key GLOB 'marketing-agent:*:????-??-??'
+      AND substr(deduplication_key,17,length(deduplication_key)-27)
+        IN (SELECT value FROM json_each(?2))`,
+      )
+      .bind(
+        createdAt,
+        JSON.stringify(
+          Object.keys(blockerCopy).filter(
+            (key) => !blockers.includes(key as MarketingAgentBlocker),
+          ),
+        ),
       ),
     ...notificationStatements,
   ]);

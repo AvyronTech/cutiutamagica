@@ -1781,6 +1781,40 @@ describe("growth and commerce integration", () => {
       }),
     );
   });
+  it("checks only the store GSC domain and rejects unrelated or unverified properties", async () => {
+    const { db, sql, actor } = database();
+    const env = { DB: db, INTEGRATION_ENCRYPTION_KEY: btoa("a".repeat(32)) } as CommerceEnv;
+    await storeCredential(env, "google", "test-value", actor);
+    const request = vi.fn();
+    vi.stubGlobal("fetch", request);
+    const siteUrl = "sc-domain:cutiutamagica.eu";
+    const state = () =>
+      sql
+        .prepare("SELECT status FROM account_connections WHERE id='account_gsc_cutiuta_magica'")
+        .get()?.status;
+    for (const payload of [
+      { siteUrl: "sc-domain:other.example", permissionLevel: "siteOwner" },
+      { siteUrl, permissionLevel: "siteUnverifiedUser" },
+      {},
+    ]) {
+      request.mockResolvedValueOnce(Response.json(payload));
+      expect((await checkConnection(env, "google")).ok).toBe(false);
+      expect(state()).toBe("degraded");
+    }
+    request.mockResolvedValueOnce(
+      Response.json({ siteUrl, permissionLevel: "siteRestrictedUser" }),
+    );
+    expect((await checkConnection(env, "google")).ok).toBe(true);
+    expect(state()).toBe("active");
+    expect(
+      request.mock.calls.every(
+        ([url]) =>
+          url === "https://www.googleapis.com/webmasters/v3/sites/sc-domain%3Acutiutamagica.eu",
+      ),
+    ).toBe(true);
+    await storeCredential(env, "google", "replacement", actor);
+    expect(state()).toBe("setup_required");
+  });
   it("encrypts credentials and binds ciphertext to its provider", async () => {
     const { db, sql, actor } = database();
     const env = { DB: db, INTEGRATION_ENCRYPTION_KEY: btoa("a".repeat(32)) } as CommerceEnv;

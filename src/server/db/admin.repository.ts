@@ -1,3 +1,4 @@
+import { visibleNotifications } from "./visible-notifications";
 import { orderExtraDetailsFields } from "./order-extra-details";
 import { getAdminShippingSummary } from "@/server/services/shipping-insights";
 import { registeredOrderSql, saleOrderSql } from "../services/commerce-scope";
@@ -876,9 +877,14 @@ export async function listAdminNotifications(
   const result = await db
     .prepare(
       `
-    SELECT id, notification_type, severity, title, message, action_url, created_at, read_at
-    FROM admin_notifications
-    WHERE dismissed_at IS NULL
+    SELECT id, notification_type, severity, title, message,
+      CASE
+        WHEN deduplication_key GLOB 'marketing-agent:gsc_credential_unverified:*' THEN '/admin/accounts'
+        WHEN deduplication_key GLOB 'marketing-agent:gsc_data_stale:*' THEN '/admin/traffic-sources'
+        WHEN deduplication_key GLOB 'marketing-agent:social_connector_unverified:*'
+          OR deduplication_key GLOB 'marketing-agent:schedule_state_unverified:*' THEN '/admin/social'
+        ELSE action_url END AS action_url, created_at, read_at
+    FROM ${visibleNotifications}
     ORDER BY read_at IS NULL DESC, created_at DESC
     LIMIT ?1
   `,

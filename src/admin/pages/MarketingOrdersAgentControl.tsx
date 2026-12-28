@@ -485,7 +485,7 @@ export default function MarketingOrdersAgentControl() {
           <Activity className="h-4 w-4 text-emerald-300" />
           <p className="mt-3 text-sm font-medium text-white">Conectori sociali</p>
           <p className="mt-1 text-xs text-slate-500">
-            {activeSocial}/{data.socialAccounts.length} activi · accesul live nu este încă acordat
+            {activeSocial}/{data.socialAccounts.length} activi · Facebook, Instagram și Threads
           </p>
         </div>
       </div>
@@ -1070,8 +1070,7 @@ export default function MarketingOrdersAgentControl() {
       {data.socialAccounts.every((account) => account.status !== "active") && (
         <div className="flex items-start gap-2 rounded-lg border border-amber-400/20 bg-amber-400/8 p-3 text-xs text-amber-100/80">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
-          Pentru publicare viitoare vor fi necesare accesuri oficiale Meta și TikTok. Contul Google
-          nu înlocuiește aceste autorizări.
+          Verifică accesul API în Rețele sociale și postări înaintea oricărei publicări.
         </div>
       )}
     </section>
