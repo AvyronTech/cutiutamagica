@@ -1647,6 +1647,10 @@ describe("growth and commerce integration", () => {
     expect(
       sql.prepare("SELECT COUNT(*) AS count,SUM(value) AS total FROM traffic_daily_metrics").get(),
     ).toMatchObject({ count: 2, total: 35 });
+    fetchMock.mockImplementationOnce(async () => Response.json({ rows: [] }));
+    expect(await syncTraffic(env, "ga4")).toMatchObject({ days: 0, count: 0, updatedAt: null });
+    fetchMock.mockImplementationOnce(async () => Response.json({ rowCount: 2, rows: [] }));
+    await expect(syncTraffic(env, "ga4")).rejects.toThrow();
     fetchMock.mockImplementation(() =>
       Promise.resolve(new Response("Unauthorized", { status: 401 })),
     );
@@ -1654,6 +1658,77 @@ describe("growth and commerce integration", () => {
     expect(sql.prepare("SELECT COUNT(*) AS count FROM traffic_daily_metrics").get()).toMatchObject({
       count: 2,
     });
+  });
+  it("imports final search days across the full board, preserving measured zeroes and rejecting duplicate days", async () => {
+    const { db, sql, actor } = database();
+    const site = "sc-domain:cutiutamagica.eu";
+    await saveSetting(db, "traffic", { gscProperty: site }, actor);
+    const day = (offset: number) =>
+      new Date(Date.now() - offset * 86400000).toISOString().slice(0, 10);
+    const daily = Array.from({ length: 87 }, (_, index) => ({
+      keys: [day(89 - index)],
+      clicks: index % 3,
+      impressions: 10,
+      position: 1.75,
+    }));
+    const request = vi.fn(async (_url: string, _init: RequestInit) =>
+      Response.json({ rows: daily }),
+    );
+    vi.stubGlobal("fetch", request);
+    const env = { DB: db, GOOGLE_ACCESS_TOKEN: "test" } as CommerceEnv;
+    expect(await syncTraffic(env, "gsc")).toMatchObject({
+      days: 87,
+      firstDay: day(89),
+      lastDay: day(3),
+    });
+    expect(JSON.parse(String(request.mock.calls[0][1].body))).toMatchObject({
+      startDate: day(89),
+      endDate: day(1),
+      dataState: "final",
+    });
+    expect(sql.prepare("SELECT COUNT(*) count FROM traffic_daily_metrics").get()?.count).toBe(348);
+    daily.splice(1);
+    daily[0].clicks = 7;
+    await syncTraffic(env, "gsc");
+    daily.push(daily[0]);
+    await expect(syncTraffic(env, "gsc")).rejects.toThrow("duplicate");
+    const board = await readStatisticsBoard(db, 90);
+    expect(board.imports).toHaveLength(174);
+    expect(board.imports.find((r) => r.day === day(89) && r.metric === "clicks")?.value).toBe(7);
+    expect(board.imports.some((r) => r.value === 0)).toBe(true);
+    expect(board.trafficUpdates[0]).toMatchObject({ source: "gsc", lastDay: day(3) });
+    const { credentialStatuses } = await import("./services/growth-settings");
+    expect((await credentialStatuses(env)).find((row) => row.provider === "google")).toMatchObject({
+      configured: true,
+      status: "verified",
+    });
+  });
+  it("renews Google reporting access server-side without reusing customer login or changing GSC on a GA4 error", async () => {
+    const { db, sql, actor } = database();
+    await saveSetting(db, "traffic", { gaPropertyId: "12345" }, actor);
+    const request = vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json({
+          access_token: "temporary",
+          scope: "https://www.googleapis.com/auth/analytics.readonly",
+        }),
+      )
+      .mockResolvedValueOnce(new Response("", { status: 403 }));
+    vi.stubGlobal("fetch", request);
+    const env = {
+      DB: db,
+      GOOGLE_TRAFFIC_CLIENT_ID: "reporting",
+      GOOGLE_TRAFFIC_CLIENT_SECRET: "test",
+      GOOGLE_TRAFFIC_REFRESH_TOKEN: "offline",
+    } as CommerceEnv;
+    await expect(syncTraffic(env, "ga4")).rejects.toThrow("403");
+    expect(request.mock.calls[0][0]).toBe("https://oauth2.googleapis.com/token");
+    expect(request.mock.calls[0][1].body.get("scope")).toBe(
+      "https://www.googleapis.com/auth/analytics.readonly",
+    );
+    expect(request.mock.calls[1][1].headers.authorization).toBe("Bearer temporary");
+    expect(sql.prepare("SELECT COUNT(*) count FROM traffic_daily_metrics").get()?.count).toBe(0);
   });
   it("reports observed storefront activity separately from missing Google imports", async () => {
     const { db, sql } = database();

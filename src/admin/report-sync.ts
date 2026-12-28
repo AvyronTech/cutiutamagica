@@ -20,7 +20,14 @@ export function affectsReports(key: QueryKey) {
 export function subscribeReportSync(client: QueryClient) {
   const invalidate = () => {
     void Promise.all(
-      ["analytics", "statistics", "traffic", "billing-activity", "courier-activity"].map((name) =>
+      [
+        "analytics",
+        "statistics",
+        "statistics-board",
+        "traffic",
+        "billing-activity",
+        "courier-activity",
+      ].map((name) =>
         client.invalidateQueries({ queryKey: ["admin", name] }, { cancelRefetch: false }),
       ),
     );
@@ -40,4 +47,21 @@ export function subscribeReportSync(client: QueryClient) {
     mutation();
     query();
   };
+}
+
+// An access failure also changes connection health. Refetch the board even
+// when another source was still loading when this import completed.
+export async function refreshTrafficReports(client: QueryClient, source: "gsc" | "ga4") {
+  const keys = [
+    "growth",
+    "commerce-operations",
+    "integrations",
+    ...(source === "gsc"
+      ? ["seo-audit", "seo-health-monitor", "marketing-orders-agent", "account-vault"]
+      : []),
+    "statistics-board",
+    "analytics",
+    "traffic",
+  ];
+  await Promise.all(keys.map((name) => client.invalidateQueries({ queryKey: ["admin", name] })));
 }

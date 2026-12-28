@@ -1,3 +1,4 @@
+import { googleVerificationQuery } from "@/server/services/growth-settings";
 import { safeErrorMetadata } from "@/server/security/logging";
 import { z } from "zod";
 import { authenticateAdminRequest } from "@/lib/admin-auth";
@@ -457,11 +458,7 @@ async function getState(request: Request, env: Env): Promise<Response> {
            ORDER BY last_imported_at DESC
            LIMIT 10`,
     ).all(),
-    env.DB.prepare(
-      `SELECT checked_at, check_status
-           FROM integration_credentials
-           WHERE provider = 'google'`,
-    ).first(),
+    env.DB.prepare(googleVerificationQuery).first(),
     env.DB.prepare(
       `SELECT request.id, request.request_type, request.entity_type, request.entity_id,
               request.risk_level, request.summary, request.status, request.created_at,

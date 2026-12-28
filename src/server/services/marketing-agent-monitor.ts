@@ -1,3 +1,5 @@
+import { googleVerificationQuery } from "./growth-settings";
+
 type MonitorSettings = {
   enabled: boolean;
   intervalMinutes: number;
@@ -167,9 +169,7 @@ export async function processMarketingAgentMonitoring(db: D1Database, now = new 
              AND (expires_at IS NULL OR julianday(expires_at)>julianday('now'))`,
       )
       .first<{ total: number }>(),
-    db
-      .prepare("SELECT check_status FROM integration_credentials WHERE provider = 'google'")
-      .first<{ check_status: string }>(),
+    db.prepare(googleVerificationQuery).first<{ check_status: string }>(),
     db
       .prepare(
         `SELECT MAX(imported_at) AS last_imported_at FROM traffic_daily_metrics

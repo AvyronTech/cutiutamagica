@@ -9,6 +9,8 @@ import {
   ShoppingBag,
   Sparkles,
   UserRoundCheck,
+  UserRoundPlus,
+  RotateCcw,
   Users,
 } from "lucide-react";
 import { useContext, useEffect, useRef, useState, type FormEvent } from "react";
@@ -19,7 +21,13 @@ import {
   getAdminCustomers,
   updateAdminCustomerAccount,
 } from "@/lib/customer-admin.functions";
-import type { AccountStatus, CustomerScope } from "@/server/db/customer-admin.repository";
+import type {
+  AccountStatus,
+  CustomerScope,
+  CustomerSegment,
+  DirectorySort,
+  DirectoryFilter,
+} from "@/server/db/customer-admin.repository";
 
 type Detail = Awaited<ReturnType<typeof getAdminCustomerDetail>>;
 const money = (bani: number, currency: string) =>
@@ -34,18 +42,15 @@ const date = (value: string | null) =>
 const field =
   "mt-1 min-h-10 w-full rounded-lg border border-slate-600 bg-slate-950/60 px-3 text-sm text-white";
 const scopes = [
+  { id: "all", label: "Toți clienții", note: "Fișe distincte", icon: Users },
+  { id: "both", label: "Cont și comenzi", note: "Au plasat comenzi", icon: UserRoundCheck },
   {
-    id: "orders",
-    label: "Clienți cu comenzi",
-    note: "Cumpărători cu sau fără cont",
+    id: "guests",
+    label: "Comenzi fără cont",
+    note: "Cumpărători fără cont asociat",
     icon: ShoppingBag,
   },
-  {
-    id: "registered",
-    label: "Clienți înregistrați",
-    note: "Conturi de magazin, inclusiv fără comenzi",
-    icon: UserRoundCheck,
-  },
+  { id: "prospects", label: "Cont fără comenzi", note: "Încă nu au comandat", icon: UserRoundPlus },
 ] as const;
 const paymentLabels: Record<string, string> = {
   paid: "Plătită",
@@ -353,26 +358,28 @@ function CustomerDetail({
 
 export default function Customers() {
   const load = useServerFn(getAdminCustomers);
-  const [scope, setScope] = useState<CustomerScope>("orders");
+  const [scope, setScope] = useState<CustomerSegment>("all");
+  const [filter, setFilter] = useState<DirectoryFilter>("any");
+  const [sort, setSort] = useState<DirectorySort>("activity");
   const [searchDraft, setSearchDraft] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
   const rowFocus = useRef<HTMLButtonElement | null>(null);
   const query = useQuery({
-    queryKey: ["admin", "customers", scope, page, search],
-    queryFn: () => load({ data: { scope, page, search } }),
+    queryKey: ["admin", "customers", scope, page, search, filter, sort],
+    queryFn: () => load({ data: { scope, page, search, filter, sort } }),
     staleTime: 30_000,
   });
   const summary = query.data?.summary;
   const selectedScope = scopes.find((item) => item.id === scope)!;
-  function selectScope(next: CustomerScope) {
-    if (next === scope) return;
-    setScope(next);
+  function reset() {
+    setScope("all");
     setSearch("");
     setSearchDraft("");
-    setPage(0);
-    setSelected(null);
+    setFilter("any");
+    setSort("activity");
+    changePage(0);
   }
   function changePage(next: number) {
     setPage(next);
@@ -383,88 +390,134 @@ export default function Customers() {
     setSearch(searchDraft.trim());
     changePage(0);
   }
-  const metrics =
-    scope === "registered"
-      ? [
-          ["Conturi înregistrate", summary?.registered],
-          ["În ultimele 30 zile", summary?.recent],
-          ["Cu comenzi", summary?.registeredWithOrders],
-          ["Conturi blocate", summary?.blocked],
-        ]
-      : [
-          ["Clienți cu comenzi", summary?.orderClients],
-          ["Conturi cu comenzi", summary?.registeredWithOrders],
-        ];
+  const count = summary?.[scope];
   return (
     <div className="space-y-4 text-slate-200">
-      <header className="space-y-4 rounded-2xl border border-white/10 bg-gradient-to-br from-slate-800 to-slate-900 p-4 sm:p-6">
-        <h1 className="flex items-center gap-2 text-xl font-semibold text-white sm:text-2xl">
-          <Users size={21} className="text-cyan-200" aria-hidden /> Clienți
-        </h1>
-        <div role="group" aria-label="Tipul clienților" className="grid gap-2 sm:grid-cols-2">
+      <header className="space-y-4 rounded-2xl border border-white/10 bg-gradient-to-br from-slate-800 to-slate-900 p-3 sm:p-5">
+        <div className="flex items-center justify-between gap-2">
+          <h1 className="flex items-center gap-2 text-xl font-semibold text-white sm:text-2xl">
+            <Users size={21} className="text-cyan-200" aria-hidden /> Clienți
+          </h1>
+          <button
+            type="button"
+            className="inline-flex min-h-10 items-center gap-2 text-xs text-cyan-200 hover:underline"
+            onClick={reset}
+          >
+            <RotateCcw size={14} />
+            Resetează
+          </button>
+        </div>
+        <div
+          role="group"
+          aria-label="Categorie client"
+          className="grid grid-cols-2 gap-2 lg:grid-cols-4"
+        >
           {scopes.map(({ id, label, note, icon: Icon }) => (
             <button
-              key={id}
               type="button"
-              onClick={() => selectScope(id)}
+              key={id}
+              onClick={() => {
+                setScope(id);
+                changePage(0);
+              }}
               aria-pressed={scope === id}
-              className={`flex min-h-16 items-center gap-3 rounded-xl border px-3 py-2 text-left sm:px-4 ${scope === id ? "border-cyan-300/55 bg-cyan-300/10 text-cyan-100" : "border-slate-700 bg-slate-950/30 text-slate-200 hover:bg-slate-800"}`}
+              className={`min-w-0 rounded-xl border p-3 text-left transition-colors ${scope === id ? "border-cyan-300/70 bg-cyan-300/10 text-cyan-100" : "border-slate-700 bg-slate-950/40 text-slate-200 hover:border-slate-500"}`}
             >
-              <Icon size={20} aria-hidden className="shrink-0" />
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold sm:text-base">{label}</span>
-                <small className="block text-xs text-slate-300">{note}</small>
+              <span className="flex items-center justify-between gap-2">
+                <Icon
+                  size={18}
+                  className={scope === id ? "text-cyan-200" : "text-slate-400"}
+                  aria-hidden
+                />
+                <strong className="text-xl tabular-nums sm:text-2xl">
+                  {summary?.[id]?.toLocaleString("ro-RO") ?? "—"}
+                </strong>
               </span>
-              <strong className="text-base tabular-nums">
-                {(id === "registered"
-                  ? summary?.registered
-                  : summary?.orderClients
-                )?.toLocaleString("ro-RO") ?? "—"}
-              </strong>
+              <span className="mt-2 block text-sm font-semibold">{label}</span>
+              <span className="mt-1 hidden text-xs text-slate-400 sm:block">{note}</span>
             </button>
           ))}
         </div>
-      </header>
-      <dl className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-        {metrics.map(([label, amount]) => (
-          <div key={label} className="rounded-xl border border-slate-700 bg-slate-900/50 p-3">
-            <dt className="text-xs text-slate-400">{label}</dt>
-            <dd className="mt-1 text-lg font-semibold tabular-nums text-white">
-              {amount?.toLocaleString("ro-RO") ?? "—"}
-            </dd>
-          </div>
-        ))}
-      </dl>
-      <section
-        aria-label={selectedScope.label}
-        className="overflow-hidden rounded-xl border border-slate-700 bg-slate-900/70"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-700 p-3 sm:p-4">
-          <h2 className="text-base font-semibold text-white">{selectedScope.label}</h2>
-          <form
-            onSubmit={searchDirectory}
-            role="search"
-            className="flex w-full min-w-0 gap-2 sm:max-w-sm"
-          >
-            <label className="relative min-w-0 flex-1">
-              <span className="sr-only">Caută după nume, e-mail sau telefon</span>
-              <Search size={16} className="absolute left-3 top-3 text-slate-500" />
+        <div className="grid gap-3 md:grid-cols-[minmax(0,1.35fr)_1fr_1fr]">
+          <form onSubmit={searchDirectory} role="search" className="flex min-w-0 items-end gap-2">
+            <label className="min-w-0 flex-1 text-xs text-slate-300">
+              Caută în listă
               <input
                 type="search"
                 value={searchDraft}
-                onChange={(event) => setSearchDraft(event.target.value)}
+                onChange={(event) => {
+                  setSearchDraft(event.target.value);
+                  if (!event.target.value) {
+                    setSearch("");
+                    changePage(0);
+                  }
+                }}
                 maxLength={80}
-                placeholder="Nume, e-mail sau telefon"
-                className="min-h-10 w-full rounded-lg border border-slate-600 bg-slate-950/50 pl-9 pr-2 text-sm text-white"
+                placeholder="Nume, e-mail, telefon"
+                className={field}
               />
             </label>
             <button
               type="submit"
-              className="rounded-lg border border-slate-600 px-3 text-sm text-slate-200"
+              className="grid size-10 shrink-0 place-items-center rounded-lg border border-cyan-300/40 bg-cyan-300/10 text-cyan-100"
+              aria-label="Caută"
             >
-              Caută
+              <Search size={16} />
             </button>
           </form>
+          <label className="min-w-0 text-xs text-slate-300">
+            Filtru suplimentar
+            <select
+              className={field}
+              value={filter}
+              onChange={(event) => {
+                setFilter(event.target.value as DirectoryFilter);
+                changePage(0);
+              }}
+            >
+              <option value="any">Toate fișele</option>
+              <option value="returning">2+ comenzi valide</option>
+              <option value="recent">Cont nou · 30 zile</option>
+              <option value="active">Cont activ</option>
+              <option value="blocked">Cont blocat</option>
+            </select>
+          </label>
+          <label className="min-w-0 text-xs text-slate-300">
+            Ordonează după
+            <select
+              className={field}
+              value={sort}
+              onChange={(event) => {
+                setSort(event.target.value as DirectorySort);
+                changePage(0);
+              }}
+            >
+              <option value="activity">Activitate recentă</option>
+              <option value="orders">Comenzi valide ↓</option>
+              <option value="registration">Data înregistrării ↓</option>
+              <option value="name">Nume A–Z</option>
+            </select>
+          </label>
+        </div>
+        <p className="text-xs leading-relaxed text-slate-400">
+          Categoriile includ comenzile plasate, chiar dacă ulterior au fost anulate. Comenzile
+          valide exclud anulările. Ciornele și încercările de plată cu cardul rămase în așteptare
+          sunt excluse.
+        </p>
+      </header>
+      <section
+        aria-label={selectedScope.label}
+        className="overflow-hidden rounded-xl border border-slate-700 bg-slate-900/70"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 p-3 sm:px-4">
+          <h2 className="text-base font-semibold text-white">{selectedScope.label}</h2>
+          <span role="status" className="text-xs tabular-nums text-slate-300">
+            {count === undefined
+              ? "…"
+              : count === 0
+                ? "0 rezultate"
+                : `${page * 40 + 1}–${Math.min(count, (page + 1) * 40)} din ${count}`}
+          </span>
         </div>
         {query.isError && (
           <p role="alert" className="p-4 text-sm text-rose-200">
@@ -484,9 +537,10 @@ export default function Customers() {
         )}
         <div className="divide-y divide-slate-700">
           {query.data?.customers.map((entry) => {
-            const open = selected === entry.id;
+            const key = entry.scope + ":" + entry.id;
+            const open = selected === key;
             return (
-              <article key={entry.id}>
+              <article key={key}>
                 <h3>
                   <button
                     type="button"
@@ -494,7 +548,7 @@ export default function Customers() {
                     aria-controls={open ? `client-detail-${entry.id}` : undefined}
                     onClick={(event) => {
                       rowFocus.current = event.currentTarget;
-                      setSelected(open ? null : entry.id);
+                      setSelected(open ? null : key);
                     }}
                     className="flex min-h-16 w-full items-center gap-2 p-3 text-left hover:bg-white/5 sm:px-4"
                   >
@@ -506,16 +560,33 @@ export default function Customers() {
                         {entry.email || entry.phone || "Fără date de contact"}
                       </span>
                     </span>
-                    <span className="text-right text-xs text-slate-300">
-                      <span className="block tabular-nums">{entry.orders} comenzi</span>
-                      <span className="block text-slate-400">
-                        {scope === "registered"
-                          ? entry.accountStatus === "blocked"
-                            ? "Blocat"
-                            : `Din ${date(entry.accountCreatedAt)}`
+                    <span className="flex flex-col items-end gap-1 text-xs sm:flex-row sm:items-center sm:gap-5">
+                      <span
+                        className={`rounded-md px-2 py-1 font-medium ${entry.accountStatus === "blocked" ? "bg-rose-400/10 text-rose-200" : entry.accountId ? "bg-emerald-400/10 text-emerald-200" : "bg-slate-700/50 text-slate-300"}`}
+                      >
+                        {entry.accountStatus === "blocked"
+                          ? "Cont blocat"
                           : entry.accountId
-                            ? "Cu cont"
+                            ? "Cont activ"
                             : "Fără cont"}
+                      </span>
+                      <span className="text-right tabular-nums sm:min-w-32">
+                        <span className="block text-slate-200">
+                          {entry.orders === 0
+                            ? "Fără comenzi"
+                            : entry.orders === 1
+                              ? "1 comandă"
+                              : entry.orders + " comenzi"}
+                        </span>
+                        {entry.orders > entry.validOrders && (
+                          <span className="block text-amber-200">{entry.validOrders} valide</span>
+                        )}
+                      </span>
+                      <span className="text-right text-[11px] text-slate-400 sm:min-w-28">
+                        <span className="hidden sm:block">
+                          {entry.orders ? "Ultima comandă" : "Înregistrare"}
+                        </span>
+                        {date(entry.lastOrderAt ?? entry.accountCreatedAt)}
                       </span>
                     </span>
                     <ChevronDown
@@ -527,7 +598,7 @@ export default function Customers() {
                 </h3>
                 {open && (
                   <CustomerDetail
-                    scope={scope}
+                    scope={entry.scope}
                     id={entry.id}
                     close={() => {
                       setSelected(null);

@@ -483,7 +483,11 @@ export async function getAdminCommerceOperations(db: D1Database): Promise<AdminC
     db.prepare("SELECT * FROM shipping_policy_configs WHERE code = 'RO_STANDARD'"),
     db.prepare("SELECT * FROM financial_accounts ORDER BY provider, account_type, currency"),
     db.prepare(
-      `SELECT source,MAX(imported_at) AS last_sync FROM traffic_daily_metrics GROUP BY source`,
+      `SELECT source,MAX(imported_at) AS last_sync FROM traffic_daily_metrics
+       WHERE source NOT IN ('gsc','ga4') OR property_id=(
+        SELECT json_extract(value_json,CASE WHEN source='gsc' THEN '$.gscProperty' ELSE '$.gaPropertyId' END)
+        FROM operational_settings WHERE key='traffic'
+       ) GROUP BY source`,
     ),
   ]);
   const entity = results[0].results[0] ?? {};

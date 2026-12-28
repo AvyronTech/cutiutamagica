@@ -13,10 +13,16 @@ const scope = z.enum(["orders", "registered"]);
 const status = z.enum(["active", "blocked"]);
 const id = z.string().min(1).max(128);
 
-export const getAdminCustomers = createServerFn({ method: "GET" })
+export const getAdminCustomers = createServerFn({ method: "POST" })
   .middleware([requireAdminAuth])
   .validator(
-    z.object({ scope, page: z.number().int().min(0).max(1000), search: z.string().trim().max(80) }),
+    z.object({
+      scope: z.enum(["all", "both", "guests", "prospects"]),
+      filter: z.enum(["any", "returning", "recent", "blocked", "active"]),
+      sort: z.enum(["activity", "orders", "registration", "name"]),
+      page: z.number().int().min(0).max(1000),
+      search: z.string().trim().max(80),
+    }),
   )
   .handler(({ context, data }) => {
     assertPermission(context.admin, "customers.read");

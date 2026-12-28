@@ -1,7 +1,8 @@
 import { z } from "zod";
+import { analyticsPeriod } from "@/lib/analytics-report";
 import { trafficSettingsSchema, type CredentialProvider } from "@/lib/growth-contracts";
 import { checkoutSettingsSchema } from "@/lib/checkout-settings";
-import { credential, readSetting } from "./growth-settings";
+import { credential, readSetting, hasGoogleTrafficRefresh } from "./growth-settings";
 import {
   fetchWithTimeout,
   readProviderJson,
@@ -10,6 +11,42 @@ import {
 import { verifyStripeMerchantAccount } from "@/server/integrations/stripe";
 import { verifyOblioSetup } from "@/server/integrations/oblio";
 
+// Separate Worker secrets from customer sign-in. Never persist an access token
+// issued for a sync, and request only the read permission for the chosen report.
+async function googleTrafficToken(env: CommerceEnv, source: "ga4" | "gsc") {
+  if (!hasGoogleTrafficRefresh(env)) return credential(env, "google");
+  const scope =
+    "https://www.googleapis.com/auth/" +
+    (source === "gsc" ? "webmasters.readonly" : "analytics.readonly");
+  const response = await fetchWithTimeout("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    redirect: "manual",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      client_id: env.GOOGLE_TRAFFIC_CLIENT_ID!,
+      client_secret: env.GOOGLE_TRAFFIC_CLIENT_SECRET!,
+      refresh_token: env.GOOGLE_TRAFFIC_REFRESH_TOKEN!,
+      grant_type: "refresh_token",
+      scope,
+    }),
+  });
+  if (!response.ok) {
+    if (source === "gsc" && [400, 401, 403].includes(response.status))
+      await recordConnectionCheck(
+        env,
+        "google",
+        "failed",
+        "Accesul de citire nu a putut fi reînnoit.",
+      );
+    throw new Error("Accesul Google nu a putut fi reînnoit. Verifică autorizarea de citire.");
+  }
+  const data = z
+    .object({ access_token: z.string().min(1), scope: z.string().optional() })
+    .parse(await readProviderJson(response));
+  if (data.scope && !data.scope.split(" ").includes(scope))
+    throw new Error("Permisiunea Google de citire lipsește.");
+  return data.access_token;
+}
 const gscSite = "sc-domain:cutiutamagica.eu";
 const gscAccess = z.object({
   siteUrl: z.literal(gscSite),
@@ -76,7 +113,8 @@ async function recordConnectionCheck(
 }
 
 export async function checkConnection(env: CommerceEnv, provider: CredentialProvider) {
-  const key = await credential(env, provider);
+  const key =
+    provider === "google" ? await googleTrafficToken(env, "gsc") : await credential(env, provider);
   if (!key) throw new Error("Cheia sau tokenul nu este configurat.");
   if (provider === "trendyol") {
     try {
@@ -274,11 +312,12 @@ export async function checkConnection(env: CommerceEnv, provider: CredentialProv
   };
 }
 const gaResponse = z.object({
+  rowCount: z.number().int().nonnegative().optional(),
   rows: z
     .array(
       z.object({
-        dimensionValues: z.array(z.object({ value: z.string() })),
-        metricValues: z.array(z.object({ value: z.string() })),
+        dimensionValues: z.array(z.object({ value: z.string().regex(/^\d{8}$/) })).length(1),
+        metricValues: z.array(z.object({ value: z.string().regex(/^\d+$/) })).length(2),
       }),
     )
     .max(100)
@@ -288,9 +327,9 @@ const gscResponse = z.object({
   rows: z
     .array(
       z.object({
-        keys: z.array(z.string()),
-        clicks: z.number().nonnegative(),
-        impressions: z.number().nonnegative(),
+        keys: z.array(z.iso.date()).length(1),
+        clicks: z.number().int().nonnegative(),
+        impressions: z.number().int().nonnegative(),
         position: z.number().finite().nonnegative().optional(),
       }),
     )
@@ -299,14 +338,16 @@ const gscResponse = z.object({
 });
 export async function syncTraffic(env: CommerceEnv, source: "ga4" | "gsc") {
   const settings = await readSetting(env.DB, "traffic", trafficSettingsSchema);
-  const key = await credential(env, "google");
-  if (!key)
-    throw new Error("Configurează tokenul Google cu acces readonly la proprietățile selectate.");
   const property = source === "ga4" ? settings.gaPropertyId : settings.gscProperty;
   if (!property) throw new Error("Salvează identificatorul proprietății înainte de import.");
-  const now = new Date(),
-    endDate = new Date(now.getTime() - 3 * 86400000).toISOString().slice(0, 10),
-    startDate = new Date(now.getTime() - 30 * 86400000).toISOString().slice(0, 10);
+  const key = await googleTrafficToken(env, source);
+  if (!key)
+    throw new Error("Configurează tokenul Google cu acces readonly la proprietățile selectate.");
+  const now = new Date();
+  // Backfill the largest dashboard range. Yesterday may still be missing
+  // from GSC final data. Never invent zeroes to fill those days.
+  const startDate = analyticsPeriod(90, now).startDay;
+  const endDate = new Date(now.getTime() - 86400000).toISOString().slice(0, 10);
   const url =
     source === "ga4"
       ? `https://analyticsdata.googleapis.com/v1beta/properties/${property}:runReport`
@@ -317,7 +358,8 @@ export async function syncTraffic(env: CommerceEnv, source: "ga4" | "gsc") {
           dateRanges: [{ startDate, endDate }],
           dimensions: [{ name: "date" }],
           metrics: [{ name: "sessions" }, { name: "screenPageViews" }],
-          limit: 100,
+          limit: "100",
+          keepEmptyRows: true,
         }
       : { startDate, endDate, dimensions: ["date"], rowLimit: 100, dataState: "final" };
   const response = await fetchWithTimeout(url, {
@@ -334,15 +376,18 @@ export async function syncTraffic(env: CommerceEnv, source: "ga4" | "gsc") {
     );
   const data = await readProviderJson(response);
   const metrics: Array<{ day: string; metric: string; value: number }> = [];
-  if (source === "ga4")
-    for (const row of gaResponse.parse(data).rows ?? []) {
+  if (source === "ga4") {
+    const ga = gaResponse.parse(data);
+    if (ga.rowCount !== undefined && ga.rowCount !== (ga.rows?.length ?? 0))
+      throw new Error("Raportul GA4 este incomplet.");
+    for (const row of ga.rows ?? []) {
       const raw = row.dimensionValues[0]?.value ?? "";
       const day = `${raw.slice(0, 4)}-${raw.slice(4, 6)}-${raw.slice(6, 8)}`;
       ["sessions", "page_views"].forEach((metric, i) =>
         metrics.push({ day, metric, value: Number(row.metricValues[i]?.value) }),
       );
     }
-  else
+  } else
     for (const row of gscResponse.parse(data).rows ?? []) {
       metrics.push(
         { day: row.keys[0], metric: "clicks", value: row.clicks },
@@ -362,7 +407,7 @@ export async function syncTraffic(env: CommerceEnv, source: "ga4" | "gsc") {
   if (
     metrics.some(
       (m) =>
-        !/^\d{4}-\d{2}-\d{2}$/.test(m.day) ||
+        !z.iso.date().safeParse(m.day).success ||
         m.day < startDate ||
         m.day > endDate ||
         !Number.isFinite(m.value) ||
@@ -370,18 +415,30 @@ export async function syncTraffic(env: CommerceEnv, source: "ga4" | "gsc") {
     )
   )
     throw new Error("Răspuns Google invalid.");
+  const keys = new Set(metrics.map((m) => m.day + ":" + m.metric));
+  if (keys.size !== metrics.length) throw new Error("Raportul conține zile duplicate.");
   const stamp = now.toISOString();
-  await env.DB.batch([
-    env.DB.prepare(
-      "DELETE FROM traffic_daily_metrics WHERE source=?1 AND property_id=?2 AND day BETWEEN ?3 AND ?4",
-    ).bind(source, property, startDate, endDate),
-    ...metrics.map((m) =>
-      env.DB.prepare(
-        "INSERT INTO traffic_daily_metrics(source,property_id,day,metric,value,imported_at) VALUES(?1,?2,?3,?4,?5,?6)",
-      ).bind(source, property, m.day, m.metric, m.value, stamp),
-    ),
-  ]);
+  // A single atomic upsert avoids per-metric D1 calls and retains history
+  // if the provider returns empty or partial data. A measured zero is valid.
+  if (metrics.length) {
+    await env.DB.prepare(
+      `INSERT INTO traffic_daily_metrics(source,property_id,day,metric,value,imported_at)
+       SELECT ?1,?2,json_extract(j.value,'$.day'),json_extract(j.value,'$.metric'),json_extract(j.value,'$.value'),?3
+       FROM json_each(?4) j WHERE 1
+       ON CONFLICT(source,property_id,day,metric) DO UPDATE SET value=excluded.value,imported_at=excluded.imported_at
+       WHERE excluded.imported_at>=traffic_daily_metrics.imported_at`,
+    )
+      .bind(source, property, stamp, JSON.stringify(metrics))
+      .run();
+  }
   if (source === "gsc" && property === gscSite)
     await recordConnectionCheck(env, "google", "verified");
-  return { count: metrics.length, updatedAt: stamp };
+  const dates = [...new Set(metrics.map((m) => m.day))].sort();
+  return {
+    count: metrics.length,
+    days: dates.length,
+    firstDay: dates[0] ?? null,
+    lastDay: dates.at(-1) ?? null,
+    updatedAt: metrics.length ? stamp : null,
+  };
 }

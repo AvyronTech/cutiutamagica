@@ -153,15 +153,44 @@ export async function storeCredential(
     ).bind(providerName, now),
   ]);
 }
+export function hasGoogleTrafficRefresh(env: CommerceEnv) {
+  return Boolean(
+    env.GOOGLE_TRAFFIC_CLIENT_ID &&
+    env.GOOGLE_TRAFFIC_CLIENT_SECRET &&
+    env.GOOGLE_TRAFFIC_REFRESH_TOKEN,
+  );
+}
+// A verified GSC connection may use Worker secrets instead of a vault row.
+// Never infer authorization from a traffic import or a browser session.
+export const googleVerificationQuery = `SELECT
+  COALESCE(c.checked_at,a.last_verified_at) AS checked_at,
+  CASE WHEN a.status='revoked' OR (a.expires_at IS NOT NULL AND julianday(a.expires_at)<=julianday('now')) THEN 'failed'
+    WHEN c.provider IS NOT NULL THEN c.check_status
+    WHEN a.status='active' AND a.last_verified_at IS NOT NULL THEN 'verified'
+    WHEN a.status='degraded' THEN 'failed' ELSE 'unverified' END AS check_status
+  FROM (SELECT 1) base
+  LEFT JOIN integration_credentials c ON c.provider='google'
+  LEFT JOIN account_connections a ON a.id='account_gsc_cutiuta_magica' AND a.owner='cutiuta_magica' AND a.provider='google_search_console'`;
+
 export async function credentialStatuses(env: CommerceEnv) {
   const rows = await env.DB.prepare(
     "SELECT provider,checked_at,check_status FROM integration_credentials",
   ).all<{ provider: string; checked_at: string | null; check_status: string }>();
+  const external = Boolean(hasGoogleTrafficRefresh(env) || env.GOOGLE_ACCESS_TOKEN);
+  const verification = external
+    ? await env.DB.prepare(googleVerificationQuery).first<{
+        checked_at: string | null;
+        check_status: string;
+      }>()
+    : null;
   return Object.entries(secretNames).map(([provider, name]) => {
-    const row = rows.results.find((r) => r.provider === provider);
+    const row =
+      (provider === "google" && verification) || rows.results.find((r) => r.provider === provider);
     return {
       provider: provider as CredentialProvider,
-      configured: Boolean(row || env[name]),
+      configured: Boolean(
+        row || env[name] || (provider === "google" && hasGoogleTrafficRefresh(env)),
+      ),
       checkedAt: row?.checked_at ?? null,
       status: row?.check_status ?? "unverified",
     };

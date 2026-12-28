@@ -128,7 +128,17 @@ export const getTrafficMetrics = createServerFn({ method: "GET" })
   .middleware([requireAdminAuth])
   .handler(async ({ context }) => {
     assertPermission(context.admin, "reports.read");
-    return readTrafficOverview(env.DB);
+    const [report, settings] = await Promise.all([
+      readTrafficOverview(env.DB),
+      readSetting(env.DB, "traffic", trafficSettingsSchema),
+    ]);
+    return {
+      ...report,
+      imported: report.imported.filter(
+        (row) =>
+          row.property_id === (row.source === "gsc" ? settings.gscProperty : settings.gaPropertyId),
+      ),
+    };
   });
 export const importTrafficMetrics = createServerFn({ method: "POST" })
   .middleware([requireAdminAuth])

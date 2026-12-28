@@ -523,27 +523,38 @@ describe("admin customer directory", () => {
       VALUES ('buyer-order','BUY','buyer-order','buyer-order','channel_website','buyer','confirmed','paid','RON',10000,10000,10000,'Client','+40711111111'),
       ('member-order','MEM','member-order','member-order','channel_website','member','confirmed','paid','EUR',1000,1000,1000,'Membru','+40711111111');`);
     const db = database();
-    const accounts = await listAdminCustomerDirectory(db, {
-      scope: "registered",
+    const all = await listAdminCustomerDirectory(db, { scope: "all", page: 0, search: "" });
+    expect(all.summary).toEqual({ all: 3, guests: 1, both: 1, prospects: 1 });
+    expect(all.customers.map((row) => row.id).sort()).toEqual([
+      "buyer",
+      "member-account",
+      "new-account",
+    ]);
+    for (const [scope, id] of [
+      ["both", "member-account"],
+      ["guests", "buyer"],
+      ["prospects", "new-account"],
+    ] as const) {
+      const segment = await listAdminCustomerDirectory(db, { scope, page: 0, search: "" });
+      expect(segment.customers.map((r) => r.id)).toEqual([id]);
+    }
+    const blocked = await listAdminCustomerDirectory(db, {
+      scope: "all",
       page: 0,
       search: "",
+      filter: "blocked",
     });
-    expect(accounts.summary).toMatchObject({
-      registered: 2,
-      blocked: 1,
-      registeredWithOrders: 1,
-      orderClients: 2,
-    });
-    expect(accounts.customers.map((row) => row.id)).toEqual(
-      expect.arrayContaining(["member-account", "new-account"]),
-    );
-    expect(accounts.customers).toHaveLength(2);
+    expect(blocked.summary).toMatchObject({ all: 1, prospects: 1 });
     const customers = await listAdminCustomerDirectory(db, {
-      scope: "orders",
+      scope: "all",
       page: 0,
       search: "buyer@",
     });
     expect(customers.customers.map((row) => row.id)).toEqual(["buyer"]);
+    expect(customers.summary.all).toBe(1);
+    expect(
+      (await listAdminCustomerDirectory(db, { scope: "all", page: 0, search: "%" })).summary.all,
+    ).toBe(0);
     const detail = await readAdminCustomerDirectoryDetail(db, {
       scope: "registered",
       id: "member-account",
@@ -556,7 +567,44 @@ describe("admin customer directory", () => {
       (await readAdminCustomerDirectoryDetail(db, { scope: "registered", id: "new-account" }))
         .totals,
     ).toEqual([]);
-    expect(JSON.stringify(accounts)).not.toContain('"password_hash"');
+    {
+      sqlite.exec(`INSERT INTO customers(id,account_subject,full_name) VALUES('legacy','new-account','Legacy');
+        INSERT INTO orders(id,order_number,public_token,idempotency_key,channel_id,customer_id,order_status,payment_status,currency,subtotal_bani,total_bani,paid_bani,customer_name,customer_phone_e164)
+        SELECT 'legacy','LEG','legacy','legacy',channel_id,'legacy',order_status,payment_status,currency,subtotal_bani,total_bani,paid_bani,customer_name,customer_phone_e164 FROM orders WHERE id='buyer-order';
+        INSERT INTO orders(id,order_number,public_token,idempotency_key,channel_id,customer_id,order_status,payment_status,currency,subtotal_bani,total_bani,paid_bani,customer_name,customer_phone_e164)
+        SELECT 'repeat','REP','repeat','repeat',channel_id,'buyer',order_status,payment_status,currency,subtotal_bani,total_bani,paid_bani,customer_name,customer_phone_e164 FROM orders WHERE id='buyer-order';`);
+      const directory = await listAdminCustomerDirectory(db, {
+        scope: "all",
+        page: 0,
+        search: "",
+        sort: "orders",
+      });
+      expect(directory.summary).toEqual({ all: 3, guests: 1, both: 2, prospects: 0 });
+      expect(directory.customers[0]).toMatchObject({ id: "buyer", validOrders: 2 });
+      const returning = await listAdminCustomerDirectory(db, {
+        scope: "all",
+        page: 0,
+        search: "",
+        filter: "returning",
+      });
+      expect(returning.summary.all).toBe(1);
+      expect(
+        (await readAdminCustomerDirectoryDetail(db, { scope: "registered", id: "new-account" }))
+          .orders[0].orderNumber,
+      ).toBe("LEG");
+      sqlite.exec("UPDATE orders SET order_status='cancelled' WHERE id='repeat'");
+      expect(
+        (
+          await listAdminCustomerDirectory(db, {
+            scope: "all",
+            page: 0,
+            search: "",
+            filter: "returning",
+          })
+        ).summary.all,
+      ).toBe(0);
+    }
+    expect(JSON.stringify(all)).not.toContain('"password_hash"');
   });
 
   it("updates customer access atomically, expires existing sessions and audits the actor", async () => {

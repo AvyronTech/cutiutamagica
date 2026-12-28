@@ -15,6 +15,7 @@ import {
   YAxis,
 } from "recharts";
 import { useWorkspaceActive } from "@/admin/workspace-activity";
+import TrafficSync from "./TrafficSync";
 import { getStatisticsBoard } from "@/lib/analytics.functions";
 import {
   formatCount,
@@ -381,8 +382,39 @@ function Imports({
         ];
   const title = source === "gsc" ? "Google Search Console" : "Google Analytics 4";
   const metrics = plans.filter((metric) => rows.some((row) => row.metric === metric.key));
+  const last = report.trafficUpdates.find((row) => row.source === source);
+  const observedDays = new Set(rows.map((r) => r.day)).size;
+  const property = report.properties[source];
+  const stats = plans.map((metric) => {
+    const values = rows.filter((row) => row.metric === metric.key);
+    return { ...metric, count: values.length, total: values.reduce((sum, r) => sum + r.value, 0) };
+  });
+  const comparable = observedDays > 0 && stats.every((s) => s.count === observedDays);
+  const impressions = stats[0].total;
+  const ctr =
+    comparable && impressions > 0
+      ? (stats[1].total / impressions).toLocaleString("ro-RO", {
+          style: "percent",
+          maximumFractionDigits: 2,
+        })
+      : null;
   return (
-    <Panel title={title} note="Intervalele fără import rămân necompletate pe grafic.">
+    <Panel title={title} note={property || "Proprietate nesalvată"}>
+      <dl className="mb-3 grid grid-cols-2 gap-2">
+        {stats.map((item) => (
+          <LabelledValue
+            key={item.key}
+            label={item.label}
+            value={item.count ? formatCount(item.total) : "—"}
+          />
+        ))}
+      </dl>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-1 text-xs text-slate-300">
+        <span>
+          {observedDays} din {days.length} zile cu date
+        </span>
+        {source === "gsc" && ctr && <span className="font-medium text-cyan-200">CTR {ctr}</span>}
+      </div>
       <Trend
         label={title}
         observed={rows.length > 0}
@@ -399,6 +431,38 @@ function Imports({
         )}
         metrics={metrics}
       />
+      <div className="mt-3 border-t border-slate-700 pt-3 text-xs leading-5 text-slate-400">
+        {last && (
+          <p>
+            Ultima zi cu date · {formatDay(last.lastDay)}
+            <br />
+            Ultimul import ·{" "}
+            {new Date(last.stamp).toLocaleString("ro-RO", {
+              dateStyle: "medium",
+              timeStyle: "short",
+              timeZone: "Europe/Bucharest",
+            })}{" "}
+            (RO)
+          </p>
+        )}
+        {observedDays > 0 && !comparable && (
+          <p className="text-amber-200">
+            {stats.map((s) => s.label + " · " + s.count + " zile").join(" / ")}
+          </p>
+        )}
+        <p>
+          {source === "gsc"
+            ? "Date finale din căutarea web, ora Pacificului."
+            : "Zilele urmează fusul orar al proprietății GA4."}{" "}
+          Zilele lipsă rămân necompletate.
+        </p>
+        <TrafficSync
+          key={property}
+          source={source}
+          property={property}
+          configured={report.googleConfigured}
+        />
+      </div>
     </Panel>
   );
 }

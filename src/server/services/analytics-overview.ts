@@ -202,11 +202,22 @@ export async function readStatisticsBoard(db: D1Database, days: AnalyticsDays, n
         GROUP BY day,event ORDER BY day,event`),
     scoped(`SELECT checkout_stage AS stage,COUNT(*) AS count FROM cart_abandonments
         WHERE abandoned_at>=?1 AND abandoned_at<?2 GROUP BY stage ORDER BY count DESC,stage`),
-    byDay(`SELECT source,property_id,metric,day,value FROM traffic_daily_metrics
-        WHERE day BETWEEN ?1 AND ?2 AND ((source='ga4' AND metric IN ('sessions','page_views'))
-          OR (source='gsc' AND metric IN ('clicks','impressions'))) ORDER BY day`),
+    db
+      .prepare(
+        `SELECT source,property_id,metric,day,value FROM traffic_daily_metrics
+        WHERE day BETWEEN ?1 AND ?2 AND ((source='ga4' AND property_id=?3 AND metric IN ('sessions','page_views'))
+          OR (source='gsc' AND property_id=?4 AND metric IN ('clicks','impressions'))) ORDER BY day`,
+      )
+      .bind(period.startDay, period.endDay, overview.properties.ga4, overview.properties.gsc),
+    db
+      .prepare(
+        `SELECT source,MAX(imported_at) AS stamp,MAX(day) AS lastDay FROM traffic_daily_metrics
+      WHERE (source='ga4' AND property_id=?1 AND metric IN ('sessions','page_views')) OR (source='gsc' AND property_id=?2 AND metric IN ('clicks','impressions'))
+      GROUP BY source`,
+      )
+      .bind(overview.properties.ga4, overview.properties.gsc),
   ]);
-  const [finance, fulfillment, events, abandons, imported] = series;
+  const [finance, fulfillment, events, abandons, imported, updates] = series;
   return {
     days,
     period,
@@ -245,6 +256,11 @@ export async function readStatisticsBoard(db: D1Database, days: AnalyticsDays, n
         day: String(r.day),
         value: n(r, "value"),
       })),
+    trafficUpdates: updates.results.map((r) => ({
+      source: String(r.source),
+      stamp: String(r.stamp),
+      lastDay: String(r.lastDay),
+    })),
     properties: overview.properties,
     generatedAt: overview.generatedAt,
   };
