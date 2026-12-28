@@ -1,3 +1,4 @@
+import { defaultReportDays } from "@/admin/admin-preferences";
 import { useContext, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -22,7 +23,7 @@ function DeliverySummary({
   finance?: boolean;
   days?: AnalyticsDays;
 }) {
-  const [interval, setInterval] = useState<AnalyticsDays>(30);
+  const [interval, setInterval] = useState<AnalyticsDays>(defaultReportDays);
   const days = selectedDays ?? interval;
   const load = useServerFn(getAdminCourierActivity);
   const active = useWorkspaceActive();

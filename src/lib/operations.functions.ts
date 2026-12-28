@@ -1,3 +1,4 @@
+import { accountInventory, byChannel, type Connection } from "@/server/services/account-inventory";
 import { matchesSocialDraftDestination } from "./social-destination";
 import { env } from "cloudflare:workers";
 import { createServerFn } from "@tanstack/react-start";
@@ -486,7 +487,7 @@ export const getAccountVault = createServerFn({ method: "GET" })
         `SELECT id,owner,provider,label,auth_method AS authMethod,secret_reference AS secretReference,
          status,scopes_json AS scopesJson,last_verified_at AS lastVerifiedAt,expires_at AS expiresAt,notes
          FROM account_connections ORDER BY owner,provider,label`,
-      ).all<Record<string, string | null>>(),
+      ).all<Connection>(),
       env.DB.prepare(
         `SELECT d.id,d.device_name AS deviceName,d.platform,d.last_seen_at AS lastSeenAt,
          d.revoked_at AS revokedAt,d.created_at AS createdAt,u.email
@@ -511,10 +512,14 @@ export const getAccountVault = createServerFn({ method: "GET" })
       }>(),
     ]);
     return {
-      connections: connections.results,
+      connections: await accountInventory(
+        env,
+        connections.results,
+        getRequest().headers.get("user-agent") ?? "",
+      ),
       devices: devices.results,
       social: social.results,
-      salesProfiles: salesProfiles.results,
+      salesProfiles: salesProfiles.results.sort(byChannel),
     };
   });
 

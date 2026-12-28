@@ -4,6 +4,7 @@ import { trafficSettingsSchema, type CredentialProvider } from "@/lib/growth-con
 import { checkoutSettingsSchema } from "@/lib/checkout-settings";
 import { credential, readSetting, hasGoogleTrafficRefresh } from "./growth-settings";
 import {
+  ProviderError,
   fetchWithTimeout,
   readProviderJson,
   type CommerceEnv,
@@ -210,10 +211,12 @@ export async function checkConnection(env: CommerceEnv, provider: CredentialProv
       }
       message =
         "Accesul Revolut Merchant funcționează. Lipsește webhookul ORDER_COMPLETED al magazinului.";
-    } catch {
+    } catch (error) {
       message =
         provider === "emag"
-          ? "eMAG nu a confirmat accesul. Verifică utilizatorul API, drepturile și IP-ul autorizat."
+          ? error instanceof ProviderError && error.code === "EMAG_IP_NOT_ALLOWED"
+            ? "eMAG a respins IP-ul Workerului. Verifică separat importul prin colector în Conturi și dispozitive."
+            : "Verificarea directă din Worker a eșuat. Verifică drepturile API și starea colectorului în Conturi și dispozitive."
           : "Revolut Merchant nu a confirmat accesul. Verifică cheia, permisiunile și mediul.";
     }
     await recordConnectionCheck(env, provider, "failed", message);

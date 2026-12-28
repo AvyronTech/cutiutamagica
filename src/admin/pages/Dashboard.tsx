@@ -1,3 +1,4 @@
+import { defaultReportDays } from "@/admin/admin-preferences";
 import { useEffect, useState } from "react";
 import { AdminLink } from "@/admin/access";
 import { useQuery } from "@tanstack/react-query";
@@ -37,7 +38,7 @@ const metricSelect =
   "min-h-8 max-w-full appearance-none rounded-lg border border-white/20 bg-[#0d1727] pl-1.5 pr-4 text-xs text-slate-100";
 
 function RevenueCard() {
-  const [days, setDays] = useState<AnalyticsDays>(30);
+  const [days, setDays] = useState<AnalyticsDays>(defaultReportDays);
   const [currency, setCurrency] = useState("RON");
   const query = useDashboardOrderTrend(days, "all");
   const totals = new Map<string, { amount: number; orders: number }>();

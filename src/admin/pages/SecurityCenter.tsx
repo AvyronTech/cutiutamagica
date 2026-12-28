@@ -1,6 +1,6 @@
 import { useState, useEffect, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Laptop, KeyRound, ScrollText } from "lucide-react";
+import { Laptop, KeyRound, ScrollText, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
 import { Workspace } from "@/admin/Workspace";
 
@@ -251,6 +251,44 @@ export default function SecurityCenter() {
                 </div>
               </div>
             </div>
+          ),
+        },
+        {
+          id: "antivirus",
+          label: "Antivirus",
+          description: "Protecție fișiere · în pregătire",
+          icon: ShieldAlert,
+          content: (
+            <section className={panel} aria-labelledby="antivirus-heading">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2
+                  className="flex items-center gap-2 font-semibold text-white"
+                  id="antivirus-heading"
+                >
+                  <ShieldAlert size={18} className="text-amber-200" />
+                  Antivirus pentru fișiere
+                </h2>
+                <span className="rounded-lg border border-slate-600 px-2 py-1 text-xs text-slate-300">
+                  Neinstalat
+                </span>
+              </div>
+              <p className="mt-3 text-sm leading-6 text-slate-300">
+                Această secțiune este rezervată viitorului serviciu antivirus. Nu efectuează scanări
+                și nu trimite fișiere către alte servicii.
+              </p>
+              <h3 className="mt-5 text-sm font-medium text-slate-200">Funcții propuse</h3>
+              <ul className="mt-3 grid gap-2 text-sm text-slate-300 sm:grid-cols-3">
+                {[
+                  "Verificarea fișierelor încărcate înainte de utilizare",
+                  "Izolarea fișierelor suspecte pentru analiză",
+                  "Jurnal cu rezultatul și data fiecărei scanări",
+                ].map((text) => (
+                  <li key={text} className="rounded-lg border border-slate-700 bg-slate-950/40 p-3">
+                    {text}
+                  </li>
+                ))}
+              </ul>
+            </section>
           ),
         },
         ...(data.canRead

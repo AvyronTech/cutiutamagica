@@ -164,6 +164,7 @@ function ChannelBreakdown({ channels }: { channels: AdminChannelMetric[] }) {
   );
 }
 
+import { useAdminPreferences } from "@/admin/admin-preferences";
 export default function DashboardSales({
   data,
   isLoading,
@@ -171,6 +172,7 @@ export default function DashboardSales({
   data?: AdminDashboardData;
   isLoading: boolean;
 }) {
+  const { recent } = useAdminPreferences();
   if (!data)
     return (
       <p role="status" className="py-6 text-center text-sm text-slate-300">
@@ -188,7 +190,7 @@ export default function DashboardSales({
         </div>
         <p className="mt-1 text-xs text-slate-400">Toate canalele · Ora României</p>
         <div className="mt-2 divide-y divide-white/10">
-          {data.recentOrders.slice(0, 6).map((order) => (
+          {data.recentOrders.slice(0, recent).map((order) => (
             <AdminLink
               key={order.id}
               to="/admin/orders"

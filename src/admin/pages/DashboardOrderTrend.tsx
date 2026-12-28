@@ -1,3 +1,4 @@
+import { defaultReportDays } from "@/admin/admin-preferences";
 import { useState } from "react";
 import {
   BarChart3,
@@ -30,7 +31,7 @@ const group = "inline-flex items-center gap-0.5 rounded-xl border border-white/1
 const tab =
   "inline-flex min-h-8 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-1.5 sm:px-2.5 text-xs font-medium text-slate-400 transition-colors hover:text-white aria-pressed:bg-[#29374f] aria-pressed:text-white";
 export default function DashboardOrderTrend() {
-  const [days, setDays] = useState<AnalyticsDays>(30);
+  const [days, setDays] = useState<AnalyticsDays>(defaultReportDays);
   const [source, setSource] = useState<DashboardOrderSource>("all");
   const [metric, setMetric] = useState<Indicator>("orders");
   const [currency, setCurrency] = useState("RON");

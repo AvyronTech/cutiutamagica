@@ -1,3 +1,4 @@
+import { defaultReportDays } from "@/admin/admin-preferences";
 import { useContext, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -34,7 +35,7 @@ const metrics = {
 
 export default function CourierActivity({ billing = false }: { billing?: boolean }) {
   const load = useServerFn(getAdminCourierActivity);
-  const [days, setDays] = useState<AnalyticsDays>(30);
+  const [days, setDays] = useState<AnalyticsDays>(defaultReportDays);
   const query = useQuery({
     queryKey: ["admin", "courier-activity", days],
     queryFn: () => load({ data: { days } }),

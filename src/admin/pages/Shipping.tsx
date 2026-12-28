@@ -75,6 +75,7 @@ function ShippingSettings() {
       toast.success("Politica de transport a fost salvată");
       client.invalidateQueries({ queryKey: ["admin", "commerce-operations"] });
       client.invalidateQueries({ queryKey: ["admin", "integrations"] });
+      client.invalidateQueries({ queryKey: ["commerce", "settings-preview"] });
     },
     onError: (error) =>
       toast.error("Configurația nu a fost salvată", { description: error.message }),

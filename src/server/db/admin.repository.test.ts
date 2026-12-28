@@ -1,4 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { accountInventory } from "../services/account-inventory";
+import { checkConnection } from "../services/traffic-integrations";
+import { vi, afterEach, beforeEach, describe, expect, it } from "vitest";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
@@ -805,4 +807,87 @@ describe("private supply directory", () => {
     expect(JSON.stringify(log)).not.toContain("qa@example.test");
     expect(await listBackupTables(db, false)).not.toContain("supply_partners");
   });
+});
+
+it("connection inventory separates verified APIs, collector jobs, AI binding and browser evidence", async () => {
+  const now = Date.parse("2026-12-28T15:00:00Z");
+  sqlite.exec(`INSERT INTO trendyol_sync_state(id,seller_id,verified_at,enabled) VALUES(1,'test','2026-12-28T14:40:00Z',1);
+ INSERT INTO sync_jobs(id,channel_id,job_type,direction,status,requested_by,result_json,records_seen,records_changed,records_failed,started_at,finished_at) VALUES('sample','channel_emag','import_orders','inbound','succeeded','emag-collector','{}',0,0,0,'2026-12-28T14:50:00Z','2026-12-28T14:51:00Z');`);
+  const rows = sqlite
+    .prepare(
+      "SELECT id,owner,provider,label,auth_method authMethod,status,last_verified_at lastVerifiedAt,expires_at expiresAt,notes,secret_reference secretReference,scopes_json scopesJson FROM account_connections WHERE owner='cutiuta_magica'",
+    )
+    .all() as unknown as Parameters<typeof accountInventory>[1];
+  const env = {
+    DB: database(),
+    TRENDYOL_API_CREDENTIALS: "configured",
+    EMAG_COLLECTOR_SECRET: "configured",
+    AI: {
+      run: () => {
+        throw new Error("model call");
+      },
+    },
+  } as unknown as Parameters<typeof accountInventory>[0];
+  const list = await accountInventory(env, rows, "OPR/122", now);
+  expect(list.slice(0, 2).map((row) => row.id)).toEqual([
+    "account_trendyol_cutiuta_magica",
+    "account_emag_cutiuta_magica",
+  ]);
+  const get = (name: string) =>
+    list.find((row) => row.id === "account_" + name + "_cutiuta_magica")!;
+  expect(get("emag").health).toMatchObject({
+    label: "Colector activ",
+    synced: "2026-12-28T14:51:00Z",
+  });
+  expect(get("trendyol").health).toMatchObject({ label: "API verificat", synced: null });
+  const local = list.find((row) => row.id === "connection_ai_ollama_local")!;
+  expect(local.health.label).toBe("Fără semnal recent");
+  const [active] = await accountInventory(
+    env,
+    [{ ...local, status: "active", lastVerifiedAt: new Date(now - 60000).toISOString() }],
+    "",
+    now,
+  );
+  expect(active.health.label).toBe("Semnal recent");
+  expect((await accountInventory(env, [active], "", now + 600000))[0].health.state).toBe("review");
+  expect(get("opera").health.label).toBe("Sesiune Opera");
+  expect(get("workers_ai").health.label).toBe("Conectat la Worker");
+  const mock = vi
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(Response.json({ isError: true, messages: ["Invalid vendor IP"] }));
+  try {
+    const direct = await checkConnection(
+      {
+        ...env,
+        EMAG_API_CREDENTIALS: JSON.stringify({
+          username: "demo@example.test",
+          password: "example",
+        }),
+      },
+      "emag",
+    );
+    expect(direct).toMatchObject({
+      ok: false,
+      message: expect.stringContaining("IP-ul Workerului"),
+    });
+    const [dual] = await accountInventory(env, [get("emag")], "", now);
+    expect(dual.health).toMatchObject({
+      state: "review",
+      label: "Colector activ",
+      detail: expect.stringContaining("a eșuat"),
+    });
+  } finally {
+    mock.mockRestore();
+  }
+  const check = async (row: (typeof rows)[number]) =>
+    (await accountInventory(env, [row], "", now + 3600000))[0].health;
+  expect((await check(get("emag"))).label).toBe("Sincronizare întârziată");
+  expect((await check({ ...get("trendyol"), status: "revoked" })).state).toBe("off");
+  expect((await check({ ...get("trendyol"), expiresAt: "2026-12-27T00:00:00Z" })).label).toBe(
+    "Expirat",
+  );
+  expect((await check({ ...get("emag"), owner: "other" })).state).toBe("review");
+  expect((await check(get("opera"))).state).toBe("info");
+  sqlite.exec("UPDATE sync_jobs SET status='partial',records_failed=1 WHERE id='sample'");
+  expect((await check(get("emag"))).label).toBe("Import de verificat");
 });

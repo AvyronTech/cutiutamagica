@@ -1,3 +1,4 @@
+import { defaultReportDays } from "@/admin/admin-preferences";
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -72,7 +73,7 @@ type Range = { days: number; endDay?: string };
 
 export default function BillingActivity() {
   const load = useServerFn(getAdminBillingActivity);
-  const [range, setRange] = useState<Range>({ days: 30 });
+  const [range, setRange] = useState<Range>(() => ({ days: defaultReportDays() }));
   const [editing, setEditing] = useState(false);
   const [channel, setChannel] = useState("all");
   const [route, setRoute] = useState<PaymentRoute | "all">("all");
