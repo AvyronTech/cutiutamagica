@@ -3,6 +3,7 @@ import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import {
+  listAdminNotifications,
   createAdminOrder,
   getAdminDashboardData,
   findAdminOrder,
@@ -587,6 +588,43 @@ describe("overview order and channel integrity", () => {
     expect(after.channels.some((row) => row.code === "esteto")).toBe(false);
     expect(after.channels.reduce((sum, row) => sum + row.ordersCount, 0)).toBe(
       after.stats.ordersTotal,
+    );
+  });
+});
+
+describe("connector notifications", () => {
+  it("ranks reminders before pagination and never folds unrelated orders or revives dismissed copies", async () => {
+    const db = database();
+    sqlite.exec(`DELETE FROM admin_notifications;
+ INSERT INTO admin_notifications(id,title,message,notification_type,entity_type,entity_id,created_at,deduplication_key,expires_at) VALUES
+ ('old','old','msg','integration','ai_agent','agent_marketing_orders','2026-01-01','marketing-agent:gsc_credential_unverified:2026-01-01',NULL),
+ ('new','new','msg','integration','ai_agent','agent_marketing_orders','2026-01-02','marketing-agent:gsc_credential_unverified:2026-01-02',NULL),
+ ('social','new','msg','integration','ai_agent','agent_marketing_orders','2026-01-03','marketing-agent:social_connector_unverified:2026-01-03',NULL),
+ ('expired','expired','msg','integration','ai_agent','agent_marketing_orders','2026-01-05',NULL,'2026-01-06'),
+ ('a','order','msg','order',NULL,NULL,'2025-01-01',NULL,NULL),
+ ('b','order','msg','order',NULL,NULL,'2025-01-02',NULL,NULL)`);
+    const rows = await listAdminNotifications(db, 4);
+    expect(rows.map((r) => r.id)).toEqual(["social", "new", "b", "a"]);
+    expect(rows.slice(0, 2).map((r) => r.actionUrl)).toEqual(["/admin/social", "/admin/accounts"]);
+    sqlite.exec("UPDATE admin_notifications SET dismissed_at='2026-01-03' WHERE id='new'");
+    expect((await listAdminNotifications(db)).map((r) => r.id)).toEqual(["social", "b", "a"]);
+  });
+  it("keeps an unverified browser connection blocked and retires only the resolved alert", async () => {
+    const { processMarketingAgentMonitoring: run } =
+      await import("../services/marketing-agent-monitor");
+    const db = database();
+    sqlite.exec("UPDATE account_connections SET status='active' WHERE provider='metricool'");
+    const now = new Date(Date.now() - 4 * 3600000);
+    await run(db, now);
+    const active = async () => (await listAdminNotifications(db)).map((n) => n.actionUrl);
+    expect(await active()).toEqual(expect.arrayContaining(["/admin/social", "/admin/accounts"]));
+    sqlite.exec(
+      "INSERT INTO integration_credentials(provider,ciphertext,iv,updated_at,check_status) VALUES('google','test','test','2026-01-01','verified')",
+    );
+    await run(db, new Date(now.getTime() + 7200000));
+    expect(await active()).not.toContain("/admin/accounts");
+    expect(await active()).toEqual(
+      expect.arrayContaining(["/admin/social", "/admin/traffic-sources"]),
     );
   });
 });

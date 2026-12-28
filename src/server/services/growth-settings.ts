@@ -123,6 +123,13 @@ export async function storeCredential(
       ON CONFLICT(provider) DO UPDATE SET ciphertext=excluded.ciphertext,iv=excluded.iv,updated_by=excluded.updated_by,updated_at=excluded.updated_at,checked_at=NULL,check_status='unverified'`,
     ).bind(provider, sealed.ciphertext, sealed.iv, actor, now),
     activity(env.DB, actor, "credential.replaced", provider, now),
+    ...(provider === "google"
+      ? [
+          env.DB.prepare(
+            `UPDATE account_connections SET status='setup_required',last_verified_at=NULL,updated_at=?1 WHERE owner='cutiuta_magica' AND provider='google_search_console' AND id='account_gsc_cutiuta_magica' AND status!='revoked'`,
+          ).bind(now),
+        ]
+      : []),
     env.DB.prepare(
       `UPDATE provider_configurations
        SET status = CASE WHEN status = 'disabled' THEN status ELSE 'ready_for_test' END,

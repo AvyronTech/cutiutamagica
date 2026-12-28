@@ -1,3 +1,4 @@
+import { visibleNotifications } from "./visible-notifications";
 import type {
   BusinessArea,
   BusinessAreaMetric,
@@ -85,8 +86,7 @@ export async function getBusinessHubData(db: D1Database): Promise<BusinessHubDat
         COALESCE(SUM(CASE WHEN read_at IS NULL AND dismissed_at IS NULL THEN 1 ELSE 0 END), 0) AS attention_unread,
         (SELECT COUNT(*) FROM notification_deliveries WHERE status = 'failed') AS attention_failed,
         (SELECT COUNT(*) FROM push_subscriptions WHERE status = 'active') AS push_devices
-      FROM admin_notifications
-      WHERE dismissed_at IS NULL
+      FROM ${visibleNotifications}
     `),
     db.prepare(`
       SELECT

@@ -10,6 +10,11 @@ import {
 import { verifyStripeMerchantAccount } from "@/server/integrations/stripe";
 import { verifyOblioSetup } from "@/server/integrations/oblio";
 
+const gscSite = "sc-domain:cutiutamagica.eu";
+const gscAccess = z.object({
+  siteUrl: z.literal(gscSite),
+  permissionLevel: z.enum(["siteOwner", "siteFullUser", "siteRestrictedUser"]),
+});
 const providerAliases: Partial<Record<CredentialProvider, string>> = {
   stripe_webhook: "stripe",
   revolut: "revolut_business",
@@ -28,6 +33,14 @@ async function recordConnectionCheck(
   const accountStatus =
     status === "verified" ? "active" : status === "failed" ? "degraded" : "setup_required";
   await env.DB.batch([
+    ...(provider === "google"
+      ? [
+          env.DB.prepare(
+            `UPDATE account_connections SET status=?1,last_verified_at=CASE WHEN ?1='active' THEN ?2 ELSE last_verified_at END,updated_at=?2
+      WHERE owner='cutiuta_magica' AND provider='google_search_console' AND id='account_gsc_cutiuta_magica' AND status!='revoked'`,
+          ).bind(accountStatus, checkedAt),
+        ]
+      : []),
     env.DB.prepare(
       "UPDATE integration_credentials SET checked_at=?2,check_status=?3 WHERE provider=?1",
     ).bind(provider, checkedAt, status),
@@ -173,7 +186,7 @@ export async function checkConnection(env: CommerceEnv, provider: CredentialProv
     revolut: "https://b2b.revolut.com/api/1.0/accounts",
     resend: "https://api.resend.com/domains",
     resend_marketing: "https://api.resend.com/contacts?limit=1",
-    google: "https://www.googleapis.com/webmasters/v3/sites",
+    google: `https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(gscSite)}`,
     google_merchant: "https://merchantapi.googleapis.com/accounts/v1/accounts?pageSize=1",
   };
   const endpoint = endpoints[provider];
@@ -230,13 +243,25 @@ export async function checkConnection(env: CommerceEnv, provider: CredentialProv
   const ok =
     response.ok &&
     payload != null &&
+    (provider !== "google" || gscAccess.safeParse(payload).success) &&
     (provider === "smartship"
       ? z.object({ status: z.literal(200) }).safeParse(payload).success
       : provider === "resend"
         ? resendDomain?.status === "verified"
         : true);
-  const failureMessage = ok ? null : `HTTP ${response.status}`;
+  const failureMessage = ok
+    ? null
+    : provider === "google" && response.ok
+      ? "Accesul la sc-domain:cutiutamagica.eu nu a fost confirmat."
+      : `HTTP ${response.status}`;
   await recordConnectionCheck(env, provider, ok ? "verified" : "failed", failureMessage);
+  if (provider === "google")
+    return {
+      ok,
+      message: ok
+        ? "Acces confirmat pentru sc-domain:cutiutamagica.eu."
+        : `Verificarea Search Console a eșuat. ${failureMessage}`,
+    };
   return {
     ok,
     message: ok
@@ -301,6 +326,8 @@ export async function syncTraffic(env: CommerceEnv, source: "ga4" | "gsc") {
     body: JSON.stringify(body),
     redirect: "manual",
   });
+  if (source === "gsc" && property === gscSite && [401, 403].includes(response.status))
+    await recordConnectionCheck(env, "google", "failed", `HTTP ${response.status}`);
   if (!response.ok)
     throw new Error(
       `Import Google nereușit (HTTP ${response.status}). Tokenul poate fi expirat sau fără permisiuni.`,
@@ -354,5 +381,7 @@ export async function syncTraffic(env: CommerceEnv, source: "ga4" | "gsc") {
       ).bind(source, property, m.day, m.metric, m.value, stamp),
     ),
   ]);
+  if (source === "gsc" && property === gscSite)
+    await recordConnectionCheck(env, "google", "verified");
   return { count: metrics.length, updatedAt: stamp };
 }
