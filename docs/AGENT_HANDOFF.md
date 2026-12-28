@@ -1,3 +1,9 @@
+## 28 decembrie 2026 · Reordonare Financiar, local
+
+Pe ramura cumulativă `codex/overview-order-insights-20261228`, după `eb5cd33`, `src/admin/pages/Financiar.tsx` afișează graficul imediat după filtre, urmat de cardurile cu valoarea netă, încasările nete, reducerile și rambursările. Urmează marja pe canal și transportul. Estimarea agregată rămâne înaintea rezultatului pe produs. Coletele refuzate și neridicate apar imediat după rezultat, cu filtrul propriu. Componentele independente rămân accesibile și la eroarea raportului principal. Fără modificări de calcul, server, migrații sau configurare externă. Publicarea este amânată pentru întregul lot.
+
+Previzualizare separată `Financiar.html` cu date fictive. Capturi în sesiunea Opera, verificarea ordinii pe desktop, la 390 și 320 px, intervalele de 7, 30 și 90 de zile și selecția EUR fără vânzări. Comparația structurală a confirmat că definițiile datelor, filtrele, graficul și tabelul de produse au fost păstrate. Au trecut cele 1.177 de teste, typecheck, lint (avertismentul deja existent în CarrierMark), build și simularea Wrangler.
+
 ## 28 decembrie 2026 · Facturare, lot local cumulativ
 
 Ramura `codex/overview-order-insights-20261228` include și Prezentarea generală din `3e9eea6`. Publicarea rămâne amânată. Nu au fost emise facturi, înregistrate plăți sau activate integrări. Fără migrații.
