@@ -9,11 +9,13 @@ export function AudioClipUpload({
   title = "Melodia acestei cutiuțe",
   background = false,
   initialSegment,
+  onFileSelected,
 }: {
   busy: boolean;
   onUpload: (file: File) => void;
   title?: string;
   background?: boolean;
+  onFileSelected?: (name: string) => void;
   initialSegment?: { start: number; duration: number };
 }) {
   const [buffer, setBuffer] = useState<AudioBuffer | null>(null),
@@ -21,6 +23,7 @@ export function AudioClipUpload({
     [duration, setDuration] = useState(20),
     [decoding, setDecoding] = useState(false),
     [error, setError] = useState("");
+  const [filename, setFilename] = useState("");
   const request = useRef(0);
   const [prepared, setPrepared] = useState<Blob | null>(null);
   const maxDuration = background ? LANDING_MUSIC_MAX_SECONDS : 30;
@@ -30,6 +33,17 @@ export function AudioClipUpload({
     },
     [],
   );
+  useEffect(() => {
+    if (
+      !buffer ||
+      !initialSegment ||
+      buffer.duration < initialSegment.start + initialSegment.duration
+    )
+      return;
+    setPrepared(null);
+    setStart(initialSegment.start);
+    setDuration(initialSegment.duration);
+  }, [initialSegment, buffer]);
   const clip = useMemo(
     () =>
       buffer && !background
@@ -51,6 +65,7 @@ export function AudioClipUpload({
   async function select(file: File) {
     const id = ++request.current;
     setError("");
+    setFilename("");
     setBuffer(null);
     setPrepared(null);
     if (file.size > (background ? 64_000_000 : 30_000_000)) {
@@ -67,13 +82,15 @@ export function AudioClipUpload({
       if (decoded.duration < 15 || decoded.duration > 600)
         throw new Error("Înregistrarea trebuie să aibă între 15 secunde și 10 minute.");
       if (id !== request.current) return;
-      if (initialSegment && decoded.duration < initialSegment.start + initialSegment.duration)
-        throw new Error(
-          "Pentru intervalul 0:20–2:45, fișierul trebuie să ajungă cel puțin la 2:45.",
-        );
-      setStart(initialSegment?.start ?? 0);
+      const segment =
+        initialSegment && decoded.duration >= initialSegment.start + initialSegment.duration
+          ? initialSegment
+          : undefined;
+      setFilename(file.name);
+      onFileSelected?.(file.name);
+      setStart(segment?.start ?? 0);
       setDuration(
-        initialSegment?.duration ?? Math.min(background ? 145 : 20, Math.floor(decoded.duration)),
+        segment?.duration ?? Math.min(background ? maxDuration : 20, Math.floor(decoded.duration)),
       );
       setBuffer(decoded);
     } catch (e) {
@@ -84,7 +101,7 @@ export function AudioClipUpload({
             : "Înregistrarea nu poate fi citită. Încearcă MP3, WAV sau M4A.",
         );
     } finally {
-      await context?.close();
+      await context?.close().catch(() => {});
       if (id === request.current) setDecoding(false);
     }
   }
@@ -101,11 +118,11 @@ export function AudioClipUpload({
             : "Încarcă înregistrarea reală. Alege un fragment de 15–30 secunde, apoi ascultă-l înainte de salvare."}
         </p>
       </div>
-      <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-cyan-300/40 bg-cyan-300/10 px-4 py-3 text-sm font-medium text-cyan-100 hover:bg-cyan-300/20">
+      <label className="relative inline-flex max-w-full cursor-pointer overflow-hidden focus-within:ring-2 focus-within:ring-cyan-300 items-center gap-2 rounded-lg border border-cyan-300/40 bg-cyan-300/10 px-4 py-3 text-sm font-medium text-cyan-100 hover:bg-cyan-300/20">
         <Upload size={16} />
         Alege înregistrarea
         <input
-          className="sr-only"
+          className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
           type="file"
           accept="audio/*,.m4a"
           disabled={busy || decoding}
@@ -124,6 +141,11 @@ export function AudioClipUpload({
       )}
       {buffer && (
         <>
+          {background && (
+            <p className="break-all text-xs text-cyan-100">
+              {filename} · {Math.floor(buffer.duration)} s
+            </p>
+          )}
           <div className="grid sm:grid-cols-2 gap-4">
             <label className="text-sm">
               Început: {start}s
@@ -167,9 +189,16 @@ export function AudioClipUpload({
               type="button"
               className="rounded-lg border border-cyan-300/40 px-4 py-3"
               disabled={busy}
-              onClick={() => setPrepared(encodeAudioClip(buffer, start, duration, "stereo24"))}
+              onClick={() => {
+                try {
+                  setPrepared(encodeAudioClip(buffer, start, duration, "stereo24"));
+                  setError("");
+                } catch {
+                  setError("Fragmentul nu poate fi pregătit. Alege o durată mai scurtă.");
+                }
+              }}
             >
-              Pregătește fragmentul
+              Pregătește previzualizarea
             </button>
           )}
           {preview && (
@@ -183,17 +212,23 @@ export function AudioClipUpload({
           )}
           <button
             type="button"
-            disabled={busy || !fragment}
+            disabled={busy || (!background && !fragment)}
             className="rounded-lg bg-cyan-300 px-4 py-3 font-semibold text-slate-950 hover:bg-cyan-200 disabled:opacity-50"
             onClick={() => {
-              if (fragment)
-                onUpload(new File([fragment], "melodie-cutiuta.wav", { type: "audio/wav" }));
+              try {
+                const audio = fragment ?? encodeAudioClip(buffer, start, duration, "stereo24");
+                onUpload(new File([audio], "melodie-cutiuta.wav", { type: "audio/wav" }));
+              } catch {
+                setError("Nu am putut pregăti fragmentul. Alege o durată mai scurtă.");
+              }
             }}
           >
-            {busy ? "Se încarcă…" : "Salvează fragmentul"}
+            {busy ? "Se încarcă…" : background ? "Salvează în bibliotecă" : "Salvează fragmentul"}
           </button>
           <p className="text-xs text-slate-300">
-            După încărcare, selectează fragmentul din listă și activează afișarea publică.
+            {background
+              ? "Salvarea este privată. Confirmă dreptul de difuzare pentru a adăuga melodia în playlist."
+              : "După încărcare, selectează fragmentul din listă și activează afișarea publică."}
           </p>
         </>
       )}

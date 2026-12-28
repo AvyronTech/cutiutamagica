@@ -1,3 +1,4 @@
+import GeneralSettings from "./GeneralSettings";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -67,9 +68,9 @@ export default function Settings() {
     <div className="space-y-3 md:space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-xl font-bold text-white md:text-2xl">Datele magazinului</h1>
+          <h1 className="text-xl font-bold text-white md:text-2xl">Setări generale</h1>
           <p className="mt-1 text-xs text-slate-400 md:text-sm">
-            Datele afacerii, separate de secretele și fluxurile integrărilor.
+            Datele magazinului și preferințele de administrare.
           </p>
         </div>
         <button
@@ -78,7 +79,8 @@ export default function Settings() {
           disabled={saveMutation.isPending || !settingsQuery.data || settingsQuery.isError}
           className="flex items-center justify-center gap-2 rounded-lg bg-purple-600 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50"
         >
-          <Save className="h-4 w-4" /> {saveMutation.isPending ? "Se salvează..." : "Salvează"}
+          <Save className="h-4 w-4" />{" "}
+          {saveMutation.isPending ? "Se salvează..." : "Salvează datele magazinului"}
         </button>
       </div>
 
@@ -206,6 +208,7 @@ export default function Settings() {
           : "setările nu au fost salvate încă"}
         .
       </p>
+      <GeneralSettings />
     </div>
   );
 }

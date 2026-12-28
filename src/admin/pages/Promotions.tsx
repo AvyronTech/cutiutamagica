@@ -5,12 +5,9 @@ import { ChevronDown, Search, Tag } from "lucide-react";
 import { toast } from "sonner";
 import { AdminAccessContext } from "@/admin/access-context";
 import { refreshCatalogWorkflows } from "@/admin/catalog-sync";
-import {
-  getPromotionsAdmin,
-  saveProductPrice,
-  saveVolumePromotion,
-} from "@/lib/promotions.functions";
+import { getPromotionsAdmin, saveProductPrice } from "@/lib/promotions.functions";
 
+import { magicBundlePrice } from "@/lib/magic-cart";
 const field =
   "mt-1 min-h-10 w-full rounded-lg border border-slate-600 bg-slate-950 px-3 text-sm text-white";
 const button =
@@ -130,7 +127,7 @@ function PriceEditor({ row, onSaved }: { row: Price; onSaved: () => Promise<unkn
 
 export default function Promotions() {
   const load = useServerFn(getPromotionsAdmin);
-  const saveVolume = useServerFn(saveVolumePromotion);
+
   const client = useQueryClient();
   const canEdit = useContext(AdminAccessContext).includes("promotions.write");
   const [search, setSearch] = useState("");
@@ -140,15 +137,6 @@ export default function Promotions() {
   const refresh = async () => {
     await Promise.all([query.refetch(), refreshCatalogWorkflows(client)]);
   };
-  const volumeMutation = useMutation({
-    mutationFn: saveVolume,
-    onSuccess: async () => {
-      await refresh();
-      toast.success("Oferta de volum a fost salvată.");
-    },
-    onError: (error) => toast.error(error.message),
-  });
-  const promotion = query.data?.promotion;
   const prices = (query.data?.prices ?? []).map((row): Price => ({
     id: String(row.id),
     name: String(row.name),
@@ -164,17 +152,6 @@ export default function Promotions() {
   const matches = prices.filter(
     (row) => (!onlyReduced || reduced(row)) && clean(`${row.name} ${row.sku}`).includes(key),
   );
-  function updateVolume(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    volumeMutation.mutate({
-      data: {
-        active: form.get("active") === "on",
-        unitPrice: Number(form.get("unitPrice")),
-        minQuantity: Number(form.get("minQuantity")),
-      },
-    });
-  }
   return (
     <div className="space-y-5 text-slate-200">
       <header className="rounded-2xl border border-white/10 bg-gradient-to-br from-slate-800 to-slate-900 p-4 sm:p-6">
@@ -182,7 +159,7 @@ export default function Promotions() {
           <Tag size={21} className="text-cyan-200" aria-hidden /> Promoții și prețuri
         </h1>
         <p className="mt-1 text-sm text-slate-300">
-          Prețurile magazinului online și oferta de volum aplicată în coș.
+          Reduceri automate pentru același model. Cutiuțele personalizate sunt excluse.
         </p>
       </header>
       {query.isPending && <p role="status">Se încarcă promoțiile…</p>}
@@ -194,67 +171,29 @@ export default function Promotions() {
           </button>
         </p>
       )}
-      {promotion && (
-        <details className="rounded-xl border border-slate-700 bg-slate-900/60 p-4">
-          <summary className="cursor-pointer text-sm font-semibold text-white">
-            Ofertă de volum{" "}
-            <span className="ml-1 font-normal text-cyan-200">
-              · {promotion.status === "active" ? "Activă" : "În pauză"} · {amount(promotion.value)}{" "}
-              / cutiuță de la {Number(promotion.min_quantity)} buc.
-            </span>
-          </summary>
-          <p className="mt-3 text-xs text-slate-400">
-            Oferta de volum se aplică atunci când produce un preț mai mic.
-          </p>
-          {canEdit && (
-            <form
-              key={`${promotion.status}:${promotion.value}:${promotion.min_quantity}`}
-              onSubmit={updateVolume}
-              className="mt-3 grid items-end gap-3 sm:grid-cols-2"
-            >
-              <label className="text-sm">
-                Preț / cutiuță (lei)
-                <input
-                  name="unitPrice"
-                  type="number"
-                  min="0.01"
-                  max="100000"
-                  step="0.01"
-                  required
-                  defaultValue={promotion.value / 100}
-                  className={field}
-                />
-              </label>
-              <label className="text-sm">
-                Minimum cutiuțe în coș
-                <input
-                  name="minQuantity"
-                  type="number"
-                  min="2"
-                  max="40"
-                  required
-                  defaultValue={Number(promotion.min_quantity)}
-                  className={field}
-                />
-              </label>
-              <label className="flex min-h-10 items-center gap-2 text-sm">
-                <input
-                  name="active"
-                  type="checkbox"
-                  defaultChecked={promotion.status === "active"}
-                />{" "}
-                Ofertă activă
-              </label>
-              <button
-                disabled={volumeMutation.isPending}
-                className={`${button} sm:justify-self-end`}
-              >
-                Salvează oferta
-              </button>
-            </form>
-          )}
-        </details>
-      )}
+      <div className="grid gap-3 sm:grid-cols-2" aria-label="Pachete în coș">
+        {([2, 3] as const).map((q) => (
+          <article
+            key={q}
+            className={
+              q === 2
+                ? "rounded-2xl border border-cyan-300/25 bg-cyan-400/5 p-4 text-cyan-200"
+                : "rounded-2xl border border-violet-300/25 bg-violet-400/5 p-4 text-violet-200"
+            }
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-semibold text-white">{q === 2 ? "Magic Duo" : "Magic Trio"}</h2>
+              <strong className="text-2xl tabular-nums">
+                −{magicBundlePrice(100, q).percent}%
+              </strong>
+            </div>
+            <p className="mt-1 text-sm text-slate-300">
+              {q === 2 ? "2 cutiuțe identice" : "3 sau mai multe cutiuțe identice"} · reducere pe
+              bucată
+            </p>
+          </article>
+        ))}
+      </div>
       {query.data && (
         <section aria-labelledby="promo-products" className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -271,7 +210,7 @@ export default function Promotions() {
                 type="search"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="Caută după produs sau SKU"
+                placeholder="Produs sau SKU"
                 className={`${field} pl-9`}
               />
             </label>
@@ -281,7 +220,7 @@ export default function Promotions() {
                 checked={onlyReduced}
                 onChange={(event) => setOnlyReduced(event.target.checked)}
               />{" "}
-              Doar cu reducere
+              Doar cu preț individual redus
             </label>
           </div>
           {!matches.length && (
@@ -297,6 +236,13 @@ export default function Promotions() {
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-semibold text-white">{row.name}</span>
                     <span className="block text-xs text-slate-400">{row.sku}</span>
+                    <span className="mt-1 block text-xs font-normal tabular-nums text-slate-300">
+                      Duo (2 buc.) · {amount(magicBundlePrice(row.price, 2).unitBani * 2)}{" "}
+                      <span className="hidden sm:inline"> / </span>
+                      <span className="block sm:inline">
+                        Trio (3 buc.) · {amount(magicBundlePrice(row.price, 3).unitBani * 3)}
+                      </span>
+                    </span>
                   </span>
                   <span className="text-right text-sm tabular-nums text-cyan-100">
                     {amount(row.price)}

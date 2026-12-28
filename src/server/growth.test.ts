@@ -26,7 +26,11 @@ import {
   readDashboardOrderTrend,
   readStatisticsBoard,
 } from "./services/analytics-overview";
-import { readBillingOrderActivity, readCourierActivity } from "./services/commerce-admin-insights";
+import {
+  readInvoiceWorkflowPage,
+  readBillingOrderActivity,
+  readCourierActivity,
+} from "./services/commerce-admin-insights";
 import {
   getAdminCommerceOperations,
   listAdminInvoiceArchive,
@@ -1340,6 +1344,27 @@ describe("growth and commerce integration", () => {
     const now = new Date("2026-12-11T12:00:00Z");
     const all = await readDashboardOrderTrend(db, 7, "all", now);
     expect(all.rows).toHaveLength(2);
+    add(
+      "prev-before",
+      "channel_website",
+      "RON",
+      "confirmed",
+      "cash_on_delivery",
+      "2026-12-04T11:59:59Z",
+    );
+    add(
+      "prev-after",
+      "channel_website",
+      "RON",
+      "confirmed",
+      "cash_on_delivery",
+      "2026-12-04T12:00:01Z",
+    );
+    const compared = await readDashboardOrderTrend(db, 7, "website", now);
+    expect(compared.previousRows).toMatchObject([{ day: "2026-12-04", registered: 1 }]);
+    expect(compared.rows).toHaveLength(1);
+    expect((await readDashboardOrderTrend(db, 7, "marketplaces", now)).previousRows).toEqual([]);
+    sql.exec("DELETE FROM orders WHERE id IN ('prev-before','prev-after')");
     expect(all.rows.find((r) => r.currency === "RON")).toMatchObject({
       registered: 2,
       cancelled: 1,
@@ -1360,6 +1385,81 @@ describe("growth and commerce integration", () => {
     expect(
       (await readDashboardOrderTrend(db, 7, "all", new Date("2027-01-11T12:00:00Z"))).rows,
     ).toEqual([]);
+  });
+  it("pages invoice workflows by issue time in fours with stable ties and an independent review queue", async () => {
+    const { sql, db } = database();
+    for (let i = 0; i < 11; i++) {
+      const id = "test-bill-" + String(i).padStart(2, "0");
+      sql
+        .prepare(
+          "INSERT INTO orders(id,order_number,public_token,idempotency_key,channel_id,subtotal_bani,total_bani,customer_name,customer_phone_e164) VALUES(?1,?1,?1,?1,'channel_website',100,100,'Test','0700000000')",
+        )
+        .run(id);
+      if (i > 0)
+        sql
+          .prepare(
+            "INSERT INTO invoices(id,order_id,invoice_number,status,issued_at) VALUES(?1,?1,?1,'issued',?2)",
+          )
+          .run(id, i < 6 ? "2026-10-10T12:15:00Z" : "2026-10-11T12:30:25Z");
+      sql
+        .prepare(
+          "INSERT INTO order_invoice_workflows(order_id,trigger_event,status,invoice_id,updated_at) VALUES (?1,'delivery',?2,?3,?4)",
+        )
+        .run(id, i > 0 ? "issued" : "review", i > 0 ? id : null, i ? "2026-10-12" : "2026-12-01");
+    }
+    const first = await readInvoiceWorkflowPage(db, null);
+    expect(first.rows).toHaveLength(4);
+    expect(first.needsReview).toBe(1);
+    expect(first.rows[0].issued_at).toBe("2026-10-11T12:30:25Z");
+    sql.exec(
+      "UPDATE order_invoice_workflows SET updated_at='2026-12-20' WHERE order_id='test-bill-01'",
+    );
+    const second = await readInvoiceWorkflowPage(db, first.next);
+    const third = await readInvoiceWorkflowPage(db, second.next);
+    expect(second.rows).toHaveLength(4);
+    expect(third.rows).toHaveLength(3);
+    expect(third.next).toBeNull();
+    expect(
+      new Set([...first.rows, ...second.rows, ...third.rows].map((r) => r.order_id)).size,
+    ).toBe(11);
+    expect((await readInvoiceWorkflowPage(db, null, true)).rows).toMatchObject([
+      { status: "review", issued_at: null },
+    ]);
+  });
+  it("splits payment routes once per sale and keeps ledger transfers separate", async () => {
+    const { sql, db } = database();
+    const insert =
+      sql.prepare(`INSERT INTO orders(id,order_number,public_token,idempotency_key,channel_id,order_status,subtotal_bani,total_bani,paid_bani,refunded_bani,customer_name,customer_phone_e164,placed_at,payment_method_requested,payment_provider_requested)
+ VALUES(?1,?1,?1,?1,'channel_website','confirmed',10000,10000,?2,?3,'Test','0700000000','2026-12-11T10:00:00Z',?4,?5)`);
+    insert.run("stripe-locker", 10000, 1300, "card", "netopia");
+    insert.run("cod", 0, 0, "cash_on_delivery", null);
+    insert.run("unassigned", 0, 0, "cash_on_delivery", null);
+    sql.exec(`INSERT INTO payment_attempts(id,order_id,provider,payment_method,idempotency_key,status,amount_bani) VALUES
+ ('test-p','stripe-locker','stripe','card','unique-p','captured',10000),
+ ('test-f','stripe-locker','netopia','card','unique-f','failed',10000);
+ INSERT INTO shipments(id,order_id,provider,awb,status) VALUES
+ ('qa-1','stripe-locker','sameday_eawb','a','delivered'),
+ ('qa-2','cod','smartship','b','label_created'),('qa-3','cod','smartship','c','in_transit'),
+ ('qa-4','cod','sameday_eawb','d','cancelled');
+ INSERT INTO marketplace_financial_entries(id,provider,external_id,transaction_type,occurred_at_ms,credit_bani,currency,source_json)
+ VALUES ('a','trendyol','qa-payment','PaymentOrder',${Date.parse("2026-12-11T11:00:00Z")},5600,'RON','{}'),('b','trendyol','qa-sale','Sale',${Date.parse("2026-12-11T11:00:00Z")},8900,'RON','{}')`);
+    const report = await readBillingOrderActivity(db, 1, new Date("2026-12-13"), "2026-12-11");
+    expect(report.rows).toMatchObject([
+      {
+        orders: 3,
+        ordered: 287,
+        collected: 87,
+        refunded: 13,
+        outstanding: 200,
+        payments: {
+          stripe: { orders: 1, ordered: 87 },
+          smartship: { orders: 1, collected: 0 },
+          other: { orders: 1 },
+        },
+      },
+    ]);
+    expect(Object.keys(report.rows[0].payments)).toHaveLength(3);
+    expect(report.transfers).toEqual([{ currency: "RON", entries: 1, credit: 56, debit: 0 }]);
   });
   it("keeps channel totals, currencies and courier costs separate from customer shipping charges", async () => {
     const { db, sql } = database();
@@ -1443,6 +1543,14 @@ describe("growth and commerce integration", () => {
     const now = new Date("2026-12-12T12:00:00Z");
     const billing = await readBillingOrderActivity(db, 7, now);
     expect(billing.rows).toHaveLength(3);
+    expect(billing.rows.find((r) => r.channel === "emag")?.payments.kyc?.ordered).toBe(129);
+    expect(billing.rows.find((r) => r.channel === "trendyol")?.payments.payoneer?.ordered).toBe(
+      129,
+    );
+    expect(billing.rows.find((r) => r.channel === "website")?.payments).toMatchObject({
+      sameday: { orders: 1, ordered: 129 },
+      smartship: { orders: 2, ordered: 239, collected: 110 },
+    });
     expect(billing.rows.find((row) => row.channel === "website")).toMatchObject({
       currency: "RON",
       orders: 3,
@@ -1539,6 +1647,10 @@ describe("growth and commerce integration", () => {
     expect(
       sql.prepare("SELECT COUNT(*) AS count,SUM(value) AS total FROM traffic_daily_metrics").get(),
     ).toMatchObject({ count: 2, total: 35 });
+    fetchMock.mockImplementationOnce(async () => Response.json({ rows: [] }));
+    expect(await syncTraffic(env, "ga4")).toMatchObject({ days: 0, count: 0, updatedAt: null });
+    fetchMock.mockImplementationOnce(async () => Response.json({ rowCount: 2, rows: [] }));
+    await expect(syncTraffic(env, "ga4")).rejects.toThrow();
     fetchMock.mockImplementation(() =>
       Promise.resolve(new Response("Unauthorized", { status: 401 })),
     );
@@ -1546,6 +1658,77 @@ describe("growth and commerce integration", () => {
     expect(sql.prepare("SELECT COUNT(*) AS count FROM traffic_daily_metrics").get()).toMatchObject({
       count: 2,
     });
+  });
+  it("imports final search days across the full board, preserving measured zeroes and rejecting duplicate days", async () => {
+    const { db, sql, actor } = database();
+    const site = "sc-domain:cutiutamagica.eu";
+    await saveSetting(db, "traffic", { gscProperty: site }, actor);
+    const day = (offset: number) =>
+      new Date(Date.now() - offset * 86400000).toISOString().slice(0, 10);
+    const daily = Array.from({ length: 87 }, (_, index) => ({
+      keys: [day(89 - index)],
+      clicks: index % 3,
+      impressions: 10,
+      position: 1.75,
+    }));
+    const request = vi.fn(async (_url: string, _init: RequestInit) =>
+      Response.json({ rows: daily }),
+    );
+    vi.stubGlobal("fetch", request);
+    const env = { DB: db, GOOGLE_ACCESS_TOKEN: "test" } as CommerceEnv;
+    expect(await syncTraffic(env, "gsc")).toMatchObject({
+      days: 87,
+      firstDay: day(89),
+      lastDay: day(3),
+    });
+    expect(JSON.parse(String(request.mock.calls[0][1].body))).toMatchObject({
+      startDate: day(89),
+      endDate: day(1),
+      dataState: "final",
+    });
+    expect(sql.prepare("SELECT COUNT(*) count FROM traffic_daily_metrics").get()?.count).toBe(348);
+    daily.splice(1);
+    daily[0].clicks = 7;
+    await syncTraffic(env, "gsc");
+    daily.push(daily[0]);
+    await expect(syncTraffic(env, "gsc")).rejects.toThrow("duplicate");
+    const board = await readStatisticsBoard(db, 90);
+    expect(board.imports).toHaveLength(174);
+    expect(board.imports.find((r) => r.day === day(89) && r.metric === "clicks")?.value).toBe(7);
+    expect(board.imports.some((r) => r.value === 0)).toBe(true);
+    expect(board.trafficUpdates[0]).toMatchObject({ source: "gsc", lastDay: day(3) });
+    const { credentialStatuses } = await import("./services/growth-settings");
+    expect((await credentialStatuses(env)).find((row) => row.provider === "google")).toMatchObject({
+      configured: true,
+      status: "verified",
+    });
+  });
+  it("renews Google reporting access server-side without reusing customer login or changing GSC on a GA4 error", async () => {
+    const { db, sql, actor } = database();
+    await saveSetting(db, "traffic", { gaPropertyId: "12345" }, actor);
+    const request = vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json({
+          access_token: "temporary",
+          scope: "https://www.googleapis.com/auth/analytics.readonly",
+        }),
+      )
+      .mockResolvedValueOnce(new Response("", { status: 403 }));
+    vi.stubGlobal("fetch", request);
+    const env = {
+      DB: db,
+      GOOGLE_TRAFFIC_CLIENT_ID: "reporting",
+      GOOGLE_TRAFFIC_CLIENT_SECRET: "test",
+      GOOGLE_TRAFFIC_REFRESH_TOKEN: "offline",
+    } as CommerceEnv;
+    await expect(syncTraffic(env, "ga4")).rejects.toThrow("403");
+    expect(request.mock.calls[0][0]).toBe("https://oauth2.googleapis.com/token");
+    expect(request.mock.calls[0][1].body.get("scope")).toBe(
+      "https://www.googleapis.com/auth/analytics.readonly",
+    );
+    expect(request.mock.calls[1][1].headers.authorization).toBe("Bearer temporary");
+    expect(sql.prepare("SELECT COUNT(*) count FROM traffic_daily_metrics").get()?.count).toBe(0);
   });
   it("reports observed storefront activity separately from missing Google imports", async () => {
     const { db, sql } = database();

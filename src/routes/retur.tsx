@@ -33,7 +33,7 @@ function ReturnsPage() {
     {
       Icon: CalendarDays,
       title: "Te-ai răzgândit?",
-      text: "Poți comunica retragerea în 14 zile de la primirea produsului prin formularul de mai jos. Trimite cutiuța înapoi în cel mult 14 zile de la notificare. Costul direct al returului îți revine, de regulă, ție.",
+      text: "Pentru produsele eligibile, poți comunica retragerea în 14 zile de la primirea produsului prin formularul de mai jos. Trimite cutiuța înapoi în cel mult 14 zile de la notificare. Costul direct al returului îți revine, de regulă, ție.",
     },
     {
       Icon: RotateCcw,

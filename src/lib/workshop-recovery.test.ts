@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { reconcileWorkshopRecovery, formatRecoveryIssue } from "./workshop-recovery";
-import type { WorkshopCatalog } from "./workshop";
+import { workshopMelodyOptions, type WorkshopCatalog } from "./workshop";
 import type { WorkshopDraft } from "./workshop-draft";
 const draft: WorkshopDraft = {
   body: "kitten",
@@ -46,4 +46,21 @@ it("explicitly flags an archived extra and unusable melody, without choosing a r
   expect(formatRecoveryIssue(result.issues.at(-1)!, true)).toBe(
     "Unavailable option: Premium gift box",
   );
+});
+
+it("offers the same tune once, preserving fitted and previously selected components", () => {
+  const fitted = {
+    slug: "kitten",
+    title: "Can’t Help Falling in Love",
+    body: "kitten",
+    available: 1,
+    verified: 1,
+  };
+  const spare = { ...fitted, slug: "atelier-falling-in-love" };
+  const options = [fitted, spare];
+  expect(workshopMelodyOptions(options, "kitten")).toEqual([fitted]);
+  expect(workshopMelodyOptions(options, "sunshine")).toEqual([spare]);
+  expect(workshopMelodyOptions(options, "sunshine", "kitten")).toEqual([fitted]);
+  expect(workshopMelodyOptions(options, "kitten", spare.slug)).toEqual([spare]);
+  expect(workshopMelodyOptions([fitted, { ...spare, available: 0 }], "sunshine")).toEqual([fitted]);
 });

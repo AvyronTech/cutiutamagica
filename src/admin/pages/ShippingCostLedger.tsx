@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { getAdminShippingCosts, saveAdminShippingCost } from "@/lib/shipping-costs.functions";
-import { shippingLegLabels, type ShippingCostInput } from "@/lib/shipping-costs";
+import { easyboxPack, shippingLegLabels, type ShippingCostInput } from "@/lib/shipping-costs";
 import TransportCostList from "./TransportCostList";
 const field =
   "w-full min-h-10 rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-sm text-white";
@@ -22,9 +22,12 @@ export default function ShippingCostLedger() {
   const [shipmentId, setShipmentId] = useState("shared");
   const selectedTransport = useRef<HTMLLabelElement>(null);
   const [edit, setEdit] = useState<ShippingCostInput | null>(null);
+  const [packMode, setPackMode] = useState(false);
   const [busy, setBusy] = useState(false);
   const [draftId, setDraftId] = useState(() => crypto.randomUUID());
   const shipment = query.data?.shipments.find((row) => row.id === shipmentId);
+  const eligible = shipment?.route === "easybox_easybox" && shipment.status !== "cancelled";
+  const allocated = eligible && packMode;
   const rows =
     query.data?.entries.filter(
       (row) =>
@@ -42,6 +45,36 @@ export default function ShippingCostLedger() {
         furnizorului. Poți adăuga etape de preluare, predare, retur și alte servicii. Fiecare
         poziție are propria referință justificativă.
       </p>
+      <aside className="space-y-2 rounded-xl border border-cyan-300/20 bg-cyan-300/5 p-3 text-xs leading-5 text-slate-300">
+        <h3 className="font-semibold text-cyan-100">SAMEDAY · easybox → easybox</h3>
+        <p className="text-sm text-white">
+          {easyboxPack.size} expedieri × {money(easyboxPack.unitBani)} ={" "}
+          {money(easyboxPack.size * easyboxPack.unitBani)}
+        </p>
+        <p>
+          easybox → curier și curier → easybox se facturează separat. Introdu costul documentat
+          pentru fiecare AWB. Tariful clientului nu stabilește costul expedierii.
+        </p>
+        {query.data?.packs.length ? (
+          <details>
+            <summary className="cursor-pointer text-cyan-200">Alocări pe pachet</summary>
+            {query.data.packs.map((pack) => (
+              <p
+                key={pack.code}
+                className="mt-2 flex flex-wrap justify-between gap-1 border-t border-cyan-300/15 pt-2"
+              >
+                <strong className="break-all">{pack.code}</strong>
+                <span>
+                  {pack.used} din {easyboxPack.size} alocate ·{" "}
+                  {money(pack.used * easyboxPack.unitBani)}
+                </span>
+              </p>
+            ))}
+          </details>
+        ) : query.data ? (
+          <p>Nu există alocări confirmate în registru.</p>
+        ) : null}
+      </aside>
       {query.data?.totals.map((row) => (
         <p key={String(row.currency)} className="text-sm text-white">
           Cost net confirmat în registru · {money(Number(row.total_bani), String(row.currency))} ·{" "}
@@ -59,6 +92,7 @@ export default function ShippingCostLedger() {
       <TransportCostList
         onSelect={(id) => {
           setShipmentId(id);
+          setPackMode(false);
           setEdit(null);
           setDraftId(crypto.randomUUID());
           selectedTransport.current?.scrollIntoView({ block: "start" });
@@ -71,6 +105,7 @@ export default function ShippingCostLedger() {
           value={shipmentId}
           onChange={(event) => {
             setShipmentId(event.target.value);
+            setPackMode(false);
             setEdit(null);
             setDraftId(crypto.randomUUID());
           }}
@@ -86,6 +121,15 @@ export default function ShippingCostLedger() {
       </label>
       {(shipment || shipmentId === "shared") && (
         <>
+          {shipment && (
+            <p className="text-xs text-cyan-200">
+              {eligible
+                ? "easybox → easybox · eligibil pentru alocare din pachet după confirmare"
+                : shipment.route === "courier_easybox"
+                  ? "Curier → easybox · cost separat, fără alocare din pachet"
+                  : "Tarif separat · fără alocare din pachet"}
+            </p>
+          )}
           {shipment && (
             <dl className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-3 text-slate-300">
               <div>
@@ -108,9 +152,7 @@ export default function ShippingCostLedger() {
                 <div>
                   <dt>Valoare afișată în portal</dt>
                   <dd>{money(Number(shipment.portal_displayed_bani))}</dd>
-                  <dd className="text-amber-200">
-                    Cost efectiv de verificat cu documentul și abonamentul
-                  </dd>
+                  <dd className="text-amber-200">Verifică suma din documentul furnizorului</dd>
                 </div>
               )}
               {shipment.provider_billed_bani != null && (
@@ -137,13 +179,14 @@ export default function ShippingCostLedger() {
                   {row.details.source === "shipping_cost" && (
                     <button
                       className="min-h-8 px-2 text-cyan-200 underline"
-                      onClick={() =>
+                      onClick={() => {
+                        setPackMode(Boolean(row.details.samedayPack));
                         setEdit({
                           ...row.details,
                           id: String(row.id),
                           version: row.details.version ?? 1,
-                        } as ShippingCostInput)
-                      }
+                        } as ShippingCostInput);
+                      }}
                     >
                       Corectează
                     </button>
@@ -154,6 +197,9 @@ export default function ShippingCostLedger() {
                   {row.details.documentLine && `· poziția ${row.details.documentLine}`} ·{" "}
                   {String(row.occurred_at).slice(0, 10)}
                 </p>
+                {row.details.samedayPack && (
+                  <p className="break-all text-cyan-200">Pachet · {row.details.samedayPack}</p>
+                )}
                 {row.details.origin && (
                   <p>
                     {row.details.origin} → {row.details.destination}
@@ -177,7 +223,7 @@ export default function ShippingCostLedger() {
             ))}
           </div>
           <details
-            key={shipmentId + (edit?.id ?? "new")}
+            key={shipmentId + (edit?.id ?? draftId)}
             open={edit ? true : undefined}
             className="rounded-lg border border-white/10 p-3"
           >
@@ -202,13 +248,18 @@ export default function ShippingCostLedger() {
                       id: edit?.id ?? draftId,
                       version: edit?.version ?? 0,
                       shipmentId: shipmentId === "shared" ? "" : shipmentId,
+                      ...(allocated ? { samedayPack: String(data.get("samedayPack") ?? "") } : {}),
                       supplier: String(data.get("supplier")),
                       service: String(data.get("service")),
-                      leg: String(data.get("leg")) as ShippingCostInput["leg"],
+                      leg: allocated
+                        ? "outbound"
+                        : (String(data.get("leg")) as ShippingCostInput["leg"]),
                       origin: String(data.get("origin")),
                       destination: String(data.get("destination")),
                       amountBani: Math.round(Number(amount) * 100),
-                      direction: String(data.get("direction")) as ShippingCostInput["direction"],
+                      direction: allocated
+                        ? "debit"
+                        : (String(data.get("direction")) as ShippingCostInput["direction"]),
                       documentReference: String(data.get("documentReference")),
                       documentLine: String(data.get("documentLine")),
                       documentId: String(data.get("documentId") || ""),
@@ -217,6 +268,7 @@ export default function ShippingCostLedger() {
                     },
                   });
                   setEdit(null);
+                  setPackMode(false);
                   setDraftId(crypto.randomUUID());
                   await Promise.all([
                     client.invalidateQueries({ queryKey: ["admin", "shipping-costs"] }),
@@ -235,6 +287,49 @@ export default function ShippingCostLedger() {
                 }
               }}
             >
+              {eligible && (!edit || (edit.leg === "outbound" && edit.direction === "debit")) && (
+                <div className="space-y-2 sm:col-span-2">
+                  <label className="flex items-center gap-2 text-sm text-cyan-100">
+                    <input
+                      type="checkbox"
+                      checked={allocated}
+                      onChange={(event) => setPackMode(event.target.checked)}
+                    />
+                    Alocă o expediere din pachetul SAMEDAY
+                  </label>
+                  {allocated && (
+                    <>
+                      <label className="block text-xs text-slate-300">
+                        Identificator unic al pachetului
+                        <input
+                          className={field}
+                          name="samedayPack"
+                          list="sameday-packs"
+                          defaultValue={edit?.samedayPack}
+                          placeholder="Ex. FACT123/LOT1"
+                          minLength={2}
+                          maxLength={80}
+                          pattern="[a-zA-Z0-9][a-zA-Z0-9._\/\-]{1,79}"
+                          required
+                        />
+                        <datalist id="sameday-packs">
+                          {query.data?.packs
+                            .filter((p) => p.used < easyboxPack.size)
+                            .map((p) => (
+                              <option key={p.code} value={p.code}>
+                                {easyboxPack.size - p.used} disponibile în registru
+                              </option>
+                            ))}
+                        </datalist>
+                      </label>
+                      <p className="text-xs text-slate-400">
+                        Folosește același cod pentru cele cinci AWB-uri și o poziție distinctă
+                        pentru fiecare. Nu înregistra din nou suma totală drept cost comun.
+                      </p>
+                    </>
+                  )}
+                </div>
+              )}
               {(
                 [
                   ["supplier", "Furnizor", 120],
@@ -252,14 +347,28 @@ export default function ShippingCostLedger() {
                     name={name}
                     maxLength={max}
                     minLength={name === "documentLine" ? 1 : 2}
-                    defaultValue={String(edit?.[name] ?? "")}
+                    key={name === "supplier" || name === "service" ? String(allocated) : name}
+                    readOnly={allocated && (name === "supplier" || name === "service")}
+                    defaultValue={
+                      allocated && name === "supplier"
+                        ? "SAMEDAY"
+                        : allocated && name === "service"
+                          ? "Pachet easybox → easybox"
+                          : String(edit?.[name] ?? "")
+                    }
                     required
                   />
                 </label>
               ))}
               <label className="text-xs text-slate-300">
                 Etapă
-                <select name="leg" className={field} defaultValue={edit?.leg ?? "outbound"}>
+                <select
+                  key={String(allocated)}
+                  name="leg"
+                  className={field}
+                  disabled={allocated}
+                  defaultValue={allocated ? "outbound" : (edit?.leg ?? "outbound")}
+                >
                   {Object.entries(shippingLegLabels).map(([value, label]) => (
                     <option key={value} value={value}>
                       {label}
@@ -270,9 +379,11 @@ export default function ShippingCostLedger() {
               <label className="text-xs text-slate-300">
                 Tip înregistrare
                 <select
+                  key={String(allocated)}
+                  disabled={allocated}
                   name="direction"
                   className={field}
-                  defaultValue={edit?.direction ?? "debit"}
+                  defaultValue={allocated ? "debit" : (edit?.direction ?? "debit")}
                 >
                   <option value="debit">Cost</option>
                   <option value="credit">Reducere / storno furnizor</option>
@@ -284,7 +395,15 @@ export default function ShippingCostLedger() {
                   name="amount"
                   inputMode="decimal"
                   className={field}
-                  defaultValue={edit ? String(edit.amountBani / 100) : ""}
+                  key={String(allocated)}
+                  readOnly={allocated}
+                  defaultValue={
+                    allocated
+                      ? (easyboxPack.unitBani / 100).toFixed(2).replace(".", ",")
+                      : edit
+                        ? String(edit.amountBani / 100)
+                        : ""
+                  }
                   required
                 />
               </label>
@@ -327,7 +446,14 @@ export default function ShippingCostLedger() {
                 {busy ? "Se salvează…" : "Confirmă și salvează costul"}
               </button>
               {edit && (
-                <button type="button" className="text-slate-300" onClick={() => setEdit(null)}>
+                <button
+                  type="button"
+                  className="text-slate-300"
+                  onClick={() => {
+                    setEdit(null);
+                    setPackMode(false);
+                  }}
+                >
                   Renunță la corecție
                 </button>
               )}

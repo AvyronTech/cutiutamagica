@@ -143,6 +143,9 @@ export async function readDashboardOrderTrend(
   now = new Date(),
 ) {
   const period = analyticsPeriod(days, now);
+  // Same number of calendar days, including only the same fraction of the final UTC day.
+  const previousNow = new Date(now.getTime() - days * 86_400_000);
+  const previousPeriod = analyticsPeriod(days, previousNow);
   const result = await db
     .prepare(
       `SELECT date(o.placed_at) AS day,o.currency,
@@ -152,24 +155,28 @@ export async function readDashboardOrderTrend(
     SUM(CASE WHEN ${valid} AND o.fulfillment_status='returned' THEN 1 ELSE 0 END) AS returned,
     SUM(CASE WHEN ${valid} THEN o.total_bani-o.refunded_bani ELSE 0 END)/100.0 AS ordered
     FROM orders o JOIN sales_channels sc ON sc.id=o.channel_id
-    WHERE julianday(o.placed_at)>=julianday(?1) AND julianday(o.placed_at)<julianday(?2)
+    WHERE julianday(o.placed_at)>=julianday(?1) AND julianday(o.placed_at)<=julianday(?2)
+    AND (julianday(o.placed_at)>=julianday(?4) OR julianday(o.placed_at)<=julianday(?5))
     AND ${eligible} AND (?3='all' OR (?3='website' AND sc.code='website')
       OR (?3='marketplaces' AND sc.channel_type='marketplace'))
     GROUP BY day,o.currency ORDER BY day,o.currency`,
     )
-    .bind(period.from, period.until, source)
+    .bind(previousPeriod.from, now.toISOString(), source, period.from, previousNow.toISOString())
     .all<Row>();
+  const daily = result.results.map((r) => ({
+    day: String(r.day),
+    currency: String(r.currency),
+    registered: n(r, "registered"),
+    cancelled: n(r, "cancelled"),
+    delivered: n(r, "delivered"),
+    returned: n(r, "returned"),
+    ordered: n(r, "ordered"),
+  }));
   return {
     period,
-    rows: result.results.map((r) => ({
-      day: String(r.day),
-      currency: String(r.currency),
-      registered: n(r, "registered"),
-      cancelled: n(r, "cancelled"),
-      delivered: n(r, "delivered"),
-      returned: n(r, "returned"),
-      ordered: n(r, "ordered"),
-    })),
+    previousPeriod,
+    rows: daily.filter((row) => row.day >= period.startDay),
+    previousRows: daily.filter((row) => row.day < period.startDay),
   };
 }
 
@@ -195,11 +202,22 @@ export async function readStatisticsBoard(db: D1Database, days: AnalyticsDays, n
         GROUP BY day,event ORDER BY day,event`),
     scoped(`SELECT checkout_stage AS stage,COUNT(*) AS count FROM cart_abandonments
         WHERE abandoned_at>=?1 AND abandoned_at<?2 GROUP BY stage ORDER BY count DESC,stage`),
-    byDay(`SELECT source,property_id,metric,day,value FROM traffic_daily_metrics
-        WHERE day BETWEEN ?1 AND ?2 AND ((source='ga4' AND metric IN ('sessions','page_views'))
-          OR (source='gsc' AND metric IN ('clicks','impressions'))) ORDER BY day`),
+    db
+      .prepare(
+        `SELECT source,property_id,metric,day,value FROM traffic_daily_metrics
+        WHERE day BETWEEN ?1 AND ?2 AND ((source='ga4' AND property_id=?3 AND metric IN ('sessions','page_views'))
+          OR (source='gsc' AND property_id=?4 AND metric IN ('clicks','impressions'))) ORDER BY day`,
+      )
+      .bind(period.startDay, period.endDay, overview.properties.ga4, overview.properties.gsc),
+    db
+      .prepare(
+        `SELECT source,MAX(imported_at) AS stamp,MAX(day) AS lastDay FROM traffic_daily_metrics
+      WHERE (source='ga4' AND property_id=?1 AND metric IN ('sessions','page_views')) OR (source='gsc' AND property_id=?2 AND metric IN ('clicks','impressions'))
+      GROUP BY source`,
+      )
+      .bind(overview.properties.ga4, overview.properties.gsc),
   ]);
-  const [finance, fulfillment, events, abandons, imported] = series;
+  const [finance, fulfillment, events, abandons, imported, updates] = series;
   return {
     days,
     period,
@@ -238,6 +256,11 @@ export async function readStatisticsBoard(db: D1Database, days: AnalyticsDays, n
         day: String(r.day),
         value: n(r, "value"),
       })),
+    trafficUpdates: updates.results.map((r) => ({
+      source: String(r.source),
+      stamp: String(r.stamp),
+      lastDay: String(r.lastDay),
+    })),
     properties: overview.properties,
     generatedAt: overview.generatedAt,
   };

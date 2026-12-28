@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { LandingMusicTrack } from "@/lib/landing-music";
 import { setSoundEnabled } from "@/lib/sound";
-import { playStoreAudio, stopStoreAudio } from "@/lib/store-audio";
+import { createLandingPlaylist } from "@/lib/landing-playlist";
 import { analyticsAllowed, subscribeConsent } from "@/lib/cookie-consent";
 import { trackGrowthEvent } from "@/lib/growth-events";
 
@@ -67,98 +67,56 @@ export type LandingMusicControl = {
   toggle: () => void;
 };
 
-export function useLandingMusic(track: LandingMusicTrack | null): LandingMusicControl | null {
-  const trackId = track?.id;
-  const audio = useRef<HTMLAudioElement>(null);
-  const eventScope = useRef<AbortController>(null);
-  const [started, setStarted] = useState<string | null>(null);
-  const [playing, setPlaying] = useState(false);
-  const [failed, setFailed] = useState(false);
+export function useLandingMusic(tracks: LandingMusicTrack[] | null): LandingMusicControl | null {
+  const identity = tracks?.map((track) => track.id).join(",") || "";
+  const controller = useRef<ReturnType<typeof createLandingPlaylist> | null>(null);
+  const [index, setIndex] = useState(0);
+  const [started, setStarted] = useState(false);
+  const [status, setStatus] = useState<"paused" | "failed" | "playing">("paused");
   const [scrolled, setScrolled] = useState(false);
-
   useEffect(() => {
-    setStarted(null);
-    setPlaying(false);
-    setFailed(false);
+    setIndex(0);
+    setStarted(false);
+    setStatus("paused");
     setScrolled(false);
-    return () => {
-      eventScope.current?.abort();
-      stopStoreAudio(audio.current);
-      audio.current = null;
+    const hide = () => {
+      if (document.hidden) controller.current?.pause();
     };
-  }, [trackId]);
+    document.addEventListener("visibilitychange", hide);
+    return () => {
+      document.removeEventListener("visibilitychange", hide);
+      controller.current?.dispose();
+      controller.current = null;
+    };
+  }, [identity]);
 
   useEffect(() => {
-    if (!trackId || started !== trackId) return;
+    if (!started) return;
     const hero = document.getElementById("inceput");
     if (!hero) return;
     const observer = new IntersectionObserver(([entry]) => setScrolled(!entry.isIntersecting));
     observer.observe(hero);
-    const hide = () => {
-      if (document.hidden) stopStoreAudio(audio.current);
-    };
-    document.addEventListener("visibilitychange", hide);
-    return () => {
-      observer.disconnect();
-      document.removeEventListener("visibilitychange", hide);
-    };
-  }, [trackId, started]);
+    return () => observer.disconnect();
+  }, [started, identity]);
 
-  if (!track) return null;
-  const toggle = () => {
-    let player = audio.current;
-    if (!player) {
-      player = new Audio();
-      player.loop = true;
-      player.preload = "none";
-      const scope = new AbortController();
-      eventScope.current = scope;
-      const options = { signal: scope.signal };
-      player.addEventListener(
-        "playing",
-        () => {
-          setStarted(track.id);
-          setPlaying(true);
-        },
-        options,
-      );
-      player.addEventListener("pause", () => setPlaying(false), options);
-      player.addEventListener(
-        "error",
-        () => {
-          setPlaying(false);
-          setFailed(true);
-        },
-        options,
-      );
-      player.src = track.url;
-      measureListening(player, track.id, scope.signal);
-      audio.current = player;
-    }
-    if (!player.paused) {
-      stopStoreAudio(player);
-      setSoundEnabled(false);
-      return;
-    }
-    if (player.error) player.load();
-    setFailed(false);
-    setSoundEnabled(true);
-    void playStoreAudio(player).catch((error) => {
-      if (
-        eventScope.current?.signal.aborted ||
-        audio.current !== player ||
-        error?.name === "AbortError"
-      )
-        return;
-      setPlaying(false);
-      setFailed(true);
-    });
-  };
+  if (!tracks?.length) return null;
   return {
-    title: track.title,
-    playing: audio.current !== null && playing,
-    showFloating: started === track.id && scrolled,
-    failed,
-    toggle,
+    title: (tracks[index] ?? tracks[0]).title,
+    playing: status === "playing",
+    showFloating: started && scrolled,
+    failed: status === "failed",
+    toggle() {
+      controller.current ??= createLandingPlaylist(
+        new Audio(),
+        tracks,
+        (next, state) => {
+          setIndex(next);
+          setStatus(state);
+          if (state === "playing") setStarted(true);
+        },
+        measureListening,
+      );
+      setSoundEnabled(controller.current.toggle());
+    },
   };
 }

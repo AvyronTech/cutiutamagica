@@ -278,7 +278,7 @@ export default function Inventory({
                         onClick={() => onSupply?.(product.id)}
                         className="rounded-lg border border-cyan-300/30 px-3 py-2 text-cyan-200"
                       >
-                        Caută furnizori pentru acest produs
+                        Furnizori și aprovizionare
                       </button>
                       <a
                         href={workspaceHref("identification", { product: product.id })}

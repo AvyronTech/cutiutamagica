@@ -1,4 +1,4 @@
-import { previousMonth, reportSettingsSchema } from "@/lib/growth-contracts";
+import { previousMonth, reportSettingsSchema, trafficSettingsSchema } from "@/lib/growth-contracts";
 import { readSetting } from "./growth-settings";
 import { sendEmail } from "@/server/integrations/resend";
 import type { CommerceEnv } from "@/server/integrations/provider-runtime";
@@ -8,6 +8,7 @@ export async function buildOwnerReport(db: D1Database, now = new Date()) {
   const start = `${month}-01T00:00:00.000Z`;
   const [year, m] = month.split("-").map(Number);
   const end = new Date(Date.UTC(year, m, 1)).toISOString();
+  const traffic = await readSetting(db, "traffic", trafficSettingsSchema);
   const results = await db.batch<Record<string, string | number | null>>([
     db
       .prepare(
@@ -26,9 +27,9 @@ export async function buildOwnerReport(db: D1Database, now = new Date()) {
     db
       .prepare(
         `SELECT source,metric,SUM(value) AS value,MAX(imported_at) AS imported_at FROM traffic_daily_metrics
-      WHERE day>=?1 AND day<?2 GROUP BY source,metric`,
+      WHERE day>=?1 AND day<?2 AND ((source='gsc' AND property_id=?3 AND metric IN ('clicks','impressions')) OR (source='ga4' AND property_id=?4 AND metric IN ('sessions','page_views'))) GROUP BY source,metric`,
       )
-      .bind(start.slice(0, 10), end.slice(0, 10)),
+      .bind(start.slice(0, 10), end.slice(0, 10), traffic.gscProperty, traffic.gaPropertyId),
   ]);
   return {
     month,

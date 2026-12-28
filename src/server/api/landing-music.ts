@@ -43,7 +43,9 @@ const actionSchema = z.discriminatedUnion("active", [
 const audioId = /^[a-f0-9-]{36}$/;
 
 async function upload(request: Request, env: Env, actor: string, title: string) {
-  const size = Number(request.headers.get("content-length"));
+  // Some browser/proxy combinations stream the upload without Content-Length.
+  // WAV geometry and FixedLengthStream independently enforce the declared size.
+  const size = Number(request.headers.get("content-length") ?? request.headers.get("x-audio-size"));
   if (request.headers.get("content-type") !== "audio/wav")
     return problem("Încarcă fragmentul WAV pregătit în editor.", 415);
   if (!Number.isSafeInteger(size) || size < 44 || !request.body)
@@ -125,7 +127,7 @@ export async function handleLandingMusic(request: Request, env: Env): Promise<Re
         : 30;
       const [tracks, metrics, active] = await Promise.all([
         env.DB.prepare(
-          "SELECT id,title,duration_seconds,active,rights_confirmed FROM landing_music_tracks WHERE removed_at IS NULL ORDER BY active DESC,created_at DESC LIMIT 100",
+          "SELECT id,title,duration_seconds,active,rights_confirmed FROM landing_music_tracks WHERE removed_at IS NULL ORDER BY active DESC,created_at DESC,id",
         ).all<Track>(),
         env.DB.prepare(
           `SELECT track_id AS id,SUM(starts) AS starts,SUM(listened_seconds) AS listenedSeconds,
@@ -144,24 +146,27 @@ export async function handleLandingMusic(request: Request, env: Env): Promise<Re
       const byTrack = new Map(metrics.results.map(({ id, ...stats }) => [id, stats]));
       const stats = (id: string) =>
         byTrack.get(id) ?? { starts: 0, listenedSeconds: 0, listenedSessions: 0, completed: 0 };
-      return json([
-        {
-          ...DEFAULT_LANDING_MUSIC,
-          ...stats(DEFAULT_LANDING_MUSIC.id),
-          active: active?.id === DEFAULT_LANDING_MUSIC.id,
-          rightsConfirmed: true,
-          builtIn: true,
-        },
-        ...tracks.results.map((track) => ({
-          ...stats(track.id),
-          id: track.id,
-          title: track.title,
-          duration: track.duration_seconds,
-          url: `${LANDING_MUSIC_ADMIN}/${track.id}`,
-          active: Boolean(track.active),
-          rightsConfirmed: Boolean(track.rights_confirmed),
-        })),
-      ]);
+      const position = new Map(active.map((track, index) => [track.id, index]));
+      return json(
+        [
+          {
+            ...DEFAULT_LANDING_MUSIC,
+            ...stats(DEFAULT_LANDING_MUSIC.id),
+            active: position.has(DEFAULT_LANDING_MUSIC.id),
+            rightsConfirmed: true,
+            builtIn: true,
+          },
+          ...tracks.results.map((track) => ({
+            ...stats(track.id),
+            id: track.id,
+            title: track.title,
+            duration: track.duration_seconds,
+            url: `${LANDING_MUSIC_ADMIN}/${track.id}`,
+            active: position.has(track.id),
+            rightsConfirmed: Boolean(track.rights_confirmed),
+          })),
+        ].sort((a, b) => (position.get(a.id) ?? Infinity) - (position.get(b.id) ?? Infinity)),
+      );
     }
     if (request.headers.get("origin") !== url.origin) return problem("Origine nepermisă.", 403);
     if (request.method === "DELETE" && audioId.test(id)) {
@@ -171,9 +176,6 @@ export async function handleLandingMusic(request: Request, env: Env): Promise<Re
       if (!track) return problem("Melodia este indisponibilă.", 404);
       const now = new Date().toISOString();
       await env.DB.batch([
-        env.DB.prepare(
-          "UPDATE landing_music_settings SET fallback_enabled=0 WHERE id=1 AND EXISTS(SELECT 1 FROM landing_music_tracks WHERE id=?1 AND active=1)",
-        ).bind(id),
         env.DB.prepare(
           "UPDATE landing_music_tracks SET active=0,removed_at=?2 WHERE id=?1 AND removed_at IS NULL",
         ).bind(id, now),
@@ -207,33 +209,16 @@ export async function handleLandingMusic(request: Request, env: Env): Promise<Re
     if (!builtIn && (!track || (active && !(await env.MEDIA.head(track.r2_key)))))
       return problem("Fișierul audio nu este disponibil.", 404);
     const update = builtIn
-      ? [
-          ...(active
-            ? [env.DB.prepare("UPDATE landing_music_tracks SET active=0 WHERE active=1")]
-            : []),
-          env.DB.prepare("UPDATE landing_music_settings SET fallback_enabled=?1 WHERE id=1").bind(
-            Number(active),
-          ),
-        ]
-      : active
-        ? [
-            env.DB.prepare(
-              "UPDATE landing_music_tracks SET active=0 WHERE active=1 AND id<>?1 AND EXISTS(SELECT 1 FROM landing_music_tracks WHERE id=?1 AND removed_at IS NULL)",
-            ).bind(selected),
-            env.DB.prepare(
-              "UPDATE landing_music_tracks SET active=1,rights_confirmed=1 WHERE id=?1 AND removed_at IS NULL",
-            ).bind(selected),
-          ]
-        : [
-            env.DB.prepare(
-              "UPDATE landing_music_settings SET fallback_enabled=0 WHERE id=1 AND EXISTS(SELECT 1 FROM landing_music_tracks WHERE id=?1 AND active=1)",
-            ).bind(selected),
-            env.DB.prepare("UPDATE landing_music_tracks SET active=0 WHERE id=?1").bind(selected),
-          ];
-    await env.DB.batch([
-      ...update,
+      ? env.DB.prepare("UPDATE landing_music_settings SET fallback_enabled=?1 WHERE id=1").bind(
+          Number(active),
+        )
+      : env.DB.prepare(
+          "UPDATE landing_music_tracks SET active=?2,rights_confirmed=CASE WHEN ?2=1 THEN 1 ELSE rights_confirmed END WHERE id=?1 AND removed_at IS NULL",
+        ).bind(selected, Number(active));
+    const [changed] = await env.DB.batch([
+      update,
       env.DB.prepare(
-        "INSERT INTO business_activity(id,actor_id,action,entity_id,created_at) VALUES(?1,?2,?3,?4,?5)",
+        "INSERT INTO business_activity(id,actor_id,action,entity_id,created_at) SELECT ?1,?2,?3,?4,?5 WHERE changes()=1",
       ).bind(
         crypto.randomUUID(),
         actor.id,
@@ -242,6 +227,7 @@ export async function handleLandingMusic(request: Request, env: Env): Promise<Re
         new Date().toISOString(),
       ),
     ]);
+    if (!changed.meta.changes) return problem("Melodia nu mai este disponibilă.", 404);
     return json({ saved: true });
   } catch (error) {
     const status =

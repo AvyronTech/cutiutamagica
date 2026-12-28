@@ -1,4 +1,4 @@
-import { type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
@@ -28,6 +28,7 @@ const secondary =
   "inline-flex min-h-9 items-center gap-2 rounded-lg border border-slate-600 px-3 py-2 text-xs text-slate-200 hover:border-rose-300/60";
 
 export default function AccountVault() {
+  const [filter, setFilter] = useState<"all" | "review" | "api" | "browser">("all");
   const load = useServerFn(getAccountVault);
   const save = useServerFn(saveAccountConnection);
   const revoke = useServerFn(revokeAdminDevice);
@@ -38,7 +39,7 @@ export default function AccountVault() {
     mutationFn: save,
     onSuccess: async () => {
       await refresh();
-      toast.success("Conexiunea a fost înregistrată");
+      toast.success("Referința a fost salvată");
     },
     onError: (error) => toast.error(error.message),
   });
@@ -54,6 +55,22 @@ export default function AccountVault() {
     );
   if (!query.data) return <p role="status">Se încarcă seiful de conturi...</p>;
 
+  const connections = query.data.connections;
+  const filtered = connections.filter(
+    (item) =>
+      filter === "all" ||
+      (filter === "review"
+        ? item.health.state === "review"
+        : filter === "browser"
+          ? item.authMethod === "device_session"
+          : ["api_key", "oauth", "service_token"].includes(item.authMethod)),
+  );
+  const checkedAt = (date: string) =>
+    new Date(date).toLocaleString("ro-RO", {
+      dateStyle: "medium",
+      timeStyle: "short",
+      timeZone: "Europe/Bucharest",
+    });
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -97,30 +114,53 @@ export default function AccountVault() {
         </p>
       </header>
 
-      <section className="grid gap-3 md:grid-cols-3">
-        <article className="rounded-lg border border-slate-700 bg-slate-900/55 p-4">
-          <ShieldCheck className="h-5 w-5 text-emerald-300" />
-          <h2 className="mt-3 text-sm font-semibold text-white">Secrete în Worker</h2>
-          <p className="mt-1 text-xs leading-5 text-slate-500">
-            D1 păstrează numai numele bindingului sau referința secretului.
-          </p>
-        </article>
-        <article className="rounded-lg border border-slate-700 bg-slate-900/55 p-4">
-          <LockKeyhole className="h-5 w-5 text-cyan-300" />
-          <h2 className="mt-3 text-sm font-semibold text-white">OAuth preferat</h2>
-          <p className="mt-1 text-xs leading-5 text-slate-500">
-            Folosește permisiuni minime și revocabile pentru platformele externe.
-          </p>
-        </article>
-        <article className="rounded-lg border border-slate-700 bg-slate-900/55 p-4">
-          <Smartphone className="h-5 w-5 text-fuchsia-300" />
-          <h2 className="mt-3 text-sm font-semibold text-white">Dispozitive staff</h2>
-          <p className="mt-1 text-xs leading-5 text-slate-500">
-            Instalarea PWA înregistrează dispozitivul, dar nu păstrează parola.
-          </p>
-        </article>
+      <section className="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Filtre conexiuni">
+        {(
+          [
+            ["all", "Toate conexiunile", connections.length, Link2],
+            [
+              "review",
+              "De verificat",
+              connections.filter((v) => v.health.state === "review").length,
+              ShieldCheck,
+            ],
+            [
+              "api",
+              "API și OAuth",
+              connections.filter((v) =>
+                ["api_key", "oauth", "service_token"].includes(v.authMethod),
+              ).length,
+              LockKeyhole,
+            ],
+            [
+              "browser",
+              "Dispozitive și browser",
+              connections.filter((v) => v.authMethod === "device_session").length,
+              Smartphone,
+            ],
+          ] as const
+        ).map(([id, label, count, Icon]) => (
+          <button
+            type="button"
+            key={id}
+            onClick={() => setFilter(id)}
+            aria-controls="connection-list"
+            aria-pressed={id === filter}
+            className={
+              "rounded-xl border p-3 text-left " +
+              (id === filter
+                ? "border-cyan-300/70 bg-cyan-200/10"
+                : "border-slate-700 bg-slate-900/50 hover:border-slate-500")
+            }
+          >
+            <span className="flex items-center justify-between">
+              <Icon className={id === "review" ? "text-amber-200" : "text-cyan-200"} size={17} />
+              <strong className="text-xl tabular-nums text-white">{count}</strong>
+            </span>
+            <span className="mt-1 block text-xs text-slate-200">{label}</span>
+          </button>
+        ))}
       </section>
-
       {query.data.salesProfiles.length > 0 && (
         <section className="space-y-3 rounded-lg border border-slate-700 bg-slate-900/40 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -160,14 +200,18 @@ export default function AccountVault() {
         </section>
       )}
 
-      <div className="grid gap-5 xl:grid-cols-[400px_1fr]">
+      <details className="rounded-xl border border-slate-700 bg-slate-900/40 p-3">
+        <summary className="cursor-pointer text-sm font-medium text-cyan-200">
+          Adaugă o referință de conectare
+        </summary>
         <form
           onSubmit={submit}
           className="space-y-4 rounded-lg border border-slate-700 bg-slate-900/40 p-4"
         >
-          <h2 className="flex items-center gap-2 font-semibold text-white">
-            <Link2 size={17} /> Adaugă referință de conectare
-          </h2>
+          <p className="text-xs text-slate-300">
+            Înregistrează doar numele secretului și scopul. Verificarea accesului se face în
+            serviciul dedicat. Nu introduce parole sau tokenuri.
+          </p>
           <div className="grid grid-cols-2 gap-3">
             <label className="text-sm text-slate-300">
               Proprietar
@@ -232,63 +276,112 @@ export default function AccountVault() {
             <textarea name="notes" className={`${input} mt-1.5 min-h-24`} />
           </label>
           <button className={button} disabled={mutation.isPending}>
-            <KeyRound size={15} /> Salvează conexiunea
+            <KeyRound size={15} /> Salvează referința
           </button>
         </form>
-
-        <section className="rounded-lg border border-slate-700 bg-slate-900/40 p-4">
+      </details>
+      <section
+        id="connection-list"
+        className="rounded-xl border border-slate-700 bg-slate-900/40 p-3 sm:p-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-semibold text-white">Inventar conexiuni</h2>
-          <div className="mt-4 space-y-2">
-            {query.data.connections.length === 0 ? (
-              <p className="text-sm text-slate-500">Nu există conexiuni înregistrate.</p>
-            ) : (
-              query.data.connections.map((connection) => (
-                <article
-                  key={String(connection.id)}
-                  className="rounded-lg border border-slate-700/80 bg-slate-950/45 p-4"
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <p className="font-medium text-white">{String(connection.label)}</p>
-                      <p className="mt-1 text-xs text-slate-400">
-                        {String(connection.owner)} · {String(connection.provider)} ·{" "}
-                        {connection.authMethod === "device_session"
-                          ? "Sesiune în browser"
-                          : String(connection.authMethod)}
-                      </p>
-                    </div>
-                    <span className="rounded-full bg-amber-300/10 px-2 py-1 text-[10px] text-amber-200">
-                      {connection.authMethod === "device_session" &&
-                      connection.status === "active" &&
-                      connection.lastVerifiedAt
-                        ? "Acces verificat"
-                        : String(connection.status)}
-                    </span>
-                  </div>
-                  {connection.authMethod === "device_session" && connection.lastVerifiedAt && (
-                    <p className="mt-2 text-xs text-slate-400">
-                      Verificat în{" "}
-                      {new Date(connection.lastVerifiedAt).toLocaleDateString("ro-RO", {
-                        timeZone: "Europe/Bucharest",
-                      })}
-                    </p>
-                  )}
-                  {connection.secretReference && (
-                    <p className="mt-2 break-all font-mono text-[11px] text-cyan-200">
-                      {connection.secretReference}
-                    </p>
-                  )}
-                  {connection.notes && (
-                    <p className="mt-2 text-xs leading-relaxed text-slate-400">
-                      {connection.notes}
-                    </p>
-                  )}
-                </article>
-              ))
-            )}
-          </div>
-        </section>
-      </div>
+          <button
+            type="button"
+            className={secondary}
+            disabled={query.isFetching}
+            onClick={() => void query.refetch()}
+          >
+            {query.isFetching ? "Se actualizează…" : "Actualizează stările"}
+          </button>
+        </div>
+        <p className="mt-1 text-xs leading-5 text-slate-400" role="status">
+          {filtered.length} din {connections.length} conexiuni · Orele sunt afișate pentru România.
+        </p>
+        <div className="mt-3 grid gap-3 lg:grid-cols-2">
+          {filtered.map((c) => {
+            const h = c.health;
+            const tone = {
+              ok: "bg-emerald-400/10 text-emerald-200",
+              review: "bg-amber-300/10 text-amber-200",
+              info: "bg-cyan-300/10 text-cyan-100",
+              off: "bg-slate-700 text-slate-300",
+            }[h.state];
+            const method = (
+              {
+                device_session: ["ollama_local", "comfyui_local"].includes(c.provider)
+                  ? "Serviciu local"
+                  : "Sesiune în browser",
+                api_key: "API",
+                oauth: "OAuth",
+                service_token: "Acces serviciu",
+                manual: "Manual",
+              } as Record<string, string>
+            )[c.authMethod];
+            return (
+              <article
+                key={c.id}
+                className="min-w-0 space-y-2 rounded-xl border border-slate-700/80 bg-slate-950/45 p-4"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <h3 className="break-words text-sm font-semibold text-white">{c.label}</h3>
+                  <span className={"rounded-md px-2 py-1 text-[11px] font-medium " + tone}>
+                    {h.label}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-400">
+                  {c.owner === "cutiuta_magica" ? "Cutiuța Magică" : "AVYRON"} ·{" "}
+                  {c.provider === "cloudflare_workers_ai" && c.owner === "cutiuta_magica"
+                    ? "Cloudflare"
+                    : method}
+                </p>
+                <p className="break-words text-xs leading-5 text-slate-300">{h.detail}</p>
+                {h.verified && (
+                  <p className="text-xs text-slate-400">
+                    Ultima verificare · {checkedAt(h.verified)}
+                  </p>
+                )}
+                {h.synced && (
+                  <p className="text-xs text-slate-400">
+                    Ultima rulare comenzi · {checkedAt(h.synced)}
+                  </p>
+                )}
+                {c.expiresAt && Number.isFinite(Date.parse(c.expiresAt)) && (
+                  <p className="text-xs text-slate-400">Expirare · {checkedAt(c.expiresAt)}</p>
+                )}
+                {c.secretReference && (
+                  <p className="break-all font-mono text-[11px] text-slate-400">
+                    {c.secretReference}
+                  </p>
+                )}
+                {c.owner === "cutiuta_magica" &&
+                  (["emag", "trendyol", "olx", "okazii"].includes(c.provider) ? (
+                    <AdminLink
+                      className="inline-block text-xs text-cyan-200 underline"
+                      to="/admin/platforms"
+                    >
+                      Canale de vânzare
+                    </AdminLink>
+                  ) : c.provider === "google_search_console" ? (
+                    <AdminLink
+                      className="inline-block text-xs text-cyan-200 underline"
+                      to="/admin/traffic-sources"
+                    >
+                      Surse de trafic
+                    </AdminLink>
+                  ) : c.provider === "cloudflare_workers_ai" ? (
+                    <AdminLink
+                      className="inline-block text-xs text-cyan-200 underline"
+                      to="/admin/ai"
+                    >
+                      Setări agent
+                    </AdminLink>
+                  ) : null)}
+              </article>
+            );
+          })}
+        </div>
+      </section>
 
       <section className="rounded-lg border border-slate-700 bg-slate-900/40 p-4">
         <h2 className="flex items-center gap-2 font-semibold text-white">

@@ -64,6 +64,68 @@ it("keeps the finished box, the same-title model and the separate Atelier stock 
       available: 10,
       consumed: 1,
     });
+    expect(
+      variants.filter((row) => ["fairy", "starwars-dad", "hp-always"].includes(row.slug)),
+    ).toEqual([]);
+    expect(
+      sql
+        .prepare(
+          "SELECT count(*) n FROM products WHERE slug IN ('fairy','starwars-dad','hp-always')",
+        )
+        .get()?.n,
+    ).toBe(3);
+    const spare = variants.find(({ sku }) => sku === "CM-MECH-CHFIL");
+    expect(spare).toMatchObject({
+      kind: "workshop-mechanism",
+      melody: kitten?.melody,
+      physical: 20,
+      available: 20,
+      audio: "approved",
+    });
+    expect(
+      spare?.compatibility
+        .filter((c) => c.verified)
+        .map((c) => c.slug)
+        .sort(),
+    ).toEqual(["kitten", "sunshine"]);
+    expect(
+      sql
+        .prepare(
+          "SELECT count(*) n FROM channel_listings WHERE product_id='product_atelier_falling_in_love'",
+        )
+        .get()?.n,
+    ).toBe(0);
+    sql.exec(
+      "UPDATE inventory_levels SET on_hand_quantity=17 WHERE variant_id='variant_atelier_falling_in_love'",
+    );
+    for (const file of ["0167_atelier_falling_in_love", "0168_atelier_commercial_return"])
+      sql.exec(readFileSync(directory + file + ".sql", "utf8"));
+    expect(
+      sql
+        .prepare(
+          "SELECT on_hand_quantity FROM inventory_levels WHERE variant_id='variant_atelier_falling_in_love'",
+        )
+        .get()?.on_hand_quantity,
+    ).toBe(17);
+    expect(
+      sql
+        .prepare(
+          "SELECT sum(quantity_delta) n FROM inventory_movements WHERE variant_id='variant_atelier_falling_in_love'",
+        )
+        .get()?.n,
+    ).toBe(20);
+    const policy = sql
+      .prepare(
+        "SELECT version,json_extract(content_json,'$.workshopBenefit') benefit FROM policy_versions WHERE policy_type='returns' AND status='active' AND locale='ro-RO'",
+      )
+      .all();
+    expect(policy).toEqual([
+      {
+        version: "atelier-3-v2",
+        benefit: expect.stringContaining("3 zile calendaristice de la primire"),
+      },
+    ]);
+    expect(policy[0].benefit).toContain("Drepturile legale");
     expect(refrain).toMatchObject({
       kind: "workshop-mechanism",
       melody: "You Are My Sunshine - Refren",

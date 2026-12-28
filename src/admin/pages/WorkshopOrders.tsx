@@ -2,6 +2,12 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
   Archive,
+  ImageIcon,
+  Layers3,
+  Inbox,
+  Clock3,
+  WalletCards,
+  ChevronRight,
   ChevronDown,
   ClipboardList,
   ExternalLink,
@@ -11,6 +17,7 @@ import {
 import { useState } from "react";
 import type {
   WorkshopArtwork,
+  WorkshopQueue,
   WorkshopOrderCursor,
   WorkshopOrderDetails,
   WorkshopOrdersPage,
@@ -146,10 +153,10 @@ function WorkshopOrder({
     <details
       open={open}
       onToggle={(event) => setOpen(event.currentTarget.open)}
-      className="group overflow-hidden rounded-xl border border-slate-700/80 bg-[#101a2b]"
+      className="group overflow-hidden rounded-xl border border-slate-700/80 bg-[#101a2b] open:border-violet-300/40 hover:border-slate-500"
     >
       <summary className="flex min-h-20 cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-2 px-3 py-3 [&::-webkit-details-marker]:hidden sm:px-4">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 basis-full sm:min-w-56 sm:flex-1">
           <span className="block break-words text-sm font-semibold text-slate-100">
             {order.orderNumber}{" "}
             <span className="font-normal text-slate-300">· {order.customer}</span>
@@ -159,13 +166,15 @@ function WorkshopOrder({
             {order.manual ? " · Comandă asistată" : ""}
           </span>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full bg-violet-300/10 px-2 py-1 text-[11px] text-violet-200">
-            {order.status}
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          <span
+            className={`rounded-full px-2.5 py-1 text-xs font-medium ${order.status === "Nouă" ? "bg-cyan-300/10 text-cyan-200" : order.status === "Anulată" || order.status === "Returnată" ? "bg-rose-300/10 text-rose-200" : order.status === "Livrată" ? "bg-emerald-300/10 text-emerald-200" : "bg-violet-300/10 text-violet-200"}`}
+          >
+            {order.draft ? "Ciornă" : order.status}
           </span>
           {order.paymentPending && (
             <span className="rounded-full bg-amber-300/10 px-2 py-1 text-[11px] text-amber-200">
-              Plată de confirmat
+              Plată de verificat
             </span>
           )}
           {order.producedUnits > 0 && (
@@ -173,7 +182,7 @@ function WorkshopOrder({
               Dosar de producție
             </span>
           )}
-          <span className="text-sm font-semibold text-slate-100">
+          <span className="ml-auto whitespace-nowrap text-sm font-semibold tabular-nums text-slate-100">
             {money(order.totalBani, order.currency)}
           </span>
           <ChevronDown
@@ -184,9 +193,19 @@ function WorkshopOrder({
       </summary>
       {open && (
         <div className="space-y-4 border-t border-slate-700/80 px-3 py-4 sm:px-4">
-          <div className="flex justify-end">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs text-slate-300">
+              {order.paymentPending
+                ? "Verifică plata înainte de preluare."
+                : order.producedUnits > 0
+                  ? `Exemplare cu dosar · ${order.producedUnits} din ${order.units}`
+                  : "Detalii de personalizare"}
+            </span>
             <Link className={secondary} to="/admin/orders" search={{ orderId: order.id }}>
-              Deschide comanda <ExternalLink className="size-3" />
+              {order.status === "Nouă" && !order.paymentPending
+                ? "Verifică și preia comanda"
+                : "Deschide comanda"}{" "}
+              <ExternalLink className="size-3" />
             </Link>
           </div>
           {detail.isPending && (
@@ -285,11 +304,12 @@ export function WorkshopOrders({ orderId }: { orderId?: string }) {
   const [input, setInput] = useState("");
   const [submitted, setSubmitted] = useState<string>();
   const search = submitted ?? orderId ?? "";
+  const [queue, setQueue] = useState<WorkshopQueue>("all");
   const query = useInfiniteQuery({
-    queryKey: ["workshop-orders", search],
+    queryKey: ["workshop-orders", search, queue],
     initialPageParam: undefined as WorkshopOrderCursor | undefined,
     queryFn: ({ pageParam }) => {
-      const params = new URLSearchParams({ q: search });
+      const params = new URLSearchParams({ q: search, queue });
       if (pageParam) {
         params.set("beforeAt", pageParam.placedAt);
         params.set("beforeId", pageParam.id);
@@ -299,20 +319,85 @@ export function WorkshopOrders({ orderId }: { orderId?: string }) {
     getNextPageParam: (page) => page.next ?? undefined,
     staleTime: 15_000,
   });
+  const totals = query.data?.pages[0]?.totals;
   const rows = query.data?.pages.flatMap((page) => page.orders) ?? [];
   return (
     <section className="space-y-3" aria-labelledby="workshop-orders-title">
-      <h2
-        id="workshop-orders-title"
-        className="flex items-center gap-2 text-lg font-semibold text-white"
+      <div
+        role="group"
+        aria-label="Filtrează comenzile"
+        className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3"
       >
-        <ClipboardList className="size-5 text-violet-300" /> Comenzi personalizate
-      </h2>
+        {(
+          [
+            {
+              id: "all",
+              label: "Toate dosarele",
+              icon: Layers3,
+              tone: "text-violet-300",
+              glow: "bg-violet-400/10",
+            },
+            {
+              id: "new",
+              label: "De preluat",
+              icon: Inbox,
+              tone: "text-cyan-300",
+              glow: "bg-cyan-400/10",
+            },
+            {
+              id: "processing",
+              label: "În procesare",
+              icon: Clock3,
+              tone: "text-emerald-300",
+              glow: "bg-emerald-400/10",
+            },
+            {
+              id: "payment",
+              label: "Plată de verificat",
+              icon: WalletCards,
+              tone: "text-amber-300",
+              glow: "bg-amber-400/10",
+            },
+          ] as const
+        ).map(({ id, label, icon: Icon, tone, glow }) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={queue === id}
+            onClick={() => setQueue(id)}
+            className={`relative flex min-w-0 flex-col gap-2 rounded-2xl border p-3 text-left transition-colors sm:p-4 ${queue === id ? "border-violet-300/60 bg-violet-400/10" : "border-slate-700/80 bg-[#101a2b] hover:border-slate-500"}`}
+          >
+            <span className="flex w-full items-center justify-between">
+              <span className="text-2xl font-semibold tabular-nums text-white sm:text-3xl">
+                {totals?.[id] ?? "—"}
+              </span>
+              <span className={`grid size-8 place-items-center rounded-xl ${glow} ${tone}`}>
+                <Icon className="size-4" />
+              </span>
+            </span>
+            <span className="text-xs font-medium text-slate-200">{label}</span>
+          </button>
+        ))}
+      </div>
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
+        <h2
+          id="workshop-orders-title"
+          className="flex items-center gap-2 text-lg font-semibold text-white"
+        >
+          <ClipboardList className="size-5 text-violet-300" /> Comenzi personalizate
+        </h2>
+        <span className="text-xs text-slate-400" role="status">
+          {search ? "În selecția curentă · " : ""}
+          {totals?.[queue] != null ? `${rows.length} din ${totals[queue]}` : ""}
+          {query.isFetching ? " · Se actualizează…" : ""}
+        </span>
+      </div>
       <form
         className="flex flex-wrap gap-2"
         onSubmit={(event) => {
           event.preventDefault();
           setSubmitted(input.trim());
+          setQueue("all");
         }}
       >
         <label className="relative min-w-36 flex-1">
@@ -323,7 +408,7 @@ export function WorkshopOrders({ orderId }: { orderId?: string }) {
             value={input}
             onChange={(event) => setInput(event.target.value)}
             maxLength={128}
-            placeholder="Număr de comandă, client sau Magic ID"
+            placeholder="Comandă, client sau Magic ID"
             className="min-h-10 w-full rounded-lg border border-slate-600 bg-[#0b1525] px-3 pl-9 text-sm text-white"
           />
         </label>
@@ -335,6 +420,7 @@ export function WorkshopOrders({ orderId }: { orderId?: string }) {
             onClick={() => {
               setInput("");
               setSubmitted("");
+              setQueue("all");
             }}
           >
             Vezi toate
@@ -356,9 +442,11 @@ export function WorkshopOrders({ orderId }: { orderId?: string }) {
       )}
       {query.isSuccess && !rows.length && (
         <p className="rounded-lg border border-dashed border-slate-600 p-4 text-sm text-slate-300">
-          {search
-            ? "Nu am găsit comenzi pentru această căutare."
-            : "Comenzile personalizate vor apărea aici după înregistrare."}
+          {queue !== "all"
+            ? "Nicio comandă pentru filtrul ales."
+            : search
+              ? "Nu am găsit comenzi pentru această căutare."
+              : "Comenzile personalizate vor apărea aici după înregistrare."}
         </p>
       )}
       <div className="space-y-2">
@@ -383,80 +471,134 @@ export function WorkshopOrders({ orderId }: { orderId?: string }) {
   );
 }
 
+function ProjectImage({ project }: { project: WorkshopProject }) {
+  const [failed, setFailed] = useState(false);
+  const attached = project.inside.attached || project.outside.attached || project.original;
+  const params = new URLSearchParams({
+    kind: project.kind,
+    id: project.id,
+    revision: String(project.revision ?? 0),
+  });
+  return (
+    <span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-xl border border-white/10 bg-slate-950/60 text-slate-500">
+      {attached && !failed ? (
+        <img
+          src={`/api/v1/admin/workshop/projects/thumbnail?${params}`}
+          alt="Miniatura fotografiei încărcate"
+          width="56"
+          height="56"
+          className="size-full object-contain"
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        <ImageIcon
+          className="size-5"
+          aria-label={failed ? "Miniatură indisponibilă" : "Fără fotografie"}
+        />
+      )}
+    </span>
+  );
+}
 export function WorkshopProjects() {
-  const [open, setOpen] = useState(false);
+  const [filter, setFilter] = useState("all");
   const query = useQuery({
     queryKey: ["workshop-projects"],
     queryFn: () => workshopRequest<WorkshopProject[]>("projects"),
-    enabled: open,
     staleTime: 15_000,
+    gcTime: 0,
   });
+  const projects = query.data ?? [];
+  const bucket = (p: WorkshopProject) =>
+    p.kind === "configuration" ? "configuration" : p.cartPending ? "cart" : "draft";
+  const visible = projects.filter((p) => filter === "all" || bucket(p) === filter);
   return (
-    <details
-      onToggle={(event) => setOpen(event.currentTarget.open)}
-      className="rounded-xl border border-slate-700/80 bg-[#101a2b] p-3 sm:p-4"
-    >
-      <summary className="cursor-pointer text-sm font-medium text-slate-200">
-        <Archive className="mr-2 inline size-4 text-slate-400" /> Ciorne și configurații fără
-        comandă
-      </summary>
-      {open && (
-        <div className="mt-3 space-y-2">
-          <p className="text-xs text-slate-400">
-            Cele mai recente 50 de proiecte aflate în perioada de păstrare.
-          </p>
-          {query.isPending && (
-            <p role="status" className="text-sm text-slate-400">
-              Se încarcă proiectele…
-            </p>
-          )}
-          {query.isError && (
-            <p role="alert" className="text-sm text-rose-200">
-              Proiectele nu au putut fi încărcate.{" "}
-              <button className="underline" onClick={() => void query.refetch()}>
-                Reîncearcă
-              </button>
-            </p>
-          )}
-          {query.data?.length === 0 && (
-            <p className="text-sm text-slate-400">
-              Nu sunt proiecte salvate în perioada de păstrare.
-            </p>
-          )}
-          {query.data?.map((project) => (
-            <details
-              key={project.kind + project.id}
-              className="rounded-lg border border-white/10 p-2.5"
-            >
-              <summary className="cursor-pointer break-words text-sm text-slate-200">
-                {[
-                  project.finish || project.body,
-                  project.melody,
-                  project.kind === "draft"
-                    ? project.cartPending
-                      ? "Salvată în coș"
-                      : "Ciornă"
-                    : "Configurație confirmată",
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-                <span className="ml-2 text-xs text-slate-400">{dateLabel(project.updatedAt)}</span>
-              </summary>
-              <div className="mt-2 space-y-2">
-                <p className="text-xs text-slate-300">
-                  {project.revision
-                    ? `Revizia ${project.revision}`
-                    : project.totalBani != null
-                      ? money(project.totalBani)
-                      : ""}
-                  {project.version ? ` · Profil v${project.version}` : ""}
-                </p>
-                <SelectionDetails value={project} />
-              </div>
-            </details>
-          ))}
-        </div>
+    <section className="space-y-3">
+      <h2 className="flex items-center gap-2 text-lg font-semibold">
+        <Archive className="size-5 text-violet-300" />
+        Ciorne și configurații fără comandă
+      </h2>
+      <p className="text-xs leading-relaxed text-slate-400">
+        Ultimele 50 de proiecte din perioada de păstrare. Numerele reprezintă proiecte, inclusiv
+        variante salvate de același client.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {[
+          ["all", "Toate"],
+          ["draft", "Ciorne"],
+          ["cart", "În coș"],
+          ["configuration", "Configurații"],
+        ].map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={filter === id}
+            onClick={() => setFilter(id)}
+            className={
+              secondary + " aria-pressed:border-violet-300/60 aria-pressed:bg-violet-400/10"
+            }
+          >
+            {label}{" "}
+            <span className="text-violet-200">
+              {query.data ? projects.filter((p) => id === "all" || bucket(p) === id).length : "—"}
+            </span>
+          </button>
+        ))}
+      </div>
+      {query.isPending && (
+        <p role="status" className="text-sm text-slate-400">
+          Se încarcă proiectele…
+        </p>
       )}
-    </details>
+      {query.isError && (
+        <p role="alert" className="text-sm text-rose-200">
+          Proiectele nu au putut fi încărcate.{" "}
+          <button className="underline" onClick={() => void query.refetch()}>
+            Reîncearcă
+          </button>
+        </p>
+      )}
+      {query.data && !visible.length && (
+        <p className="text-sm text-slate-400">Nu există proiecte în această selecție.</p>
+      )}
+      {visible.map((project) => (
+        <details
+          key={project.kind + project.id + project.updatedAt + project.revision}
+          className="group rounded-xl border border-slate-700/80 bg-[#101a2b] p-3 open:border-violet-300/40"
+        >
+          <summary className="flex cursor-pointer list-none items-center gap-3 text-sm text-slate-200 [&::-webkit-details-marker]:hidden">
+            <ProjectImage project={project} />
+            <span className="min-w-0 flex-1">
+              <span className="block text-xs font-medium text-violet-200">
+                {project.kind === "configuration"
+                  ? "Configurație confirmată"
+                  : project.cartPending
+                    ? "Salvată în coș"
+                    : "Ciornă"}
+              </span>
+              <span className="block break-words py-0.5 font-medium text-white">
+                {[project.finish || project.body, project.melody].filter(Boolean).join(" · ") ||
+                  "Model în lucru"}
+              </span>
+              <span className="block text-xs text-slate-400">{dateLabel(project.updatedAt)}</span>
+            </span>
+            <ChevronRight className="size-4 shrink-0 text-slate-400 group-open:rotate-90" />
+          </summary>
+          <div className="mt-2 space-y-2">
+            <p className="text-xs text-slate-300">
+              {project.revision
+                ? `Revizia ${project.revision}`
+                : project.totalBani != null
+                  ? money(project.totalBani)
+                  : ""}
+              {project.version ? ` · Profil v${project.version}` : ""}
+            </p>
+            <SelectionDetails value={project} />
+          </div>
+        </details>
+      ))}
+    </section>
   );
 }

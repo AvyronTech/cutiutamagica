@@ -88,6 +88,10 @@ export function CredentialPanel({
       form.reset();
       await client.invalidateQueries({ queryKey: ["admin", "growth"] });
       await client.invalidateQueries({ queryKey: ["admin", "commerce-operations"] });
+      if (provider === "smartship")
+        await client.invalidateQueries({ queryKey: ["admin", "integrations"] });
+      await client.invalidateQueries({ queryKey: ["admin", "account-vault"] });
+      await client.invalidateQueries({ queryKey: ["admin", "marketing-orders-agent"] });
       toast.success("Cheia a fost salvată criptat");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Salvare nereușită");
@@ -104,6 +108,8 @@ export function CredentialPanel({
         query.refetch(),
         client.invalidateQueries({ queryKey: ["admin", "commerce-operations"] }),
         client.invalidateQueries({ queryKey: ["admin", "integrations"] }),
+        client.invalidateQueries({ queryKey: ["admin", "account-vault"] }),
+        client.invalidateQueries({ queryKey: ["admin", "marketing-orders-agent"] }),
       ]);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Verificare nereușită");
@@ -165,6 +171,13 @@ export function CredentialPanel({
                   className={input}
                 />
               )}
+              {provider === "emag" && (
+                <span className="block text-xs leading-5 text-slate-400">
+                  Accesul poate fi confirmat și prin colectorul dedicat. Butonul testează doar
+                  conexiunea directă din Worker. Pentru ultima rulare a importului, vezi Conturi și
+                  dispozitive.
+                </span>
+              )}
               {state?.checkedAt && (
                 <span className="block text-xs text-slate-400">
                   Verificat la {new Date(state.checkedAt).toLocaleString("ro-RO")}
@@ -181,7 +194,7 @@ export function CredentialPanel({
                 disabled={busy || !state?.configured}
                 onClick={() => check(provider)}
               >
-                Verifică
+                {provider === "emag" ? "Testează direct" : "Verifică"}
               </button>
             )}
           </form>

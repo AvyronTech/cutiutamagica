@@ -37,7 +37,7 @@ export const Route = createFileRoute("/")({
       getPublicReviews({ data: { slug: null } }),
       getPublicReviewRatings().catch(() => ({})),
       getPublicMagicRewards(),
-      getLandingMusic().catch(() => DEFAULT_LANDING_MUSIC),
+      getLandingMusic().catch(() => [DEFAULT_LANDING_MUSIC]),
       getPublicMagicVote().catch(() => undefined),
     ]);
     return { reviews, ratings, rewards, backgroundMusic, voteCandidates };

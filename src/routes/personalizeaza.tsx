@@ -1,4 +1,5 @@
 import {
+  workshopFallingMechanismSlug,
   workshopPreviewAudioPath,
   workshopRoseMechanismSlug,
   workshopSunshineRefrainSlug,
@@ -23,6 +24,7 @@ import {
   type WorkshopBody,
   type WorkshopCatalog,
   workshopTotal,
+  workshopMelodyOptions,
   workshopMelodyTitle,
 } from "@/lib/workshop";
 import Preview from "@/components/workshop/Preview";
@@ -352,10 +354,11 @@ function Editor({
       (!onGiftConfirmed || e.id !== "studio-fragrance") &&
       (!e.bodies || !JSON.parse(e.bodies).length || JSON.parse(e.bodies).includes(body.slug)),
   );
-  const options = data.mechanisms.filter((m) => m.body === body.slug && m.verified);
+  const compatible = data.mechanisms.filter((m) => m.body === body.slug && m.verified);
   const [chosenMelody, setMelody] = useState<string | undefined>(
     recoveryId ? (draft?.melody ?? "") : undefined,
   );
+  const options = workshopMelodyOptions(compatible, body.slug, chosenMelody ?? draft?.melody);
   const [recoveryAcknowledged, acknowledgeRecovery] = useState(!recoveryId);
   const selected = recoveryId
     ? options.find((m) => m.slug === chosenMelody && m.available)
@@ -405,7 +408,11 @@ function Editor({
   const usesBundledAudio = melody === workshopRoseMechanismSlug;
   const audio = useQuery({
     queryKey: ["workshop-audio", melody],
-    enabled: !!melody && !usesBundledAudio && melody !== workshopSunshineRefrainSlug,
+    enabled:
+      !!melody &&
+      !usesBundledAudio &&
+      melody !== workshopSunshineRefrainSlug &&
+      melody !== workshopFallingMechanismSlug,
     queryFn: async () => {
       const r = await fetch(
         "/api/v1/catalog/products/" + encodeURIComponent(melody) + "/experience",

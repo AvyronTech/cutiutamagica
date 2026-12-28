@@ -1,3 +1,5 @@
+import { credentialStatuses } from "@/server/services/growth-settings";
+import type { CommerceEnv } from "@/server/integrations/provider-runtime";
 import { env } from "cloudflare:workers";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
@@ -31,7 +33,15 @@ export const getDashboardOrderTrend = createServerFn({ method: "GET" })
 export const getStatisticsBoard = createServerFn({ method: "GET" })
   .middleware([requireAdminAuth])
   .validator(z.object({ days: z.union([z.literal(7), z.literal(30), z.literal(90)]) }))
-  .handler(({ context, data }) => {
+  .handler(async ({ context, data }) => {
     assertPermission(context.admin, "reports.read");
-    return readStatisticsBoard(env.DB, data.days);
+    const [report, google] = await Promise.all([
+      readStatisticsBoard(env.DB, data.days),
+      context.admin.permissions.includes("integrations.read")
+        ? credentialStatuses(env as CommerceEnv).then(
+            (rows) => rows.find((r) => r.provider === "google")?.configured ?? false,
+          )
+        : null,
+    ]);
+    return { ...report, googleConfigured: google };
   });

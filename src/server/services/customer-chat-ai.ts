@@ -215,7 +215,7 @@ export async function answerCustomerChat(env: Env, conversationId: string, messa
       "Nu ai acces la starea unei comenzi sau la urmărirea unui AWB. Pentru o comandă concretă, scrie PRELUARE_UMANA.",
       "Nu cere date de card, parole, CNP sau alte date personale inutile.",
       `CATALOG: ${JSON.stringify(products).slice(0, 4300)}`,
-      `POLITICI: ${JSON.stringify({ returZile: policy.policies.withdrawalDays, garantieLuni: policy.policies.legalGuaranteeMonths })}`,
+      `POLITICI: ${JSON.stringify({ returStandardZile: policy.policies.withdrawalDays, returComercialPersonalizat: policy.policies.returnsVersion === "atelier-3-v2" ? "3 zile calendaristice de la primire pentru produse clar personalizate, fără limitarea drepturilor legale de conformitate" : "verificare individuală", garantieLuni: policy.policies.legalGuaranteeMonths })}`,
       `FAPTE PUBLICE APROBATE: ${JSON.stringify(facts).slice(0, 2300)}`,
     ].join("\n");
     const messages = [

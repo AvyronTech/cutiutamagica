@@ -1,3 +1,4 @@
+import { saveDisplayPreference, useAdminPreferences } from "./admin-preferences";
 import { AdminAccessContext } from "./access-context";
 import { canOpenAdminPath } from "@/lib/admin-access-policy";
 import { subscribeReportSync } from "./report-sync";
@@ -194,12 +195,8 @@ export default function Layout({
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [navSearch, setNavSearch] = useState("");
-  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({
-    Operațiuni: true,
-    "Clienți și creștere": true,
-    "Analiză și control": true,
-  });
-  const [soundEnabled, setSoundEnabled] = useState(false);
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+  const { sound: soundEnabled, notifications: alertSeconds, menu } = useAdminPreferences();
   const previousUnread = useRef(0);
   const location = useRouterState({ select: (s) => s.location });
   const activeNavItem = [...navItems]
@@ -214,7 +211,7 @@ export default function Layout({
     queryKey: ["admin", "notifications"],
     queryFn: () => fetchNotifications(),
     staleTime: 30_000,
-    refetchInterval: 30_000,
+    refetchInterval: alertSeconds * 1000,
   });
   const notifications = notificationsQuery.data?.notifications ?? [];
   const sectionActivity = useQuery({
@@ -248,8 +245,8 @@ export default function Layout({
   const unreadCount = notifications.filter((n) => !n.read).length;
 
   useEffect(() => {
-    setSoundEnabled(localStorage.getItem("cutiuta:notification-sound") === "on");
-  }, []);
+    setCollapsedGroups({});
+  }, [menu]);
 
   useEffect(() => {
     if (soundEnabled && unreadCount > previousUnread.current && previousUnread.current > 0) {
@@ -368,12 +365,15 @@ export default function Layout({
           {/* Navigation */}
           <nav aria-label="Navigare administrare" className="flex-1 overflow-y-auto px-3 py-3">
             {visibleGroups.map((group) => {
-              const hasActiveItem = group.items.some(
-                (item) =>
-                  location.pathname === item.path ||
-                  (item.path !== "/admin" && location.pathname.startsWith(`${item.path}/`)),
-              );
-              const collapsed = collapsedGroups[group.label] && !hasActiveItem;
+              const hasActiveItem = group.items.some((item) => item.path === activeNavItem?.path);
+              const collapsed =
+                collapsedGroups[group.label] ??
+                (!hasActiveItem &&
+                  (menu === "active" ||
+                    (menu === "standard" &&
+                      ["Operațiuni", "Clienți și creștere", "Analiză și control"].includes(
+                        group.label,
+                      ))));
               return (
                 <section key={group.label} className="mb-2">
                   <button
@@ -381,7 +381,7 @@ export default function Layout({
                     onClick={() =>
                       setCollapsedGroups((current) => ({
                         ...current,
-                        [group.label]: !current[group.label],
+                        [group.label]: !collapsed,
                       }))
                     }
                     className="mb-1.5 flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400 transition hover:bg-white/5 hover:text-white"
@@ -544,9 +544,7 @@ export default function Layout({
                         <button
                           type="button"
                           onClick={() => {
-                            const next = !soundEnabled;
-                            setSoundEnabled(next);
-                            localStorage.setItem("cutiuta:notification-sound", next ? "on" : "off");
+                            saveDisplayPreference({ sound: !soundEnabled });
                           }}
                           className="rounded-md p-1.5 text-slate-400 transition hover:bg-[#334155] hover:text-white"
                           aria-label={soundEnabled ? "Oprește sunetele" : "Pornește sunetele"}

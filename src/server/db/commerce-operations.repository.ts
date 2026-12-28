@@ -1,3 +1,5 @@
+import { checkoutDelivery, deliveryCountries } from "../services/shipping-diagnostics";
+import { assessWithdrawal, type ReturnLine } from "../services/workshop-returns";
 import {
   returnHandoffSchema,
   type AdminCommerceOperations,
@@ -30,15 +32,6 @@ function parseJson<T>(value: DbValue | undefined, fallback: T): T {
     return fallback;
   }
 }
-function countryList(value: DbValue | undefined): string[] {
-  const parsed = parseJson<unknown>(value, ["RO"]);
-  return Array.isArray(parsed) &&
-    parsed.length &&
-    parsed.every((v) => typeof v === "string" && /^[A-Z]{2}$/.test(v))
-    ? parsed
-    : ["RO"];
-}
-
 function normalizePhone(phone: string): string | null {
   if (!phone.trim()) return null;
   const compact = phone.replace(/[\s().-]/g, "");
@@ -81,7 +74,7 @@ export async function getCommercePublicConfig(
   const returnRules = parseJson<{ withdrawal_days?: number }>(returns?.content_json, {});
   const warrantyRules = parseJson<{ legal_guarantee_months?: number }>(warranty?.content_json, {});
   const shippingVerified = shipping.validation_status === "verified";
-  const allowedCountries = countryList(shipping.allowed_countries_json);
+  const allowedCountries = deliveryCountries(shipping.allowed_countries_json);
 
   return {
     seller: {
@@ -99,13 +92,7 @@ export async function getCommercePublicConfig(
     },
     shipping: {
       homeQuoteRequired: numberValue(shipping.use_live_quotes) === 1,
-      liveQuotesEnabled:
-        availability.smartship && shippingVerified && numberValue(shipping.use_live_quotes) === 1,
-      easyboxEnabled:
-        availability.smartship &&
-        shippingVerified &&
-        numberValue(shipping.easybox_enabled) === 1 &&
-        shipping.locker_price_bani != null,
+      ...checkoutDelivery(shipping, availability.smartship),
       standardPrice:
         shippingVerified && shipping.standard_price_bani != null
           ? numberValue(shipping.standard_price_bani) / 100
@@ -149,11 +136,9 @@ export async function createReturnRequest(
       `
       SELECT o.id, o.order_number, o.public_token, o.customer_id, o.customer_name,
              o.customer_email, o.customer_phone_e164, o.currency, o.total_bani,
-             MAX(s.delivered_at) AS delivered_at,
-             MAX(CASE WHEN oi.personalization_json != '{}' THEN 1 ELSE 0 END) AS personalized
+             MAX(s.delivered_at) AS delivered_at
       FROM orders o
       LEFT JOIN shipments s ON s.order_id = o.id
-      LEFT JOIN order_items oi ON oi.order_id = o.id
       WHERE o.order_number = ?1
         AND (
           (o.customer_email IS NOT NULL AND lower(o.customer_email) = lower(?2))
@@ -173,9 +158,16 @@ export async function createReturnRequest(
   }
 
   const orderItems = await db
-    .prepare(`SELECT id, quantity FROM order_items WHERE order_id = ?1 ORDER BY created_at`)
+    .prepare(
+      `SELECT id,quantity, personalization_json!='{}' AS personalized,
+          (studio_configuration_id IS NOT NULL AND json_extract(personalization_json,'$.returns.version') IS 'atelier-3-v2'
+           AND json_extract(personalization_json,'$.returns.benefit') IS NOT NULL) AS workshopBenefit,
+          EXISTS(SELECT 1 FROM studio_configurations c WHERE c.id=studio_configuration_id
+           AND (c.inside_id IS NOT NULL OR c.outside_id IS NOT NULL)) AS customerArtwork
+        FROM order_items WHERE order_id = ?1 ORDER BY created_at`,
+    )
     .bind(order.id)
-    .all<{ id: string; quantity: number }>();
+    .all<{ id: string; quantity: number } & ReturnLine>();
   const selected = input.itemIds.length
     ? orderItems.results.filter((item) => input.itemIds.includes(item.id))
     : orderItems.results;
@@ -189,23 +181,23 @@ export async function createReturnRequest(
 
   const now = new Date();
   const deliveredAt = nullableString(order.delivered_at);
-  const deliveredDate = deliveredAt ? new Date(deliveredAt) : null;
-  const withdrawalDeadline = deliveredDate
-    ? new Date(deliveredDate.getTime() + 14 * 86_400_000)
+  const parsedDate = deliveredAt
+    ? new Date(deliveredAt.includes("T") ? deliveredAt : deliveredAt.replace(" ", "T") + "Z")
     : null;
+  const deliveredDate = parsedDate && Number.isFinite(parsedDate.getTime()) ? parsedDate : null;
+  const withdrawal = assessWithdrawal(selected, deliveredDate, now);
+  const isWithdrawal = input.requestType === "withdrawal";
+  const withdrawalDeadline = isWithdrawal ? withdrawal.deadline : null;
   const guaranteeDeadline = deliveredDate ? new Date(deliveredDate) : null;
   guaranteeDeadline?.setUTCMonth(guaranteeDeadline.getUTCMonth() + 24);
   let eligibility: "eligible" | "manual_review" | "not_eligible" = "manual_review";
-  if (input.requestType === "withdrawal" && withdrawalDeadline) {
-    eligibility = now <= withdrawalDeadline ? "eligible" : "not_eligible";
+  if (isWithdrawal) {
+    eligibility = withdrawal.eligibility;
   } else if (
     ["nonconformity", "damaged", "wrong_item"].includes(input.requestType) &&
     guaranteeDeadline
   ) {
     eligibility = now <= guaranteeDeadline ? "eligible" : "manual_review";
-  }
-  if (numberValue(order.personalized) === 1 && input.requestType === "withdrawal") {
-    eligibility = "manual_review";
   }
 
   const id = crypto.randomUUID();
@@ -252,7 +244,7 @@ export async function createReturnRequest(
         deliveredAt,
         withdrawalDeadline?.toISOString() ?? null,
         eligibility,
-        numberValue(order.personalized) === 1 ? 1 : 0,
+        withdrawal.personalized ? 1 : 0,
         shippingPayer,
         stringValue(order.currency) || "RON",
         nowIso,
@@ -268,7 +260,13 @@ export async function createReturnRequest(
         crypto.randomUUID(),
         id,
         "Cererea de retur a fost transmisă electronic.",
-        JSON.stringify({ eligibility, requestType: input.requestType }),
+        JSON.stringify({
+          eligibility,
+          requestType: input.requestType,
+          ...(isWithdrawal && withdrawal.commercial
+            ? { workshopDeadline: withdrawal.commercial.toISOString(), mixed: withdrawal.mixed }
+            : {}),
+        }),
         nowIso,
       ),
     db
@@ -337,7 +335,7 @@ export async function createReturnRequest(
     eligibilityStatus: eligibility,
     message:
       eligibility === "not_eligible"
-        ? "Cererea a fost înregistrată și necesită verificare deoarece termenul standard pare depășit."
+        ? "Cererea a fost înregistrată și necesită verificare deoarece termenul aplicabil pare depășit."
         : "Cererea a fost înregistrată. Vei primi instrucțiunile după verificare.",
   };
 }
@@ -397,7 +395,8 @@ export async function listAdminInvoiceArchive(
   };
 }
 
-const returnRequestsSelect = `SELECT rr.*, o.order_number
+const returnRequestsSelect = `SELECT rr.*, o.order_number,
+  (SELECT json_extract(e.metadata_json,'$.workshopDeadline') FROM return_events e WHERE e.return_request_id=rr.id AND e.event_type='return.submitted' LIMIT 1) workshop_deadline
   FROM return_requests rr JOIN orders o ON o.id=rr.order_id
   ORDER BY rr.submitted_at DESC, rr.id DESC LIMIT 100`;
 
@@ -411,6 +410,7 @@ function mapReturnRequest(row: DbRow) {
     requestType: stringValue(row.request_type),
     status: stringValue(row.status),
     eligibilityStatus: stringValue(row.eligibility_status),
+    workshopDeadline: nullableString(row.workshop_deadline),
     submittedAt: stringValue(row.submitted_at),
     reason: stringValue(row.reason),
     details: nullableString(row.details),
@@ -469,12 +469,16 @@ export async function getAdminCommerceOperations(db: D1Database): Promise<AdminC
     db.prepare("SELECT * FROM shipping_policy_configs WHERE code = 'RO_STANDARD'"),
     db.prepare("SELECT * FROM financial_accounts ORDER BY provider, account_type, currency"),
     db.prepare(
-      `SELECT source,MAX(imported_at) AS last_sync FROM traffic_daily_metrics GROUP BY source`,
+      `SELECT source,MAX(imported_at) AS last_sync FROM traffic_daily_metrics
+       WHERE source NOT IN ('gsc','ga4') OR property_id=(
+        SELECT json_extract(value_json,CASE WHEN source='gsc' THEN '$.gscProperty' ELSE '$.gaPropertyId' END)
+        FROM operational_settings WHERE key='traffic'
+       ) GROUP BY source`,
     ),
   ]);
   const entity = results[0].results[0] ?? {};
   const shipping = results[6].results[0] ?? {};
-  const shippingCountries = countryList(shipping.allowed_countries_json);
+  const shippingCountries = deliveryCountries(shipping.allowed_countries_json);
   return {
     legalEntity: {
       legalName: stringValue(entity.legal_name),

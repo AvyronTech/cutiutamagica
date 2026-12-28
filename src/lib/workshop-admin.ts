@@ -13,11 +13,14 @@ export type WorkshopOrderSummary = {
   paymentPending: boolean;
   units: number;
   producedUnits: number;
+  draft: boolean;
   manual: boolean;
 };
 
 export type WorkshopOrderCursor = { placedAt: string; id: string };
+export type WorkshopQueue = "all" | "new" | "processing" | "payment";
 export type WorkshopOrdersPage = {
+  totals?: Record<WorkshopQueue, number>;
   orders: WorkshopOrderSummary[];
   next: WorkshopOrderCursor | null;
 };

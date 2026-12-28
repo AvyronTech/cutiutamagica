@@ -36,6 +36,7 @@ export default function Financiar({
     queryFn: () => fetchStatistics({ data: { days } }),
     staleTime: 60_000,
   });
+  const showReport = Boolean(data || !isError);
   const selected = data?.commerce.money.find((r) => r.currency === currency);
   const summary = selected
     ? {
@@ -92,8 +93,6 @@ export default function Financiar({
           fiscală.
         </p>
       </div>
-
-      <DeliveryFailurePanel />
 
       {isError && (
         <div
@@ -152,60 +151,8 @@ export default function Financiar({
           <CalculatorBrut currency={currency} />
         </div>
       </div>
-      <ChannelMarginPanel days={days} currency={currency} />
-      <DeliveryMiniDashboard finance days={days} />
-      {(data || !isError) && (
+      {showReport && (
         <>
-          <p className="text-xs leading-5 text-slate-400">
-            Aceleași date ca în Statistici și trafic. Perioada este în UTC, după data comenzii;
-            încasările scad rambursările, iar comenzile provizorii cu card neplătit sunt excluse.
-          </p>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {cards.map((card) => {
-              const Icon = card.icon;
-              return (
-                <div key={card.label} className="glass-card rounded-xl p-3 md:p-5">
-                  <Icon className={`mb-3 h-5 w-5 ${card.color}`} />
-                  <p className="text-lg font-bold text-white md:text-2xl">
-                    {isLoading ? "…" : money(card.value)}{" "}
-                    <span className="text-xs text-slate-400">{currency}</span>
-                  </p>
-                  <p className="mt-1 text-xs text-slate-400">{card.label}</p>
-                </div>
-              );
-            })}
-          </div>
-
-          <section
-            className={`rounded-xl border p-4 md:p-5 ${
-              knownProfit == null
-                ? "border-amber-500/30 bg-amber-500/10"
-                : "border-emerald-500/30 bg-emerald-500/10"
-            }`}
-          >
-            <div className="flex items-start gap-3">
-              <Receipt
-                className={
-                  knownProfit == null
-                    ? "mt-0.5 h-5 w-5 text-amber-400"
-                    : "mt-0.5 h-5 w-5 text-emerald-400"
-                }
-              />
-              <div>
-                <h2 className="text-sm font-semibold text-white">
-                  {knownProfit == null
-                    ? "Estimarea agregată din comenzi nu este disponibilă"
-                    : `Rezultat orientativ din costul agregat salvat: ${money(knownProfit)} ${currency}`}
-                </h2>
-                <p className="mt-1 text-xs text-slate-400">
-                  {knownProfit == null
-                    ? "Costul agregat nu este complet în această perioadă. Marja pe canal folosește defalcarea valorilor disponibile de mai sus."
-                    : "Acesta este indicatorul agregat existent din costurile salvate pe comenzi. Nu se însumează cu marja pe canal sau cu registrul de transport."}
-                </p>
-              </div>
-            </div>
-          </section>
-
           <section className="glass-card rounded-xl p-4 md:p-5">
             <h2 className="mb-4 text-base font-semibold text-white">Evoluția comenzilor</h2>
             {monthly.length > 0 ? (
@@ -235,6 +182,61 @@ export default function Financiar({
                 Nu există comenzi în perioada și moneda selectate.
               </div>
             )}
+            <p className="mt-3 text-xs leading-5 text-slate-400">
+              Aceleași date ca în Statistici și trafic. Perioada este în UTC, după data comenzii.
+              Încasările scad rambursările, iar comenzile provizorii cu card neplătit sunt excluse.
+            </p>
+          </section>
+
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {cards.map((card) => {
+              const Icon = card.icon;
+              return (
+                <div key={card.label} className="glass-card rounded-xl p-3 md:p-5">
+                  <Icon className={`mb-3 h-5 w-5 ${card.color}`} />
+                  <p className="text-lg font-bold text-white md:text-2xl">
+                    {isLoading ? "…" : money(card.value)}{" "}
+                    <span className="text-xs text-slate-400">{currency}</span>
+                  </p>
+                  <p className="mt-1 text-xs text-slate-400">{card.label}</p>
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
+      <ChannelMarginPanel days={days} currency={currency} />
+      <DeliveryMiniDashboard finance days={days} />
+      {showReport && (
+        <>
+          <section
+            className={`rounded-xl border p-4 md:p-5 ${
+              knownProfit == null
+                ? "border-amber-500/30 bg-amber-500/10"
+                : "border-emerald-500/30 bg-emerald-500/10"
+            }`}
+          >
+            <div className="flex items-start gap-3">
+              <Receipt
+                className={
+                  knownProfit == null
+                    ? "mt-0.5 h-5 w-5 text-amber-400"
+                    : "mt-0.5 h-5 w-5 text-emerald-400"
+                }
+              />
+              <div>
+                <h2 className="text-sm font-semibold text-white">
+                  {knownProfit == null
+                    ? "Estimarea agregată din comenzi nu este disponibilă"
+                    : `Rezultat orientativ din costul agregat salvat: ${money(knownProfit)} ${currency}`}
+                </h2>
+                <p className="mt-1 text-xs text-slate-400">
+                  {knownProfit == null
+                    ? "Costul agregat nu este complet în această perioadă. Marja pe canal folosește defalcarea valorilor disponibile de mai sus."
+                    : "Acesta este indicatorul agregat existent din costurile salvate pe comenzi. Nu se însumează cu marja pe canal sau cu registrul de transport."}
+                </p>
+              </div>
+            </div>
           </section>
 
           <section className="glass-card rounded-xl p-4 md:p-5">
@@ -285,6 +287,7 @@ export default function Financiar({
           </section>
         </>
       )}
+      <DeliveryFailurePanel />
     </div>
   );
 }

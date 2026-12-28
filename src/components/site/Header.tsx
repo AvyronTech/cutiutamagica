@@ -92,7 +92,7 @@ export function Header({
   const music = useLandingMusic(
     pathname === "/" || pathname === "/en"
       ? landingMusic === undefined
-        ? DEFAULT_LANDING_MUSIC
+        ? [DEFAULT_LANDING_MUSIC]
         : landingMusic
       : null,
   );

@@ -17,6 +17,7 @@ export function SamedayOrderFulfillment({
   onRegistered: (result: { awb: string; trackingUrl: string }) => void;
 }) {
   const register = useServerFn(registerAdminSamedayAwb);
+  const [handover, setHandover] = useState<"easybox" | "courier">("easybox");
   const [busy, setBusy] = useState(false);
   const canRegister =
     ["Nouă", "Procesare"].includes(order.status) &&
@@ -31,7 +32,7 @@ export function SamedayOrderFulfillment({
   return (
     <div className="mt-3 space-y-3 rounded-lg border border-cyan-300/25 bg-cyan-300/5 p-3 text-xs text-slate-200">
       <h3 className="flex items-center gap-2 text-sm font-semibold text-white">
-        <PackageCheck size={16} aria-hidden /> SAMEDAY Easybox → Easybox
+        <PackageCheck size={16} aria-hidden /> SAMEDAY · livrare la easybox
       </h3>
       <dl className="grid gap-2">
         <div>
@@ -86,7 +87,7 @@ export function SamedayOrderFulfillment({
       ) : canRegister ? (
         <>
           <p>
-            În eAWB alege predarea la Easybox și destinația salvată mai sus. Folosește referința{" "}
+            În eAWB păstrează destinația salvată mai sus. Folosește referința{" "}
             <strong>{order.orderNumber}</strong>.
           </p>
           <a
@@ -109,6 +110,7 @@ export function SamedayOrderFulfillment({
                   data: {
                     orderId: order.id,
                     awb: String(data.get("awb") ?? ""),
+                    handover,
                     originLocker: String(data.get("originLocker") ?? ""),
                     verifiedRouteAndAmount: true,
                   },
@@ -125,15 +127,35 @@ export function SamedayOrderFulfillment({
             }}
           >
             <label>
-              Lockerul de predare
-              <input
-                name="originLocker"
+              Predarea coletului
+              <select
                 className={fieldClass}
-                minLength={2}
-                maxLength={200}
-                required
-              />
+                value={handover}
+                onChange={(event) =>
+                  setHandover(event.target.value === "courier" ? "courier" : "easybox")
+                }
+              >
+                <option value="easybox">easybox → easybox</option>
+                <option value="courier">Curier → easybox</option>
+              </select>
             </label>
+            <p className="text-slate-300">
+              {handover === "easybox"
+                ? "Poți aloca un loc din pachet în registrul de costuri după confirmarea SAMEDAY."
+                : "Tarif separat conform documentului SAMEDAY. Nu consumă un loc din pachet."}
+            </p>
+            {handover === "easybox" && (
+              <label>
+                Lockerul de predare
+                <input
+                  name="originLocker"
+                  className={fieldClass}
+                  minLength={2}
+                  maxLength={200}
+                  required
+                />
+              </label>
+            )}
             <label>
               AWB din eAWB
               <input
@@ -146,10 +168,17 @@ export function SamedayOrderFulfillment({
               />
             </label>
             <label className="flex items-start gap-2">
-              <input type="checkbox" name="verifiedRouteAndAmount" className="mt-0.5" required />
+              <input
+                key={handover}
+                type="checkbox"
+                name="verifiedRouteAndAmount"
+                className="mt-0.5"
+                required
+              />
               <span>
-                Am verificat predarea la easybox, lockerul destinatarului, numărul de telefon și
-                rambursul exact de {amount} din eAWB.
+                Am verificat{" "}
+                {handover === "easybox" ? "predarea la easybox" : "preluarea de către curier"},
+                lockerul destinatarului, numărul de telefon și rambursul exact de {amount} din eAWB.
               </span>
             </label>
             <button

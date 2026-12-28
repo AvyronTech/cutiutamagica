@@ -53,7 +53,10 @@ export function WorkshopStock({
   const variants = overview.variants.filter(
     (item) => item.kind === filter && matches([item.name, item.melody, item.sku]),
   );
-  const parts = materials
+  const workshopMaterials = materials.filter(
+    ({ id }) => !/^extra-(body|mechanism)-(fairy|starwars-dad|hp-always)$/.test(id),
+  );
+  const parts = workshopMaterials
     .map((material) => ({
       ...material,
       uses: recipes
@@ -100,7 +103,7 @@ export function WorkshopStock({
         {filters.map(([id, label]) => {
           const count =
             id === "materials"
-              ? materials.length
+              ? workshopMaterials.length
               : overview.variants.filter(({ kind }) => kind === id).length;
           return (
             <button
@@ -126,7 +129,7 @@ export function WorkshopStock({
           />
         </label>
         <p role="status" className="text-xs text-slate-400">
-          {visibleCount} rezultate
+          {visibleCount} {visibleCount === 1 ? "rezultat" : "rezultate"}
         </p>
       </div>
       {visibleCount === 0 && (

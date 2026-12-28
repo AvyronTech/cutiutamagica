@@ -1,3 +1,5 @@
+import { accountInventory } from "@/server/services/account-inventory";
+import { googleVerificationQuery } from "@/server/services/growth-settings";
 import { safeErrorMetadata } from "@/server/security/logging";
 import { z } from "zod";
 import { authenticateAdminRequest } from "@/lib/admin-auth";
@@ -430,12 +432,22 @@ async function getState(request: Request, env: Env): Promise<Response> {
     ).all<ExchangeRow>(),
     aggregatedStatistics(env.DB),
     env.DB.prepare(
-      `SELECT provider, label, auth_method, status, scopes_json, last_verified_at,
+      `SELECT id, provider, label, auth_method, status, scopes_json, last_verified_at,
                 expires_at, updated_at
            FROM account_connections
            WHERE owner = 'cutiuta_magica'
            ORDER BY provider, label`,
-    ).all(),
+    ).all<{
+      id: string;
+      provider: string;
+      label: string;
+      auth_method: string;
+      status: string;
+      scopes_json: string;
+      last_verified_at: string | null;
+      expires_at: string | null;
+      updated_at: string;
+    }>(),
     env.DB.prepare(
       `WITH latest_days AS (
          SELECT property_id, MAX(day) AS latest_day
@@ -457,11 +469,7 @@ async function getState(request: Request, env: Env): Promise<Response> {
            ORDER BY last_imported_at DESC
            LIMIT 10`,
     ).all(),
-    env.DB.prepare(
-      `SELECT checked_at, check_status
-           FROM integration_credentials
-           WHERE provider = 'google'`,
-    ).first(),
+    env.DB.prepare(googleVerificationQuery).first(),
     env.DB.prepare(
       `SELECT request.id, request.request_type, request.entity_type, request.entity_id,
               request.risk_level, request.summary, request.status, request.created_at,
@@ -485,6 +493,23 @@ async function getState(request: Request, env: Env): Promise<Response> {
        ORDER BY receipt.created_at`,
     ).all(),
   ]);
+  const monitored = await accountInventory(
+    env,
+    accountConnections.results.map((row) => ({
+      id: row.id,
+      owner: "cutiuta_magica",
+      provider: row.provider,
+      label: row.label,
+      authMethod: row.auth_method,
+      status: row.status,
+      scopesJson: row.scopes_json,
+      lastVerifiedAt: row.last_verified_at,
+      expiresAt: row.expires_at,
+      secretReference: null,
+      notes: null,
+    })),
+    request.headers.get("user-agent") ?? "",
+  );
   const gscProperty = settingsResult.settings.connectorContract.gscProperty;
   const gscImport = gscImports.results.find(
     (row) => (row as { property_id?: string }).property_id === gscProperty,
@@ -501,7 +526,10 @@ async function getState(request: Request, env: Env): Promise<Response> {
       flowStats,
       monitoring: {
         expected: settingsResult.settings.connectorContract,
-        accountConnections: accountConnections.results,
+        accountConnections: monitored.map(({ id, health }) => ({
+          ...accountConnections.results.find((row) => row.id === id),
+          health,
+        })),
         gsc: {
           credential: googleCredential,
           latestImport: gscImport ?? null,

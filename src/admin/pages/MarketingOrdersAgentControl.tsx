@@ -130,6 +130,7 @@ type AgentState = {
   monitoring: {
     expected: AgentState["settings"]["connectorContract"];
     accountConnections: Array<{
+      health?: { label: string; detail: string; verified: string | null; synced: string | null };
       provider: string;
       label: string;
       auth_method: string;
@@ -404,6 +405,10 @@ export default function MarketingOrdersAgentControl() {
   }
 
   const data = query.data;
+  const apiStatus = (provider: string) =>
+    data.monitoring.accountConnections.find(
+      (row) => row.provider === provider && row.auth_method === "api_key",
+    )?.health?.label;
   const activeSocial = data.socialAccounts.filter((account) => account.status === "active").length;
   const flow = [
     {
@@ -704,12 +709,12 @@ export default function MarketingOrdersAgentControl() {
               [
                 "eMAG",
                 `API ${data.settings.marketplaces.emag.version}`,
-                data.settings.marketplaces.emag.status,
+                apiStatus("emag") ?? data.settings.marketplaces.emag.status,
               ],
               [
                 "Trendyol",
                 `Product ${data.settings.marketplaces.trendyol.productVersion} · Order ${data.settings.marketplaces.trendyol.orderVersion}`,
-                data.settings.marketplaces.trendyol.status,
+                apiStatus("trendyol") ?? data.settings.marketplaces.trendyol.status,
               ],
               ["Okazii", "XML + comenzi manuale", data.settings.marketplaces.okazii.status],
               ["Vinted", "neeligibil comercial RO", data.settings.marketplaces.vinted.status],
@@ -832,12 +837,25 @@ export default function MarketingOrdersAgentControl() {
                     </p>
                   </div>
                   <span className="rounded-full bg-slate-700/50 px-2 py-1 text-[10px] text-slate-300">
-                    {statusLabels[connection.status] ?? connection.status}
+                    {connection.health?.label ??
+                      statusLabels[connection.status] ??
+                      connection.status}
                   </span>
                 </div>
-                <p className="mt-3 text-[11px] text-slate-500">
-                  Ultima verificare: {formatMoment(connection.last_verified_at)}
-                </p>
+                <div className="mt-3 space-y-1 text-[11px] text-slate-400">
+                  {connection.health?.detail && <p>{connection.health.detail}</p>}
+                  {(connection.health
+                    ? connection.health.verified
+                    : connection.last_verified_at) && (
+                    <p>
+                      Verificare:{" "}
+                      {formatMoment(connection.health?.verified ?? connection.last_verified_at)}
+                    </p>
+                  )}
+                  {connection.health?.synced && (
+                    <p>Ultima rulare: {formatMoment(connection.health.synced)}</p>
+                  )}
+                </div>
               </article>
             ))
           )}

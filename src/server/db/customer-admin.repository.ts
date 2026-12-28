@@ -1,3 +1,4 @@
+import { registeredOrderSql } from "../services/commerce-scope";
 export type CustomerScope = "orders" | "registered";
 export type AccountStatus = "active" | "blocked";
 export type CustomerLookup = { scope: CustomerScope; id: string };
@@ -23,14 +24,26 @@ type Identity = {
   customerCreatedAt: string | null;
   loginMode: string | null;
 };
-type CustomerRow = Identity & { orders: number; lastOrderAt: string | null };
+type CustomerRow = Identity & {
+  scope: CustomerScope;
+  orders: number;
+  validOrders: number;
+  lastOrderAt: string | null;
+};
+export type CustomerSegment = "all" | "both" | "guests" | "prospects";
+export type DirectoryFilter = "any" | "returning" | "recent" | "blocked" | "active";
+export type DirectorySort = "activity" | "orders" | "name" | "registration";
+// The customer link is unique. Use the account subject only for older accounts
+// without a link, never names, email addresses or shared phone numbers.
+const linked = `(a.customer_id=c.id OR (a.customer_id IS NULL AND c.account_subject=a.id
+  AND NOT EXISTS(SELECT 1 FROM review_accounts claimed WHERE claimed.customer_id=c.id)))`;
 const scopeQuery = {
-  orders: `FROM customers c LEFT JOIN review_accounts a ON a.customer_id=c.id`,
-  registered: `FROM review_accounts a LEFT JOIN customers c ON c.id=a.customer_id AND c.status!='anonymized'`,
+  orders: `FROM customers c LEFT JOIN review_accounts a ON ${linked}`,
+  registered: `FROM review_accounts a LEFT JOIN customers c ON ${linked}`,
 };
 const available = {
-  orders: `c.status!='anonymized' AND EXISTS(SELECT 1 FROM orders o WHERE o.customer_id=c.id AND o.order_status!='draft')`,
-  registered: `NOT EXISTS(SELECT 1 FROM customers x WHERE x.id=a.customer_id AND x.status='anonymized')`,
+  orders: `c.status!='anonymized' AND EXISTS(SELECT 1 FROM orders o WHERE o.customer_id=c.id AND (${registeredOrderSql}))`,
+  registered: `(c.id IS NULL OR c.status!='anonymized') AND NOT EXISTS(SELECT 1 FROM customers x WHERE x.account_subject=a.id AND x.status='anonymized')`,
 };
 const identityFields = (scope: CustomerScope) => `
   ${scope === "registered" ? "a.id" : "c.id"} AS id,
@@ -46,41 +59,71 @@ const identityFields = (scope: CustomerScope) => `
 
 export async function listAdminCustomerDirectory(
   db: D1Database,
-  { scope, page, search }: { scope: CustomerScope; page: number; search: string },
+  {
+    scope,
+    filter = "any",
+    sort = "activity",
+    page,
+    search,
+  }: {
+    scope: CustomerSegment;
+    filter?: DirectoryFilter;
+    sort?: DirectorySort;
+    page: number;
+    search: string;
+  },
 ) {
-  const pattern = `%${search.replaceAll(/[%_]/g, "")}%`;
+  const pattern = "%" + search.replaceAll(/[!%_]/g, (c) => "!" + c) + "%";
+  const match = `(?1='%%' OR a.display_name LIKE ?1 ESCAPE '!' OR c.full_name LIKE ?1 ESCAPE '!'
+ OR a.email LIKE ?1 ESCAPE '!' OR c.email LIKE ?1 ESCAPE '!'
+ OR a.phone_e164 LIKE ?1 ESCAPE '!' OR c.phone_e164 LIKE ?1 ESCAPE '!')`;
+  const directory = `FROM (
+   SELECT identity.*, COALESCE(history.orders,0) AS orders,COALESCE(history.validOrders,0) AS validOrders,history.lastOrderAt,
+    CASE WHEN identity.accountId IS NULL THEN 'guests' WHEN history.orders IS NULL THEN 'prospects' ELSE 'both' END AS segment
+   FROM (
+    SELECT 'registered' AS scope,${identityFields("registered")} ${scopeQuery.registered}
+      WHERE ${available.registered} AND ${match}
+    UNION ALL
+    SELECT 'orders' AS scope,${identityFields("orders")} ${scopeQuery.orders}
+      WHERE a.id IS NULL AND c.status!='anonymized' AND ${match}
+   ) identity
+   LEFT JOIN (SELECT customer_id, COUNT(*) AS orders,COUNT(*) FILTER(WHERE order_status!='cancelled') AS validOrders,
+     MAX(placed_at) AS lastOrderAt FROM orders o WHERE ${registeredOrderSql} GROUP BY customer_id) history
+     ON history.customer_id=identity.customerId
+   WHERE identity.accountId IS NOT NULL OR history.orders IS NOT NULL
+ ) directory`;
+  const conditions = {
+    any: "1",
+    returning: "validOrders>=2",
+    recent: "julianday(accountCreatedAt)>=julianday('now','-30 days')",
+    blocked: "accountStatus='blocked'",
+    active: "accountStatus='active'",
+  };
+  const sorting = {
+    activity:
+      "MAX(COALESCE(julianday(lastOrderAt),0),COALESCE(julianday(accountCreatedAt),0)) DESC",
+    orders: "validOrders DESC, lastOrderAt DESC",
+    name: "name COLLATE NOCASE",
+    registration: "accountCreatedAt DESC",
+  };
+  const where = `WHERE ${conditions[filter]}`;
   const [summary, rows] = await db.batch([
-    db.prepare(
-      `SELECT (SELECT COUNT(*) ${scopeQuery.orders} WHERE ${available.orders}) AS orderClients,
-      COUNT(*) AS registered, COUNT(*) FILTER(WHERE a.status='blocked') AS blocked,
-      COUNT(*) FILTER(WHERE julianday(a.created_at)>=julianday('now','-30 days')) AS recent,
-      COUNT(*) FILTER(WHERE EXISTS(SELECT 1 FROM orders o WHERE o.customer_id=c.id AND o.order_status!='draft')) AS registeredWithOrders
-      ${scopeQuery.registered} WHERE ${available.registered}`,
-    ),
     db
       .prepare(
-        `SELECT directory.*,
-        (SELECT COUNT(*) FROM orders o WHERE o.customer_id=directory.customerId AND o.order_status!='draft') AS orders
-      FROM (
-        SELECT ${identityFields(scope)},
-          (SELECT MAX(o.placed_at) FROM orders o WHERE o.customer_id=c.id AND o.order_status!='draft') AS lastOrderAt
-        ${scopeQuery[scope]} WHERE ${available[scope]}
-          AND (?1='%%' OR COALESCE(a.display_name,'') LIKE ?1 OR COALESCE(c.full_name,'') LIKE ?1
-          OR COALESCE(a.email,'') LIKE ?1 OR COALESCE(c.email,'') LIKE ?1
-          OR COALESCE(a.phone_e164,c.phone_e164,'') LIKE ?1)
-        ORDER BY ${scope === "registered" ? "accountCreatedAt" : "lastOrderAt"} DESC, id LIMIT 41 OFFSET ?2
-      ) directory ORDER BY ${scope === "registered" ? "accountCreatedAt" : "lastOrderAt"} DESC, id`,
+        `SELECT COUNT(*) AS "all",COUNT(*) FILTER(WHERE segment='guests') AS guests,
+    COUNT(*) FILTER(WHERE segment='prospects') AS prospects,COUNT(*) FILTER(WHERE segment='both') AS both
+    ${directory} ${where}`,
       )
-      .bind(pattern, page * 40),
+      .bind(pattern),
+    db
+      .prepare(
+        `SELECT * ${directory} ${where} AND (?2='all' OR segment=?2)
+    ORDER BY ${sorting[sort]},scope,id LIMIT 41 OFFSET ?3`,
+      )
+      .bind(pattern, scope, page * 40),
   ]);
   return {
-    summary: summary.results[0] as {
-      orderClients: number;
-      registered: number;
-      blocked: number;
-      recent: number;
-      registeredWithOrders: number;
-    },
+    summary: summary.results[0] as Record<CustomerSegment, number>,
     customers: rows.results.slice(0, 40) as CustomerRow[],
     hasMore: rows.results.length > 40,
   };
@@ -105,7 +148,7 @@ export async function readAdminCustomerDirectoryDetail(
         o.payment_status AS paymentStatus,o.fulfillment_status AS fulfillmentStatus,
         o.total_bani AS totalBani,o.currency,o.placed_at AS placedAt
       FROM orders o JOIN sales_channels sc ON sc.id=o.channel_id
-      WHERE o.customer_id=?1 AND o.order_status!='draft' ORDER BY o.placed_at DESC LIMIT 20`,
+      WHERE o.customer_id=?1 AND (${registeredOrderSql}) ORDER BY o.placed_at DESC LIMIT 20`,
       )
       .bind(customer.customerId),
     db
@@ -114,7 +157,7 @@ export async function readAdminCustomerDirectoryDetail(
       COUNT(*) FILTER(WHERE fulfillment_status='delivered' AND order_status!='cancelled') AS delivered,
       SUM(CASE WHEN order_status!='cancelled' THEN total_bani-refunded_bani ELSE 0 END) AS ordered,
       SUM(paid_bani-refunded_bani) AS paid
-      FROM orders WHERE customer_id=?1 AND order_status!='draft' GROUP BY currency ORDER BY currency`,
+      FROM orders o WHERE customer_id=?1 AND ${registeredOrderSql} GROUP BY currency ORDER BY currency`,
       )
       .bind(customer.customerId),
     db

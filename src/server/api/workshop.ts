@@ -1,4 +1,8 @@
-import { workshopRoseMechanismSlug, workshopSunshineRefrainSlug } from "@/lib/melody-title";
+import {
+  workshopFallingMechanismSlug,
+  workshopRoseMechanismSlug,
+  workshopSunshineRefrainSlug,
+} from "@/lib/melody-title";
 import { readPublicReturnBenefit } from "../services/public-return-benefit";
 import { mediaApprovalSql, localMediaPreview } from "../media-policy";
 import { z } from "zod";
@@ -70,15 +74,16 @@ export async function handleWorkshop(request: Request, env: Env) {
          JOIN product_variants v ON v.id=c.mechanism_variant_id
          JOIN products p ON p.id=v.product_id
          JOIN melodies m ON m.id=v.melody_id
-         LEFT JOIN product_audio_config a ON a.product_id=p.id
-         LEFT JOIN product_media pm ON p.slug=?1 AND pm.id=a.media_id AND pm.product_id=p.id
+         LEFT JOIN product_audio_config a ON a.product_id=CASE WHEN p.slug=?2 THEN 'product_kitten' ELSE p.id END
+          AND (p.slug!=?2 OR a.melody_id=v.melody_id)
+         LEFT JOIN product_media pm ON p.slug IN (?1,?2) AND pm.id=a.media_id AND pm.product_id=a.product_id
           AND a.public_enabled=1 AND a.status='active' AND pm.media_type='audio' AND pm.status='active'
           AND pm.public_access=1 AND pm.r2_key IS NOT NULL AND ${mediaApprovalSql("pm", localMediaPreview(env))}
          WHERE p.status='active' AND v.status='active' AND p.slug NOT LIKE 'hp-%' AND p.slug!='got-winter'
           AND v.melody_id NOT IN (SELECT sv.melody_id FROM product_variants sv JOIN products sp ON sp.id=sv.product_id
            WHERE (sp.slug LIKE 'hp-%' OR sp.slug='got-winter') AND sv.melody_id IS NOT NULL)
          ORDER BY (p.slug='halloween'),p.name`,
-      ).bind(workshopSunshineRefrainSlug),
+      ).bind(workshopSunshineRefrainSlug, workshopFallingMechanismSlug),
       env.DB.prepare(
         `SELECT s.id,s.name,s.short_description description,b.unit_amount_bani price,s.status,json_extract(s.metadata_json,'$.bodies') bodies FROM service_offerings s JOIN billing_prices b ON b.id=s.id||'-ron' AND b.service_offering_id=s.id WHERE s.id IN ('studio-fragrance','studio-exterior','studio-wrap','studio-restore') AND ${adminRoute ? "s.status NOT IN ('retired','paused')" : "s.status='active' AND b.status='active' AND (s.id!='studio-fragrance' OR json_extract(s.metadata_json,'$.safetyVerified')=1)"} ORDER BY s.rowid`,
       ),
@@ -95,9 +100,13 @@ export async function handleWorkshop(request: Request, env: Env) {
           ? {
               unprofiled: (
                 await env.DB.prepare(
-                  "SELECT slug,name FROM products WHERE status!='archived' AND slug NOT IN (?1,?2) AND NOT EXISTS(SELECT 1 FROM studio_profile_versions s WHERE s.product_id=products.id) ORDER BY name",
+                  "SELECT slug,name FROM products WHERE status!='archived' AND slug NOT IN (?1,?2,?3) AND NOT EXISTS(SELECT 1 FROM studio_profile_versions s WHERE s.product_id=products.id) ORDER BY name",
                 )
-                  .bind(workshopRoseMechanismSlug, workshopSunshineRefrainSlug)
+                  .bind(
+                    workshopRoseMechanismSlug,
+                    workshopSunshineRefrainSlug,
+                    workshopFallingMechanismSlug,
+                  )
                   .all()
               ).results,
             }

@@ -1,3 +1,4 @@
+import { defaultReportDays } from "@/admin/admin-preferences";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -22,7 +23,7 @@ const methodNames: Record<string, string> = {
   courier: "Curier",
 };
 export default function TransportCostList({ onSelect }: { onSelect: (id: string) => void }) {
-  const [days, setDays] = useState<AnalyticsDays>(30);
+  const [days, setDays] = useState<AnalyticsDays>(defaultReportDays);
   const [missingOnly, setMissingOnly] = useState(false);
   const load = useServerFn(getAdminCourierActivity);
   const query = useQuery({
@@ -117,8 +118,8 @@ export default function TransportCostList({ onSelect }: { onSelect: (id: string)
                     </p>
                     {row.portal != null && (
                       <p className="text-amber-200">
-                        Portal: {money(row.portal)} · se verifică împreună cu abonamentul și
-                        decontul; nu este adăugat automat la cost.
+                        Portal · {money(row.portal)}. Verifică decontul și ruta înainte de alocarea
+                        costului.
                       </p>
                     )}
                   </div>

@@ -14,6 +14,14 @@ import {
 } from "@/lib/admin.functions";
 
 const STATUS_LABELS: Record<string, string> = {
+  operational: "În funcțiune",
+  configured: "Configurat",
+  checking: "Se verifică…",
+  unknown: "Stare necunoscută",
+  unavailable: "Indisponibilă temporar",
+  on_quote: "În funcție de ofertă",
+  checkout_enabled: "Activ în checkout",
+  inactive: "Inactiv",
   active: "Activ",
   connected: "Conectat",
   ready_for_test: "Pregătit pentru test",
@@ -44,7 +52,16 @@ const OPERATIONAL_PROVIDERS: Record<
 
 function StatusPill({ status }: { status: string }) {
   const ready =
-    status === "active" || status === "connected" || status === "Disponibil în checkout";
+    ["on_quote", "checkout_enabled", "operational"].includes(status) ||
+    status === "active" ||
+    status === "connected" ||
+    status === "Disponibil în checkout";
+  if (["inactive", "unavailable", "configured", "disabled"].includes(status))
+    return (
+      <span className="shrink-0 rounded-md border border-slate-600 bg-slate-800 px-2 py-1 text-[11px] text-slate-300">
+        {STATUS_LABELS[status]}
+      </span>
+    );
   return (
     <span
       className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[10px] font-medium ${
@@ -237,16 +254,23 @@ export default function Integrations() {
             const shownAtCheckout =
               provider.capability === "payments" &&
               checkoutQuery.data?.some((option) => option.id === checkoutId);
+            const smartship = provider.provider === "smartship" ? data?.smartship : undefined;
+            const checkedAt = smartship ? smartship.checkedAt : provider.lastHealthcheckAt;
             const effectiveStatus =
-              provider.secretConfigured || provider.status === "disabled"
+              (provider.provider === "smartship"
+                ? (smartship?.status ?? (integrationsQuery.isPending ? "checking" : "unknown"))
+                : null) ??
+              (provider.secretConfigured || provider.status === "disabled"
                 ? provider.status
-                : "setup_required";
+                : "setup_required");
             return (
               <article key={provider.id} className="glass-card rounded-xl p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <h3 className="text-sm font-semibold text-white">{meta.label}</h3>
-                    <p className="mt-1 text-xs text-slate-500">{provider.capability}</p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      {provider.capability === "shipping" ? "Curierat" : provider.capability}
+                    </p>
                   </div>
                   <StatusPill
                     status={shownAtCheckout ? "Disponibil în checkout" : effectiveStatus}
@@ -264,11 +288,21 @@ export default function Integrations() {
                   <div className="flex justify-between gap-3">
                     <dt className="text-slate-500">Ultima verificare</dt>
                     <dd className="text-right text-slate-300">
-                      {provider.lastHealthcheckAt
-                        ? new Date(provider.lastHealthcheckAt).toLocaleString("ro-RO")
-                        : "Niciuna"}
+                      {checkedAt ? new Date(checkedAt).toLocaleString("ro-RO") : "Niciuna"}
                     </dd>
                   </div>
+                  {smartship && (
+                    <div className="flex flex-wrap justify-between gap-1">
+                      <dt className="text-slate-400">Ultima cotație sau AWB</dt>
+                      <dd>
+                        {smartship.lastActivity
+                          ? new Date(smartship.lastActivity).toLocaleString("ro-RO", {
+                              timeZone: "Europe/Bucharest",
+                            })
+                          : "Fără activitate confirmată"}
+                      </dd>
+                    </div>
+                  )}
                 </dl>
                 {provider.lastError && (
                   <p className="mt-3 text-xs text-red-300">{provider.lastError}</p>
@@ -355,24 +389,31 @@ export default function Integrations() {
                     {account.lastErrorCode}: {account.lastErrorMessage}
                   </p>
                 )}
-                {!account.lastSuccessAt && (
-                  <p className="mt-3 text-xs text-slate-500">
-                    Nu a existat încă nicio sincronizare reușită.
+                {account.provider === "smartship" &&
+                account.environment === "production" &&
+                data?.smartship.lastActivity ? (
+                  <p className="mt-3 text-xs text-slate-400">
+                    Ultima cotație sau AWB ·{" "}
+                    {new Date(data.smartship.lastActivity).toLocaleString("ro-RO", {
+                      timeZone: "Europe/Bucharest",
+                    })}
                   </p>
+                ) : (
+                  !account.lastSuccessAt && (
+                    <p className="mt-3 text-xs text-slate-500">
+                      Nu a existat încă nicio sincronizare reușită.
+                    </p>
+                  )
                 )}
               </div>
             ))}
           {(data?.shippingMethods ?? []).map((method) => (
             <div key={method.id} className="glass-card rounded-xl p-4">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <p className="text-sm font-semibold text-white">{method.name}</p>
-                  <p className="mt-1 text-xs text-slate-500">
-                    {method.provider} · {method.type}
-                  </p>
-                </div>
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <p className="text-sm font-semibold text-white">{method.name}</p>
                 <StatusPill status={method.status} />
               </div>
+              <p className="mt-2 text-xs leading-5 text-slate-400">{method.description}</p>
             </div>
           ))}
         </div>

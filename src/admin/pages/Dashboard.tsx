@@ -1,3 +1,4 @@
+import { defaultReportDays } from "@/admin/admin-preferences";
 import { useEffect, useState } from "react";
 import { AdminLink } from "@/admin/access";
 import { useQuery } from "@tanstack/react-query";
@@ -22,6 +23,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { getAdminBusinessHub, getAdminDashboard } from "@/lib/admin.functions";
+import DashboardSales from "./DashboardSales";
 import DashboardOrderTrend from "./DashboardOrderTrend";
 import DeliveryMiniDashboard from "./DeliveryMiniDashboard";
 import { dashboardIntervals, useDashboardOrderTrend } from "@/admin/use-dashboard-order-trend";
@@ -36,7 +38,7 @@ const metricSelect =
   "min-h-8 max-w-full appearance-none rounded-lg border border-white/20 bg-[#0d1727] pl-1.5 pr-4 text-xs text-slate-100";
 
 function RevenueCard() {
-  const [days, setDays] = useState<AnalyticsDays>(30);
+  const [days, setDays] = useState<AnalyticsDays>(defaultReportDays);
   const [currency, setCurrency] = useState("RON");
   const query = useDashboardOrderTrend(days, "all");
   const totals = new Map<string, { amount: number; orders: number }>();
@@ -135,15 +137,6 @@ function RevenueCard() {
   );
 }
 
-const channelColors: Record<string, string> = {
-  website: "bg-violet-400",
-  emag: "bg-amber-400",
-  vinted: "bg-teal-400",
-  olx: "bg-emerald-400",
-  okazii: "bg-rose-400",
-  google_merchant: "bg-blue-400",
-};
-
 function greeting() {
   const hour = new Date().getHours();
   if (hour < 12) return "Bună dimineața";
@@ -208,10 +201,6 @@ export default function Dashboard() {
       tone: "text-rose-300 bg-rose-400/10 border-rose-400/20",
     },
   ];
-  const channels = (data?.channels ?? []).filter(
-    (channel) => channel.ordersCount > 0 || channel.status === "active",
-  );
-  const totalChannelOrders = channels.reduce((sum, channel) => sum + channel.validOrdersCount, 0);
   const metric = (area: "shipping" | "billing" | "notifications" | "ai", label: string) =>
     hubQuery.data?.metrics[area].find((item) => item.label === label)?.value;
   const workflow = [
@@ -420,149 +409,7 @@ export default function Dashboard() {
         </div>
       </section>
 
-      <div className="grid gap-5 xl:grid-cols-[1.2fr_.8fr]">
-        <section className="glass-card rounded-2xl p-4 md:p-5">
-          <div className="mb-4 flex items-center justify-between">
-            <div>
-              <h2 className="text-base font-semibold text-white">Comenzi recente</h2>
-              <p className="mt-1 text-xs text-slate-400">
-                {stats
-                  ? `${stats.ordersTotal} înregistrate · ${stats.ordersTotal - stats.ordersCancelled} neanulate · ${stats.ordersCancelled} anulate`
-                  : "Ultimele intrări din toate canalele."}
-              </p>
-              <p className="mt-1 text-[11px] text-slate-400">
-                Lista de mai jos arată cele mai recente șase comenzi. Graficul și veniturile
-                folosesc intervalul selectat.
-              </p>
-            </div>
-            <AdminLink
-              to="/admin/orders"
-              className="text-xs font-medium text-purple-300 hover:text-purple-200"
-            >
-              Vezi toate{stats ? ` (${stats.ordersTotal})` : ""}
-            </AdminLink>
-          </div>
-          <div className="space-y-1.5">
-            {(data?.recentOrders ?? []).slice(0, 6).map((order) => (
-              <AdminLink
-                key={order.id}
-                to="/admin/orders"
-                className="flex items-center justify-between gap-3 rounded-lg border border-transparent px-3 py-2.5 transition hover:border-[#334155] hover:bg-[#0f1929]"
-              >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="truncate text-sm font-medium text-white">
-                      {order.customer}
-                    </span>
-                    <span className="rounded bg-purple-400/10 px-1.5 py-0.5 text-[9px] font-semibold text-purple-200">
-                      {order.platform}
-                    </span>
-                  </div>
-                  <p className="mt-0.5 truncate text-[11px] text-slate-500">
-                    {order.orderNumber} · {order.products}
-                  </p>
-                </div>
-                <div className="shrink-0 text-right">
-                  <p className="text-xs font-semibold text-white">
-                    {order.total.toLocaleString("ro-RO")} {order.currency}
-                  </p>
-                  <p className="text-[10px] text-slate-500">{order.status}</p>
-                </div>
-              </AdminLink>
-            ))}
-            {!isLoading && !(data?.recentOrders.length ?? 0) && (
-              <div className="py-10 text-center text-sm text-slate-500">
-                Nu există încă nicio comandă.
-              </div>
-            )}
-          </div>
-        </section>
-
-        <section className="glass-card rounded-2xl p-4 md:p-5">
-          <div className="mb-4 flex items-center justify-between">
-            <div>
-              <h2 className="text-base font-semibold text-white">Canale de vânzare</h2>
-              <p className="mt-1 text-xs text-slate-500">Comenzi și stare de conectare.</p>
-            </div>
-            <AdminLink
-              to="/admin/platforms"
-              className="text-xs font-medium text-purple-300 hover:text-purple-200"
-            >
-              Administrează
-            </AdminLink>
-          </div>
-          <p className="mb-3 text-[11px] text-slate-400">
-            Comenzi neanulate · întregul istoric. Citirea confirmată nu înseamnă că toate fluxurile
-            furnizorului sunt active.
-          </p>
-          <div className="space-y-3">
-            {channels.map((channel) => {
-              const share = totalChannelOrders
-                ? Math.round((channel.validOrdersCount / totalChannelOrders) * 100)
-                : 0;
-              return (
-                <div key={channel.id}>
-                  <div className="mb-1.5 flex items-center justify-between text-xs">
-                    <span className="flex items-center gap-2 text-slate-300">
-                      <span
-                        className={`h-2 w-2 rounded-full ${channelColors[channel.code] ?? "bg-slate-500"}`}
-                      />
-                      {channel.name}
-                    </span>
-                    <span className="text-slate-500">
-                      {channel.validOrdersCount} ·{" "}
-                      {channel.syncError
-                        ? "de verificat"
-                        : channel.syncMode === "direct"
-                          ? "direct"
-                          : channel.lastSyncAt
-                            ? "citire confirmată"
-                            : "configurat"}
-                    </span>
-                  </div>
-                  <p className="mb-1.5 text-[10px] leading-4 text-slate-400">
-                    {channel.syncMode === "local_collector"
-                      ? "Colector pe Mac · "
-                      : channel.syncMode === "scheduled"
-                        ? "Automat · "
-                        : channel.syncMode === "paused"
-                          ? "Automatizare oprită · "
-                          : ""}
-                    {channel.lastSyncAt
-                      ? new Date(channel.lastSyncAt).toLocaleString("ro-RO")
-                      : channel.syncMode === "direct"
-                        ? "Comenzi salvate direct în magazin"
-                        : "Fără citire de comenzi confirmată"}
-                    {channel.syncError && (
-                      <span className="text-amber-200"> · {channel.syncError}</span>
-                    )}
-                  </p>
-                  <div className="h-1.5 overflow-hidden rounded-full bg-[#0d1727]">
-                    <div
-                      className={`h-full rounded-full ${channelColors[channel.code] ?? "bg-slate-500"}`}
-                      style={{ width: `${Math.max(share, channel.validOrdersCount ? 4 : 0)}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-          {(data?.channels ?? []).some((channel) => !channels.includes(channel)) && (
-            <details className="mt-3 rounded-lg border border-white/10 p-2.5 text-xs text-slate-400">
-              <summary className="cursor-pointer text-slate-300">
-                Alte canale · de configurat
-              </summary>
-              <ul className="mt-2 grid gap-2 sm:grid-cols-2">
-                {(data?.channels ?? [])
-                  .filter((channel) => !channels.includes(channel))
-                  .map((channel) => (
-                    <li key={channel.id}>{channel.name} · fără comenzi importate</li>
-                  ))}
-              </ul>
-            </details>
-          )}
-        </section>
-      </div>
+      <DashboardSales data={data} isLoading={isLoading} />
 
       <DeliveryMiniDashboard />
     </div>

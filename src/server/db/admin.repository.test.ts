@@ -1,4 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { accountInventory } from "../services/account-inventory";
+import { checkConnection } from "../services/traffic-integrations";
+import { vi, afterEach, beforeEach, describe, expect, it } from "vitest";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
@@ -25,6 +27,7 @@ import {
   getWorkshopOrderDetails,
   listWorkshopOrders,
   listWorkshopProjects,
+  workshopProjectImage,
 } from "./workshop-admin.repository";
 
 let sqlite: DatabaseSync;
@@ -426,8 +429,23 @@ describe("admin creation flows", () => {
       )
       .run(manual, standard);
     const result = await listWorkshopOrders(database(), manual);
+    expect(result.totals?.all).toBe(1);
+    expect(result.totals!.new + result.totals!.processing).toBe(1);
+    const filtered = await listWorkshopOrders(
+      database(),
+      manual,
+      undefined,
+      result.totals?.new ? "new" : "processing",
+    );
+    expect(filtered.orders.map((o) => o.id)).toEqual([manual]);
     expect(result.orders).toEqual([
-      expect.objectContaining({ id: manual, units: 1, producedUnits: 0, manual: true }),
+      expect.objectContaining({
+        id: manual,
+        units: 1,
+        producedUnits: 0,
+        manual: true,
+        draft: true,
+      }),
     ]);
     const general = await searchAdminOrders(database(), {
       section: "all",
@@ -475,6 +493,23 @@ describe("admin creation flows", () => {
       inside: { attached: true, crop: { sourceWidth: 1200 } },
     });
     expect(JSON.stringify(draft)).not.toContain("7ece8306-3a64-4118-b138-38ddfe690f82");
+    const id = "7ece8306-3a64-4118-b138-38ddfe690f82",
+      key = "private/personalizations/workshop/" + id + ".png";
+    sqlite
+      .prepare(
+        "INSERT INTO studio_images(id,account_id,storage_key,width,height,bytes,state) VALUES(?,'draft-test',?,200,150,500,'ready')",
+      )
+      .run(id, key);
+    const preview = (revision: number) =>
+      workshopProjectImage(database(), "draft", "draft-test", revision);
+    expect(await preview(2)).toEqual({ storage_key: key, bytes: 500 });
+    expect(await preview(1)).toBeNull();
+    expect(await workshopProjectImage(database(), "draft", "draft-old", 1)).toBeNull();
+    sqlite.exec("UPDATE studio_images SET account_id='draft-old'");
+    expect(await preview(2)).toBeNull();
+    expect(await workshopProjectImage(database(), "draft", "draft-old", 1)).toBeNull();
+    sqlite.exec("UPDATE studio_images SET account_id='draft-test',erased_at=CURRENT_TIMESTAMP");
+    expect(await preview(2)).toBeNull();
   });
 });
 
@@ -490,27 +525,38 @@ describe("admin customer directory", () => {
       VALUES ('buyer-order','BUY','buyer-order','buyer-order','channel_website','buyer','confirmed','paid','RON',10000,10000,10000,'Client','+40711111111'),
       ('member-order','MEM','member-order','member-order','channel_website','member','confirmed','paid','EUR',1000,1000,1000,'Membru','+40711111111');`);
     const db = database();
-    const accounts = await listAdminCustomerDirectory(db, {
-      scope: "registered",
+    const all = await listAdminCustomerDirectory(db, { scope: "all", page: 0, search: "" });
+    expect(all.summary).toEqual({ all: 3, guests: 1, both: 1, prospects: 1 });
+    expect(all.customers.map((row) => row.id).sort()).toEqual([
+      "buyer",
+      "member-account",
+      "new-account",
+    ]);
+    for (const [scope, id] of [
+      ["both", "member-account"],
+      ["guests", "buyer"],
+      ["prospects", "new-account"],
+    ] as const) {
+      const segment = await listAdminCustomerDirectory(db, { scope, page: 0, search: "" });
+      expect(segment.customers.map((r) => r.id)).toEqual([id]);
+    }
+    const blocked = await listAdminCustomerDirectory(db, {
+      scope: "all",
       page: 0,
       search: "",
+      filter: "blocked",
     });
-    expect(accounts.summary).toMatchObject({
-      registered: 2,
-      blocked: 1,
-      registeredWithOrders: 1,
-      orderClients: 2,
-    });
-    expect(accounts.customers.map((row) => row.id)).toEqual(
-      expect.arrayContaining(["member-account", "new-account"]),
-    );
-    expect(accounts.customers).toHaveLength(2);
+    expect(blocked.summary).toMatchObject({ all: 1, prospects: 1 });
     const customers = await listAdminCustomerDirectory(db, {
-      scope: "orders",
+      scope: "all",
       page: 0,
       search: "buyer@",
     });
     expect(customers.customers.map((row) => row.id)).toEqual(["buyer"]);
+    expect(customers.summary.all).toBe(1);
+    expect(
+      (await listAdminCustomerDirectory(db, { scope: "all", page: 0, search: "%" })).summary.all,
+    ).toBe(0);
     const detail = await readAdminCustomerDirectoryDetail(db, {
       scope: "registered",
       id: "member-account",
@@ -523,7 +569,44 @@ describe("admin customer directory", () => {
       (await readAdminCustomerDirectoryDetail(db, { scope: "registered", id: "new-account" }))
         .totals,
     ).toEqual([]);
-    expect(JSON.stringify(accounts)).not.toContain('"password_hash"');
+    {
+      sqlite.exec(`INSERT INTO customers(id,account_subject,full_name) VALUES('legacy','new-account','Legacy');
+        INSERT INTO orders(id,order_number,public_token,idempotency_key,channel_id,customer_id,order_status,payment_status,currency,subtotal_bani,total_bani,paid_bani,customer_name,customer_phone_e164)
+        SELECT 'legacy','LEG','legacy','legacy',channel_id,'legacy',order_status,payment_status,currency,subtotal_bani,total_bani,paid_bani,customer_name,customer_phone_e164 FROM orders WHERE id='buyer-order';
+        INSERT INTO orders(id,order_number,public_token,idempotency_key,channel_id,customer_id,order_status,payment_status,currency,subtotal_bani,total_bani,paid_bani,customer_name,customer_phone_e164)
+        SELECT 'repeat','REP','repeat','repeat',channel_id,'buyer',order_status,payment_status,currency,subtotal_bani,total_bani,paid_bani,customer_name,customer_phone_e164 FROM orders WHERE id='buyer-order';`);
+      const directory = await listAdminCustomerDirectory(db, {
+        scope: "all",
+        page: 0,
+        search: "",
+        sort: "orders",
+      });
+      expect(directory.summary).toEqual({ all: 3, guests: 1, both: 2, prospects: 0 });
+      expect(directory.customers[0]).toMatchObject({ id: "buyer", validOrders: 2 });
+      const returning = await listAdminCustomerDirectory(db, {
+        scope: "all",
+        page: 0,
+        search: "",
+        filter: "returning",
+      });
+      expect(returning.summary.all).toBe(1);
+      expect(
+        (await readAdminCustomerDirectoryDetail(db, { scope: "registered", id: "new-account" }))
+          .orders[0].orderNumber,
+      ).toBe("LEG");
+      sqlite.exec("UPDATE orders SET order_status='cancelled' WHERE id='repeat'");
+      expect(
+        (
+          await listAdminCustomerDirectory(db, {
+            scope: "all",
+            page: 0,
+            search: "",
+            filter: "returning",
+          })
+        ).summary.all,
+      ).toBe(0);
+    }
+    expect(JSON.stringify(all)).not.toContain('"password_hash"');
   });
 
   it("updates customer access atomically, expires existing sessions and audits the actor", async () => {
@@ -577,7 +660,11 @@ describe("overview order and channel integrity", () => {
     insert.run("qa-emag", "channel_emag", "confirmed", "cash_on_delivery");
     insert.run("qa-cancelled", "channel_website", "cancelled", "cash_on_delivery");
     insert.run("qa-unpaid", "channel_website", "pending", "card");
+    sqlite.prepare("UPDATE orders SET placed_at='2031-07-14T20:12:42Z' WHERE id='qa-ty'").run();
     const after = await getAdminDashboardData(database());
+    expect(after.recentOrders.find((order) => order.id === "qa-ty")?.placedAt).toBe(
+      "2031-07-14T20:12:42Z",
+    );
     expect(after.stats.ordersTotal).toBe(before.stats.ordersTotal + 3);
     expect(after.stats.ordersCancelled).toBe(before.stats.ordersCancelled + 1);
     expect(after.recentOrders.some((row) => row.id === "qa-unpaid")).toBe(false);
@@ -656,4 +743,151 @@ describe("connector notifications", () => {
       expect.arrayContaining(["/admin/social", "/admin/traffic-sources"]),
     );
   });
+});
+
+describe("private supply directory", () => {
+  it("keeps multi-product quotes, independent freight and audited versioned changes", async () => {
+    const { partnerSchema, newPartner, newOffer, newRoute, matchesPartner } =
+      await import("@/lib/supply-partners");
+    const { listSupplyPartners, saveSupplyPartner } = await import("./supply-partners.repository");
+    const { listBackupTables } = await import("../services/backup-center");
+    const db = database();
+    const supplier = newPartner("supplier");
+    Object.assign(supplier.profile, {
+      name: "Fabrică QA",
+      email: "qa@example.test",
+      contact: "Reprezentant test",
+      offers: [
+        { ...newOffer(), name: "Cutiuțe", quantity: "100", minimum: "5", price: "4,1205" },
+        { ...newOffer(), name: "Mecanisme", quantity: "250", price: "" },
+      ],
+      routes: [
+        { ...newRoute(), cost: "0" },
+        { ...newRoute(), mode: "Maritim", cost: "41,50", basis: "m³", currency: "EUR" },
+      ],
+    });
+    const first = partnerSchema.parse(supplier);
+    const freight = newPartner("freight");
+    Object.assign(freight.profile, {
+      name: "Logistică QA",
+      routes: [{ ...newRoute(), mode: "Feroviar", cost: "42", terms: "DDP" }],
+    });
+    const save = (value: typeof supplier) => saveSupplyPartner(db, value, "admin-test");
+    expect((await save(first)).conflict).toBe(false);
+    expect((await save(first)).conflict).toBe(false);
+    expect((await save(partnerSchema.parse(freight))).conflict).toBe(false);
+    const saved = await listSupplyPartners(db);
+    expect(saved).toHaveLength(2);
+    expect(saved.find((v) => v.kind === "supplier")).toMatchObject({
+      version: 1,
+      profile: {
+        source: "Alibaba",
+        offers: [{ name: "Cutiuțe", price: "4.1205" }, { price: "" }],
+        routes: [{ cost: "0" }, { cost: "41.50", basis: "m³" }],
+      },
+    });
+    expect(saved.find((v) => v.kind === "freight")?.profile.routes[0].terms).toBe("DDP");
+    expect(matchesPartner(first.profile, "cutiute")).toBe(true);
+    expect(matchesPartner(first.profile, "mecanisme")).toBe(true);
+    const edited = {
+      ...first,
+      version: 1,
+      profile: { ...first.profile, name: "Firma actualizată" },
+    };
+    expect((await save(edited)).conflict).toBe(false);
+    expect((await save(edited)).conflict).toBe(false);
+    expect((await save({ ...first, version: 1 })).conflict).toBe(true);
+    expect((await listSupplyPartners(db)).find((v) => v.id === first.id)?.profile.name).toBe(
+      "Firma actualizată",
+    );
+    const log = sqlite
+      .prepare("SELECT metadata_json FROM audit_log WHERE entity_type='supply_partner'")
+      .all();
+    expect(log).toHaveLength(3);
+    expect(JSON.stringify(log)).not.toContain("qa@example.test");
+    expect(await listBackupTables(db, false)).not.toContain("supply_partners");
+  });
+});
+
+it("connection inventory separates verified APIs, collector jobs, AI binding and browser evidence", async () => {
+  const now = Date.parse("2026-12-28T15:00:00Z");
+  sqlite.exec(`INSERT INTO trendyol_sync_state(id,seller_id,verified_at,enabled) VALUES(1,'test','2026-12-28T14:40:00Z',1);
+ INSERT INTO sync_jobs(id,channel_id,job_type,direction,status,requested_by,result_json,records_seen,records_changed,records_failed,started_at,finished_at) VALUES('sample','channel_emag','import_orders','inbound','succeeded','emag-collector','{}',0,0,0,'2026-12-28T14:50:00Z','2026-12-28T14:51:00Z');`);
+  const rows = sqlite
+    .prepare(
+      "SELECT id,owner,provider,label,auth_method authMethod,status,last_verified_at lastVerifiedAt,expires_at expiresAt,notes,secret_reference secretReference,scopes_json scopesJson FROM account_connections WHERE owner='cutiuta_magica'",
+    )
+    .all() as unknown as Parameters<typeof accountInventory>[1];
+  const env = {
+    DB: database(),
+    TRENDYOL_API_CREDENTIALS: "configured",
+    EMAG_COLLECTOR_SECRET: "configured",
+    AI: {
+      run: () => {
+        throw new Error("model call");
+      },
+    },
+  } as unknown as Parameters<typeof accountInventory>[0];
+  const list = await accountInventory(env, rows, "OPR/122", now);
+  expect(list.slice(0, 2).map((row) => row.id)).toEqual([
+    "account_trendyol_cutiuta_magica",
+    "account_emag_cutiuta_magica",
+  ]);
+  const get = (name: string) =>
+    list.find((row) => row.id === "account_" + name + "_cutiuta_magica")!;
+  expect(get("emag").health).toMatchObject({
+    label: "Colector activ",
+    synced: "2026-12-28T14:51:00Z",
+  });
+  expect(get("trendyol").health).toMatchObject({ label: "API verificat", synced: null });
+  const local = list.find((row) => row.id === "connection_ai_ollama_local")!;
+  expect(local.health.label).toBe("Fără semnal recent");
+  const [active] = await accountInventory(
+    env,
+    [{ ...local, status: "active", lastVerifiedAt: new Date(now - 60000).toISOString() }],
+    "",
+    now,
+  );
+  expect(active.health.label).toBe("Semnal recent");
+  expect((await accountInventory(env, [active], "", now + 600000))[0].health.state).toBe("review");
+  expect(get("opera").health.label).toBe("Sesiune Opera");
+  expect(get("workers_ai").health.label).toBe("Conectat la Worker");
+  const mock = vi
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(Response.json({ isError: true, messages: ["Invalid vendor IP"] }));
+  try {
+    const direct = await checkConnection(
+      {
+        ...env,
+        EMAG_API_CREDENTIALS: JSON.stringify({
+          username: "demo@example.test",
+          password: "example",
+        }),
+      },
+      "emag",
+    );
+    expect(direct).toMatchObject({
+      ok: false,
+      message: expect.stringContaining("IP-ul Workerului"),
+    });
+    const [dual] = await accountInventory(env, [get("emag")], "", now);
+    expect(dual.health).toMatchObject({
+      state: "review",
+      label: "Colector activ",
+      detail: expect.stringContaining("a eșuat"),
+    });
+  } finally {
+    mock.mockRestore();
+  }
+  const check = async (row: (typeof rows)[number]) =>
+    (await accountInventory(env, [row], "", now + 3600000))[0].health;
+  expect((await check(get("emag"))).label).toBe("Sincronizare întârziată");
+  expect((await check({ ...get("trendyol"), status: "revoked" })).state).toBe("off");
+  expect((await check({ ...get("trendyol"), expiresAt: "2026-12-27T00:00:00Z" })).label).toBe(
+    "Expirat",
+  );
+  expect((await check({ ...get("emag"), owner: "other" })).state).toBe("review");
+  expect((await check(get("opera"))).state).toBe("info");
+  sqlite.exec("UPDATE sync_jobs SET status='partial',records_failed=1 WHERE id='sample'");
+  expect((await check(get("emag"))).label).toBe("Import de verificat");
 });

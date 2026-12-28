@@ -3203,11 +3203,22 @@ describe("atelierul comercial", () => {
         .prepare(
           "INSERT INTO studio_images(id,account_id,storage_key,width,height,bytes,state) VALUES(?,?,?,?,?,500,'ready')",
         )
-        .run(finalInside, uid, finalInside, finalSize.width, finalSize.height);
+        .run(
+          finalInside,
+          uid,
+          "private/personalizations/workshop/" + finalInside + ".png",
+          finalSize.width,
+          finalSize.height,
+        );
       const finalResponse = await post({ inside: finalInside, insideCrop: finalCrop });
       expect(finalResponse.status).toBe(201);
       const conf = ((await finalResponse.json()) as { data: { id: string; total: number } }).data;
       expect(conf.id).not.toBe(firstConfig.id);
+      const { workshopProjectImage } = await import("./db/workshop-admin.repository");
+      const thumbnail = () => workshopProjectImage(env.DB, "configuration", conf.id, 0);
+      expect(await thumbnail()).toMatchObject({
+        storage_key: "private/personalizations/workshop/" + finalInside + ".png",
+      });
       const { handleWorkshopFiles } = await import("./api/workshop-configurations");
       const summary = await handleWorkshopFiles(
         new Request(`https://shop.test/api/v1/workshop/configurations/${conf.id}/summary`, {
@@ -3251,6 +3262,7 @@ describe("atelierul comercial", () => {
         undefined,
         { customerAccountId: uid },
       );
+      expect(await thumbnail()).toBeNull();
       expect(
         sqlite
           .prepare("SELECT customer_id,customer_email FROM orders WHERE id=?")
@@ -3362,6 +3374,40 @@ describe("atelierul comercial", () => {
       expect(production?.status).toBe(200);
       const units = ((await production!.json()) as { data: { snapshot: string }[] }).data;
       expect(units).toHaveLength(2);
+      const { createReturnRequest, listAdminReturns } =
+        await import("./db/commerce-operations.repository");
+      const { returnRequestInputSchema } = await import("@/lib/commerce-operations-contracts");
+      const item = sqlite
+        .prepare("SELECT id FROM order_items WHERE studio_configuration_id=? LIMIT 1")
+        .get(conf.id);
+      sqlite
+        .prepare(
+          "INSERT INTO shipments(id,order_id,provider,status,delivered_at) VALUES('qa-workshop-delivery',?,'smartship','delivered','2026-03-26T23:10:00Z')",
+        )
+        .run(order.orderId);
+      const declaration = returnRequestInputSchema.parse({
+        orderNumber: order.orderNumber,
+        email: "facturi@example.test",
+        customerName: "Client Test",
+        preferredResolution: "refund",
+        policyAccepted: true,
+        requestType: "withdrawal",
+        itemIds: [item?.id],
+      });
+      await createReturnRequest(env.DB, declaration);
+      expect((await listAdminReturns(env.DB)).requests[0].workshopDeadline).toBe(
+        "2026-03-30T20:59:59.999Z",
+      );
+      const defect = await createReturnRequest(env.DB, {
+        ...declaration,
+        requestType: "nonconformity",
+        reason: "Defect de mecanism",
+      });
+      expect(
+        sqlite
+          .prepare("SELECT withdrawal_deadline FROM return_requests WHERE id=?")
+          .get(defect.returnId)?.withdrawal_deadline,
+      ).toBeNull();
       for (const unit of units)
         expect(JSON.parse(unit.snapshot)).toMatchObject({
           inside: finalInside,

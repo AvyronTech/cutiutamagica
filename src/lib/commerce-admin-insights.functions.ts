@@ -14,11 +14,19 @@ const periodInput = z.object({ days: z.union([z.literal(7), z.literal(30), z.lit
 
 export const getAdminBillingActivity = createServerFn({ method: "GET" })
   .middleware([requireAdminAuth])
-  .validator(periodInput)
+  .validator(
+    z.object({
+      days: z.number().int().min(1).max(90),
+      endDay: z
+        .string()
+        .regex(/^\d{4}-\d{2}-\d{2}$/)
+        .optional(),
+    }),
+  )
   .handler(({ context, data }) => {
     assertPermission(context.admin, "orders.read");
     assertPermission(context.admin, "operations.read");
-    return readBillingOrderActivity(env.DB, data.days);
+    return readBillingOrderActivity(env.DB, data.days, new Date(), data.endDay);
   });
 
 export const getAdminCourierActivity = createServerFn({ method: "GET" })
