@@ -1,35 +1,144 @@
 import { analyticsPeriod, type AnalyticsDays } from "@/lib/analytics-report";
 import { saleOrderSql } from "./commerce-scope";
 
-type OrderDailyChannel = {
-  day: string;
-  channel: string;
-  name: string;
-  currency: string;
-  orders: number;
-  ordered: number;
-  collected: number;
-};
+import {
+  billingPeriod,
+  addBilling,
+  emptyBilling,
+  type BillingRow,
+  type PaymentRoute,
+  type BillingAmounts,
+} from "@/lib/billing-analysis";
 
+// A payment route partitions the sales total. A marketplace assignment is an
+// analytical grouping only. Never count shipments or attempts as extra orders.
 export async function readBillingOrderActivity(
   db: D1Database,
-  days: AnalyticsDays,
+  days: number,
   now = new Date(),
+  endDay?: string,
 ) {
-  const period = analyticsPeriod(days, now);
+  const period = billingPeriod(days, now, endDay);
   const { results } = await db
     .prepare(
-      `SELECT date(o.placed_at) AS day,sc.code AS channel,sc.name,o.currency,
-      COUNT(*) AS orders,SUM(o.total_bani-o.refunded_bani)/100.0 AS ordered,
-      SUM(o.paid_bani-o.refunded_bani)/100.0 AS collected
-      FROM orders o JOIN sales_channels sc ON sc.id=o.channel_id
-      WHERE julianday(o.placed_at)>=julianday(?1) AND julianday(o.placed_at)<julianday(?2)
-        AND ${saleOrderSql}
-      GROUP BY day,sc.code,sc.name,o.currency ORDER BY day,sc.code,o.currency`,
+      `WITH evidence AS MATERIALIZED (
+ SELECT date(o.placed_at) AS day,sc.code AS channel,sc.name,o.currency,
+ o.total_bani,o.paid_bani,o.refunded_bani,o.payment_method_requested AS method,
+ o.payment_provider_requested AS requested,
+ (SELECT CASE WHEN COUNT(DISTINCT p.provider)>1 THEN 'ambiguous'
+    WHEN MAX(p.provider)='courier_cod' THEN COALESCE(MAX(json_extract(p.provider_metadata_json,'$.carrier')),'courier_cod')
+    ELSE MAX(p.provider) END
+  FROM payment_attempts p WHERE p.order_id=o.id AND p.status='captured' AND p.currency=o.currency) AS captured,
+ CASE WHEN o.payment_method_requested='cash_on_delivery' THEN COALESCE(
+   (SELECT CASE WHEN COUNT(DISTINCT COALESCE(s.provider,'unknown'))>1 THEN 'ambiguous' ELSE MAX(COALESCE(s.provider,'unknown')) END
+    FROM shipments s WHERE s.order_id=o.id AND s.status NOT IN ('cancelled','draft') AND NULLIF(trim(s.awb),'') IS NOT NULL),
+   (SELECT provider FROM shipping_quotes q WHERE q.id=o.shipping_quote_id AND q.provider IN ('smartship','sameday','sameday_eawb')),
+   CASE WHEN EXISTS(SELECT 1 FROM order_addresses a WHERE a.order_id=o.id AND a.address_type='shipping'
+      AND a.pickup_point_provider='sameday' AND NULLIF(a.pickup_point_id,'') IS NOT NULL) THEN 'sameday' END
+ ) END AS carrier
+ FROM orders o JOIN sales_channels sc ON sc.id=o.channel_id
+ WHERE julianday(o.placed_at)>=julianday(?1) AND julianday(o.placed_at)<julianday(?2) AND ${saleOrderSql}
+ ), attributed AS (
+ SELECT *, CASE
+  WHEN channel='emag' THEN 'kyc'
+  WHEN channel='trendyol' THEN 'payoneer'
+  WHEN channel!='website' THEN 'other'
+  WHEN captured IN ('stripe','netopia') THEN captured
+  WHEN method='card' AND captured IS NULL AND requested IN ('stripe','netopia') THEN requested
+  WHEN method='cash_on_delivery' AND COALESCE(NULLIF(captured,'courier_cod'),carrier) IN ('sameday','sameday_eawb') THEN 'sameday'
+  WHEN method='cash_on_delivery' AND COALESCE(NULLIF(captured,'courier_cod'),carrier)='smartship' THEN 'smartship'
+  ELSE 'other' END AS route FROM evidence
+ )
+ SELECT day,channel,name,currency,route,COUNT(*) AS orders,
+ SUM(total_bani-refunded_bani)/100.0 AS ordered,SUM(paid_bani-refunded_bani)/100.0 AS collected,
+ SUM(refunded_bani)/100.0 AS refunded,SUM(total_bani-paid_bani)/100.0 AS outstanding
+ FROM attributed GROUP BY day,channel,name,currency,route ORDER BY day,channel,currency,route`,
     )
     .bind(period.from, period.until)
-    .all<OrderDailyChannel>();
-  return { period, rows: results };
+    .all<
+      BillingAmounts & {
+        day: string;
+        channel: string;
+        name: string;
+        currency: string;
+        route: PaymentRoute;
+      }
+    >();
+  const daily = new Map<string, BillingRow>();
+  for (const { day, channel, name, currency, route, ...amounts } of results) {
+    const id = [day, channel, currency].join("/");
+    const row: BillingRow = daily.get(id) ?? {
+      day,
+      channel,
+      name,
+      currency,
+      ...emptyBilling(),
+      payments: {},
+    };
+    row.payments[route] = amounts;
+    addBilling(row, amounts);
+    daily.set(id, row);
+  }
+  // Payment orders can cover many sales. Report ledger sides by transaction date,
+  // independently of order attribution and without interpreting a bank balance.
+  const transfers = await db
+    .prepare(
+      `SELECT currency,COUNT(*) AS entries,SUM(credit_bani)/100.0 AS credit,
+ SUM(debit_bani)/100.0 AS debit FROM marketplace_financial_entries
+ WHERE provider='trendyol' AND transaction_type='PaymentOrder' AND occurred_at_ms>=?1 AND occurred_at_ms<?2 GROUP BY currency`,
+    )
+    .bind(Date.parse(period.from), Date.parse(period.until))
+    .all<{ currency: string; entries: number; credit: number; debit: number }>();
+  return { period, rows: [...daily.values()], transfers: transfers.results };
+}
+
+type WorkflowEntry = {
+  order_id: string;
+  order_number: string;
+  trigger_event: string;
+  status: string;
+  error_code: string | null;
+  email_status: string;
+  spv_status: string;
+  spv_checked_at: string | null;
+  invoice_number: string | null;
+  issued_at: string | null;
+  marketplace_status: string | null;
+};
+export async function readInvoiceWorkflowPage(
+  db: D1Database,
+  before: { issued: string; id: string } | null,
+  reviewOnly = false,
+) {
+  const review =
+    "(w.status='review' OR w.email_status='review' OR w.spv_status='review' OR d.status IN ('review','blocked','rejected'))";
+  const source =
+    "FROM order_invoice_workflows w LEFT JOIN marketplace_invoice_deliveries d ON d.invoice_id=w.invoice_id";
+  // Keep the issue timestamp independent of subsequent e-mail and SPV updates.
+  const sort = "COALESCE(i.issued_at,'')";
+  const { results } = await db
+    .prepare(
+      `SELECT w.order_id,o.order_number,w.trigger_event,w.status,w.error_code,w.email_status,w.spv_status,w.spv_checked_at,i.invoice_number,i.issued_at,d.status AS marketplace_status
+ ${source} JOIN orders o ON o.id=w.order_id LEFT JOIN invoices i ON i.id=w.invoice_id
+ WHERE (?1=0 OR ${review}) AND (?2 IS NULL OR (${sort},w.order_id)<(?2,?3))
+ ORDER BY ${sort} DESC,w.order_id DESC LIMIT 5`,
+    )
+    .bind(reviewOnly ? 1 : 0, before?.issued ?? null, before?.id ?? null)
+    .all<WorkflowEntry>();
+  const rows = results.slice(0, 4);
+  const last = rows.at(-1);
+  const needsReview = before
+    ? null
+    : ((
+        await db
+          .prepare(`SELECT COUNT(*) AS count ${source} WHERE ${review}`)
+          .first<{ count: number }>()
+      )?.count ?? 0);
+  return {
+    rows,
+    needsReview,
+    next: results.length > 4 && last ? { issued: last.issued_at ?? "", id: last.order_id } : null,
+  };
 }
 
 export type CourierActivity = {

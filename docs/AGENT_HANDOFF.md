@@ -1,3 +1,11 @@
+## 28 decembrie 2026 · Facturare, lot local cumulativ
+
+Ramura `codex/overview-order-insights-20261228` include și Prezentarea generală din `3e9eea6`. Publicarea rămâne amânată. Nu au fost emise facturi, înregistrate plăți sau activate integrări. Fără migrații.
+
+`BillingActivity` și `OrderTimeline` permit alegerea zilei, a indicatorului, a monedei și a unui interval de 1–90 zile UTC. `billing-analysis`, `commerce-admin-insights.functions` și serviciul `commerce-admin-insights` grupează fiecare comandă validă o singură dată pe canal de plată. KYC pentru eMAG și Payoneer pentru Trendyol sunt asocieri de raportare cerute de administrator. Viramentele Trendyol folosesc exclusiv tranzacțiile PaymentOrder importate, după data tranzacției, cu credit și debit separate. Decontările eMAG nu au sursă confirmată în registrul intern. Pentru plăți online, procesatorul prevalează față de tipul livrării. NETOPIA rămâne în curând.
+
+`InvoiceWorkflowStatus`, `delivery-invoice.functions` și `InvoiceArchive` folosesc momentul emiterii înregistrat pentru factură, afișat în Europe/Bucharest. Registrul Oblio și SPV folosește un cursor pe data emiterii și identificatorul comenzii, cu câte patru rezultate și un filtru pentru verificări. Testele noi sunt în `billing-analysis.test.ts` și `growth.test.ts`. Verificare în Opera cu date fictive, capturi în sesiune pe desktop și mobil, 4 → 8 → 11 înregistrări și un singur caz de verificat. Previzualizare autonomă Facturare.html în afara codului aplicației. Au trecut 1.177 de teste, typecheck, lint (avertismentul existent din CarrierMark), build și simularea Wrangler. Versiunea nouă nu a fost verificată pe conturi reale.
+
 ## 28 decembrie 2026 · Prezentare generală, local
 
 Ramura `codex/overview-order-insights-20261228` pleacă din `d79dda1`. Păstrați lotul local până la aprobarea publicării comune. Fără migrații, configurări externe sau modificări în magazinul public.

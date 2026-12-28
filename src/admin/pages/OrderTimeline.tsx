@@ -39,6 +39,52 @@ export default function OrderTimeline({
   cumulative,
   compare,
 }: Props) {
+  const key = cumulative ? "total" : "counts";
+  const points = current.points.map((point, i) => ({
+    day: point.day,
+    value: point[key][metric],
+    secondary: previous.points[i][key][metric],
+    comparisonLabel: formatDay(previous.points[i].day),
+    details: [
+      ["Comenzi Valide", point[key].orders],
+      ["Valoare netă", formatMoney(point[key].value, currency)],
+      ["Livrate", point[key].delivered],
+      ["Anulate", point[key].cancelled],
+      ["Returnate", point[key].returned],
+    ] as const,
+  }));
+  return (
+    <InteractiveTimeline
+      {...{ points, label, color, currency, cumulative, compare }}
+      money={metric === "value"}
+    />
+  );
+}
+
+type TimelinePoint = {
+  day: string;
+  value: number;
+  secondary: number;
+  comparisonLabel: string;
+  subtitle?: string;
+  details: readonly (readonly [string, string | number])[];
+};
+export function InteractiveTimeline({
+  points,
+  money,
+  label,
+  color,
+  currency,
+  cumulative,
+  compare,
+  interactive = false,
+}: Omit<Props, "current" | "previous" | "metric"> & {
+  points: TimelinePoint[];
+  money: boolean;
+  interactive?: boolean;
+}) {
+  const [pinned, setPinned] = useState(false);
+  const [hover, setHover] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const uid = useId().replace(/:/g, "");
@@ -52,17 +98,16 @@ export default function OrderTimeline({
     observer.observe(box.current);
     return () => observer.disconnect();
   }, []);
-  const key = cumulative ? "total" : "counts";
-  const values = current.points.map((p) => p[key][metric]);
-  const past = previous.points.map((p) => p[key][metric]);
+  const values = points.map((p) => p.value);
+  const past = points.map((p) => p.secondary);
   const len = values.length;
   const peak = Math.max(...values);
   const preferred = cumulative || !peak ? len - 1 : values.lastIndexOf(peak);
   const [cursor, setCursor] = useState<number | null>(null);
   const idx = Math.min(cursor ?? preferred, len - 1);
-  const point = current.points[idx];
+  const point = points[idx];
   const { max, ticks } = scale(Math.max(peak, compare ? Math.max(...past) : 0));
-  const left = metric === "value" ? 51 : 25,
+  const left = money ? 51 : 25,
     right = 18,
     top = 24,
     bottom = 206;
@@ -73,11 +118,13 @@ export default function OrderTimeline({
   const barWidth = Math.min(48, unit * (compare ? 0.38 : 0.62));
   const labels = Math.min(len, Math.max(2, Math.floor(span / 83)));
   const tickIndices = Array.from({ length: labels }, (_, i) =>
-    Math.round((i * (len - 1)) / (labels - 1)),
+    labels === 1 ? 0 : Math.round((i * (len - 1)) / (labels - 1)),
   );
-  const fmt = (n: number) => (metric === "value" ? formatMoney(n, currency) : formatCount(n));
+  const fmt = (n: number) => (money ? formatMoney(n, currency) : formatCount(n));
   const path = (a: number[]) =>
-    a.map((v, i) => (i === 0 ? "M" + x(0) + " " + y(v) : "H" + x(i) + " V" + y(v))).join(" ");
+    len === 1
+      ? "M" + left + " " + y(a[0]) + " H" + (width - right)
+      : a.map((v, i) => (i === 0 ? "M" + x(0) + " " + y(v) : "H" + x(i) + " V" + y(v))).join(" ");
   const handleMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const offset = e.clientX - e.currentTarget.getBoundingClientRect().left - left;
     setCursor(Math.max(0, Math.min(len - 1, Math.floor(offset / unit))));
@@ -99,10 +146,24 @@ export default function OrderTimeline({
           aria-valuenow={idx + 1}
           aria-valuetext={formatDay(point.day) + " · " + fmt(values[idx])}
           onPointerMove={(e) => {
-            if (e.pointerType === "mouse" || e.buttons) handleMove(e);
+            if (!pinned && (e.pointerType === "mouse" || e.buttons)) handleMove(e);
+            if (interactive && e.pointerType === "mouse") setHover(true);
           }}
-          onPointerDown={handleMove}
+          onPointerDown={(e) => {
+            handleMove(e);
+            if (interactive) setPinned(e.pointerType === "touch" || !pinned);
+          }}
+          onPointerLeave={() => setHover(false)}
+          onBlur={() => setPinned(false)}
           onKeyDown={(e) => {
+            if (interactive && e.key === "Escape") {
+              setPinned(false);
+              setHover(false);
+            }
+            if (interactive && (e.key === "Enter" || e.key === " ")) {
+              e.preventDefault();
+              setPinned(!pinned);
+            }
             if (
               ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(e.key)
             ) {
@@ -119,6 +180,31 @@ export default function OrderTimeline({
             }
           }}
         >
+          {interactive && width > 0 && (hover || pinned) && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute top-3 z-10 rounded-xl border border-white/15 bg-[#091222]/95 p-3 text-xs text-slate-300 shadow-lg"
+              style={{
+                width: Math.min(218, width - 12),
+                ...(x(idx) > width / 2 ? { left: 6 } : { right: 6 }),
+              }}
+            >
+              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1 font-semibold text-white">
+                {short(point.day)} · {cumulative ? "Cumulat" : "Zilnic"}
+                {pinned && <span className="text-[10px] text-cyan-200">Fixat</span>}
+              </div>
+              {point.details.map(([title, value]) => (
+                <div
+                  key={title}
+                  className="flex flex-wrap justify-between gap-1 py-0.5 tabular-nums"
+                  style={title === label ? { color, fontWeight: 600 } : undefined}
+                >
+                  <span>{title}</span>
+                  <span>{value}</span>
+                </div>
+              ))}
+            </div>
+          )}
           {width > 0 && (
             <svg
               aria-hidden="true"
@@ -161,7 +247,7 @@ export default function OrderTimeline({
                   fill="#b3c1d6"
                   fontSize="11"
                 >
-                  {short(current.points[i].day)}
+                  {short(points[i].day)}
                 </text>
               ))}
               <rect
@@ -185,7 +271,7 @@ export default function OrderTimeline({
                     />
                   )}
                   <path
-                    d={path(values) + " V" + bottom + " H" + x(0) + " Z"}
+                    d={path(values) + " V" + bottom + " H" + (len === 1 ? left : x(0)) + " Z"}
                     fill={"url(#" + uid + "-area)"}
                   />
                   <path
@@ -219,12 +305,12 @@ export default function OrderTimeline({
                 </g>
               ) : (
                 values.map((n, i) => {
-                  const mid = x(i) + (compare ? unit * 0.21 : 0);
+                  const mid = x(i) + (compare ? Math.min(28, unit * 0.21) : 0);
                   return (
                     <g key={i}>
                       {compare && past[i] > 0 && (
                         <rect
-                          x={x(i) - unit * 0.21 - barWidth / 2}
+                          x={x(i) - Math.min(28, unit * 0.21) - barWidth / 2}
                           y={y(past[i])}
                           width={barWidth}
                           height={bottom - y(past[i])}
@@ -243,7 +329,7 @@ export default function OrderTimeline({
                           fill={i === idx ? color : "url(#" + uid + "-bars)"}
                         />
                       )}
-                      {n > 0 && unit > (metric === "value" ? 43 : 19) && (
+                      {n > 0 && unit > (money ? 43 : 19) && (
                         <text
                           x={mid}
                           y={y(n) - 7}
@@ -260,7 +346,7 @@ export default function OrderTimeline({
                   );
                 })
               )}
-              {!peak && (!compare || !previous.total[metric]) && (
+              {!peak && (!compare || !past.some(Boolean)) && (
                 <text x={width / 2} y="108" textAnchor="middle" fontSize="12" fill="#cbd5e1">
                   Nicio valoare în interval
                 </text>
@@ -297,25 +383,20 @@ export default function OrderTimeline({
           <p className="text-[11px]">
             {cumulative ? "Cumulat" : "În această zi"} · {label}
           </p>
-          <strong className="block my-1 text-2xl tracking-tight tabular-nums" style={{ color }}>
+          <strong
+            className="block my-1 break-words text-xl tracking-tight tabular-nums"
+            style={{ color }}
+          >
             {fmt(values[idx])}
           </strong>
-          {compare && (
+          {(point.subtitle || compare) && (
             <p className="text-[11px] text-slate-400">
-              {formatDay(previous.points[idx].day)} · {fmt(past[idx])}
+              {point.subtitle ?? point.comparisonLabel + " · " + fmt(past[idx])}
             </p>
           )}
         </div>
         <dl className="mt-3 grid grid-cols-2 gap-3 border-t border-white/10 pt-3">
-          {(
-            [
-              ["Comenzi Valide", point[key].orders],
-              ["Valoare netă", formatMoney(point[key].value, currency)],
-              ["Livrate", point[key].delivered],
-              ["Anulate", point[key].cancelled],
-              ["Returnate", point[key].returned],
-            ] as const
-          )
+          {point.details
             .filter(([k]) => k !== label)
             .map(([k, v]) => (
               <div key={k}>

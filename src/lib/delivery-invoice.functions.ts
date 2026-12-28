@@ -1,3 +1,4 @@
+import { readInvoiceWorkflowPage } from "@/server/services/commerce-admin-insights";
 import { env } from "cloudflare:workers";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
@@ -46,26 +47,16 @@ export const saveDeliveryFailure = createServerFn({ method: "POST" })
   });
 export const getInvoiceWorkflowStatus = createServerFn({ method: "GET" })
   .middleware([requireAdminAuth])
-  .handler(async ({ context }) => {
+  .validator(
+    z.object({
+      before: z.object({ issued: z.string().max(48), id: z.string().min(1).max(128) }).nullable(),
+      reviewOnly: z.boolean(),
+    }),
+  )
+  .handler(({ context, data }) => {
     assertPermission(context.admin, "orders.read");
     assertPermission(context.admin, "operations.read");
-    const rows = await env.DB.prepare(
-      `SELECT w.order_id,o.order_number,w.trigger_event,w.status,w.error_code,w.email_status,w.spv_status,w.spv_checked_at,i.invoice_number,
-    d.status AS marketplace_status FROM order_invoice_workflows w JOIN orders o ON o.id=w.order_id LEFT JOIN invoices i ON i.id=w.invoice_id
-    LEFT JOIN marketplace_invoice_deliveries d ON d.invoice_id=w.invoice_id ORDER BY w.status='review' DESC,w.updated_at DESC LIMIT 50`,
-    ).all<{
-      order_id: string;
-      order_number: string;
-      trigger_event: string;
-      status: string;
-      error_code: string | null;
-      email_status: string;
-      spv_status: string;
-      spv_checked_at: string | null;
-      invoice_number: string | null;
-      marketplace_status: string | null;
-    }>();
-    return rows.results;
+    return readInvoiceWorkflowPage(env.DB, data.before, data.reviewOnly);
   });
 
 export const registerCodCollection = createServerFn({ method: "POST" })

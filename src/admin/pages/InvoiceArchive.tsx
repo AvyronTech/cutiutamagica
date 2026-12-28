@@ -1,3 +1,4 @@
+import { orderMoment } from "@/admin/order-insights";
 import { useId, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -19,7 +20,7 @@ function InvoiceRow({ invoice }: { invoice: Invoice }) {
         </p>
         <p className="mt-1 text-xs text-slate-400">
           {formatMoney(invoice.total, invoice.currency)} · {invoice.status}
-          {invoice.issuedAt ? ` · ${new Date(invoice.issuedAt).toLocaleString("ro-RO")}` : ""}
+          {invoice.issuedAt ? ` · ${orderMoment(invoice.issuedAt)}` : ""}
         </p>
         {invoice.provider === "oblio" && invoice.hasCapturedOnlinePayment && (
           <p
