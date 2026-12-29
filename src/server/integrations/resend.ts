@@ -323,33 +323,64 @@ async function sendCustomerOrderEmail(
       ? "Cum a fost momentul în care ai deschis coletul?"
       : "Ne bucurăm că ai ales să duci o bucățică din atelierul nostru mai departe.";
   if (kind === "order_review") {
-    listeningNote = melody
-      ? `Ai apucat să asculți „${melody}”? Suntem curioși ce ai simțit la prima rotire a manivelei.`
-      : products.length === 1
-        ? `Cum ți s-a părut „${products[0].product_name}” când ai deschis coletul?`
-        : "Sperăm că deschiderea coletului ți-a adus un moment frumos.";
-  } else if (melody)
+    listeningNote = order.is_gift
+      ? "Cum a fost să trimiți un cadou prin Cutiuța Magică?"
+      : order.is_corporate
+        ? "Cum a decurs pregătirea cadourilor pentru echipa ta?"
+        : melody
+          ? `Ai apucat să asculți „${melody}”? Suntem curioși ce ai simțit la prima rotire a manivelei.`
+          : products.length === 1
+            ? `Cum ți s-a părut „${products[0].product_name}” când ai deschis coletul?`
+            : "Sperăm că deschiderea coletului ți-a adus un moment frumos.";
+  } else if (order.is_gift) listeningNote = "Pregătim cu grijă surpriza pentru persoana dragă.";
+  else if (order.is_corporate) listeningNote = "Pregătim cadourile conform ofertei acceptate.";
+  else if (melody)
     listeningNote = `Ai ales „${melody}”. Sperăm ca primele note să îți aducă aceeași bucurie cu care pregătim cutiuța.`;
   else if (quantity > 1)
-    listeningNote = `Pregătim cu grijă cele ${quantity} produse pe care le-ai ales. Mai jos le găsești pe fiecare, împreună cu detaliile livrării.`;
+    listeningNote = `Pregătim cu grijă cele ${quantity} produse pe care le-ai ales.`;
   else if (products.length === 1)
-    listeningNote = `Ne bucurăm că ai ales „${products[0].product_name}”. Mai jos găsești detaliile pe care le păstrăm pentru comanda ta.`;
+    listeningNote = `Ne bucurăm că ai ales „${products[0].product_name}”.`;
   const total = (order.total_bani / 100).toLocaleString("ro-RO", {
     style: "currency",
     currency: order.currency,
   });
-  const benefit = items.find((i) => i.workshop_benefit)?.workshop_benefit;
-  if (kind === "order_confirmation" && benefit) listeningNote += " " + benefit;
-  const rendered = renderEmailTemplate(template, {
-    customer_name: customerName,
-    order_number: order.order_number,
-    total,
-    listening_note: listeningNote,
-    delivery_note:
-      order.shipping_option_requested === "easybox"
-        ? "Când coletul ajunge la Easybox, vei primi de la curier codul și instrucțiunile de ridicare."
-        : "Îl vei primi la adresa aleasă.",
-  });
+  const rendered = order.english
+    ? {
+        subject:
+          {
+            order_confirmation: "Order received",
+            order_shipped: "Your parcel is on its way",
+            order_review: "How was your experience?",
+          }[kind] +
+          " · " +
+          order.order_number,
+        text:
+          "Hello " +
+          customerName +
+          ",\n\n" +
+          {
+            order_confirmation:
+              "Thank you for choosing Cutiuța Magică. We have received your order and will email you when the carrier collects your parcel.",
+            order_shipped:
+              order.locker_name || order.shipping_option_requested === "easybox"
+                ? "The carrier has collected your parcel and will send pickup instructions when it reaches the locker."
+                : "The carrier has collected your parcel for delivery to the selected address.",
+            order_review:
+              "The carrier confirmed delivery. If you have a moment, please tell us what went well and what we could improve by replying to this email.",
+          }[kind],
+      }
+    : renderEmailTemplate(template, {
+        customer_name: customerName,
+        order_number: order.order_number,
+        total,
+        listening_note: listeningNote,
+        delivery_note:
+          order.shipping_option_requested === "easybox" || order.locker_name
+            ? "La sosirea coletului în locker, curierul transmite instrucțiunile de ridicare la datele de contact ale destinatarului."
+            : order.is_gift
+              ? "Curierul va livra cadoul la adresa destinatarului."
+              : "Coletul va ajunge la adresa aleasă.",
+      });
   const key = {
     order_confirmation: "order-confirmation",
     order_shipped: "order-shipped",

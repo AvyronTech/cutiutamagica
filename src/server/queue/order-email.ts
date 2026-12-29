@@ -9,10 +9,34 @@ import {
 import type { CommerceEnv } from "../integrations/provider-runtime";
 import { safeErrorMetadata } from "../security/logging";
 
-const destinations =
-  "'marketplace.owner_email','customer.confirmation','customer.shipped','customer.review'";
-export type OrderEmailDestination =
-  "marketplace.owner_email" | "customer.confirmation" | "customer.shipped" | "customer.review";
+import { serviceStages } from "../services/email-monitoring";
+import { sendServiceEmail } from "../services/customer-service-email";
+
+const orderHandlers = {
+  "marketplace.owner_email": sendOrderOwnerNotification,
+  "customer.confirmation": sendOrderConfirmation,
+  "customer.shipped": sendOrderShippedNotification,
+  "customer.review": sendOrderReviewInvitation,
+};
+export type OrderEmailDestination = keyof typeof orderHandlers | keyof typeof serviceStages;
+const keys = [...Object.keys(orderHandlers), ...Object.keys(serviceStages)];
+export function isOrderEmailDestination(type: unknown): type is OrderEmailDestination {
+  return typeof type === "string" && keys.includes(type);
+}
+const destinations = keys.map((k) => "'" + k + "'").join(",");
+
+export async function enqueueWorkshopEmail(env: CommerceEnv, serial: string) {
+  try {
+    const row = await env.DB.prepare(
+      "SELECT i.order_id FROM product_serials s JOIN order_items i ON i.id=s.order_item_id WHERE s.id=?1 AND i.studio_configuration_id IS NOT NULL",
+    )
+      .bind(serial)
+      .first<{ order_id: string }>();
+    if (row) await enqueueOrderEmails(env, row.order_id);
+  } catch (error) {
+    console.error("studio.email_queue_failed", safeErrorMetadata(error));
+  }
+}
 
 // The hourly dispatcher recovers events committed while the queue was unavailable.
 export async function enqueueOrderEmails(env: CommerceEnv, orderId?: string) {
@@ -66,13 +90,10 @@ export async function deliverOrderEmail(
   const { id } = claim;
   let outcome: Awaited<ReturnType<typeof sendOrderConfirmation>> | void;
   try {
-    const send = {
-      "marketplace.owner_email": sendOrderOwnerNotification,
-      "customer.confirmation": sendOrderConfirmation,
-      "customer.shipped": sendOrderShippedNotification,
-      "customer.review": sendOrderReviewInvitation,
-    }[destination];
-    outcome = await send(env, orderId);
+    outcome =
+      destination in serviceStages
+        ? await sendServiceEmail(env, orderId, destination as keyof typeof serviceStages)
+        : await orderHandlers[destination as keyof typeof orderHandlers](env, orderId);
   } catch (error) {
     if (error instanceof EmailQuotaDeferred) {
       await env.DB.prepare(

@@ -302,9 +302,7 @@ export default function EmailHub() {
 
           <section className="space-y-3 rounded-xl border border-slate-700 bg-slate-900/50 p-3 sm:p-4">
             <div>
-              <h2 className="font-semibold text-white">
-                E-mailuri automate pentru comenzile din magazin
-              </h2>
+              <h2 className="font-semibold text-white">E-mailuri automate pentru clienți</h2>
               <p className="mt-1 text-sm text-slate-400">
                 Activitate în ultimele 30 de zile și mesaje aflate în coadă.
                 {data.resendWebhookConfigured
@@ -319,13 +317,7 @@ export default function EmailHub() {
                   className="min-w-0 rounded-lg border border-slate-700 bg-slate-950/60 p-4"
                 >
                   <h3 className="font-medium text-white">{row.label}</h3>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-400">
-                    {row.stage === "customer.confirmation"
-                      ? "La înregistrare pentru ramburs. După confirmarea plății pentru card."
-                      : row.stage === "customer.shipped"
-                        ? "După ce curierul confirmă preluarea coletului."
-                        : "La cel puțin 48 de ore după confirmarea livrării ultimului colet."}
-                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-400">{row.description}</p>
                   <dl className="mt-3 grid grid-cols-2 gap-3 text-xs text-slate-400">
                     {(
                       [
@@ -339,7 +331,11 @@ export default function EmailHub() {
                       <div key={label}>
                         <dt>{label}</dt>
                         <dd className="text-lg font-medium text-white">
-                          {count.toLocaleString("ro-RO")}
+                          {label === "Livrate confirmat" &&
+                          !data.resendWebhookConfigured &&
+                          count === 0
+                            ? "—"
+                            : count.toLocaleString("ro-RO")}
                         </dd>
                       </div>
                     ))}

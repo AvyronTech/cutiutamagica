@@ -604,6 +604,149 @@ describe("secure checkout", () => {
     );
   });
 
+  it("distinguishes Resend acceptance from verified delivery and ignores replayed events", async () => {
+    env.RESEND_API_KEY = "re_test_fixture";
+    env.RESEND_WEBHOOK_SECRET = "whsec_" + btoa("w".repeat(32));
+    const { handleRecoveryWebhook } = await import("./services/cart-recovery-webhook");
+    const { createHmac } = await import("node:crypto");
+    const provider = vi.fn(async (_url: string, _init: RequestInit) =>
+      Response.json({ id: "welcome-mail-id" }),
+    );
+    vi.stubGlobal("fetch", provider);
+    sqlite.exec(
+      "INSERT INTO review_accounts(id,email,display_name,password_hash,password_salt) VALUES('welcome-id','buyer@example.test','Test','x','x')",
+    );
+    await deliverOrderEmail(env, "welcome-id", "customer.welcome");
+    expect(provider).toHaveBeenCalledTimes(1);
+    expect(provider.mock.calls[0][0]).toBe("https://api.resend.com/emails");
+    expect(JSON.parse(String(provider.mock.calls[0][1].body))).toMatchObject({
+      to: ["buyer@example.test"],
+      reply_to: "contact@cutiutamagica.eu",
+    });
+    const report = async () =>
+      (await customerEmailSummary(env.DB)).find((r) => r.stage === "customer.welcome");
+    expect(await report()).toMatchObject({ accepted: 1, delivered: 0, issues: 0 });
+    const event = async (type: string) => {
+      const body = JSON.stringify({ type, data: { email_id: "welcome-mail-id" } });
+      const timestamp = String(Math.floor(Date.now() / 1000));
+      const id = "evt-" + type;
+      const signature = createHmac("sha256", "w".repeat(32))
+        .update([id, timestamp, body].join("."))
+        .digest("base64");
+      const headers = {
+        "svix-id": id,
+        "svix-timestamp": timestamp,
+        "svix-signature": "v1," + signature,
+      };
+      const response = await handleRecoveryWebhook(
+        new Request("https://shop.test/api/v1/webhooks/resend", { method: "POST", headers, body }),
+        env,
+      );
+      expect(response?.status).toBe(200);
+    };
+    await event("email.delivered");
+    await event("email.delivered");
+    expect(await report()).toMatchObject({ accepted: 1, delivered: 1, issues: 0 });
+    await event("email.complained");
+    await event("email.delivered");
+    expect(await report()).toMatchObject({ accepted: 1, delivered: 0, issues: 1 });
+  });
+
+  it("sends a welcome once and ignores blocked accounts, stale quotes and cancelled requests", async () => {
+    const send = vi.fn(async (_message: EmailMessageBuilder) => ({
+      messageId: crypto.randomUUID(),
+    }));
+    env.EMAIL = { send } as unknown as SendEmail;
+    sqlite.exec(`INSERT INTO review_accounts(id,email,display_name,password_hash,password_salt) VALUES
+      ('member','member@example.test','Test','x','x'),('blocked','blocked@example.test','Test','x','x');
+      UPDATE review_accounts SET status='blocked' WHERE id='blocked';
+      INSERT INTO corporate_requests(id,details_json) VALUES
+        ('quote','{"email":"business@example.test","quantity":20,"lang":"en","notes":"private notes"}'),
+        ('stale','{"email":"stale@example.test","quantity":5}');
+      UPDATE corporate_requests SET status='declined' WHERE id='stale';
+      INSERT INTO personalization_requests(id,customer_name,email,phone,box_color,melody,lid_image_r2_key,lid_image_mime,lid_image_original_name,total_bani,consent_processing)
+        VALUES('custom','Client','art@example.test','0700000000','black','melody-1','private/image','image/png','original.png',18900,1),
+        ('abandoned','Client','unused@example.test','0700000000','black','melody-1','private/image2','image/png','second.png',18900,1);
+      UPDATE personalization_requests SET status='cancelled' WHERE id='abandoned';`);
+    await Promise.all([
+      deliverOrderEmail(env, "member", "customer.welcome"),
+      deliverOrderEmail(env, "member", "customer.welcome"),
+    ]);
+    await deliverOrderEmail(env, "blocked", "customer.welcome");
+    await deliverOrderEmail(env, "stale", "customer.corporate");
+    await deliverOrderEmail(env, "quote", "customer.corporate");
+    await deliverOrderEmail(env, "abandoned", "customer.personalization");
+    await deliverOrderEmail(env, "custom", "customer.personalization");
+    sqlite.exec(
+      "UPDATE personalization_requests SET status='approved' WHERE id='custom';UPDATE personalization_requests SET status='in_production' WHERE id='custom'",
+    );
+    await deliverOrderEmail(env, "custom", "customer.production");
+    await deliverOrderEmail(env, "custom", "customer.production");
+    expect(send.mock.calls.map(([m]) => m.to)).toEqual([
+      "member@example.test",
+      "business@example.test",
+      "art@example.test",
+      "art@example.test",
+    ]);
+    expect(send.mock.calls[0][0].text).toContain("https://shop.test/cont");
+    expect(send.mock.calls[1][0].text).toContain("No payment is due");
+    expect(send.mock.calls[2][0].text).toContain("cererea de personalizare");
+    expect(send.mock.calls[3][0].text).toContain("a intrat în producție");
+    expect(JSON.stringify(send.mock.calls)).not.toMatch(
+      /private notes|original.png|private\/image/,
+    );
+    const rows = await customerEmailSummary(env.DB);
+    expect(rows.find((r) => r.stage === "customer.welcome")).toMatchObject({
+      accepted: 1,
+      skipped: 1,
+      pending: 0,
+    });
+  });
+
+  it("queues only opaque identifiers and respects disabled customer mail", async () => {
+    sqlite.exec(`INSERT INTO review_accounts(id,email,display_name,password_hash,password_salt) VALUES ('signup','hidden@example.test','Test','x','x');
+      INSERT OR REPLACE INTO operational_settings(key,value_json,updated_at) VALUES('email','{"customerEmailsEnabled":false}',CURRENT_TIMESTAMP)`);
+    const send = vi.fn(async (_m: EmailMessageBuilder) => ({ messageId: crypto.randomUUID() }));
+    const sendBatch = vi.fn(async () => undefined);
+    env.EMAIL = { send } as unknown as SendEmail;
+    env.COMMERCE_EVENTS = { sendBatch } as unknown as Queue;
+    const { enqueueOrderEmails } = await import("./queue/order-email");
+    await enqueueOrderEmails(env, "signup");
+    expect(sendBatch).toHaveBeenCalledWith([
+      { body: { version: 7, type: "customer.welcome", orderId: "signup" } },
+    ]);
+    await deliverOrderEmail(env, "signup", "customer.welcome");
+    expect(send).not.toHaveBeenCalled();
+    expect(
+      (await customerEmailSummary(env.DB)).find((r) => r.stage === "customer.welcome"),
+    ).toMatchObject({ skipped: 1, accepted: 0 });
+  });
+
+  it("confirms a corporate bank transfer only on conversion and never claims it is paid", async () => {
+    const send = vi.fn(async (_m: EmailMessageBuilder) => ({ messageId: crypto.randomUUID() }));
+    env.EMAIL = { send } as unknown as SendEmail;
+    const created = await order();
+    sqlite
+      .prepare("UPDATE orders SET payment_method_requested='bank_transfer' WHERE id=?")
+      .run(created.orderId);
+    sqlite
+      .prepare("INSERT INTO order_tags(order_id,tag) VALUES(?,'corporate_b2b')")
+      .run(created.orderId);
+    sqlite.exec(
+      `INSERT INTO corporate_requests(id,details_json) VALUES('request','{"email":"test@example.test","quantity":10}'); UPDATE corporate_requests SET status='approved' WHERE id='request'`,
+    );
+    await deliverOrderEmail(env, created.orderId, "customer.confirmation");
+    expect(send).not.toHaveBeenCalled();
+    sqlite
+      .prepare("UPDATE corporate_requests SET status='ordered',order_id=? WHERE id=?")
+      .run(created.orderId, "request");
+    await deliverOrderEmail(env, "request", "customer.corporate");
+    await deliverOrderEmail(env, created.orderId, "customer.confirmation");
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0][0].text).toContain("conform ofertei acceptate");
+    expect(send.mock.calls[0][0].text).not.toContain("plată confirmată");
+  });
+
   it("uses Cloudflare Email Sending first and does not duplicate an order confirmation", async () => {
     const send = vi.fn(async (_message: EmailMessageBuilder) => ({
       messageId: "cf-message-order",
@@ -682,6 +825,12 @@ describe("secure checkout", () => {
     for (const [email] of send.mock.calls) {
       expect(email.text).toContain(
         "Termenul estimat va fi disponibil după confirmarea curierului.",
+      );
+      expect(email.text).toContain(
+        "Emitem factura după ce curierul confirmă că ai primit coletul.",
+      );
+      expect(email.html).toContain(
+        "O primești online, prin e-mail, la adresa folosită la comandă.",
       );
       expect(email.text).toContain("https://shop.test/");
       expect(email.html).toContain("mailto:contact@cutiutamagica.eu");
@@ -2993,6 +3142,28 @@ describe("atelierul comercial", () => {
         .prepare("SELECT SUM(line_total_bani) sum FROM order_items WHERE order_id=?")
         .get(created.orderId)?.sum,
     ).toBe(Math.round((created.total - created.shipping) * 100));
+    const send = vi.fn(async (_m: EmailMessageBuilder) => ({ messageId: crypto.randomUUID() }));
+    env.EMAIL = { send } as unknown as SendEmail;
+    sqlite
+      .prepare("UPDATE orders SET payment_status='paid',paid_bani=total_bani WHERE id=?")
+      .run(created.orderId);
+    await deliverOrderEmail(env, created.orderId, "customer.confirmation");
+    expect(send.mock.calls[0][0].text).toContain("Cutiuța ta personalizată");
+    expect(send.mock.calls[0][0].text).toContain("destinatarul a primit cadoul");
+    expect(send.mock.calls[0][0].html).not.toContain(config.id);
+    const stage = sqlite.prepare(
+      "INSERT INTO studio_operations(serial_id,stage,author,note) SELECT s.id,?,'test-admin','private-note' FROM product_serials s JOIN order_items i ON i.id=s.order_item_id WHERE i.order_id=?",
+    );
+    stage.run("validation", created.orderId);
+    await deliverOrderEmail(env, created.orderId, "customer.atelier");
+    expect(send).toHaveBeenCalledTimes(1);
+    stage.run("graphics", created.orderId);
+    await deliverOrderEmail(env, created.orderId, "customer.atelier");
+    stage.run("assembly", created.orderId);
+    await deliverOrderEmail(env, created.orderId, "customer.atelier");
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(send.mock.calls[1][0].text).toContain("Am început personalizarea");
+    expect(send.mock.calls[1][0].text).not.toContain("private-note");
   });
   it("rejects a personalised cart line without a confirmed configuration", async () => {
     await expect(
@@ -4902,6 +5073,15 @@ describe("Magic Gift Mode and anonymous Magic Vote", () => {
         { giftEnv: env },
       ),
     ).rejects.toThrow("Prețul");
+    const send = vi.fn(async (_m: EmailMessageBuilder) => ({ messageId: crypto.randomUUID() }));
+    env.EMAIL = { send } as unknown as SendEmail;
+    sqlite
+      .prepare("UPDATE orders SET payment_status='paid',paid_bani=total_bani WHERE id=?")
+      .run(created.orderId);
+    await deliverOrderEmail(env, created.orderId, "customer.confirmation");
+    expect(send.mock.calls[0][0].html).toContain('lang="en"');
+    expect(send.mock.calls[0][0].text).toContain("Only the buyer receives the invoice");
+    expect(send.mock.calls[0][0].text).not.toContain("Miss you");
   });
   async function giftOrder() {
     return createWebsiteOrder(env.DB, await giftInput(), undefined, { giftEnv: env });
@@ -4939,6 +5119,23 @@ describe("Magic Gift Mode and anonymous Magic Vote", () => {
       env,
     ))!;
   }
+  it("sends the gift confirmation only to the buyer after payment, with a private invoice notice", async () => {
+    const send = vi.fn(async (_m: EmailMessageBuilder) => ({ messageId: crypto.randomUUID() }));
+    env.EMAIL = { send } as unknown as SendEmail;
+    const created = await giftOrder();
+    await sendOrderConfirmation(env, created.orderId);
+    expect(send).not.toHaveBeenCalled();
+    sqlite
+      .prepare("UPDATE orders SET payment_status='paid',paid_bani=total_bani WHERE id=?")
+      .run(created.orderId);
+    await deliverOrderEmail(env, created.orderId, "customer.confirmation");
+    expect(send).toHaveBeenCalledTimes(1);
+    const m = send.mock.calls[0][0];
+    expect(m.to).toBe("test@example.test");
+    expect(m.text).toContain("destinatarul a primit cadoul");
+    expect(m.html).toContain("Factura este destinată doar cumpărătorului");
+  });
+
   it("keeps buyer billing and recipient shipping separate, with no gift surcharge and one immutable gift per order", async () => {
     const data = await giftInput();
     const baseline = await createWebsiteOrder(env.DB, input());

@@ -1,3 +1,4 @@
+import { enqueueOrderEmails } from "@/server/queue/order-email";
 import { authenticateAdminRequest } from "@/lib/admin-auth";
 import {
   corporateQuote,
@@ -70,6 +71,7 @@ export async function handleCorporate(request: Request, env: Env) {
           throw reviewFailure("Cererea a fost deja salvată.", 409);
         return reviewJson({ data: { id: parsed.id } });
       }
+      await reviewRate(env, ["corporate-email:" + parsed.email.toLowerCase()], 4);
       const settings = await env.DB.prepare(
         "SELECT accepting_requests FROM corporate_settings WHERE id=1",
       ).first<number>("accepting_requests");
@@ -97,6 +99,7 @@ export async function handleCorporate(request: Request, env: Env) {
           .first<string>("details_json");
         if (replay !== details) throw error;
       }
+      await enqueueOrderEmails(env, parsed.id);
       return reviewJson({ data: { id: parsed.id } }, 201);
     }
     const user = await authenticateAdminRequest(
@@ -319,6 +322,7 @@ export async function handleCorporate(request: Request, env: Env) {
         .first<{ order_id: string | null }>();
       if (!current?.order_id) throw error;
     }
+    await enqueueOrderEmails(env, orderId);
     return reviewJson({ data: { orderId } });
   } catch (error) {
     const status =

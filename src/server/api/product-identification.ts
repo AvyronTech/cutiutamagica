@@ -1081,8 +1081,14 @@ export async function handleProductIdentification(
         return await createSerial(env.DB, admin.id, admin.email, input);
       case "personalization.assign":
         return await assignPersonalization(env.DB, admin.id, admin.email, input);
-      case "personalization.status":
-        return await updatePersonalizationStatus(env.DB, admin.id, admin.email, input);
+      case "personalization.status": {
+        const response = await updatePersonalizationStatus(env.DB, admin.id, admin.email, input);
+        if (response.ok && input.status === "in_production") {
+          const { enqueueOrderEmails } = await import("../queue/order-email");
+          await enqueueOrderEmails(env, input.requestId);
+        }
+        return response;
+      }
       case "import":
         return await importIdentities(env.DB, admin.id, admin.email, input);
     }

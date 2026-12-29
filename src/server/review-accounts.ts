@@ -1,3 +1,4 @@
+import { enqueueOrderEmails } from "@/server/queue/order-email";
 import { reviewFailure } from "./review-error";
 import { safeErrorMetadata } from "./security/logging";
 import { z } from "zod";
@@ -257,8 +258,8 @@ async function startCustomerEmailLogin(request: Request, env: Env) {
     await sendEmail(env, {
       to: data.email,
       subject: "Linkul tău de acces · Cutiuța Magică",
-      text: `Intră în cont: ${accessUrl.href}\n\nPoți folosi și codul ${code}. Ai 10 minute pentru a confirma accesul o singură dată. Dacă nu ai cerut acest mesaj, îl poți ignora.`,
-      html: `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;color:#302219"><p>Cutiuța Magică</p><h1>Conectează-te la contul tău</h1><p><a style="display:inline-block;background:#e9c78e;color:#241b14;border-radius:8px;padding:12px 20px;font-weight:bold" href="${accessUrl.href}">Deschide linkul de acces</a></p><p>Poți folosi și codul de mai jos.</p><p style="font-size:28px;font-weight:700;letter-spacing:6px">${code}</p><p>Ai 10 minute pentru a confirma accesul o singură dată. Dacă nu ai cerut acest mesaj, îl poți ignora.</p></div>`,
+      text: `Intră în cont: ${accessUrl.href}\n\nDeschide linkul în același browser în care ai cerut accesul sau introdu acolo codul ${code}. Ai 10 minute pentru a confirma accesul o singură dată. Dacă nu ai cerut acest mesaj, îl poți ignora.`,
+      html: `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;color:#302219"><p>Cutiuța Magică</p><h1>Conectează-te la contul tău</h1><p><a style="display:inline-block;background:#e9c78e;color:#241b14;border-radius:8px;padding:12px 20px;font-weight:bold" href="${accessUrl.href}">Deschide linkul de acces</a></p><p>Deschide linkul în același browser în care ai cerut accesul sau introdu acolo codul de mai jos.</p><p style="font-size:28px;font-weight:700;letter-spacing:6px">${code}</p><p>Ai 10 minute pentru a confirma accesul o singură dată. Dacă nu ai cerut acest mesaj, îl poți ignora.</p></div>`,
       idempotencyKey: `customer-login/${challengeId}`,
       entityType: "customer_login_challenge",
       entityId: challengeId,
@@ -380,6 +381,7 @@ async function openCustomerEmailAccount(
     )
       .bind(email)
       .first<Reviewer>();
+    if (account?.id === id) await enqueueOrderEmails(env, id);
   }
   if (!account) throw reviewFailure("Contul nu poate fi deschis acum.", 409);
   await ensureCommerceCustomer(env, account);
@@ -597,6 +599,7 @@ async function finishGoogleOAuth(request: Request, env: CustomerOAuthEnv) {
         ).bind(profile.data.sub, accountId, profile.data.email, now),
       ]);
     }
+    if (!existing) await enqueueOrderEmails(env, accountId);
     account = { id: accountId, displayName, email: profile.data.email };
   }
   await ensureCommerceCustomer(env, account);
@@ -717,6 +720,7 @@ async function finishAppleOAuth(request: Request, env: CustomerOAuthEnv) {
         "INSERT INTO review_apple_identities(provider_subject,account_id,email_at_link) VALUES(?1,?2,?3)",
       ).bind(subject, id, email),
     ]);
+    if (!existing) await enqueueOrderEmails(env, id);
     account = existing ?? { id, email, displayName };
   }
   await ensureCommerceCustomer(env, account);

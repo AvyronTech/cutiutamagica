@@ -1,10 +1,10 @@
 import { checkoutSettingsSchema } from "@/lib/checkout-settings";
-import { PHONE_DISPLAY } from "@/lib/whatsapp";
+import { invoiceMessage } from "./customer-message";
 import { sendEmail } from "../integrations/resend";
 import { readOblioSpvStatus } from "../integrations/oblio";
 import { ProviderError, type CommerceEnv } from "../integrations/provider-runtime";
 import { issueInvoiceForOrder } from "./commerce-operations.service";
-import { emailTextToHtml, escapeEmailHtml, getEmailSettings } from "./email-center";
+import { getEmailSettings } from "./email-center";
 import { invoiceForOrder, officialOblioLink } from "./fiscal-pdf";
 import {
   automaticInvoiceEligibility,
@@ -134,6 +134,7 @@ export async function processAutomaticInvoice(env: CommerceEnv, orderId: string)
 export async function deliverAutomaticInvoiceEmail(env: CommerceEnv, orderId: string) {
   const row = await env.DB.prepare(
     `SELECT o.order_number,o.customer_email,o.channel_id,o.order_status,o.fulfillment_status,
+    EXISTS(SELECT 1 FROM corporate_requests WHERE order_id=o.id AND json_extract(details_json,'$.lang')='en') english,
     EXISTS(SELECT 1 FROM order_gifts WHERE order_id=o.id) AS gift,
     (${invoiceOrderOpenSql()} AND ${carrierDeliverySql()}) AS eligible
     FROM orders o WHERE o.id=?1`,
@@ -146,6 +147,7 @@ export async function deliverAutomaticInvoiceEmail(env: CommerceEnv, orderId: st
       order_status: string;
       fulfillment_status: string;
       gift: number;
+      english: number;
       eligible: number;
     }>();
   if (!row) return;
@@ -178,14 +180,15 @@ export async function deliverAutomaticInvoiceEmail(env: CommerceEnv, orderId: st
   if (!claim) return;
   try {
     const url = await officialOblioLink(env, invoice);
-    const text = `Bună,\n\nÎți mulțumim pentru comanda ${row.order_number}! Factura ${invoice.invoice_number} este disponibilă aici:\n${url.href}\n\nSperăm ca melodia aleasă să îți aducă multe momente frumoase.\n\nCu drag,\nEchipa Cutiuța Magică\ncutiutamagica.eu · contact@cutiutamagica.eu · ${PHONE_DISPLAY}`;
     await sendEmail(env, {
       to: row.customer_email,
-      subject: `Factura comenzii tale · ${row.order_number}`,
-      text,
-      html: emailTextToHtml(text).replace(
-        escapeEmailHtml(url.href),
-        `<a href="${escapeEmailHtml(url.href)}" style="display:inline-block;padding:12px 18px;border-radius:20px;background:#d3ad68;color:#31251b;text-decoration:none">Deschide factura ${escapeEmailHtml(invoice.invoice_number)}</a>`,
+      ...invoiceMessage(
+        env.PUBLIC_SITE_URL,
+        row!.order_number,
+        invoice.invoice_number,
+        url,
+        false,
+        Boolean(row!.english),
       ),
       channel: "orders",
       customerCorrespondence: true,

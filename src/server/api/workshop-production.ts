@@ -629,6 +629,11 @@ export async function handleWorkshopProduction(request: Request, env: Env) {
     const result = await env.DB.batch(writes);
     if (!result[0].meta.changes)
       throw reviewFailure("Înregistrarea s-a schimbat sau este indisponibilă.", 409);
+    if (d.action === "stage" && ["graphics", "print", "assembly"].includes(d.stage)) {
+      // The write and its outbox event have committed. Hourly dispatch recovers a failed queue call.
+      const { enqueueWorkshopEmail } = await import("../queue/order-email");
+      await enqueueWorkshopEmail(env, d.serial);
+    }
     return reviewJson({ data: { saved: true } });
   } catch (e) {
     const status = e && typeof e === "object" && "statusCode" in e ? Number(e.statusCode) : 500;

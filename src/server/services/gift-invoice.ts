@@ -1,9 +1,9 @@
 import { carrierDeliverySql, invoiceOrderOpenSql } from "./invoice-eligibility";
 import { sendEmail } from "../integrations/resend";
 import { invoiceForOrder, officialOblioLink } from "./fiscal-pdf";
-import { PHONE_DISPLAY } from "@/lib/whatsapp";
+import { invoiceMessage } from "./customer-message";
 import { getEmailSettings } from "./email-center";
-import { emailTextToHtml, escapeEmailHtml } from "./email-center";
+
 import type { CommerceEnv } from "../integrations/provider-runtime";
 /** The existing invoice operation creates the document. Gift Mode only delivers it to its buyer. */
 export async function deliverGiftInvoice(env: CommerceEnv, orderId: string) {
@@ -23,21 +23,22 @@ export async function deliverGiftInvoice(env: CommerceEnv, orderId: string) {
   if (!claim) return;
   try {
     const row = await env.DB.prepare(
-      "SELECT i.customer_snapshot_json,o.order_number FROM invoices i JOIN orders o ON o.id=i.order_id WHERE i.id=?1 AND o.channel_id='channel_website' AND o.order_status!='cancelled'",
+      "SELECT i.customer_snapshot_json,o.order_number,EXISTS(SELECT 1 FROM order_tags WHERE order_id=o.id AND tag='gift_direct_en') english FROM invoices i JOIN orders o ON o.id=i.order_id WHERE i.id=?1 AND o.channel_id='channel_website' AND o.order_status!='cancelled'",
     )
       .bind(invoice.id)
-      .first<{ customer_snapshot_json: string; order_number: string }>();
+      .first<{ customer_snapshot_json: string; order_number: string; english: number }>();
     const buyer = row ? (JSON.parse(row.customer_snapshot_json) as { email?: string }) : null;
     if (!buyer?.email) throw Error("Missing invoice buyer");
     const url = await officialOblioLink(env, invoice);
-    const text = `Bună,\n\nÎți mulțumim că ai ales să dăruiești o melodie. Factura ${invoice.invoice_number}, pentru comanda ${row!.order_number}, este pregătită pentru tine:\n${url.href}\n\nDocumentul fiscal este destinat cumpărătorului și nu este introdus în coletul cadou.\n\nCu drag,\nEchipa Cutiuța Magică\ncontact@cutiutamagica.eu · ${PHONE_DISPLAY}`;
     await sendEmail(env, {
       to: buyer.email,
-      subject: `Factura comenzii tale cadou · ${row!.order_number}`,
-      text,
-      html: emailTextToHtml(text).replace(
-        escapeEmailHtml(url.href),
-        `<a href="${escapeEmailHtml(url.href)}" style="display:inline-block;padding:12px 18px;border-radius:20px;background:#d3ad68;color:#31251b;text-decoration:none">Deschide factura ${escapeEmailHtml(invoice.invoice_number)}</a>`,
+      ...invoiceMessage(
+        env.PUBLIC_SITE_URL,
+        row!.order_number,
+        invoice.invoice_number,
+        url,
+        true,
+        Boolean(row!.english),
       ),
       channel: "orders",
       customerCorrespondence: true,
