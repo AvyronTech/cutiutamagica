@@ -256,11 +256,14 @@ function Privacy() {
           Opțiunea <strong>„Statistici de utilizare”</strong> permite măsurarea navigării și a
           interacțiunilor cu Google Analytics 4, Metricool și instrumentele proprii ale magazinului.
           Sunt activate după ce alegi „Acceptă toate” sau salvezi opțiunea de statistici bifată.
-          Pixelul Metricool transmite calea paginii publice, dimensiunea ferestrei și, când există,
-          originea site-ului anterior; cererea dezvăluie furnizorului și datele tehnice obișnuite
-          ale conexiunii. Nu transmite parametrii URL, fragmentele sau paginile Cont, Checkout și
-          Administrare. Identificatorii proprii de analiză din sesiune sunt eliminați la retragerea
-          acordului.
+          Dacă ai un coș salvat, echipa autorizată poate vedea, până la expirarea lui, numărul de
+          vizualizări, interacțiunile cu produsele și durata estimată cu fila vizibilă. Acest
+          rezumat nu conține istoricul adreselor web. Accesul la datele de contact completate pentru
+          comandă este restricționat și înregistrat separat. Pixelul Metricool transmite calea
+          paginii publice, dimensiunea ferestrei și, când există, originea site-ului anterior;
+          cererea dezvăluie furnizorului și datele tehnice obișnuite ale conexiunii. Nu transmite
+          parametrii URL, fragmentele sau paginile Cont, Checkout și Administrare. Identificatorii
+          proprii de analiză din sesiune sunt eliminați la retragerea acordului.
         </p>
         <p>
           „Doar necesare” lasă statisticile oprite. Îți poți schimba ori retrage acordul oricând din

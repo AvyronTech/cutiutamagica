@@ -1,3 +1,5 @@
+import { observeCartVisit } from "@/lib/cart-visit";
+import { sendCartVisit } from "@/lib/cart-session-client";
 import { storeText } from "@/i18n/storefront";
 import { isCustomerAccountPath, languagePair } from "@/lib/store-languages";
 import { languageBootstrap } from "@/lib/language-bootstrap";
@@ -426,6 +428,15 @@ function RootComponent() {
   const publicPathname = useRouterState({
     select: (s) => s.location.publicHref.split(/[?#]/, 1)[0] || "/",
   });
+  useEffect(
+    () =>
+      observeCartVisit(
+        publicPathname,
+        Boolean(productIdFromPathname(languagePair(publicPathname)?.ro ?? publicPathname)),
+        sendCartVisit,
+      ),
+    [publicPathname],
+  );
   useEffect(() => listenGoogleConsent(), [publicPathname]);
   const isChrome = !pathname.startsWith("/admin") && pathname !== "/auth";
   const english = isEnglishStore();

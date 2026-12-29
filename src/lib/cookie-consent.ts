@@ -44,7 +44,11 @@ function clearAnalyticsSession() {
     const storage = window.sessionStorage;
     for (let i = storage.length - 1; i >= 0; i--) {
       const key = storage.key(i);
-      if (key === "cm_growth_session_v1" || key?.startsWith("cm_growth_once:"))
+      if (
+        key === "cm_cart_visit_v1" ||
+        key === "cm_growth_session_v1" ||
+        key?.startsWith("cm_growth_once:")
+      )
         storage.removeItem(key);
     }
   } catch {

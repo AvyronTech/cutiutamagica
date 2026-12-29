@@ -146,3 +146,31 @@ it("keeps a gift edit available in this tab while its save is pending or unavail
   client.clearPrivateCommerceMemory();
   expect(client.pendingCartGift()).toBeUndefined();
 });
+it("removes the optional visit when consent is withdrawn during the initial save", async () => {
+  const visit = { views: 2, productViews: 1, adds: 1, plays: 0, seconds: 42 };
+  const summary = vi.fn<() => typeof visit | null>(() => visit);
+  vi.doMock("./cart-visit", () => ({ cartVisitSummary: summary, forgetCartVisit: vi.fn() }));
+  try {
+    const cart = [{ productId: "kitten", quantity: 1 }];
+    const fetcher = vi.fn(async (path: string, init?: RequestInit) => {
+      if (init?.method !== "PUT") return Response.json({ data: blank() });
+      if (path.includes("?visit")) return Response.json({ data: { received: true } });
+      summary.mockReturnValue(null);
+      return Response.json({ data: { ...blank(), cart, revision: 1 } });
+    });
+    vi.stubGlobal("fetch", fetcher);
+    const client = await import("./cart-session-client");
+    await client.loadCartSession();
+    client.scheduleCartSession({ cart });
+    await client.flushCartSession();
+    expect(fetcher).toHaveBeenCalledTimes(3);
+    expect(JSON.parse(String(fetcher.mock.calls[1][1]?.body)).visit).toEqual(visit);
+    expect(fetcher.mock.calls[2][0]).toBe("/api/v1/cart/session?visit=1");
+    expect(JSON.parse(String(fetcher.mock.calls[2][1]?.body))).toEqual({
+      visit: null,
+      revision: 1,
+    });
+  } finally {
+    vi.doUnmock("./cart-visit");
+  }
+});

@@ -1,3 +1,14 @@
+## 29 decembrie 2026 · Magic Recovery Cart
+
+Lot local după `f7de483` pe `codex/finance-social-connections-20261229`. Migrarea D1 `0172_cart_visit_summary.sql` adaugă un rezumat opțional pe coș. La lansarea cumulativă aprobată separat se aplică după 0171, înaintea Workerului. Fără recalcularea vizitelor istorice, configurări externe, trimiteri, push, PR sau deploy.
+
+- `CartRecoveryCenter.tsx`, `RecoveryCarts.tsx`, API-ul `cart-recovery.ts` și serviciul `cart-insights.ts` includ filtre și fișe, valori la abandon și la consultare, progres, istoric, motivele opririi secvenței, configurările și previzualizările RO/EN. Rata folosește abandonurile distincte din același interval. Pragurile din Checkout rămân editabile la sursă.
+- Contactul introdus în formular se citește numai la cerere, fără cache, cu `integrations.read` și `customers.read`, verificarea reviziei și audit `cart_recovery.contact.viewed`. Se ascunde la schimbarea filei sau după maximum 60 s. Arhiva nu expune contactul. Datele de contact nu autorizează trimiterea.
+- `__root`, `cart-visit`, `growth-events`, `cookie-consent`, `CookieConsent`, `politica-de-confidentialitate`, `cart-session-client`, `cart-session-contracts` și API-ul `cart-session` folosesc opțiunea pentru statistici. Numără intrări inclusiv reveniri, timp vizibil estimat pe pagini eligibile, adăugări și porniri audio în ultima vizită măsurată în filă. Salvarea este oportunistă, inclusiv la ascunderea filei, fără istoric URL sau prelungirea coșului. Nu măsoară atenția sau timpul pe toate dispozitivele.
+- Opera, Worker local și D1 izolată cu schema 172, capturi inspectate în sesiune la 1573 și 390 px. Autentificare, dashboard, catalog, coș, contact și configurări. Două coșuri fictive, unul măsurat și unul creat cu „Doar necesare”, o vizualizare de contact auditată, zero comenzi și zero mesaje de recuperare. Previzualizare autonomă `Magic-Recovery-Cart.html` în afara repository-ului, cu exemple fictive.
+- Teste în `checkout.test.ts`, `cart-visit.test.ts`, `cookie-consent.test.ts` și `cart-session-client.test.ts`. Rulare completă 1.221/1.221 în 159 fișiere. După ultimele ajustări au trecut 16/16 teste țintite, inclusiv două teste noi de retragere, unul în timpul primei salvări. Nu s-a repetat întreaga suită după aceste ajustări.
+- Typecheck, Prettier, build, verificarea versiunii de producție și simularea Cloudflare au trecut. Lint fără erori, cu avertismentul existent din CarrierMark.
+
 ## 29 decembrie 2026 · Promoții configurabile și preferințe newsletter
 
 Lot local după `240cee4` pe `codex/finance-social-connections-20261229`. Fără migrare nouă, push, PR sau deploy. Migrarea 0171 aparține lotului precedent și rămâne pentru lansarea cumulativă.

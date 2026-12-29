@@ -49,9 +49,22 @@ export const sessionCartItemSchema = z
     fragranceUnits: z.array(z.number().int().min(0).max(4)).max(5).optional(),
   })
   .strict();
+const counter = z.number().int().min(0).max(86400);
+export const cartVisitSchema = z
+  .object({
+    views: counter.min(1),
+    productViews: counter,
+    adds: counter,
+    plays: counter,
+    seconds: counter,
+  })
+  .strict()
+  .refine((v) => v.productViews <= v.views);
+export type CartVisit = z.infer<typeof cartVisitSchema>;
 export const cartSessionPatchSchema = z
   .object({
     clientId: z.string().uuid(),
+    visit: cartVisitSchema.nullable().optional(),
     sequence: z.number().int().min(1).max(1_000_000_000),
     cart: z.array(sessionCartItemSchema).max(40).optional(),
     checkout: checkoutDraftSchema.optional(),

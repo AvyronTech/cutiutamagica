@@ -4485,6 +4485,89 @@ describe("Magic Cart Recovery", () => {
       cookie: response!.headers.get("set-cookie")!.split(";")[0],
     };
   }
+  it("separates optional traffic from cart activity and gates draft contacts by role, origin, revision and expiry", async () => {
+    const { cart, cookie } = await setupRecovery();
+    const { handleCartRecovery } = await import("./api/cart-recovery");
+    const { observeAbandonedCarts } = await import("./services/cart-recovery");
+    const { authenticateAdminRequest } = await import("@/lib/admin-auth");
+    const base = "https://shop.test/api/v1/admin/cart-recovery?view=";
+    const sample = { views: 4, productViews: 2, plays: 1, adds: 1, seconds: 96 };
+    const visit = async (value: unknown) =>
+      handleCartSession(
+        new Request("https://shop.test/api/v1/cart/session?visit=1", {
+          method: "PUT",
+          headers: { origin: "https://shop.test", cookie, "content-type": "application/json" },
+          body: JSON.stringify({ revision: cart.draft_revision, visit: value }),
+        }),
+        env,
+      );
+    expect((await visit({ ...sample, path: "/cont" }))?.status).toBe(400);
+    const priorUpdated = sqlite.prepare("SELECT updated_at FROM carts").get()?.updated_at;
+    expect((await visit(sample))?.status).toBe(200);
+    expect(sqlite.prepare("SELECT updated_at,draft_revision FROM carts").get()).toMatchObject({
+      draft_revision: cart.draft_revision,
+      updated_at: priorUpdated,
+    });
+    await observeAbandonedCarts(env);
+    const get = async (query: string) => {
+      const response = await handleCartRecovery(new Request(base + query), env);
+      expect(response?.status).toBe(200);
+      const text = await response!.text();
+      expect(text).not.toMatch(
+        /PRIVATE-ADDRESS|recover@example|Prieten Local|ciphertext|email_hash|signed_token/,
+      );
+      return JSON.parse(text).data;
+    };
+    const listing = await get("carts&filter=abandoned");
+    expect(listing.count).toBe(1);
+    expect(listing.rows[0].visit).toMatchObject(sample);
+    expect(listing.rows[0].items[0].quantity).toBe(2);
+    const details = await get("detail&id=" + cart.id);
+    expect(details.progress.estimate).toBe(22920);
+    expect(details.history).toHaveLength(3);
+    const read = (revision = cart.draft_revision, origin = "https://shop.test") =>
+      handleCartRecovery(
+        new Request(base + "contact", {
+          method: "POST",
+          headers: { origin, "content-type": "application/json" },
+          body: JSON.stringify({ id: cart.id, revision }),
+        }),
+        env,
+      );
+    expect((await read())?.status).toBe(403);
+    const allow = () =>
+      vi.mocked(authenticateAdminRequest).mockResolvedValueOnce({
+        id: "test-admin",
+        permissions: ["customers.read", "integrations.read"],
+      } as Awaited<ReturnType<typeof authenticateAdminRequest>>);
+    allow();
+    expect((await read(cart.draft_revision, "https://other.test"))?.status).toBe(403);
+    allow();
+    expect(await (await read(0))!.json()).toEqual({ data: null });
+    allow();
+    const contact = await read();
+    expect(contact?.headers.get("cache-control")).toContain("no-store");
+    expect(await contact!.json()).toEqual({
+      data: { name: "Prieten Local", email: "recover@example.test", phone: null },
+    });
+    expect(
+      sqlite
+        .prepare(
+          "SELECT count(*) n FROM business_activity WHERE action='cart_recovery.contact.viewed'",
+        )
+        .get()?.n,
+    ).toBe(1);
+    await visit(null);
+    expect((await get("carts")).rows[0].visit).toBeNull();
+    sqlite.exec("UPDATE carts SET expires_at='2000-01-01'");
+    allow();
+    expect(await (await read())!.json()).toEqual({ data: null });
+    expect((await get("carts")).rows[0]).toMatchObject({
+      state: "archive",
+      hasEmail: 0,
+      visit: null,
+    });
+  });
   function mailFetcher() {
     const bodies: Record<string, unknown>[] = [];
     const fetcher = vi.fn(async (_url: unknown, options?: RequestInit) => {
