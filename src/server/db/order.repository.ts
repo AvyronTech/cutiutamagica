@@ -1,3 +1,4 @@
+import { activeBundles } from "../services/bundle-offers";
 import { readGiftCard } from "../services/gift-card";
 import { SAMEDAY_EAWB_PROVIDER } from "@/lib/sameday-eawb";
 import { giftStatement } from "../services/gift-mode";
@@ -479,6 +480,7 @@ export async function createWebsiteOrder(
     throw new CheckoutError("Produsele din coș nu folosesc aceeași monedă.", 409);
   }
 
+  const rules = await activeBundles(db);
   const basketPromotion = await loadBasketPromotion(
     db,
     normalizedItems
@@ -527,6 +529,8 @@ export async function createWebsiteOrder(
       requested.quantity,
       basketPromotion?.unitPriceBani,
       !catalog.workshop,
+      rules,
+      catalog.slug,
     );
     const effectiveUnitBani = bundlePricing.unitBani;
     const unitDiscountBani = catalog.unitPriceBani - effectiveUnitBani;
@@ -930,6 +934,7 @@ export async function createWebsiteOrder(
                 JSON.stringify({
                   magicCart: {
                     bundle: item.bundlePricing.bundle,
+                    bundleName: item.bundlePricing.bundleName,
                     percent: item.bundlePricing.percent,
                     fragranceUnits: item.fragranceUnits,
                     ...(item.extraMagic?.length
@@ -1378,6 +1383,7 @@ export async function checkoutSubtotal(
   const catalog = await loadCatalogItems(db, [...merged.keys()], customer?.reviewAccountId);
   if (catalog.length !== merged.size || catalog.some((p) => p.currency !== STORE_CURRENCY))
     throw new CheckoutError("Un produs nu mai este disponibil.", 409);
+  const rules = await activeBundles(db);
   const promotion = await loadBasketPromotion(
     db,
     [...merged.entries()].reduce((n, [id, qty]) => n + (id.startsWith("studio-") ? 0 : qty), 0),
@@ -1385,8 +1391,14 @@ export async function checkoutSubtotal(
   const subtotal = catalog.reduce(
     (sum, p) =>
       sum +
-      magicBundlePrice(p.unitPriceBani, merged.get(p.slug)!, promotion?.unitPriceBani, !p.workshop)
-        .unitBani *
+      magicBundlePrice(
+        p.unitPriceBani,
+        merged.get(p.slug)!,
+        promotion?.unitPriceBani,
+        !p.workshop,
+        rules,
+        p.slug,
+      ).unitBani *
         merged.get(p.slug)!,
     0,
   );

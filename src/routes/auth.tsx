@@ -1,3 +1,4 @@
+import { isCustomerAccountPath } from "@/lib/store-languages";
 import { BrandMark } from "@/components/site/BrandMark";
 import googleSignInMark from "@/assets/auth/google-sign-in-g.png?no-inline";
 import { StorefrontHomeLink } from "@/components/site/StorefrontHomeLink";
@@ -230,6 +231,15 @@ function AdminAuth({ redirect }: { redirect?: string }) {
   );
 }
 
+function afterCustomerLogin(destination: string) {
+  try {
+    if (!isCustomerAccountPath(new URL(destination, location.origin).pathname))
+      sessionStorage.setItem("cm:newsletter-invite", "1");
+  } catch {
+    /* The account page works even without storage. */
+  }
+  window.location.assign(destination);
+}
 function CustomerAuth({
   redirect,
   facebook,
@@ -317,19 +327,19 @@ function CustomerAuth({
           setBusy(false);
           return;
         }
-        window.location.assign(authDestination(result.redirect, "client"));
+        afterCustomerLogin(authDestination(result.redirect, "client"));
       } else if (mode === "password") {
         await reviewApi<Reviewer>("/api/v1/reviewer/login", {
           method: "POST",
           body: JSON.stringify({ identifier, password, remember }),
         });
-        window.location.assign(destination);
+        afterCustomerLogin(destination);
       } else if (challengeId) {
         await reviewApi<Reviewer>("/api/v1/reviewer/email/verify", {
           method: "POST",
           body: JSON.stringify({ email, challengeId, code, remember }),
         });
-        window.location.assign(destination);
+        afterCustomerLogin(destination);
       } else {
         const result = await reviewApi<{ challengeId: string }>("/api/v1/reviewer/email/start", {
           method: "POST",

@@ -2,16 +2,19 @@ import { smartShipTrackingUrl } from "../integrations/smartship";
 import { SAMEDAY_TRACKING_URL } from "@/lib/sameday-eawb";
 import { productPath } from "@/lib/product-url";
 import { formatMagicExpressDay } from "@/lib/magic-express";
-import { PHONE_DISPLAY, PHONE_TEL } from "@/lib/whatsapp";
-import { escapeEmailHtml } from "./email-center";
-
-export const STORE_CONTACT = "contact@cutiutamagica.eu";
+import { customerMessage, type Section } from "./customer-message";
+export { STORE_CONTACT } from "./customer-message";
 
 export async function customerOrderSnapshot(db: D1Database, orderId: string) {
   return db
     .prepare(
       `SELECT o.order_number,o.customer_name,o.customer_email,o.currency,o.total_bani,
       o.subtotal_bani,o.discount_bani,o.shipping_bani,o.payment_method_requested,o.shipping_option_requested,
+      EXISTS(SELECT 1 FROM order_tags WHERE order_id=o.id AND tag='gift_direct_en') OR
+      EXISTS(SELECT 1 FROM corporate_requests WHERE order_id=o.id AND json_extract(details_json,'$.lang')='en') AS english,
+      EXISTS(SELECT 1 FROM order_tags WHERE order_id=o.id AND tag='gift_no_price_labels') OR
+      EXISTS(SELECT 1 FROM order_gifts WHERE order_id=o.id) AS is_gift,
+      EXISTS(SELECT 1 FROM order_tags WHERE order_id=o.id AND tag='corporate_b2b') AS is_corporate,
       o.fulfillment_status,q.locker_name,q.courier_name,q.delivery_estimate,
       COALESCE((SELECT MIN(created_at) FROM order_events WHERE order_id=o.id AND event_type='payment.captured'),o.created_at) AS accepted_at,
       (SELECT MAX(s.delivered_at) FROM shipments s WHERE s.order_id=o.id
@@ -49,6 +52,9 @@ export async function customerOrderSnapshot(db: D1Database, orderId: string) {
       payment_method_requested: string;
       shipping_option_requested: string;
       fulfillment_status: string;
+      english: number;
+      is_gift: number;
+      is_corporate: number;
       locker_name: string | null;
       courier_name: string | null;
       delivery_estimate: string | null;
@@ -94,13 +100,7 @@ export async function customerOrderItems(db: D1Database, orderId: string) {
 
 type CustomerOrder = NonNullable<Awaited<ReturnType<typeof customerOrderSnapshot>>>;
 type Items = Awaited<ReturnType<typeof customerOrderItems>>;
-type Section = {
-  heading?: string;
-  lines?: string[];
-  links?: Array<{ label: string; href: string }>;
-};
-
-function deliveryEstimate(value: string | null) {
+function deliveryEstimate(value: string | null, en: boolean) {
   const match = /^(\d{4}-\d{2}-\d{2})(?:T.*)?$/.exec(value ?? "");
   if (!match) return null;
   const date = new Date(match[1] + "T12:00:00Z");
@@ -109,7 +109,7 @@ function deliveryEstimate(value: string | null) {
     new Date(),
   );
   if (match[1] < today) return null;
-  return formatMagicExpressDay(match[1], "ro");
+  return formatMagicExpressDay(match[1], en ? "en" : "ro");
 }
 
 export function customerOrderContent(
@@ -121,15 +121,20 @@ export function customerOrderContent(
   gift?: { url: string | null } | null,
   trackingUrl?: string | null,
 ) {
+  const en = Boolean(order.english);
+  const t = (ro: string, english: string) => (en ? english : ro);
   const sections: Section[] = [{ lines: intro.split(/\n\s*\n/) }];
   const money = (bani: number) =>
-    new Intl.NumberFormat("ro-RO", { style: "currency", currency: order.currency }).format(
-      bani / 100,
-    );
-  const estimate = deliveryEstimate(order.delivery_estimate);
+    new Intl.NumberFormat(en ? "en-GB" : "ro-RO", {
+      style: "currency",
+      currency: order.currency,
+    }).format(bani / 100);
+  const isGift = Boolean(order.is_gift || gift);
+  const locker = order.shipping_option_requested === "easybox" || !!order.locker_name;
+  const estimate = deliveryEstimate(order.delivery_estimate, en);
   if (kind === "order_confirmation") {
     sections.push({
-      heading: "În comanda ta",
+      heading: t("În comanda ta", "In your order"),
       lines: items.map((item) =>
         [
           `${item.quantity} × ${item.product_name}`,
@@ -138,7 +143,7 @@ export function customerOrderContent(
           !item.product_name
             .toLocaleLowerCase("ro")
             .includes(item.melody_name.toLocaleLowerCase("ro"))
-            ? `Melodie: ${item.melody_name}`
+            ? `${t("Melodie", "Tune")}: ${item.melody_name}`
             : "",
           money(item.line_total_bani),
         ]
@@ -146,35 +151,96 @@ export function customerOrderContent(
           .join(" · "),
       ),
     });
-    const delivery =
-      order.shipping_option_requested === "easybox"
-        ? `La easybox${order.locker_name ? " · " + order.locker_name : ""}`
-        : order.shipping_option_requested === "manual_confirmation"
-          ? "Prin confirmare cu echipa"
-          : "Prin curier, la adresă";
+    if (items.some((i) => i.studio_configuration_id)) {
+      const benefit = items.find((i) => i.workshop_benefit)?.workshop_benefit;
+      sections.push({
+        heading: t("Cutiuța ta personalizată", "Your personalised music box"),
+        lines: [
+          t(
+            "Am salvat configurația aleasă pentru atelier. Dacă observi o greșeală, răspunde cât mai repede la acest e-mail. Verificăm dacă mai putem interveni înainte de producție.",
+            "We saved your design. If you noticed an error, reply as soon as possible so we can check whether a change is still possible before production.",
+          ),
+          ...(benefit ? [benefit] : []),
+        ],
+      });
+    }
+    if (order.is_corporate)
+      sections.push({
+        heading: t("Cadouri corporate", "Corporate gifts"),
+        lines: [
+          t(
+            "Verifică numărul de cutiuțe și detaliile ofertei acceptate. Pentru orice clarificare, răspunde la acest mesaj cu numărul comenzii.",
+            "Please check the quantity against your agreed quote. Reply with your order number if you have any questions.",
+          ),
+        ],
+      });
+    const delivery = locker
+      ? `${t("La locker", "Locker")}${order.locker_name ? " · " + order.locker_name : ""}`
+      : order.shipping_option_requested === "manual_confirmation"
+        ? t("Prin confirmare cu echipa", "To be agreed with our team")
+        : t("Prin curier, la adresă", "Courier delivery to the selected address");
     const payment: Record<string, string> = {
-      card: "Card · plată confirmată",
-      cash_on_delivery: "Ramburs",
-      bank_transfer: "Transfer bancar",
+      card: t("Card · plată confirmată", "Card payment confirmed"),
+      cash_on_delivery: t("Ramburs", "Cash on delivery"),
+      bank_transfer: t("Transfer bancar", "Bank transfer"),
     };
     sections.push({
-      heading: "Plată și livrare",
+      heading: t("Plată și livrare", "Payment and delivery"),
       lines: [
-        `Produse · ${money(order.subtotal_bani)}`,
-        ...(order.discount_bani ? [`Reducere · −${money(order.discount_bani)}`] : []),
+        `${t("Produse", "Items")} · ${money(order.subtotal_bani)}`,
+        ...(order.discount_bani
+          ? [`${t("Reducere", "Discount")} · −${money(order.discount_bani)}`]
+          : []),
         order.shipping_pending
-          ? "Transport · costul urmează să fie confirmat"
-          : `Transport · ${money(order.shipping_bani)}`,
-        `${order.shipping_pending ? "Total înainte de confirmarea transportului" : "Total comandă"} · ${money(order.total_bani)}`,
-        payment[order.payment_method_requested] ?? "Plată conform comenzii",
+          ? t("Transport · costul urmează să fie confirmat", "Shipping cost to be confirmed")
+          : `${t("Transport", "Shipping")} · ${money(order.shipping_bani)}`,
+        `${order.shipping_pending ? t("Total înainte de confirmarea transportului", "Total before shipping confirmation") : t("Total comandă", "Order total")} · ${money(order.total_bani)}`,
+        payment[order.payment_method_requested] ??
+          t("Plată conform comenzii", "As agreed when ordering"),
         delivery,
-        ...(order.courier_name ? [`Curier · ${order.courier_name}`] : []),
+        ...(order.courier_name ? [`${t("Curier", "Courier")} · ${order.courier_name}`] : []),
         ...(items.some((item) => item.service_offering_id === "extra-priority")
-          ? ["Pregătire în atelier · cu prioritate. Termenul de predare se confirmă separat."]
+          ? [
+              t(
+                "Pregătire în atelier · cu prioritate. Termenul de predare se confirmă separat.",
+                "Priority preparation. We will confirm dispatch timing separately.",
+              ),
+            ]
           : []),
         estimate
-          ? `Livrare estimată · ${estimate}`
-          : "Termenul estimat va fi disponibil după confirmarea curierului.",
+          ? `${t("Livrare estimată", "Estimated delivery")} · ${estimate}`
+          : t(
+              "Termenul estimat va fi disponibil după confirmarea curierului.",
+              "Delivery timing will be available after carrier confirmation.",
+            ),
+      ],
+    });
+    const received = locker
+      ? isGift
+        ? "destinatarul a ridicat cadoul din locker"
+        : "coletul a fost ridicat din locker"
+      : isGift
+        ? "destinatarul a primit cadoul"
+        : "ai primit coletul";
+    sections.push({
+      heading: t("Factura electronică", "Electronic invoice"),
+      lines: [
+        order.payment_method_requested === "bank_transfer"
+          ? t(
+              "Pentru plata prin transfer bancar, facturarea se face conform ofertei acceptate. Pentru detalii despre factură, răspunde la acest e-mail.",
+              "Bank transfer invoicing follows the accepted quote. Reply to this email with any invoice questions.",
+            )
+          : en
+            ? `We issue the invoice when the courier confirms ${locker ? "collection from the locker" : "delivery to the recipient"}. We email it to the address used for this order.`
+            : `Emitem factura după ce curierul confirmă că ${received}. O primești online, prin e-mail, la adresa folosită la comandă.`,
+        ...(isGift
+          ? [
+              t(
+                "Factura este destinată doar cumpărătorului și nu este inclusă în coletul cadou.",
+                "Only the buyer receives the invoice. It is not included in the gift parcel.",
+              ),
+            ]
+          : []),
       ],
     });
   }
@@ -183,101 +249,130 @@ export function customerOrderContent(
       order.tracking_url === SAMEDAY_TRACKING_URL
         ? SAMEDAY_TRACKING_URL
         : smartShipTrackingUrl(order.tracking_url);
-    sections.push({
-      heading: "Detalii de livrare",
-      lines: [
-        ...(order.courier_name ? [`Curier · ${order.courier_name}`] : []),
-        ...(order.locker_name ? [`Punct de ridicare · ${order.locker_name}`] : []),
-        ...(estimate ? [`Livrare estimată · ${estimate}`] : []),
-      ],
-      ...(tracking ? { links: [{ label: "Urmărește coletul la curier", href: tracking }] } : {}),
-    });
+    if (tracking || order.courier_name || order.locker_name || estimate)
+      sections.push({
+        heading: t("Detalii de livrare", "Delivery details"),
+        lines: [
+          ...(order.courier_name ? [`${t("Curier", "Courier")} · ${order.courier_name}`] : []),
+          ...(order.locker_name
+            ? [`${t("Punct de ridicare", "Collection point")} · ${order.locker_name}`]
+            : []),
+          ...(estimate ? [`${t("Livrare estimată", "Estimated delivery")} · ${estimate}`] : []),
+        ],
+        ...(tracking
+          ? {
+              links: [
+                {
+                  label: t("Urmărește coletul la curier", "Track with the courier"),
+                  href: tracking,
+                },
+              ],
+            }
+          : {}),
+      });
   }
   if (kind === "order_review") {
     const links = Array.from(
       new Map(
         items
-          .filter((i) => i.slug)
+          .filter((i) => i.slug && !i.studio_configuration_id && !order.is_corporate)
           .map((i) => [
             i.slug,
             { label: i.product_name, href: new URL(productPath(i.slug!) + "#recenzii", site).href },
           ]),
       ).values(),
     );
-    if (items.some((item) => item.studio_configuration_id))
-      links.push({
-        label: "Cutiuța personalizată din atelier",
-        href: new URL("/personalizeaza", site).href,
+    if (order.is_corporate || items.some((item) => item.studio_configuration_id))
+      sections.push({
+        heading: t("Spune-ne cum a fost", "Tell us about your experience"),
+        lines: [
+          t(
+            "Ne poți scrie direct, răspunzând la acest e-mail. Ne ajută să știm cum ți s-au părut personalizarea, ambalarea și livrarea.",
+            "Reply to this email to tell us about the personalisation, packaging and delivery.",
+          ),
+        ],
       });
     if (links.length)
       sections.push({
-        heading:
-          links.length === 1
-            ? "Lasă o părere despre cutiuța ta"
-            : "Alege cutiuța despre care vrei să ne scrii",
+        heading: isGift
+          ? t("Cum a fost să trimiți acest cadou?", "Review your gift experience")
+          : links.length === 1
+            ? t("Lasă o părere despre cutiuța ta", "Review your music box")
+            : t("Alege cutiuța despre care vrei să ne scrii", "Choose a music box to review"),
         links,
       });
     sections.push(
       order.has_account
         ? {
-            lines: ["Găsești istoricul comenzilor și beneficiile Magic Rewards în contul tău."],
-            links: [{ label: "Deschide contul meu", href: new URL("/cont", site).href }],
-          }
-        : {
             lines: [
-              "Dacă vrei să păstrezi comenzile și beneficiile Magic Rewards la îndemână pentru data viitoare, îți poți crea un cont cu adresa folosită la comandă.",
+              t(
+                "Găsești istoricul comenzilor și beneficiile Magic Rewards în contul tău.",
+                "View your orders and Magic Rewards in your account.",
+              ),
             ],
             links: [
               {
-                label: "Creează-ți contul Cutiuța Magică",
+                label: t("Deschide contul meu", "Open my account"),
+                href: new URL("/cont", site).href,
+              },
+            ],
+          }
+        : {
+            lines: [
+              t(
+                "Dacă vrei să păstrezi comenzile și beneficiile Magic Rewards la îndemână pentru data viitoare, îți poți crea un cont cu adresa folosită la comandă.",
+                "You can create an account using the same email address to view your orders and Magic Rewards.",
+              ),
+            ],
+            links: [
+              {
+                label: t("Creează-ți contul Cutiuța Magică", "Create your account"),
                 href: new URL("/auth?role=client", site).href,
               },
             ],
           },
     );
   }
-  if (kind === "order_confirmation" && gift)
+  if (kind === "order_confirmation" && isGift)
     sections.push({
-      heading: "O comandă de dăruit",
+      heading: t("Cadoul tău", "Your gift"),
       lines: [
-        "Pregătim cutiuțele fără etichete comerciale cu preț. Factura îți va fi trimisă separat, după emitere.",
+        t(
+          "Pregătim cutiuțele fără etichete comerciale cu preț.",
+          "We prepare the music boxes without price tags.",
+        ),
       ],
-      ...(gift.url ? { links: [{ label: "Deschide dedicația și codul QR", href: gift.url }] } : {}),
+      ...(gift?.url
+        ? {
+            links: [
+              {
+                label: t("Deschide dedicația și codul QR", "View your dedication and QR code"),
+                href: gift.url,
+              },
+            ],
+          }
+        : {}),
     });
   if (trackingUrl && kind !== "order_review")
     sections.push({
-      heading: "Comanda ta, la îndemână",
-      links: [{ label: "Urmărește comanda fără cont", href: trackingUrl }],
-      lines: ["Link personal. Păstrează-l doar pentru tine."],
+      heading: t("Comanda ta, la îndemână", "Your order"),
+      links: [
+        {
+          label: t("Urmărește comanda fără cont", "Track your order without signing in"),
+          href: trackingUrl,
+        },
+      ],
+      lines: [
+        t(
+          "Link personal. Păstrează-l doar pentru tine.",
+          "This link is private. Keep it to yourself.",
+        ),
+      ],
     });
-  const home = new URL("/", site).href;
-  const footer = "Cu drag,\nEchipa Cutiuța Magică";
-  const help = "Ne poți răspunde direct la acest e-mail.";
-  const text = [
-    ...sections.map((s) =>
-      [s.heading, ...(s.lines ?? []), ...(s.links ?? []).map((l) => l.label + " — " + l.href)]
-        .filter(Boolean)
-        .join("\n"),
-    ),
-    footer,
-    help,
-    STORE_CONTACT + " · " + PHONE_DISPLAY + "\n" + home,
-  ].join("\n\n");
-  const e = escapeEmailHtml;
-  const html = `<div lang="ro" style="max-width:580px;margin:auto;font:16px/1.55 Arial,sans-serif;color:#35291f"><div style="background:#35271f;color:#fff4dc;padding:18px 22px"><b>Cutiuța Magică</b><br><span style="font-size:13px">Comanda ${e(order.order_number)}</span></div><div style="padding:8px 22px 18px">${sections
-    .map(
-      (s) =>
-        (s.heading
-          ? `<h2 style="font-size:18px;color:#664527;margin:20px 0 6px">${e(s.heading)}</h2>`
-          : "") +
-        (s.lines ?? [])
-          .map((line) => `<p style="margin:8px 0">${e(line).replaceAll("\n", "<br>")}</p>`)
-          .join("") +
-        (s.links ?? [])
-          .map((l) => `<p><a style="color:#71451e" href="${e(l.href)}">${e(l.label)}</a></p>`)
-          .join(""),
-    )
-    .join("")}
-    <p style="margin-top:24px">${e(footer).replace("\n", "<br>")}</p><div style="border-top:1px solid #d8c6b3;padding-top:12px;font-size:14px">${help}<br><a href="mailto:${STORE_CONTACT}">${STORE_CONTACT}</a> · <a href="tel:${PHONE_TEL}">${PHONE_DISPLAY}</a><br><a href="${e(home)}">cutiutamagica.eu</a></div></div></div>`;
-  return { text, html };
+  const heading = {
+    order_confirmation: t("Comandă înregistrată", "Order received"),
+    order_shipped: t("Coletul este pe drum", "Your parcel is on its way"),
+    order_review: t("Cum a fost experiența ta?", "How was your experience?"),
+  }[kind];
+  return customerMessage(heading + " · " + order.order_number, sections, site, en);
 }

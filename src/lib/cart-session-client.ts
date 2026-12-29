@@ -1,3 +1,5 @@
+import { cartVisitSummary, forgetCartVisit } from "./cart-visit";
+import type { CartVisit } from "./cart-session-contracts";
 import type { CartSessionSnapshot, CheckoutDraft, SessionCartItem } from "./cart-session-contracts";
 type ClientSnapshot = CartSessionSnapshot & { saveUnavailable?: boolean };
 const initial: ClientSnapshot = {
@@ -33,6 +35,7 @@ function publish(next: CartSessionSnapshot & { saveUnavailable?: boolean }) {
   for (const listener of listeners) listener();
 }
 export function clearPrivateCommerceMemory() {
+  forgetCartVisit();
   generation++;
   loaded = false;
   loading = null;
@@ -105,7 +108,13 @@ export async function flushCartSession(keepalive = false): Promise<void> {
   const requestSequence = ++sequence;
   const operation = (async () => {
     try {
-      const body = JSON.stringify({ clientId, sequence: requestSequence, ...patch });
+      const visit = cartVisitSummary();
+      const body = JSON.stringify({
+        clientId,
+        sequence: requestSequence,
+        ...patch,
+        ...(visit ? { visit } : {}),
+      });
       const response = await fetch("/api/v1/cart/session", {
         method: "PUT",
         credentials: "same-origin",
@@ -118,6 +127,8 @@ export async function flushCartSession(keepalive = false): Promise<void> {
       const data = ((await response.json()) as { data: CartSessionSnapshot }).data;
       if (version !== generation || paused) return;
       if (data.revision >= snapshot.revision) publish(data);
+      // Withdrawal may have happened while the first cart save was in flight.
+      if (visit && !cartVisitSummary()) sendCartVisit(null);
       try {
         localStorage.setItem("cm_cart_session_present", "1");
       } catch {
@@ -166,4 +177,16 @@ if (typeof window !== "undefined") {
     paused = false;
     clearPrivateCommerceMemory();
   });
+}
+
+// A hidden tab must not postpone abandonment or change commercial progress.
+export function sendCartVisit(visit: CartVisit | null) {
+  if (paused || !snapshot.cart.length || !snapshot.revision) return;
+  void fetch("/api/v1/cart/session?visit=1", {
+    method: "PUT",
+    credentials: "same-origin",
+    headers: { "content-type": "application/json" },
+    keepalive: true,
+    body: JSON.stringify({ visit, revision: snapshot.revision }),
+  }).catch(() => {});
 }

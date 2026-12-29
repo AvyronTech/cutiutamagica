@@ -6,6 +6,7 @@ import {
 } from "../services/cart-recovery";
 import {
   cartSessionPatchSchema,
+  cartVisitSchema,
   type CheckoutDraft,
   type CartSessionSnapshot,
 } from "@/lib/cart-session-contracts";
@@ -135,16 +136,37 @@ export async function handleCartSession(
       return json({ data: empty() }, 200, sessionCookie(request, "", 0));
     }
     if (!env.INTEGRATION_ENCRYPTION_KEY) throw new Error("Cart encryption unavailable");
-    const parsed = cartSessionPatchSchema.safeParse(
-      await boundedJson(request, CART_WITH_ARTWORK_MAX_BYTES),
-    );
-    if (!parsed.success)
-      return json({ error: { message: "Progresul nu a putut fi salvat. Verifică datele." } }, 400);
     const key = `cart:save:${await digestHex("SHA-256", request.headers.get("cf-connecting-ip") ?? "local")}:${Math.floor(Date.now() / 60_000)}`;
     const rate = Number((await env.CACHE.get(key)) ?? 0);
     if (rate >= 180)
       return json({ error: { message: "Reîncearcă salvarea în câteva clipe." } }, 429);
     await env.CACHE.put(key, String(rate + 1), { expirationTtl: 120 });
+    if (new URL(request.url).searchParams.get("visit") === "1") {
+      const sample = z
+        .object({ revision: z.number().int().positive(), visit: cartVisitSchema.nullable() })
+        .strict()
+        .safeParse(await boundedJson(request, 512));
+      if (!sample.success) return json({ error: { message: "Rezumat invalid." } }, 400);
+      if (row)
+        await env.DB.prepare(
+          "UPDATE carts SET visit_summary_json=?1 WHERE id=?2 AND draft_revision=?3 AND status IN ('active','abandoned') AND expires_at>?4",
+        )
+          .bind(
+            sample.data.visit
+              ? JSON.stringify({ ...sample.data.visit, at: new Date().toISOString() })
+              : null,
+            row.id,
+            sample.data.revision,
+            new Date().toISOString(),
+          )
+          .run();
+      return json({ data: { received: true } });
+    }
+    const parsed = cartSessionPatchSchema.safeParse(
+      await boundedJson(request, CART_WITH_ARTWORK_MAX_BYTES),
+    );
+    if (!parsed.success)
+      return json({ error: { message: "Progresul nu a putut fi salvat. Verifică datele." } }, 400);
     const settings = await readSetting(env.DB, "commerce.checkout", checkoutSettingsSchema);
     let cookie: string | undefined;
     if (row && reviewer && !row.account_id) {
@@ -224,7 +246,7 @@ export async function handleCartSession(
         : row.cart_hash;
       const statements = [
         env.DB.prepare(
-          "UPDATE carts SET checkout_ciphertext=?1,checkout_iv=?2,has_email=?3,account_id=COALESCE(account_id,?4),draft_revision=draft_revision+1,client_versions_json=?5,cart_hash=?6,last_write_id=?7,status='active',updated_at=?8,expires_at=?9,checkout_started_at=CASE WHEN ?12=1 THEN COALESCE(checkout_started_at,?8) ELSE checkout_started_at END,checkout_stage=?13 WHERE id=?10 AND draft_revision=?11 AND status IN('active','abandoned')",
+          "UPDATE carts SET checkout_ciphertext=?1,checkout_iv=?2,has_email=?3,account_id=COALESCE(account_id,?4),draft_revision=draft_revision+1,client_versions_json=?5,cart_hash=?6,last_write_id=?7,status='active',updated_at=?8,expires_at=?9,checkout_started_at=CASE WHEN ?12=1 THEN COALESCE(checkout_started_at,?8) ELSE checkout_started_at END,checkout_stage=?13,visit_summary_json=?14 WHERE id=?10 AND draft_revision=?11 AND status IN('active','abandoned')",
         ).bind(
           sealed.ciphertext,
           sealed.iv,
@@ -245,6 +267,7 @@ export async function handleCartSession(
               : next.customer?.email
                 ? "contact"
                 : "cart",
+          patch.visit ? JSON.stringify({ ...patch.visit, at: now }) : null,
         ),
       ];
       if (patch.cart && cartHash !== row.cart_hash) {

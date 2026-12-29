@@ -1,3 +1,4 @@
+import { bundleEdit, bucharestDay } from "./bundle-offers";
 import { env } from "cloudflare:workers";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
@@ -39,7 +40,7 @@ export const getPromotionsAdmin = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     assertPermission(context.admin, "promotions.read");
     const prices = await env.DB.prepare(
-      `SELECT pi.id,p.name,pv.sku,pi.price_bani,
+      `SELECT pi.id,p.slug,p.name,pv.sku,pi.price_bani,
       CASE WHEN pre.reference_bani=pi.compare_at_bani THEN pi.compare_at_bani END AS compare_at_bani,
       pl.currency,CASE WHEN pre.reference_bani=pi.compare_at_bani THEN pre.evidence END AS evidence
     FROM price_list_items pi JOIN price_lists pl ON pl.id=pi.price_list_id JOIN sales_channels sc ON sc.id=pl.channel_id
@@ -49,7 +50,8 @@ export const getPromotionsAdmin = createServerFn({ method: "GET" })
     )
       .bind(...excludedWorkspaceSlugs)
       .all<Record<string, string | number | null>>();
-    return { prices: prices.results };
+    const { readBundles } = await import("@/server/services/bundle-offers");
+    return { prices: prices.results, ...(await readBundles(env.DB)), today: bucharestDay() };
   });
 export const saveProductPrice = createServerFn({ method: "POST" })
   .middleware([requireAdminAuth])
@@ -103,4 +105,14 @@ export const saveProductPrice = createServerFn({ method: "POST" })
     if (!results[1].meta.changes)
       throw new Error("Prețul a fost modificat simultan. Reîncarcă pagina.");
     return { ok: true };
+  });
+
+export const saveBundleOffer = createServerFn({ method: "POST" })
+  .middleware([requireAdminAuth])
+  .validator(bundleEdit)
+  .handler(async ({ context, data }) => {
+    origin();
+    assertPermission(context.admin, "promotions.write");
+    const { writeBundle } = await import("@/server/services/bundle-offers");
+    return writeBundle(env.DB, context.admin.id, data);
   });

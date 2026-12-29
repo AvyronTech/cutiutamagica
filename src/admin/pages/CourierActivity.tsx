@@ -1,3 +1,4 @@
+import { useWorkspaceActive } from "@/admin/workspace-activity";
 import { defaultReportDays } from "@/admin/admin-preferences";
 import { useContext, useState } from "react";
 import { Link } from "@tanstack/react-router";
@@ -36,7 +37,9 @@ const metrics = {
 export default function CourierActivity({ billing = false }: { billing?: boolean }) {
   const load = useServerFn(getAdminCourierActivity);
   const [days, setDays] = useState<AnalyticsDays>(defaultReportDays);
+  const queryActive = useWorkspaceActive();
   const query = useQuery({
+    enabled: queryActive,
     queryKey: ["admin", "courier-activity", days],
     queryFn: () => load({ data: { days } }),
     staleTime: 45_000,
@@ -212,10 +215,11 @@ function CourierAccountDocuments() {
   const allowed = permissions.includes("integrations.read") && permissions.includes("reports.read");
   const [opened, setOpened] = useState(false);
   const load = useServerFn(getAdminSmartShipAccountOverview);
+  const queryActive = useWorkspaceActive();
   const query = useQuery({
     queryKey: ["admin", "smartship-account-overview"],
     queryFn: () => load(),
-    enabled: allowed && opened,
+    enabled: queryActive && allowed && opened,
     staleTime: 60_000,
     retry: false,
   });

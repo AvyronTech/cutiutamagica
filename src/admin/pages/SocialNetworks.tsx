@@ -298,11 +298,9 @@ export default function SocialNetworks({ embedded = false }: { embedded?: boolea
                       Pregătește o postare →
                     </Link>
                     <p className="mt-4 border-t border-white/10 pt-3 text-xs text-slate-400">
-                      Publicare din magazin:{" "}
-                      {accounts.some((account) => account.status === "active")
-                        ? "înregistrat ca activ; verifică destinația înainte de publicare"
-                        : "conector neconfirmat"}
-                      . Contul din Metricool nu activează automat publicarea de aici.
+                      {network.id === "tiktok"
+                        ? "TikTok · raport din Metricool. Publicarea se gestionează separat."
+                        : "Raport Metricool. Starea accesului direct apare la conexiunile de mai sus."}
                     </p>
                   </article>
                 );

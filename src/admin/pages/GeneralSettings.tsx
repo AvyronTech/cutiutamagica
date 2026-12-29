@@ -131,7 +131,7 @@ export default function GeneralSettings() {
         </h2>
         <p className="text-xs leading-5 text-slate-400">
           Se salvează automat în acest browser. Perioada se aplică la deschiderea graficelor din
-          Prezentare generală, Financiar, Facturare și Livrare.
+          Prezentare generală, Financiar și facturare, Livrare.
         </p>
         <div className="grid gap-3 text-xs text-slate-300 sm:grid-cols-2 lg:grid-cols-4">
           <label>

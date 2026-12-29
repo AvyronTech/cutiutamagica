@@ -374,6 +374,7 @@ export default function MagicCart() {
                 item.workshop ? null : offer,
                 !item.workshop,
               );
+              const next = productSelectionPrice(item.product, item.qty + 1, offer, !item.workshop);
               const selected = fragranceUnits(item.fragranceUnits, item.qty);
               return (
                 <section className="magic-cart-line" key={item.id} data-product={item.id}>
@@ -401,7 +402,7 @@ export default function MagicCart() {
                       </p>
                       {price.bundle && (
                         <span className="magic-cart-bundle">
-                          Magic {price.bundle === "duo" ? "Duo · −10%" : "Trio · −15%"}
+                          {price.bundleName} · −{money(price.bundleDiscountBani)}
                         </span>
                       )}
                       <div className="magic-cart-row-controls">
@@ -486,26 +487,16 @@ export default function MagicCart() {
                     </fieldset>
                   )}
                   {!item.workshop &&
-                    item.qty < 3 &&
+                    next.bundle &&
+                    next.unitBani < price.unitBani &&
                     item.qty < (item.product.purchaseLimit ?? 5) && (
                       <div className="magic-cart-duo">
                         <Gift size={16} aria-hidden />
                         <p>
-                          {item.qty === 1
-                            ? t(
-                                "O melodie pentru tine. Una pentru cineva drag. Două cutiuțe identice au 10% reducere.",
-                                "One melody for you. One for someone dear. Two identical boxes save 10%.",
-                              )
-                            : t(
-                                "Trei cutiuțe, trei povești. Magic Trio oferă 15% reducere tuturor celor trei.",
-                                "Three boxes, three stories. Magic Trio saves 15% on all three.",
-                              )}{" "}
+                          {next.bundleName} · {item.qty + 1}{" "}
+                          {t("cutiuțe identice", "matching music boxes")}{" "}
                           <span>
-                            {t("Economisești", "Save")}{" "}
-                            {money(
-                              productSelectionPrice(item.product, item.qty + 1, offer)
-                                .volumeSavingsBani,
-                            )}{" "}
+                            {t("Economisești", "Save")} {money(next.volumeSavingsBani)}{" "}
                             {t("în total.", "in total.")}
                           </span>
                         </p>
@@ -655,7 +646,7 @@ export default function MagicCart() {
                 <div className="magic-cart-savings">
                   <dt>
                     {totals.bundleDiscount > 0
-                      ? "Magic Duo / Magic Trio"
+                      ? totals.bundleLabel
                       : t("Ofertă de cantitate", "Quantity offer")}
                   </dt>
                   <dd>−{money(Math.round(totals.discount * 100))}</dd>

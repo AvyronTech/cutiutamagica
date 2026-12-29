@@ -42,6 +42,7 @@ describe("request-owned catalog reads", () => {
       second = new QueryClient();
     const pricing = {
       catalog: [],
+      bundles: [],
       extras: [],
       promotion: null,
       fragrance: { available: false, price: 1500 },

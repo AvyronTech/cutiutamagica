@@ -1,3 +1,4 @@
+import { useWorkspaceActive } from "@/admin/workspace-activity";
 import { useContext } from "react";
 import { AdminAccessContext } from "@/admin/access-context";
 import { useQuery } from "@tanstack/react-query";
@@ -64,7 +65,9 @@ export function OrderMarginPanel({ id }: { id: string }) {
 }
 export function ChannelMarginPanel({ days, currency }: { days: AnalyticsDays; currency: string }) {
   const fn = useServerFn(getChannelMargins);
+  const qActive = useWorkspaceActive();
   const q = useQuery({
+    enabled: qActive,
     queryKey: ["admin", "channel-margin", days, currency],
     queryFn: () => fn({ data: { days, currency } }),
   });

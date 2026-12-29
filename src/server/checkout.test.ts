@@ -604,6 +604,149 @@ describe("secure checkout", () => {
     );
   });
 
+  it("distinguishes Resend acceptance from verified delivery and ignores replayed events", async () => {
+    env.RESEND_API_KEY = "re_test_fixture";
+    env.RESEND_WEBHOOK_SECRET = "whsec_" + btoa("w".repeat(32));
+    const { handleRecoveryWebhook } = await import("./services/cart-recovery-webhook");
+    const { createHmac } = await import("node:crypto");
+    const provider = vi.fn(async (_url: string, _init: RequestInit) =>
+      Response.json({ id: "welcome-mail-id" }),
+    );
+    vi.stubGlobal("fetch", provider);
+    sqlite.exec(
+      "INSERT INTO review_accounts(id,email,display_name,password_hash,password_salt) VALUES('welcome-id','buyer@example.test','Test','x','x')",
+    );
+    await deliverOrderEmail(env, "welcome-id", "customer.welcome");
+    expect(provider).toHaveBeenCalledTimes(1);
+    expect(provider.mock.calls[0][0]).toBe("https://api.resend.com/emails");
+    expect(JSON.parse(String(provider.mock.calls[0][1].body))).toMatchObject({
+      to: ["buyer@example.test"],
+      reply_to: "contact@cutiutamagica.eu",
+    });
+    const report = async () =>
+      (await customerEmailSummary(env.DB)).find((r) => r.stage === "customer.welcome");
+    expect(await report()).toMatchObject({ accepted: 1, delivered: 0, issues: 0 });
+    const event = async (type: string) => {
+      const body = JSON.stringify({ type, data: { email_id: "welcome-mail-id" } });
+      const timestamp = String(Math.floor(Date.now() / 1000));
+      const id = "evt-" + type;
+      const signature = createHmac("sha256", "w".repeat(32))
+        .update([id, timestamp, body].join("."))
+        .digest("base64");
+      const headers = {
+        "svix-id": id,
+        "svix-timestamp": timestamp,
+        "svix-signature": "v1," + signature,
+      };
+      const response = await handleRecoveryWebhook(
+        new Request("https://shop.test/api/v1/webhooks/resend", { method: "POST", headers, body }),
+        env,
+      );
+      expect(response?.status).toBe(200);
+    };
+    await event("email.delivered");
+    await event("email.delivered");
+    expect(await report()).toMatchObject({ accepted: 1, delivered: 1, issues: 0 });
+    await event("email.complained");
+    await event("email.delivered");
+    expect(await report()).toMatchObject({ accepted: 1, delivered: 0, issues: 1 });
+  });
+
+  it("sends a welcome once and ignores blocked accounts, stale quotes and cancelled requests", async () => {
+    const send = vi.fn(async (_message: EmailMessageBuilder) => ({
+      messageId: crypto.randomUUID(),
+    }));
+    env.EMAIL = { send } as unknown as SendEmail;
+    sqlite.exec(`INSERT INTO review_accounts(id,email,display_name,password_hash,password_salt) VALUES
+      ('member','member@example.test','Test','x','x'),('blocked','blocked@example.test','Test','x','x');
+      UPDATE review_accounts SET status='blocked' WHERE id='blocked';
+      INSERT INTO corporate_requests(id,details_json) VALUES
+        ('quote','{"email":"business@example.test","quantity":20,"lang":"en","notes":"private notes"}'),
+        ('stale','{"email":"stale@example.test","quantity":5}');
+      UPDATE corporate_requests SET status='declined' WHERE id='stale';
+      INSERT INTO personalization_requests(id,customer_name,email,phone,box_color,melody,lid_image_r2_key,lid_image_mime,lid_image_original_name,total_bani,consent_processing)
+        VALUES('custom','Client','art@example.test','0700000000','black','melody-1','private/image','image/png','original.png',18900,1),
+        ('abandoned','Client','unused@example.test','0700000000','black','melody-1','private/image2','image/png','second.png',18900,1);
+      UPDATE personalization_requests SET status='cancelled' WHERE id='abandoned';`);
+    await Promise.all([
+      deliverOrderEmail(env, "member", "customer.welcome"),
+      deliverOrderEmail(env, "member", "customer.welcome"),
+    ]);
+    await deliverOrderEmail(env, "blocked", "customer.welcome");
+    await deliverOrderEmail(env, "stale", "customer.corporate");
+    await deliverOrderEmail(env, "quote", "customer.corporate");
+    await deliverOrderEmail(env, "abandoned", "customer.personalization");
+    await deliverOrderEmail(env, "custom", "customer.personalization");
+    sqlite.exec(
+      "UPDATE personalization_requests SET status='approved' WHERE id='custom';UPDATE personalization_requests SET status='in_production' WHERE id='custom'",
+    );
+    await deliverOrderEmail(env, "custom", "customer.production");
+    await deliverOrderEmail(env, "custom", "customer.production");
+    expect(send.mock.calls.map(([m]) => m.to)).toEqual([
+      "member@example.test",
+      "business@example.test",
+      "art@example.test",
+      "art@example.test",
+    ]);
+    expect(send.mock.calls[0][0].text).toContain("https://shop.test/cont");
+    expect(send.mock.calls[1][0].text).toContain("No payment is due");
+    expect(send.mock.calls[2][0].text).toContain("cererea de personalizare");
+    expect(send.mock.calls[3][0].text).toContain("a intrat în producție");
+    expect(JSON.stringify(send.mock.calls)).not.toMatch(
+      /private notes|original.png|private\/image/,
+    );
+    const rows = await customerEmailSummary(env.DB);
+    expect(rows.find((r) => r.stage === "customer.welcome")).toMatchObject({
+      accepted: 1,
+      skipped: 1,
+      pending: 0,
+    });
+  });
+
+  it("queues only opaque identifiers and respects disabled customer mail", async () => {
+    sqlite.exec(`INSERT INTO review_accounts(id,email,display_name,password_hash,password_salt) VALUES ('signup','hidden@example.test','Test','x','x');
+      INSERT OR REPLACE INTO operational_settings(key,value_json,updated_at) VALUES('email','{"customerEmailsEnabled":false}',CURRENT_TIMESTAMP)`);
+    const send = vi.fn(async (_m: EmailMessageBuilder) => ({ messageId: crypto.randomUUID() }));
+    const sendBatch = vi.fn(async () => undefined);
+    env.EMAIL = { send } as unknown as SendEmail;
+    env.COMMERCE_EVENTS = { sendBatch } as unknown as Queue;
+    const { enqueueOrderEmails } = await import("./queue/order-email");
+    await enqueueOrderEmails(env, "signup");
+    expect(sendBatch).toHaveBeenCalledWith([
+      { body: { version: 7, type: "customer.welcome", orderId: "signup" } },
+    ]);
+    await deliverOrderEmail(env, "signup", "customer.welcome");
+    expect(send).not.toHaveBeenCalled();
+    expect(
+      (await customerEmailSummary(env.DB)).find((r) => r.stage === "customer.welcome"),
+    ).toMatchObject({ skipped: 1, accepted: 0 });
+  });
+
+  it("confirms a corporate bank transfer only on conversion and never claims it is paid", async () => {
+    const send = vi.fn(async (_m: EmailMessageBuilder) => ({ messageId: crypto.randomUUID() }));
+    env.EMAIL = { send } as unknown as SendEmail;
+    const created = await order();
+    sqlite
+      .prepare("UPDATE orders SET payment_method_requested='bank_transfer' WHERE id=?")
+      .run(created.orderId);
+    sqlite
+      .prepare("INSERT INTO order_tags(order_id,tag) VALUES(?,'corporate_b2b')")
+      .run(created.orderId);
+    sqlite.exec(
+      `INSERT INTO corporate_requests(id,details_json) VALUES('request','{"email":"test@example.test","quantity":10}'); UPDATE corporate_requests SET status='approved' WHERE id='request'`,
+    );
+    await deliverOrderEmail(env, created.orderId, "customer.confirmation");
+    expect(send).not.toHaveBeenCalled();
+    sqlite
+      .prepare("UPDATE corporate_requests SET status='ordered',order_id=? WHERE id=?")
+      .run(created.orderId, "request");
+    await deliverOrderEmail(env, "request", "customer.corporate");
+    await deliverOrderEmail(env, created.orderId, "customer.confirmation");
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0][0].text).toContain("conform ofertei acceptate");
+    expect(send.mock.calls[0][0].text).not.toContain("plată confirmată");
+  });
+
   it("uses Cloudflare Email Sending first and does not duplicate an order confirmation", async () => {
     const send = vi.fn(async (_message: EmailMessageBuilder) => ({
       messageId: "cf-message-order",
@@ -682,6 +825,12 @@ describe("secure checkout", () => {
     for (const [email] of send.mock.calls) {
       expect(email.text).toContain(
         "Termenul estimat va fi disponibil după confirmarea curierului.",
+      );
+      expect(email.text).toContain(
+        "Emitem factura după ce curierul confirmă că ai primit coletul.",
+      );
+      expect(email.html).toContain(
+        "O primești online, prin e-mail, la adresa folosită la comandă.",
       );
       expect(email.text).toContain("https://shop.test/");
       expect(email.html).toContain("mailto:contact@cutiutamagica.eu");
@@ -2993,6 +3142,28 @@ describe("atelierul comercial", () => {
         .prepare("SELECT SUM(line_total_bani) sum FROM order_items WHERE order_id=?")
         .get(created.orderId)?.sum,
     ).toBe(Math.round((created.total - created.shipping) * 100));
+    const send = vi.fn(async (_m: EmailMessageBuilder) => ({ messageId: crypto.randomUUID() }));
+    env.EMAIL = { send } as unknown as SendEmail;
+    sqlite
+      .prepare("UPDATE orders SET payment_status='paid',paid_bani=total_bani WHERE id=?")
+      .run(created.orderId);
+    await deliverOrderEmail(env, created.orderId, "customer.confirmation");
+    expect(send.mock.calls[0][0].text).toContain("Cutiuța ta personalizată");
+    expect(send.mock.calls[0][0].text).toContain("destinatarul a primit cadoul");
+    expect(send.mock.calls[0][0].html).not.toContain(config.id);
+    const stage = sqlite.prepare(
+      "INSERT INTO studio_operations(serial_id,stage,author,note) SELECT s.id,?,'test-admin','private-note' FROM product_serials s JOIN order_items i ON i.id=s.order_item_id WHERE i.order_id=?",
+    );
+    stage.run("validation", created.orderId);
+    await deliverOrderEmail(env, created.orderId, "customer.atelier");
+    expect(send).toHaveBeenCalledTimes(1);
+    stage.run("graphics", created.orderId);
+    await deliverOrderEmail(env, created.orderId, "customer.atelier");
+    stage.run("assembly", created.orderId);
+    await deliverOrderEmail(env, created.orderId, "customer.atelier");
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(send.mock.calls[1][0].text).toContain("Am început personalizarea");
+    expect(send.mock.calls[1][0].text).not.toContain("private-note");
   });
   it("rejects a personalised cart line without a confirmed configuration", async () => {
     await expect(
@@ -4314,6 +4485,89 @@ describe("Magic Cart Recovery", () => {
       cookie: response!.headers.get("set-cookie")!.split(";")[0],
     };
   }
+  it("separates optional traffic from cart activity and gates draft contacts by role, origin, revision and expiry", async () => {
+    const { cart, cookie } = await setupRecovery();
+    const { handleCartRecovery } = await import("./api/cart-recovery");
+    const { observeAbandonedCarts } = await import("./services/cart-recovery");
+    const { authenticateAdminRequest } = await import("@/lib/admin-auth");
+    const base = "https://shop.test/api/v1/admin/cart-recovery?view=";
+    const sample = { views: 4, productViews: 2, plays: 1, adds: 1, seconds: 96 };
+    const visit = async (value: unknown) =>
+      handleCartSession(
+        new Request("https://shop.test/api/v1/cart/session?visit=1", {
+          method: "PUT",
+          headers: { origin: "https://shop.test", cookie, "content-type": "application/json" },
+          body: JSON.stringify({ revision: cart.draft_revision, visit: value }),
+        }),
+        env,
+      );
+    expect((await visit({ ...sample, path: "/cont" }))?.status).toBe(400);
+    const priorUpdated = sqlite.prepare("SELECT updated_at FROM carts").get()?.updated_at;
+    expect((await visit(sample))?.status).toBe(200);
+    expect(sqlite.prepare("SELECT updated_at,draft_revision FROM carts").get()).toMatchObject({
+      draft_revision: cart.draft_revision,
+      updated_at: priorUpdated,
+    });
+    await observeAbandonedCarts(env);
+    const get = async (query: string) => {
+      const response = await handleCartRecovery(new Request(base + query), env);
+      expect(response?.status).toBe(200);
+      const text = await response!.text();
+      expect(text).not.toMatch(
+        /PRIVATE-ADDRESS|recover@example|Prieten Local|ciphertext|email_hash|signed_token/,
+      );
+      return JSON.parse(text).data;
+    };
+    const listing = await get("carts&filter=abandoned");
+    expect(listing.count).toBe(1);
+    expect(listing.rows[0].visit).toMatchObject(sample);
+    expect(listing.rows[0].items[0].quantity).toBe(2);
+    const details = await get("detail&id=" + cart.id);
+    expect(details.progress.estimate).toBe(22920);
+    expect(details.history).toHaveLength(3);
+    const read = (revision = cart.draft_revision, origin = "https://shop.test") =>
+      handleCartRecovery(
+        new Request(base + "contact", {
+          method: "POST",
+          headers: { origin, "content-type": "application/json" },
+          body: JSON.stringify({ id: cart.id, revision }),
+        }),
+        env,
+      );
+    expect((await read())?.status).toBe(403);
+    const allow = () =>
+      vi.mocked(authenticateAdminRequest).mockResolvedValueOnce({
+        id: "test-admin",
+        permissions: ["customers.read", "integrations.read"],
+      } as Awaited<ReturnType<typeof authenticateAdminRequest>>);
+    allow();
+    expect((await read(cart.draft_revision, "https://other.test"))?.status).toBe(403);
+    allow();
+    expect(await (await read(0))!.json()).toEqual({ data: null });
+    allow();
+    const contact = await read();
+    expect(contact?.headers.get("cache-control")).toContain("no-store");
+    expect(await contact!.json()).toEqual({
+      data: { name: "Prieten Local", email: "recover@example.test", phone: null },
+    });
+    expect(
+      sqlite
+        .prepare(
+          "SELECT count(*) n FROM business_activity WHERE action='cart_recovery.contact.viewed'",
+        )
+        .get()?.n,
+    ).toBe(1);
+    await visit(null);
+    expect((await get("carts")).rows[0].visit).toBeNull();
+    sqlite.exec("UPDATE carts SET expires_at='2000-01-01'");
+    allow();
+    expect(await (await read())!.json()).toEqual({ data: null });
+    expect((await get("carts")).rows[0]).toMatchObject({
+      state: "archive",
+      hasEmail: 0,
+      visit: null,
+    });
+  });
   function mailFetcher() {
     const bodies: Record<string, unknown>[] = [];
     const fetcher = vi.fn(async (_url: unknown, options?: RequestInit) => {
@@ -4902,6 +5156,15 @@ describe("Magic Gift Mode and anonymous Magic Vote", () => {
         { giftEnv: env },
       ),
     ).rejects.toThrow("Prețul");
+    const send = vi.fn(async (_m: EmailMessageBuilder) => ({ messageId: crypto.randomUUID() }));
+    env.EMAIL = { send } as unknown as SendEmail;
+    sqlite
+      .prepare("UPDATE orders SET payment_status='paid',paid_bani=total_bani WHERE id=?")
+      .run(created.orderId);
+    await deliverOrderEmail(env, created.orderId, "customer.confirmation");
+    expect(send.mock.calls[0][0].html).toContain('lang="en"');
+    expect(send.mock.calls[0][0].text).toContain("Only the buyer receives the invoice");
+    expect(send.mock.calls[0][0].text).not.toContain("Miss you");
   });
   async function giftOrder() {
     return createWebsiteOrder(env.DB, await giftInput(), undefined, { giftEnv: env });
@@ -4939,6 +5202,23 @@ describe("Magic Gift Mode and anonymous Magic Vote", () => {
       env,
     ))!;
   }
+  it("sends the gift confirmation only to the buyer after payment, with a private invoice notice", async () => {
+    const send = vi.fn(async (_m: EmailMessageBuilder) => ({ messageId: crypto.randomUUID() }));
+    env.EMAIL = { send } as unknown as SendEmail;
+    const created = await giftOrder();
+    await sendOrderConfirmation(env, created.orderId);
+    expect(send).not.toHaveBeenCalled();
+    sqlite
+      .prepare("UPDATE orders SET payment_status='paid',paid_bani=total_bani WHERE id=?")
+      .run(created.orderId);
+    await deliverOrderEmail(env, created.orderId, "customer.confirmation");
+    expect(send).toHaveBeenCalledTimes(1);
+    const m = send.mock.calls[0][0];
+    expect(m.to).toBe("test@example.test");
+    expect(m.text).toContain("destinatarul a primit cadoul");
+    expect(m.html).toContain("Factura este destinată doar cumpărătorului");
+  });
+
   it("keeps buyer billing and recipient shipping separate, with no gift surcharge and one immutable gift per order", async () => {
     const data = await giftInput();
     const baseline = await createWebsiteOrder(env.DB, input());
@@ -5781,5 +6061,134 @@ describe("operational order margin and attention", () => {
       "INSERT INTO shipments(id,order_id,provider,awb,status,shipped_at) VALUES('sent','wait-dispatch','test','SENT','in_transit',CURRENT_TIMESTAMP); INSERT INTO invoices(id,order_id,invoice_number,status,issued_at) VALUES('invoice-two','two-reasons','QA-2','issued',CURRENT_TIMESTAMP); INSERT INTO payment_attempts(id,order_id,provider,payment_method,idempotency_key,status,amount_bani,provider_metadata_json) VALUES('cod-two','two-reasons','courier_cod','cash_on_delivery','cod-two','captured',11000,'{\"settlement\":\"confirmed\"}')",
     );
     expect((await searchAdminOrders(env.DB, filters)).orders).toHaveLength(0);
+  });
+});
+
+describe("Dashboard offers and newsletter", () => {
+  it("propagates same-model offers to quotes, placement and audit with optimistic locking", async () => {
+    const { writeBundle, activeBundles } = await import("./services/bundle-offers");
+    const { defaultBundles } = await import("@/lib/bundle-offers");
+    const body = input();
+    body.items[0].quantity = 2;
+    const rule = { ...defaultBundles[0], value: 20, product: "hp-keeper", name: "Duo atelier" };
+    expect(await checkoutSubtotal(env.DB, body.items)).toBe(25020);
+    await expect(
+      writeBundle(env.DB, "test-admin", {
+        rule: { ...rule, type: "fixed", value: 13900 },
+        version: 0,
+      }),
+    ).rejects.toThrow("preț pozitiv");
+    await expect(
+      writeBundle(env.DB, "test-admin", { rule: { ...rule, product: "fairy" }, version: 0 }),
+    ).rejects.toThrow("model activ");
+    await writeBundle(env.DB, "test-admin", { rule, version: 0 });
+    await expect(writeBundle(env.DB, "test-admin", { rule, version: 0 })).rejects.toThrow(
+      "modificate",
+    );
+    expect(await checkoutSubtotal(env.DB, body.items)).toBe(22240);
+    await createWebsiteOrder(env.DB, body);
+    expect(
+      sqlite
+        .prepare(
+          "SELECT line_total_bani total,json_extract(personalization_json,'$.magicCart.bundleName') name FROM order_items LIMIT 1",
+        )
+        .get(),
+    ).toMatchObject({ total: 22240, name: rule.name });
+    await writeBundle(env.DB, "test-admin", { rule: { ...rule, enabled: false }, version: 1 });
+    expect(await checkoutSubtotal(env.DB, body.items)).toBe(27800);
+    await writeBundle(env.DB, "test-admin", {
+      rule: { ...rule, id: crypto.randomUUID(), name: "Special", type: "fixed", value: 1234 },
+      version: 2,
+    });
+    expect(await checkoutSubtotal(env.DB, body.items)).toBe(25332);
+    expect(await activeBundles(env.DB)).toHaveLength(2);
+    expect(
+      sqlite.prepare("SELECT count(*) n FROM audit_log WHERE entity_type='bundle_offer'").get()?.n,
+    ).toBe(3);
+  });
+  it("keeps authenticated decisions separate, repeat-safe, revocable and searchable", async () => {
+    const { handleReviewAccount, ensureCommerceCustomer } = await import("./review-accounts");
+    const { subscribers } = await import("./services/newsletter");
+    const account = { id: "account-member", email: "test@example.test", displayName: "Ana Test" };
+    sqlite.exec(
+      "INSERT INTO review_accounts(id,email,display_name,password_hash,password_salt) VALUES('account-member','test@example.test','Ana Test','unused','unused')",
+    );
+    await ensureCommerceCustomer(env as Env, account);
+    const token = "a".repeat(64);
+    sqlite
+      .prepare(
+        "INSERT INTO review_sessions(token_hash,account_id,expires_at) VALUES(?,'account-member',?)",
+      )
+      .run(await digest(token), Math.floor(Date.now() / 1000) + 3600);
+    const path = "/api/v1/reviewer/newsletter";
+    const call = async (body?: unknown) => {
+      const r = request(path, body, body ? "POST" : "GET");
+      r.headers.set("cookie", "cm_reviewer=" + token);
+      const response = await handleReviewAccount(r, env as Env);
+      return {
+        code: response!.status,
+        ...((await response!.json()) as { data: import("@/lib/newsletter").Preference }),
+      };
+    };
+    const decision = (action: string, revision = "") =>
+      call({ action, accountId: account.id, revision });
+    expect((await handleReviewAccount(request(path, undefined, "GET"), env as Env))?.status).toBe(
+      401,
+    );
+    expect((await call()).data.prompt).toBe(true);
+    expect((await call({ action: "subscribe", accountId: "other", revision: "" })).code).toBe(400);
+    const deferred = await decision("later");
+    expect(deferred.data.prompt).toBe(false);
+    expect(sqlite.prepare("SELECT count(*) n FROM newsletter_subscribers").get()?.n).toBe(0);
+    const granted = await decision("subscribe", deferred.data.revision);
+    expect(granted.data.status).toBe("active");
+    await decision("subscribe", deferred.data.revision);
+    const list = await subscribers(env.DB, { filter: "active", search: "TEST@", page: 1 });
+    expect(list.count).toBe(1);
+    expect(list.rows[0].policy).toBe("newsletter-v1");
+    expect((await decision("unsubscribe", granted.data.revision)).data.status).toBe("unsubscribed");
+    expect((await decision("subscribe", deferred.data.revision)).data.status).toBe("unsubscribed");
+    expect(
+      sqlite.prepare("SELECT count(*) n FROM consent_events WHERE purpose='newsletter'").get()?.n,
+    ).toBe(2);
+    const withdrawn = (await call()).data;
+    expect(withdrawn.prompt).toBe(false);
+    expect((await decision("subscribe", withdrawn.revision)).data.status).toBe("active");
+    expect(sqlite.prepare("SELECT count(*) n FROM newsletter_subscribers").get()?.n).toBe(1);
+    sqlite.exec("UPDATE newsletter_subscribers SET status='complained'");
+    expect((await decision("subscribe")).code).toBe(409);
+    expect((await subscribers(env.DB, { filter: "blocked", search: "", page: 1 })).count).toBe(1);
+  });
+  it("retains a refusal, separates pending requests and records confirmation only after opt-in", async () => {
+    const { ensureCommerceCustomer } = await import("./review-accounts");
+    const { subscribers, savePreference, newsletterPreference } =
+      await import("./services/newsletter");
+    const account = { id: "new", email: "new@example.test", displayName: "Test Client" };
+    sqlite.exec(
+      "INSERT INTO review_accounts(id,email,display_name,password_hash,password_salt) VALUES('new','new@example.test','Test Client','unused','unused')",
+    );
+    await ensureCommerceCustomer(env as Env, account);
+    const hash = await digest(account.email);
+    await savePreference(env.DB, account.id, "decline", "", hash);
+    expect(await newsletterPreference(env.DB, account.id)).toMatchObject({
+      prompt: false,
+      status: "none",
+    });
+    expect(sqlite.prepare("SELECT count(*) n FROM newsletter_subscribers").get()?.n).toBe(0);
+    sqlite.exec(
+      "INSERT INTO newsletter_subscribers(id,email,email_normalized,status,source,confirmation_token_hash) VALUES ('req','new@example.test','new@example.test','pending','form','hash')",
+    );
+    const pending = await newsletterPreference(env.DB, account.id);
+    expect(pending.status).toBe("pending");
+    expect((await subscribers(env.DB, { filter: "active", search: "", page: 1 })).count).toBe(0);
+    expect((await subscribers(env.DB, { filter: "pending", search: "", page: 1 })).count).toBe(1);
+    await savePreference(env.DB, account.id, "subscribe", pending.revision, hash);
+    expect(
+      sqlite
+        .prepare(
+          "SELECT status,confirmation_token_hash token FROM newsletter_subscribers WHERE id='req'",
+        )
+        .get(),
+    ).toMatchObject({ status: "active", token: null });
   });
 });

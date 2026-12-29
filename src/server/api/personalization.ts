@@ -1,3 +1,4 @@
+import { enqueueOrderEmails } from "@/server/queue/order-email";
 import { boundedFormData } from "./bounded-json";
 import { safeErrorMetadata } from "@/server/security/logging";
 import {
@@ -218,6 +219,7 @@ async function createRequest(request: Request, env: Env): Promise<Response> {
     throw error;
   }
 
+  await enqueueOrderEmails(env, id);
   return reviewJson(
     {
       data: {

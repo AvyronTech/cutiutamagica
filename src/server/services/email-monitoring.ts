@@ -1,3 +1,4 @@
+import { customerLaunch } from "@/lib/customer-launch";
 import { z } from "zod";
 import { fetchWithTimeout, type CommerceEnv } from "../integrations/provider-runtime";
 import { credential } from "./growth-settings";
@@ -55,10 +56,42 @@ export async function resendAccountUsage(env: CommerceEnv) {
   return emails;
 }
 
+export const serviceStages = {
+  "customer.welcome": ["Cont nou", "O singură dată, după înregistrarea cu adresă verificată."],
+  "customer.corporate": [
+    "Cerere corporate",
+    "După trimiterea cererii, înainte de conversia în comandă.",
+  ],
+  "customer.atelier": [
+    "Comandă personalizată",
+    "O singură dată, la începerea graficii, imprimării sau asamblării în atelier.",
+  ],
+  "customer.personalization": [
+    "Cerere de personalizare · formular separat",
+    customerLaunch.personalizationRequests
+      ? "După trimiterea solicitării către atelier, fără ciorne."
+      : "Formularul vechi este închis. Comenzile din atelier au flux separat.",
+  ],
+  "customer.production": [
+    "Cerere în producție · formular separat",
+    "La intrarea în producție a unei cereri de personalizare aprobate.",
+  ],
+} as const;
 const summaryTypes = {
-  "customer.confirmation": "Confirmarea comenzii",
-  "customer.shipped": "Preluarea de către curier",
-  "customer.review": "Invitația la recenzie",
+  "customer.confirmation": [
+    "Confirmarea comenzii",
+    "La ramburs, după înregistrare. Pentru card, după încasare. La transfer corporate, după conversia ofertei.",
+  ],
+  "customer.shipped": ["Preluarea de către curier", "După confirmarea preluării de către curier."],
+  "customer.invoice": [
+    "Factura electronică",
+    "După primirea coletului și emitere. La cadouri, numai către cumpărător.",
+  ],
+  "customer.review": [
+    "Invitația la recenzie",
+    "La cel puțin 48 de ore după confirmarea livrării ultimului colet.",
+  ],
+  ...serviceStages,
 } as const;
 
 export async function customerEmailSummary(db: D1Database) {
@@ -70,6 +103,10 @@ export async function customerEmailSummary(db: D1Database) {
       FROM (SELECT CASE
         WHEN idempotency_key GLOB 'order-confirmation/*' THEN 'customer.confirmation'
         WHEN idempotency_key GLOB 'order-shipped/*' THEN 'customer.shipped'
+        WHEN idempotency_key GLOB 'order-invoice/*' OR idempotency_key GLOB 'gift-invoice/*' THEN 'customer.invoice'
+        ${Object.keys(serviceStages)
+          .map((stage) => `WHEN idempotency_key GLOB '${stage}/*' THEN '${stage}'`)
+          .join(" ")}
         WHEN idempotency_key GLOB 'order-review/*' THEN 'customer.review' END AS stage,
         idempotency_key,status,email_delivery_status
       FROM provider_operations WHERE provider IN ('resend','cloudflare_email')
@@ -80,16 +117,33 @@ export async function customerEmailSummary(db: D1Database) {
       COUNT(CASE WHEN status='dead_letter' THEN 1 END) AS issues,
       COUNT(CASE WHEN status='completed' AND last_error_code IS NOT NULL THEN 1 END) AS skipped,
       MIN(CASE WHEN status='pending' THEN available_at END) AS nextAt
-      FROM outbox_events WHERE destination IN ('customer.confirmation','customer.shipped','customer.review')
+      FROM outbox_events WHERE destination IN (${Object.keys(summaryTypes)
+        .map((stage) => "'" + stage + "'")
+        .join(",")})
         AND (status IN ('pending','processing') OR created_at>=strftime('%Y-%m-%dT%H:%M:%fZ','now','-30 days'))
-      GROUP BY destination`),
+      GROUP BY destination
+      UNION ALL SELECT 'customer.invoice',
+        COUNT(CASE WHEN state IN ('pending','sending') THEN 1 END),
+        COUNT(CASE WHEN state IN ('review','needs_review') THEN 1 END),0,NULL
+      FROM (
+        SELECT w.email_status state FROM order_invoice_workflows w JOIN orders o ON o.id=w.order_id
+        WHERE w.status='issued' AND o.channel_id='channel_website' AND o.order_status!='cancelled'
+          AND NOT EXISTS(SELECT 1 FROM order_gifts g WHERE g.order_id=o.id)
+          AND (w.email_status IN ('pending','sending') OR datetime(w.updated_at)>=datetime('now','-30 days'))
+        UNION ALL
+        SELECT g.invoice_delivery_status FROM order_gifts g JOIN orders o ON o.id=g.order_id
+        WHERE o.fulfillment_status='delivered' AND o.order_status!='cancelled'
+          AND EXISTS(SELECT 1 FROM invoices i WHERE i.order_id=g.order_id AND i.invoice_type='invoice' AND i.status IN ('issued','paid'))
+          AND (g.invoice_delivery_status IN ('pending','sending') OR datetime(g.invoice_claimed_at)>=datetime('now','-30 days'))
+      )`),
   ]);
-  return Object.entries(summaryTypes).map(([stage, label]) => {
+  return Object.entries(summaryTypes).map(([stage, [label, description]]) => {
     const sends = sendResult.results.find((row) => row.stage === stage);
     const jobs = jobsResult.results.find((row) => row.stage === stage);
     return {
       stage,
       label,
+      description,
       accepted: Number(sends?.accepted ?? 0),
       delivered: Number(sends?.delivered ?? 0),
       rejected: Number(sends?.rejected ?? 0),

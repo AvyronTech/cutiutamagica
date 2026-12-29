@@ -1,9 +1,12 @@
-import { useState, type FormEvent } from "react";
+import { AdminAccessContext } from "@/admin/access-context";
+import { socialConnection, socialMessage, type SocialCredential } from "@/lib/social-connection";
+import { useContext, useRef, useState, type FormEvent } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { CalendarDays, CheckCircle2, Plug, RefreshCw } from "lucide-react";
 import {
+  officialSocial,
   nativeChannels,
   nativeSocialDraftSchema,
   type NativeChannel,
@@ -34,6 +37,19 @@ const time = (value: string | null) =>
     : "Neprogramat";
 export default function NativeSocialPanel({ mode }: { mode: "connections" | "calendar" }) {
   const active = useWorkspaceActive();
+  const permissions = useContext(AdminAccessContext);
+  const canConnect = permissions.includes("integrations.write");
+  const canSync = permissions.includes("marketing.write");
+  const setup = useRef<HTMLDetailsElement>(null);
+  const providerField = useRef<HTMLSelectElement>(null);
+  function openSetup(provider: SocialCredential) {
+    if (!setup.current || !providerField.current) return;
+    setup.current.open = true;
+    providerField.current.form?.reset();
+    providerField.current.value = provider;
+    providerField.current.focus();
+    setup.current.scrollIntoView({ block: "center", behavior: "auto" });
+  }
   const client = useQueryClient();
   const load = useServerFn(getNativeSocialCalendar);
   const connect = useServerFn(connectNativeSocial);
@@ -63,8 +79,36 @@ export default function NativeSocialPanel({ mode }: { mode: "connections" | "cal
   const operation = useMutation({
     mutationFn: (fn: () => Promise<unknown>) => fn(),
     onSuccess: refresh,
-    onError: (e) => toast.error(e.message),
+    onError: (e) => {
+      toast.error(e.message);
+      void refresh();
+    },
   });
+  const connections = nativeChannels.map((item) => {
+    const account = data.data?.accounts.find((a) => a.id === officialSocial[item].accountId);
+    const missing = data.data?.missing[item] ?? null;
+    return { item, account, missing, ...socialConnection(item, account, missing) };
+  });
+  const ready = connections.filter((c) => c.ready);
+  function synchronize(channels: NativeChannel[]) {
+    operation.mutate(async () => {
+      for (const item of channels) {
+        try {
+          const result = await sync({ data: { channel: item } });
+          toast.success(
+            label[item] +
+              " · " +
+              result.published +
+              " postări și " +
+              result.scheduled +
+              " programări citite",
+          );
+        } catch {
+          toast.error(label[item] + " · Import nereușit. Verifică din nou conexiunea.");
+        }
+      }
+    });
+  }
   const submitConnection = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.currentTarget;
@@ -142,12 +186,13 @@ export default function NativeSocialPanel({ mode }: { mode: "connections" | "cal
             )}
           </h2>
           <p className="mt-1 text-sm text-slate-400">
-            Facebook, Instagram și Threads · Metricool rămâne pentru celelalte platforme.
+            Importul citește până la 25 de postări recente pe rețea și 25 de programări Facebook.
+            Rapoartele Metricool se actualizează separat.
           </p>
         </div>
         <button className={button} disabled={data.isFetching} onClick={() => void data.refetch()}>
           <RefreshCw size={15} />
-          Actualizează
+          Reîncarcă starea
         </button>
       </header>
       {data.isError && (
@@ -157,104 +202,157 @@ export default function NativeSocialPanel({ mode }: { mode: "connections" | "cal
       )}
       {mode === "connections" ? (
         <>
-          <div className="grid gap-3 sm:grid-cols-3">
-            {nativeChannels.map((item) => {
-              const account = data.data?.accounts.find((a) => a.provider === item);
-              return (
+          {data.data && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-950/40 p-3">
+              <p className="text-sm text-slate-300">
+                <strong className="text-white">
+                  {ready.length} din {connections.length}
+                </strong>{" "}
+                conturi pregătite pentru import direct
+              </p>
+              {canSync && ready.length > 0 && (
+                <button
+                  className={button}
+                  disabled={operation.isPending}
+                  onClick={() => synchronize(ready.map((c) => c.item))}
+                >
+                  <RefreshCw size={15} />
+                  Sincronizează conturile verificate
+                </button>
+              )}
+            </div>
+          )}
+          {data.isLoading && <p role="status">Se verifică starea conexiunilor…</p>}
+          {data.data && (
+            <div className="grid gap-3 lg:grid-cols-3">
+              {connections.map(({ item, account, missing, ready, title, detail }) => (
                 <article
                   key={item}
-                  className="min-w-0 space-y-3 rounded-xl border border-slate-700 p-3"
+                  className="flex min-w-0 flex-col gap-3 rounded-xl border border-slate-700 p-3"
                 >
-                  <h3 className="font-medium text-white">{label[item]}</h3>
-                  <div className="text-xs text-slate-300">
-                    {account?.status === "active" ? (
-                      <span className="text-emerald-300">
-                        <CheckCircle2 className="mr-1 inline" size={13} />
-                        Verificat API
-                      </span>
-                    ) : (
-                      "Necesită verificare API"
-                    )}
-                    <p className="mt-1 break-words">{account?.externalId ?? "ID neconfirmat"}</p>
-                    <p>Sincronizat: {time(account?.lastSyncedAt ?? null)}</p>
-                    {account?.expiresAt && <p>Expiră: {time(account.expiresAt)}</p>}
-                    {account?.errorCode && <p className="text-amber-200">{account.errorCode}</p>}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="font-semibold text-white">{label[item]}</h3>
+                    <span className={ready ? "text-xs text-emerald-300" : "text-xs text-amber-200"}>
+                      {ready && <CheckCircle2 className="mr-1 inline" size={13} />}
+                      {title}
+                    </span>
                   </div>
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      className={button}
-                      disabled={operation.isPending}
-                      onClick={() =>
-                        operation.mutate(async () => {
-                          const result = await verify({ data: { channel: item } });
-                          if (!result.connected) toast.error(result.error);
-                          else toast.success("Identitate și permisiuni verificate");
-                        })
-                      }
-                    >
-                      Verifică
-                    </button>
-                    <button
-                      className={button}
-                      disabled={operation.isPending || account?.status !== "active"}
-                      onClick={() =>
-                        operation.mutate(async () => {
-                          const result = await sync({ data: { channel: item } });
-                          toast.success(
-                            `${result.published} postări citite, ${result.scheduled} programări citite`,
-                          );
-                        })
-                      }
-                    >
-                      Sincronizează
-                    </button>
+                  <div className="space-y-1 break-words text-xs leading-5 text-slate-300">
+                    <p>
+                      {item === "facebook" ? "" : "@"}
+                      {officialSocial[item].label}
+                      {account?.externalId && ready ? " · " + account.externalId : ""}
+                    </p>
+                    {detail && <p className="text-amber-100">{detail}</p>}
+                    {account?.verifiedAt && (
+                      <p>Ultima verificare reușită · {time(account.verifiedAt)}</p>
+                    )}
+                    <p>
+                      {account?.lastSyncedAt
+                        ? "Ultimul import · " + time(account.lastSyncedAt)
+                        : "Niciun import direct până acum"}
+                    </p>
+                    {account?.expiresAt && <p>Expirare · {time(account.expiresAt)}</p>}
+                  </div>
+                  <div className="mt-auto flex flex-wrap gap-2">
+                    {canConnect &&
+                      (missing ? (
+                        <button
+                          className={button}
+                          disabled={operation.isPending}
+                          onClick={() => openSetup(missing)}
+                        >
+                          Configurează accesul
+                        </button>
+                      ) : (
+                        <button
+                          className={button}
+                          disabled={operation.isPending}
+                          onClick={() =>
+                            operation.mutate(async () => {
+                              const result = await verify({ data: { channel: item } });
+                              if (!result.connected) toast.error(socialMessage(result.error));
+                              else
+                                toast.success(
+                                  label[item] + " · Identitate și permisiuni verificate",
+                                );
+                            })
+                          }
+                        >
+                          Verifică
+                        </button>
+                      ))}
+                    {ready && canSync && (
+                      <button
+                        className={button}
+                        disabled={operation.isPending}
+                        onClick={() => synchronize([item])}
+                      >
+                        Sincronizează
+                      </button>
+                    )}
+                    {!canConnect && !ready && (
+                      <p className="text-xs text-slate-400">
+                        Configurarea necesită un administrator cu acces la integrări.
+                      </p>
+                    )}
                   </div>
                 </article>
-              );
-            })}
-          </div>
-          <details className="rounded-xl border border-slate-700 p-3">
-            <summary className="cursor-pointer text-sm font-semibold text-slate-200">
-              Configurări acreditări Meta
-            </summary>
-            <form
-              onSubmit={submitConnection}
-              className="mt-3 grid gap-3 md:grid-cols-[1fr_2fr_auto]"
-            >
-              <label className="text-xs text-slate-300">
-                Acreditare
-                <select name="provider" className={field}>
-                  <option value="meta_social">Facebook Page token (Facebook + Instagram)</option>
-                  <option value="meta_social_app">
-                    Meta App access token (verificare permisiuni)
-                  </option>
-                  <option value="threads_social">Threads access token</option>
-                  <option value="meta_webhook_secret">Meta App secret · semnătură webhook</option>
-                  <option value="meta_webhook_verify">Meta webhook · token verificare</option>
-                </select>
-              </label>
-              <label className="text-xs text-slate-300">
-                Token
-                <input
-                  autoComplete="off"
-                  type="password"
-                  name="token"
-                  required
-                  minLength={20}
-                  maxLength={4096}
-                  className={field}
-                />
-              </label>
-              <button className={`${button} self-end`} disabled={operation.isPending}>
-                Salvează securizat
-              </button>
-            </form>
-            <p className="mt-2 text-xs text-slate-400">
-              Callback webhook: https://cutiutamagica.eu/api/v1/webhooks/meta-social. Tokenurile
-              sunt păstrate criptat în seiful existent. Verificarea confirmă contul și permisiunile
-              înainte de publicare.
-            </p>
-          </details>
+              ))}
+            </div>
+          )}
+          {canConnect && (
+            <details ref={setup} className="rounded-xl border border-slate-700 p-3">
+              <summary className="cursor-pointer text-sm font-semibold text-slate-200">
+                Acces securizat · Facebook, Instagram și Threads
+              </summary>
+              <form
+                onSubmit={submitConnection}
+                className="mt-3 grid gap-3 md:grid-cols-[1fr_2fr_auto]"
+              >
+                <label className="text-xs text-slate-300">
+                  Acreditare
+                  <select
+                    ref={providerField}
+                    name="provider"
+                    onChange={(event) => {
+                      const token = event.currentTarget.form?.elements.namedItem("token");
+                      if (token instanceof HTMLInputElement) token.value = "";
+                    }}
+                    className={field}
+                  >
+                    <option value="meta_social">Acces la pagina Facebook și la Instagram</option>
+                    <option value="meta_social_app">
+                      Acces aplicație Meta · verificarea permisiunilor
+                    </option>
+                    <option value="threads_social">Acces Threads</option>
+                    <option value="meta_webhook_secret">Meta App secret · semnătură webhook</option>
+                    <option value="meta_webhook_verify">Meta webhook · token verificare</option>
+                  </select>
+                </label>
+                <label className="text-xs text-slate-300">
+                  Token
+                  <input
+                    autoComplete="off"
+                    type="password"
+                    name="token"
+                    required
+                    minLength={20}
+                    maxLength={4096}
+                    className={field}
+                  />
+                </label>
+                <button className={`${button} self-end`} disabled={operation.isPending}>
+                  Salvează securizat
+                </button>
+              </form>
+              <p className="mt-2 text-xs text-slate-400">
+                Callback webhook: https://cutiutamagica.eu/api/v1/webhooks/meta-social. Tokenurile
+                sunt păstrate criptat în seiful existent. Verificarea confirmă contul și
+                permisiunile înainte de publicare.
+              </p>
+            </details>
+          )}
           <div className="rounded-xl bg-slate-950/60 p-3 text-sm text-slate-300">
             <p className="font-medium">Meta Commerce și Marketplace</p>
             <p className="mt-1 text-xs">
@@ -479,7 +577,9 @@ export default function NativeSocialPanel({ mode }: { mode: "connections" | "cal
                     )}
                   {post.errorCode && (
                     <p className="mt-1 text-xs text-rose-200">
-                      {post.errorCode} · {post.errorMessage}
+                      {post.errorCode === "token_missing" || post.errorCode === "app_token_missing"
+                        ? socialMessage(post.errorCode)
+                        : post.errorMessage || socialMessage(post.errorCode)}
                     </p>
                   )}
                 </article>

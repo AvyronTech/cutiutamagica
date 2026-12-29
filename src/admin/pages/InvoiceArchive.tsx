@@ -1,3 +1,4 @@
+import { useWorkspaceActive } from "@/admin/workspace-activity";
 import { orderMoment } from "@/admin/order-insights";
 import { useId, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
@@ -62,6 +63,7 @@ export default function InvoiceArchive({
   const load = useServerFn(getAdminInvoiceArchive);
   const last = invoices.at(-1);
   const initial = last ? { createdAt: last.createdAt, id: last.id } : null;
+  const queryActive = useWorkspaceActive();
   const query = useInfiniteQuery({
     queryKey: ["admin", "invoice-history", initial],
     initialPageParam: initial,
@@ -70,7 +72,7 @@ export default function InvoiceArchive({
       return load({ data: { before: pageParam } });
     },
     getNextPageParam: (page) => page.next,
-    enabled: expanded && canExpand && Boolean(initial),
+    enabled: queryActive && expanded && canExpand && Boolean(initial),
     staleTime: 30_000,
   });
   return (

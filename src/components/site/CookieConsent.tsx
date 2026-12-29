@@ -75,8 +75,8 @@ export function CookieConsent({ english = false }: { english?: boolean }) {
         <span>
           {storeText(
             english
-              ? "We use essential storage for the cart, sign-in and your choice. Usage statistics are optional. You can change your choice from the footer."
-              : "Stocarea necesară păstrează coșul, conectarea și alegerea ta. Statisticile de utilizare sunt opționale. Poți reveni oricând la setări din subsol.",
+              ? "We use essential storage for the cart, sign-in and your choice. Optional statistics include a summary of page views, interactions and visible time linked to your cart. You can change your choice from the footer."
+              : "Stocarea necesară păstrează coșul, conectarea și alegerea ta. Statisticile opționale includ un rezumat al paginilor vizualizate, interacțiunilor și timpului cu fila vizibilă, asociat coșului. Poți reveni oricând la setări din subsol.",
           )}
         </span>
 

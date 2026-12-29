@@ -314,6 +314,9 @@ export default function Integrations() {
                 )}
                 <Link
                   to={meta.route}
+                  {...(meta.route === "/admin/financiar"
+                    ? { search: { tab: "payments" as const } }
+                    : {})}
                   className="mt-4 flex items-center justify-center rounded-lg border border-[#334155] py-2 text-xs font-medium text-slate-300 hover:text-white"
                 >
                   Configurează

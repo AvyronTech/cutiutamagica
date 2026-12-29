@@ -1,3 +1,4 @@
+import { financeAccess, financePath, invoicePath, financeTitle } from "@/lib/finance-workspace";
 import { saveDisplayPreference, useAdminPreferences } from "./admin-preferences";
 import { AdminAccessContext } from "./access-context";
 import { canOpenAdminPath } from "@/lib/admin-access-policy";
@@ -41,7 +42,6 @@ import {
   TrendingUp,
   LogOut,
   Warehouse,
-  FileText,
   RotateCcw,
   Store,
   Users,
@@ -71,9 +71,8 @@ const navGroups: Array<{ label: string; items: NavItem[] }> = [
     label: "Principal",
     items: [
       { path: "/admin", label: "Prezentare generală", icon: LayoutDashboard },
-      { path: "/admin/billing", label: "Facturare", icon: FileText },
+      { path: financePath, label: financeTitle, icon: Wallet },
       { path: "/admin/shipping", label: "Livrare", icon: Truck },
-      { path: "/admin/financiar", label: "Financiar", icon: Wallet },
     ],
   },
   {
@@ -140,7 +139,6 @@ const navGroups: Array<{ label: string; items: NavItem[] }> = [
   },
 ];
 
-const navItems = navGroups.flatMap((group) => group.items);
 const sectionActivityKey = ["admin", "section-activity"];
 
 function ActivityBadge({ count }: { count: number }) {
@@ -175,10 +173,18 @@ export default function Layout({
   permissions: string[];
   adminName: string;
 }) {
+  const location = useRouterState({ select: (s) => s.location });
+  const path = location.pathname.replace(/\/$/, "");
+  const finance = financeAccess(permissions, path, (location.search as { tab?: unknown }).tab);
+  const inFinance = path === financePath || path === invoicePath;
   const visibleGroups = navGroups
     .map((group) => ({
       ...group,
-      items: group.items.filter((item) => canOpenAdminPath(item.path, permissions)),
+      items: group.items
+        .map((item) =>
+          item.path === financePath && finance.landing ? { ...item, path: finance.landing } : item,
+        )
+        .filter((item) => canOpenAdminPath(item.path, permissions)),
     }))
     .filter((group) => group.items.length);
 
@@ -198,11 +204,12 @@ export default function Layout({
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   const { sound: soundEnabled, notifications: alertSeconds, menu } = useAdminPreferences();
   const previousUnread = useRef(0);
-  const location = useRouterState({ select: (s) => s.location });
-  const activeNavItem = [...navItems]
+
+  const activeNavItem = [...visibleItems]
     .sort((a, b) => b.path.length - a.path.length)
     .find(
       (item) =>
+        (inFinance && item.path === finance.landing) ||
         location.pathname === item.path ||
         (item.path !== "/admin" && location.pathname.startsWith(`${item.path}/`)),
     );
@@ -221,7 +228,11 @@ export default function Layout({
     refetchInterval: 60_000,
     refetchIntervalInBackground: false,
   }).data;
-  const currentSection = activeNavItem?.path;
+  const badgeCount = (path: string) =>
+    path === finance.landing
+      ? (sectionActivity?.[financePath] ?? 0) + (sectionActivity?.[invoicePath] ?? 0)
+      : (sectionActivity?.[path] ?? 0);
+  const currentSection = inFinance ? finance.activity : activeNavItem?.path;
   const trackedSection = Boolean(
     currentSection && sectionActivity && Object.hasOwn(sectionActivity, currentSection),
   );
@@ -390,10 +401,7 @@ export default function Layout({
                     {group.label}
                     {collapsed && (
                       <ActivityBadge
-                        count={group.items.reduce(
-                          (sum, item) => sum + (sectionActivity?.[item.path] ?? 0),
-                          0,
-                        )}
+                        count={group.items.reduce((sum, item) => sum + badgeCount(item.path), 0)}
                       />
                     )}
                     <ChevronDown
@@ -421,7 +429,7 @@ export default function Layout({
                             <span className="min-w-0 text-[13px] font-medium leading-5">
                               {item.label}
                             </span>
-                            <ActivityBadge count={sectionActivity?.[item.path] ?? 0} />
+                            <ActivityBadge count={badgeCount(item.path)} />
                           </Link>
                         );
                       })}
@@ -496,7 +504,7 @@ export default function Layout({
                         >
                           <item.icon className="h-4 w-4 text-purple-400" />
                           {item.label}
-                          <ActivityBadge count={sectionActivity?.[item.path] ?? 0} />
+                          <ActivityBadge count={badgeCount(item.path)} />
                         </Link>
                       ))}
                   </div>

@@ -21,5 +21,8 @@ export function giftStandardPrice(
     promotion && eligibleQty >= promotion.minQuantity
       ? Math.round(promotion.unitPrice * 100)
       : null,
+    true,
+    product.bundleRules,
+    product.id,
   ).unitBani;
 }

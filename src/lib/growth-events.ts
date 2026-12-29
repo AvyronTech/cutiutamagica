@@ -1,3 +1,4 @@
+import { visitInteraction } from "./cart-visit";
 import { googleShopEvent } from "./google-analytics";
 import { analyticsAllowed } from "./cookie-consent";
 import { isMeasuredStorefrontPath } from "./storefront-navigation";
@@ -87,6 +88,7 @@ export function trackGrowthEvent(name: GrowthEventName, options: GrowthEventOpti
     !isMeasuredStorefrontPath(options.landingPath ?? window.location.pathname)
   )
     return;
+  visitInteraction(name);
   if (options.once) {
     try {
       const key = `${ONCE_PREFIX}${options.once}`;

@@ -1,3 +1,5 @@
+import { observeCartVisit } from "@/lib/cart-visit";
+import { sendCartVisit } from "@/lib/cart-session-client";
 import { storeText } from "@/i18n/storefront";
 import { isCustomerAccountPath, languagePair } from "@/lib/store-languages";
 import { languageBootstrap } from "@/lib/language-bootstrap";
@@ -398,6 +400,25 @@ function storefrontBackFallback(pathname: string) {
   return { fallbackTo: "/", fallbackLabel: "Înapoi acasă" };
 }
 
+const RedirectNewsletter = lazy(() => import("@/components/site/NewsletterPreference"));
+function AfterSignIn() {
+  const [requested, setRequested] = useState(false);
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem("cm:newsletter-invite") === "1") {
+        sessionStorage.removeItem("cm:newsletter-invite");
+        setRequested(true);
+      }
+    } catch {
+      /* Optional preference. */
+    }
+  }, []);
+  return requested ? (
+    <Suspense fallback={null}>
+      <RedirectNewsletter />
+    </Suspense>
+  ) : null;
+}
 function RootComponent() {
   const { pricing } = Route.useLoaderData();
   const { queryClient } = Route.useRouteContext();
@@ -407,6 +428,15 @@ function RootComponent() {
   const publicPathname = useRouterState({
     select: (s) => s.location.publicHref.split(/[?#]/, 1)[0] || "/",
   });
+  useEffect(
+    () =>
+      observeCartVisit(
+        publicPathname,
+        Boolean(productIdFromPathname(languagePair(publicPathname)?.ro ?? publicPathname)),
+        sendCartVisit,
+      ),
+    [publicPathname],
+  );
   useEffect(() => listenGoogleConsent(), [publicPathname]);
   const isChrome = !pathname.startsWith("/admin") && pathname !== "/auth";
   const english = isEnglishStore();
@@ -436,6 +466,9 @@ function RootComponent() {
             {showStoreWidgets && <FloatingContacts />}
             {isChrome ? (
               <main id="continut-principal" tabIndex={-1} className="min-h-[60vh]">
+                {!isAccountPage && pathname !== "/comanda" && pathname !== "/cos" && (
+                  <AfterSignIn key={pathname} />
+                )}
                 <Outlet />
               </main>
             ) : (

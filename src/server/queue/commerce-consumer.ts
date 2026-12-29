@@ -1,4 +1,8 @@
-import { deliverOrderConfirmation } from "./order-email";
+import {
+  deliverOrderConfirmation,
+  isOrderEmailDestination,
+  type OrderEmailDestination,
+} from "./order-email";
 import {
   isScheduledMaintenanceMessage,
   processScheduledMaintenance,
@@ -58,11 +62,7 @@ type CommerceQueueMessage =
   | SeoScheduleMessage
   | {
       version: 7;
-      type:
-        | "marketplace.owner_email"
-        | "customer.confirmation"
-        | "customer.review"
-        | "customer.shipped";
+      type: OrderEmailDestination;
       orderId: string;
     }
   | { version: 7; type: "marketplace.invoice" | "invoice.automatic"; orderId: string }
@@ -339,13 +339,7 @@ export async function consumeCommerceEvents(batch: MessageBatch<unknown>, env: E
         } else if (work.type === "marketplace.invoice" && typeof work.orderId === "string") {
           const { processMarketplaceInvoice } = await import("../services/marketplace-invoices");
           await processMarketplaceInvoice(env as CommerceEnv, work.orderId);
-        } else if (
-          (work.type === "marketplace.owner_email" ||
-            work.type === "customer.confirmation" ||
-            work.type === "customer.review" ||
-            work.type === "customer.shipped") &&
-          typeof work.orderId === "string"
-        ) {
+        } else if (isOrderEmailDestination(work.type) && typeof work.orderId === "string") {
           const { deliverOrderEmail } = await import("./order-email");
           await deliverOrderEmail(env, work.orderId, work.type);
         } else if (work.type === "shipping.tracking" && typeof work.shipmentId === "string") {

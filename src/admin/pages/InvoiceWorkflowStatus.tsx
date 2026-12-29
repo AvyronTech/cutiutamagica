@@ -1,3 +1,4 @@
+import { useWorkspaceActive } from "@/admin/workspace-activity";
 import { useState } from "react";
 import { ChevronDown, Clock3, ReceiptText } from "lucide-react";
 import { orderMoment } from "@/admin/order-insights";
@@ -22,7 +23,9 @@ const label = (v: string | null) => (v ? (labels[v] ?? v) : "—");
 export default function InvoiceWorkflowStatus() {
   const load = useServerFn(getInvoiceWorkflowStatus);
   const [reviewOnly, setReviewOnly] = useState(false);
+  const queryActive = useWorkspaceActive();
   const query = useInfiniteQuery({
+    enabled: queryActive,
     queryKey: ["admin", "invoice-workflow", reviewOnly],
     initialPageParam: null as { issued: string; id: string } | null,
     queryFn: ({ pageParam }) => load({ data: { before: pageParam, reviewOnly } }),

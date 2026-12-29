@@ -449,7 +449,7 @@ export default function AccountVault() {
           <a className="text-cyan-200 underline" href="/admin/shipping">
             SmartShip și Easybox
           </a>
-          <a className="text-cyan-200 underline" href="/admin/financiar">
+          <a className="text-cyan-200 underline" href="/admin/financiar?tab=payments">
             Stripe și plăți
           </a>
         </div>

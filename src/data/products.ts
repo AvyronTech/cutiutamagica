@@ -21,6 +21,7 @@ export function productLimitedEdition(productId: string) {
 }
 
 export type Product = {
+  bundleRules?: import("@/lib/bundle-offers").BundleRule[];
   editorial?: ProductEditorial | null;
   dimensions?: string | null;
   discovery?: import("@/lib/product-discovery").ProductDiscovery | null;

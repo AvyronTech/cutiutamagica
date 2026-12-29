@@ -11,13 +11,28 @@ import {
   readNativeCalendar,
   readNativePostActivity,
 } from "@/server/services/native-social";
-import { storeCredential } from "@/server/services/growth-settings";
+import { missingSocialCredential } from "./social-connection";
+import { credentialStatuses, storeCredential } from "@/server/services/growth-settings";
 
 export const getNativeSocialCalendar = createServerFn({ method: "GET" })
   .middleware([requireAdminAuth])
   .handler(async ({ context }) => {
     assertPermission(context.admin, "marketing.read");
-    return readNativeCalendar(env.DB);
+    const [calendar, credentials] = await Promise.all([
+      readNativeCalendar(env.DB),
+      credentialStatuses(env),
+    ]);
+    const configured = new Set(
+      credentials.filter((item) => item.configured).map((item) => item.provider),
+    );
+    return {
+      ...calendar,
+      missing: {
+        facebook: missingSocialCredential("facebook", configured),
+        instagram: missingSocialCredential("instagram", configured),
+        threads: missingSocialCredential("threads", configured),
+      },
+    };
   });
 export const connectNativeSocial = createServerFn({ method: "POST" })
   .middleware([requireAdminAuth])
@@ -46,7 +61,7 @@ export const connectNativeSocial = createServerFn({ method: "POST" })
     await env.DB.batch(
       ids.map((id) =>
         env.DB.prepare(
-          "UPDATE social_api_connections SET status='setup_required',verified_at=NULL,error_code=NULL WHERE account_id=?",
+          "UPDATE social_api_connections SET status='setup_required',verified_at=NULL,expires_at=NULL,error_code=NULL WHERE account_id=?",
         ).bind(id),
       ),
     );

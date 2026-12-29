@@ -1,3 +1,10 @@
+import {
+  cartFilters,
+  cartDetails,
+  listCarts,
+  inspectContact,
+  recoveryConfiguration,
+} from "../services/cart-insights";
 import { checkoutSettingsSchema } from "@/lib/checkout-settings";
 import { credential, readSetting } from "../services/growth-settings";
 import { authenticateAdminRequest } from "@/lib/admin-auth";
@@ -48,13 +55,28 @@ export async function handleCartRecovery(
       });
     }
     if (path === "/api/v1/admin/cart-recovery") {
+      const view = url.searchParams.get("view");
+      const reveal = view === "contact" && request.method === "POST";
       const admin = await authenticateAdminRequest(
         request,
         env,
-        request.method === "GET" ? "integrations.read" : "integrations.write",
+        request.method === "GET" || reveal ? "integrations.read" : "integrations.write",
       );
       if (request.method !== "GET" && request.headers.get("origin") !== url.origin)
         return json({ error: { message: "Origine nepermisă." } }, 403);
+      if (reveal) {
+        if (!admin.permissions.includes("customers.read"))
+          return json({ error: { message: "Acces restricționat la datele clienților." } }, 403);
+        const { id, revision } = z
+          .object({ id: z.string().uuid(), revision: z.number().int().nonnegative() })
+          .strict()
+          .parse(await boundedJson(request, 512));
+        return json({ data: await inspectContact(env, id, admin.id, revision) });
+      }
+      if (request.method === "GET" && view === "detail") {
+        const id = z.string().uuid().parse(url.searchParams.get("id"));
+        return json({ data: await cartDetails(env, id, url.searchParams.get("archive") === "1") });
+      }
       if (request.method === "PUT") {
         const input = z
           .object({
@@ -96,6 +118,7 @@ export async function handleCartRecovery(
         const p = z
             .object({
               stage: z.number().int().min(1).max(3),
+              english: z.boolean().default(false),
               settings: recoverySettingsSchema.optional(),
             })
             .parse(await boundedJson(request, 32768)),
@@ -107,7 +130,7 @@ export async function handleCartRecovery(
             { error: { message: "Niciun produs disponibil pentru previzualizare." } },
             409,
           );
-        const draft = { customer: { name: "prieten drag" } },
+        const draft = { customer: { name: p.english ? "friend" : "prieten drag" } },
           selection = {
             items: [{ productId: product.slug, quantity: 1 }],
             catalog,
@@ -123,55 +146,72 @@ export async function handleCartRecovery(
             selection,
             "https://cutiutamagica.eu/cos",
             "https://cutiutamagica.eu/contact",
-            "Beneficiul apare doar după validarea marjei. Aceasta este o previzualizare, nu o ofertă emisă.",
+            p.english
+              ? "Preview only. No offer has been issued."
+              : "Beneficiul apare doar după validarea marjei. Aceasta este o previzualizare, nu o ofertă emisă.",
+            p.english,
           ),
         });
       }
       if (request.method !== "GET") return json({ error: { message: "Metodă nepermisă." } }, 405);
       const days = Math.max(1, Math.min(30, Number(url.searchParams.get("days")) || 30)),
         since = new Date(Date.now() - days * 86400_000).toISOString();
-      const [settings, version, totals, mail, products, stages, recent, daily] = await Promise.all([
-        recoverySettings(env.DB),
-        env.DB.prepare(
-          "SELECT version FROM operational_settings WHERE key='commerce.cart-recovery'",
-        ).first<{ version: number }>(),
-        env.DB.prepare(
-          "SELECT count(*) carts,SUM(CASE WHEN value_bani IS NULL THEN 1 ELSE 0 END) unvalued,COALESCE(sum(value_bani),0) abandonedValue FROM cart_abandonments WHERE abandoned_at>=?1",
-        )
-          .bind(since)
-          .first(),
-        env.DB.prepare(
-          `SELECT count(*) emails,SUM(CASE WHEN d.sent_at IS NOT NULL THEN 1 ELSE 0 END) sent,SUM(CASE WHEN d.clicked_at IS NOT NULL THEN 1 ELSE 0 END) clicked,
-    (SELECT count(DISTINCT o.id) FROM orders o JOIN cart_recovery_deliveries x ON x.converted_order_id=o.id WHERE x.clicked_at IS NOT NULL AND x.created_at>=?1 AND o.order_status!='cancelled' AND o.fulfillment_status!='returned' AND o.payment_status!='refunded' AND (o.payment_method_requested!='card' OR o.payment_status='paid')) recovered,
-    (SELECT COALESCE(sum(MAX(0,total_bani-refunded_bani)),0) FROM orders WHERE id IN(SELECT converted_order_id FROM cart_recovery_deliveries WHERE clicked_at IS NOT NULL AND created_at>=?1) AND order_status!='cancelled' AND fulfillment_status!='returned' AND payment_status!='refunded' AND (payment_method_requested!='card' OR payment_status='paid')) recoveredValue,
-    (SELECT COALESCE(sum(pr.discount_bani),0) FROM promotion_redemptions pr JOIN orders o ON o.id=pr.order_id WHERE pr.promotion_code_id IN(SELECT promotion_code_id FROM cart_recovery_deliveries WHERE created_at>=?1) AND pr.status IN('reserved','consumed') AND o.order_status!='cancelled' AND o.fulfillment_status!='returned' AND o.payment_status!='refunded' AND (o.payment_method_requested!='card' OR o.payment_status='paid')) incentiveCost
-    FROM cart_recovery_deliveries d WHERE d.created_at>=?1`,
-        )
-          .bind(since)
-          .first(),
-        env.DB.prepare(
-          "SELECT json_extract(j.value,'$.slug') slug,COALESCE((SELECT name FROM products WHERE slug=json_extract(j.value,'$.slug')),json_extract(j.value,'$.slug')) name,SUM(CAST(json_extract(j.value,'$.quantity') AS INTEGER)) quantity,COUNT(*) carts FROM cart_abandonments a JOIN json_each(a.products_json) j WHERE a.abandoned_at>=?1 GROUP BY slug ORDER BY carts DESC LIMIT 10",
-        )
-          .bind(since)
-          .all(),
-        env.DB.prepare(
-          "SELECT checkout_stage stage,count(*) carts,COALESCE(sum(value_bani),0) value FROM cart_abandonments WHERE abandoned_at>=?1 GROUP BY checkout_stage",
-        )
-          .bind(since)
-          .all(),
-        env.DB.prepare(
-          "SELECT id,stage,status,cart_value_bani,incentive_bani,sent_at,delivered_at,clicked_at,reason,created_at FROM cart_recovery_deliveries WHERE created_at>=?1 ORDER BY created_at DESC LIMIT 50",
-        )
-          .bind(since)
-          .all(),
-        env.DB.prepare(
-          "SELECT substr(abandoned_at,1,10) day,count(*) carts,COALESCE(sum(value_bani),0) value FROM cart_abandonments WHERE abandoned_at>=?1 GROUP BY day ORDER BY day",
-        )
-          .bind(since)
-          .all(),
-      ]);
+      if (view === "carts") {
+        const filter = cartFilters.parse(url.searchParams.get("filter") ?? "all");
+        const page = z.coerce
+          .number()
+          .int()
+          .min(1)
+          .max(100000)
+          .parse(url.searchParams.get("page") ?? 1);
+        return json({ data: await listCarts(env.DB, since, filter, page) });
+      }
+      const [settings, version, totals, mail, products, stages, recent, daily, configuration] =
+        await Promise.all([
+          recoverySettings(env.DB),
+          env.DB.prepare(
+            "SELECT version FROM operational_settings WHERE key='commerce.cart-recovery'",
+          ).first<{ version: number }>(),
+          env.DB.prepare(
+            "SELECT count(*) carts,SUM(CASE WHEN value_bani IS NULL THEN 1 ELSE 0 END) unvalued,COALESCE(sum(value_bani),0) abandonedValue FROM cart_abandonments WHERE abandoned_at>=?1",
+          )
+            .bind(since)
+            .first(),
+          env.DB.prepare(
+            `SELECT count(*) emails,SUM(CASE WHEN d.sent_at IS NOT NULL THEN 1 ELSE 0 END) sent,SUM(CASE WHEN d.clicked_at IS NOT NULL THEN 1 ELSE 0 END) clicked,
+    (SELECT count(DISTINCT o.id) FROM orders o JOIN cart_recovery_deliveries x ON x.converted_order_id=o.id WHERE x.clicked_at IS NOT NULL AND x.abandonment_id IN (SELECT id FROM cart_abandonments WHERE abandoned_at>=?1) AND o.order_status!='cancelled' AND o.fulfillment_status!='returned' AND o.payment_status!='refunded' AND (o.payment_method_requested!='card' OR o.payment_status='paid')) recovered,
+ (SELECT count(DISTINCT x.abandonment_id) FROM cart_recovery_deliveries x JOIN orders o ON o.id=x.converted_order_id JOIN cart_abandonments a ON a.id=x.abandonment_id WHERE a.abandoned_at>=?1 AND x.clicked_at IS NOT NULL AND o.order_status!='cancelled' AND o.fulfillment_status!='returned' AND o.payment_status!='refunded' AND (o.payment_method_requested!='card' OR o.payment_status='paid')) recoveredCarts,
+    (SELECT COALESCE(sum(MAX(0,total_bani-refunded_bani)),0) FROM orders WHERE id IN(SELECT converted_order_id FROM cart_recovery_deliveries WHERE clicked_at IS NOT NULL AND abandonment_id IN (SELECT id FROM cart_abandonments WHERE abandoned_at>=?1)) AND order_status!='cancelled' AND fulfillment_status!='returned' AND payment_status!='refunded' AND (payment_method_requested!='card' OR payment_status='paid')) recoveredValue,
+    (SELECT COALESCE(sum(pr.discount_bani),0) FROM promotion_redemptions pr JOIN orders o ON o.id=pr.order_id WHERE pr.promotion_code_id IN(SELECT promotion_code_id FROM cart_recovery_deliveries WHERE abandonment_id IN (SELECT id FROM cart_abandonments WHERE abandoned_at>=?1)) AND pr.status IN('reserved','consumed') AND o.order_status!='cancelled' AND o.fulfillment_status!='returned' AND o.payment_status!='refunded' AND (o.payment_method_requested!='card' OR o.payment_status='paid')) incentiveCost
+    FROM cart_recovery_deliveries d WHERE d.abandonment_id IN (SELECT id FROM cart_abandonments WHERE abandoned_at>=?1)`,
+          )
+            .bind(since)
+            .first(),
+          env.DB.prepare(
+            "SELECT json_extract(j.value,'$.slug') slug,COALESCE((SELECT name FROM products WHERE slug=json_extract(j.value,'$.slug')),json_extract(j.value,'$.slug')) name,SUM(CAST(json_extract(j.value,'$.quantity') AS INTEGER)) quantity,COUNT(*) carts FROM cart_abandonments a JOIN json_each(a.products_json) j WHERE a.abandoned_at>=?1 GROUP BY slug ORDER BY carts DESC LIMIT 10",
+          )
+            .bind(since)
+            .all(),
+          env.DB.prepare(
+            "SELECT checkout_stage stage,count(*) carts,COALESCE(sum(value_bani),0) value FROM cart_abandonments WHERE abandoned_at>=?1 GROUP BY checkout_stage",
+          )
+            .bind(since)
+            .all(),
+          env.DB.prepare(
+            "SELECT id,stage,status,cart_value_bani,incentive_bani,due_at,sent_at,delivered_at,clicked_at,reason,created_at FROM cart_recovery_deliveries WHERE created_at>=?1 ORDER BY created_at DESC LIMIT 50",
+          )
+            .bind(since)
+            .all(),
+          env.DB.prepare(
+            "SELECT substr(abandoned_at,1,10) day,count(*) carts,COALESCE(sum(value_bani),0) value FROM cart_abandonments WHERE abandoned_at>=?1 GROUP BY day ORDER BY day",
+          )
+            .bind(since)
+            .all(),
+          recoveryConfiguration(env),
+        ]);
       return json({
         data: {
+          configuration,
           readiness: {
             resend: !!(await credential(env, "resend")),
             signedWebhook: !!env.RESEND_WEBHOOK_SECRET,

@@ -7,6 +7,7 @@ import {
   saveConsent,
   subscribeConsent,
 } from "./cookie-consent";
+import { observeCartVisit, visitInteraction, cartVisitSummary } from "./cart-visit";
 import { trackGrowthEvent } from "./growth-events";
 import { metricoolPageviewUrl } from "./metricool-pageview";
 
@@ -163,4 +164,37 @@ describe("optional analytics consent", () => {
     expect(url.href).not.toContain("private");
     expect(url.href).not.toContain("secret");
   });
+});
+
+it("records only optional counts on public pages and clears the cart summary on withdrawal", () => {
+  const page = Object.assign(new EventTarget(), { hidden: false, cookie: "" });
+  vi.stubGlobal("document", page);
+  const send = vi.fn();
+  const leave = observeCartVisit("/produse", false, send);
+  visitInteraction("audio_play");
+  expect(cartVisitSummary()).toBeNull();
+  saveConsent({ necessary: true, experience: true, marketing: false });
+  visitInteraction("audio_play");
+  leave();
+  const closePrivate = observeCartVisit("/admin/cart-recovery", false, send);
+  visitInteraction("add_to_cart");
+  closePrivate();
+  const close = observeCartVisit("/produse", false, send);
+  page.hidden = true;
+  page.dispatchEvent(new Event("visibilitychange"));
+  expect(send).toHaveBeenCalledWith({
+    views: 2,
+    productViews: 0,
+    adds: 0,
+    plays: 1,
+    seconds: expect.any(Number),
+  });
+  const stored = session.getItem("cm_cart_visit_v1")!;
+  expect(stored).not.toContain("/produse");
+  expect(stored).not.toContain("/admin");
+  saveConsent({ necessary: true, experience: false, marketing: false });
+  expect(send).toHaveBeenLastCalledWith(null);
+  expect(session.getItem("cm_cart_visit_v1")).toBeNull();
+  expect(cartVisitSummary()).toBeNull();
+  close();
 });
