@@ -1,3 +1,6 @@
+import { useContext } from "react";
+import { AdminAccessContext } from "@/admin/access-context";
+import { useWorkspaceActive } from "@/admin/workspace-activity";
 import { ChannelMarginPanel } from "./OrderMargins";
 import DeliveryFailurePanel from "./DeliveryFailurePanel";
 import DeliveryMiniDashboard from "./DeliveryMiniDashboard";
@@ -30,6 +33,7 @@ export default function Financiar({
   currency: string;
   onChange: (value: { days: AnalyticsDays; currency: string }) => void;
 }) {
+  const permissions = useContext(AdminAccessContext);
   const fetchStatistics = useServerFn(getAnalyticsOverview);
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["admin", "analytics", days],
@@ -86,14 +90,6 @@ export default function Financiar({
 
   return (
     <div className="space-y-3 md:space-y-4">
-      <div>
-        <h1 className="text-xl font-bold text-white md:text-2xl">Financiar</h1>
-        <p className="mt-1 text-xs text-slate-400 md:text-sm">
-          Valori operaționale din D1. Acest ecran nu înlocuiește contabilitatea sau raportarea
-          fiscală.
-        </p>
-      </div>
-
       {isError && (
         <div
           role="alert"
@@ -205,7 +201,9 @@ export default function Financiar({
           </div>
         </>
       )}
-      <ChannelMarginPanel days={days} currency={currency} />
+      {permissions.includes("dashboard.read") && (
+        <ChannelMarginPanel days={days} currency={currency} />
+      )}
       <DeliveryMiniDashboard finance days={days} />
       {showReport && (
         <>
@@ -287,7 +285,9 @@ export default function Financiar({
           </section>
         </>
       )}
-      <DeliveryFailurePanel />
+      {permissions.includes("orders.read") && permissions.includes("operations.read") && (
+        <DeliveryFailurePanel />
+      )}
     </div>
   );
 }

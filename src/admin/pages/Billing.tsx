@@ -1,3 +1,4 @@
+import { useWorkspaceActive } from "@/admin/workspace-activity";
 import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -12,12 +13,9 @@ import {
 import { OblioSetup } from "@/admin/pages/CheckoutConnections";
 import { ProviderSetupGuide } from "@/admin/pages/ProviderSetupGuide";
 import type { CheckoutSettings } from "@/lib/checkout-settings";
-import BillingActivity from "./BillingActivity";
-import CourierActivity from "./CourierActivity";
 import InvoiceArchive from "./InvoiceArchive";
 import DispatchNoticePanel from "./DispatchNoticePanel";
 import InvoiceWorkflowStatus from "./InvoiceWorkflowStatus";
-import DeliveryFailurePanel from "./DeliveryFailurePanel";
 
 const inputClass =
   "w-full rounded-lg border border-[#334155] bg-[#0b1526] px-3 py-2.5 text-sm text-slate-100 focus:border-cyan-400/60 focus:outline-none";
@@ -27,12 +25,8 @@ const money = (value: number, currency: string) =>
 export default function Billing() {
   return (
     <div className="space-y-3 md:space-y-4">
-      <h1 className="text-xl font-semibold text-white sm:text-2xl">Facturare</h1>
-      <BillingActivity />
       <InvoiceWorkflowStatus />
       <DispatchNoticePanel />
-      <DeliveryFailurePanel />
-      <CourierActivity billing />
       <BillingWorkflow />
     </div>
   );
@@ -45,12 +39,16 @@ function BillingWorkflow() {
   const saveEntity = useServerFn(saveLegalEntity);
   const saveSeries = useServerFn(saveInvoiceSeries);
   const issueInvoiceAction = useServerFn(issueInvoice);
+  const queryActive = useWorkspaceActive();
   const query = useQuery({
+    enabled: queryActive,
     queryKey: ["admin", "commerce-operations"],
     queryFn: () => load(),
     staleTime: 15_000,
   });
+  const checkoutQueryActive = queryActive;
   const checkoutQuery = useQuery({
+    enabled: checkoutQueryActive,
     queryKey: ["admin", "checkout-settings"],
     queryFn: async () => {
       const response = await fetch("/api/v1/admin/checkout-settings");
@@ -85,9 +83,9 @@ function BillingWorkflow() {
   });
   useEffect(() => {
     const id = window.location.hash.slice(1);
-    if (/^invoice-order-[\w-]+$/.test(id))
+    if (queryActive && /^invoice-order-[\w-]+$/.test(id))
       document.getElementById(id)?.scrollIntoView({ block: "center" });
-  }, [query.data]);
+  }, [query.data, queryActive]);
 
   if (query.isError && !query.data)
     return (

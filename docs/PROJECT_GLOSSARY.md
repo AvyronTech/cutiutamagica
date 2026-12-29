@@ -43,7 +43,8 @@ Folosește forma din coloana „În interfață” pentru texte adresate clientu
 ## Spații administrative comune
 
 - **Identificare, etichetare și coduri QR**: SKU, GTIN, recepții, loturi, etichete și QR de produs/comandă, în două file ale aceleiași secțiuni.
-- **Rețele sociale și postări**: conturile oficiale, rezultate, ciorne, aprobări și propuneri de relații; aceeași identitate și același flux de aprobare.
+- **Financiar și facturare** reunește Sinteză, Încasări, Facturi și SPV și Configurare plăți. Vizibilitatea filelor depinde de drepturile de acces.
+- **Rețele sociale și postări** reunește conturile oficiale, rapoartele Metricool, calendarul, ciornele, aprobările și propunerile de relații. Accesul direct verificat și ultimul import reușit sunt indicatori separați.
 - **Stocuri și aprovizionare**: disponibilitate/depozite și cercetarea surselor pentru produsul selectat; recepția continuă în identificare.
 - **Cutiuțe Personalizate**: denumirea administrativă a cererilor, designului și producției de cutiuțe personalizate.
 

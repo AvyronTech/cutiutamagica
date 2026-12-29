@@ -1,3 +1,4 @@
+import { useWorkspaceActive } from "@/admin/workspace-activity";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -153,7 +154,9 @@ function IncidentForm({ row }: { row: Incident }) {
 export default function DeliveryFailurePanel({ orderId }: { orderId?: string }) {
   const load = useServerFn(getDeliveryFailures);
   const [days, setDays] = useState<7 | 30 | 90>(30);
+  const queryActive = useWorkspaceActive();
   const query = useQuery({
+    enabled: queryActive,
     queryKey: ["admin", "delivery-failures", days, orderId],
     queryFn: () => load({ data: { days, orderId } }),
     staleTime: 15_000,

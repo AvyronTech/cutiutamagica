@@ -1,3 +1,4 @@
+import { useWorkspaceActive } from "@/admin/workspace-activity";
 import { useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -32,7 +33,9 @@ const input = "mt-1 w-full rounded-lg border border-slate-600 bg-slate-950 p-2 t
 export function CheckoutConnections() {
   const [busy, setBusy] = useState(false);
   const url = "/api/v1/admin/checkout-settings";
+  const queryActive = useWorkspaceActive();
   const query = useQuery({
+    enabled: queryActive,
     queryKey: ["admin", "checkout-settings"],
     refetchInterval: 30_000,
     refetchIntervalInBackground: false,
@@ -255,7 +258,9 @@ export function CheckoutConnections() {
 export function OblioSetup() {
   const [busy, setBusy] = useState(false);
   const url = "/api/v1/admin/checkout-settings";
+  const queryActive = useWorkspaceActive();
   const query = useQuery({
+    enabled: queryActive,
     queryKey: ["admin", "checkout-settings"],
     queryFn: async () => {
       const response = await fetch(url);

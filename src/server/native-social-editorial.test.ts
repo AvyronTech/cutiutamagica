@@ -3,7 +3,15 @@ import { DatabaseSync } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { nativeSocialDraftSchema } from "@/lib/native-social-contracts";
-import { createNativeSocialDraft, processNativeSocial } from "./services/native-social";
+import {
+  createNativeSocialDraft,
+  processNativeSocial,
+  enqueueNativeCalendarSync,
+  processNativeCalendarSync,
+  inspectNativeConnection,
+  readNativeCalendar,
+  syncNativeCalendar,
+} from "./services/native-social";
 import { recordApprovalDecision } from "./services/approval-orchestrator";
 import { publishedJournal, saveJournalArticle } from "./services/journal-editorial";
 import { journalCtaHref, journalCtaProblem } from "@/features/journal/cta";
@@ -112,6 +120,98 @@ async function approve(
   });
 }
 describe("Native social editorial", { timeout: 30_000 }, () => {
+  it("does not schedule expired connections or attempt a delayed import", async () => {
+    const { db, sql } = database();
+    const sendBatch = vi.fn();
+    const env = { ...fakeEnv(db), COMMERCE_EVENTS: { sendBatch } } as unknown as CommerceEnv;
+    sql.exec(
+      "UPDATE social_api_connections SET expires_at='2001-01-01T00:00:00.000Z' WHERE account_id='social_facebook_page'",
+    );
+    const request = vi.fn();
+    vi.stubGlobal("fetch", request);
+    await enqueueNativeCalendarSync(env);
+    await processNativeCalendarSync(env, "facebook");
+    expect(sendBatch).not.toHaveBeenCalled();
+    expect(request).not.toHaveBeenCalled();
+    sql.exec(
+      "UPDATE social_api_connections SET expires_at=NULL WHERE account_id='social_facebook_page'",
+    );
+    await enqueueNativeCalendarSync(env);
+    expect(sendBatch).toHaveBeenCalledWith([
+      expect.objectContaining({ body: expect.objectContaining({ channel: "facebook" }) }),
+    ]);
+  });
+  it("does not treat a Metricool record as direct access when a credential is absent", async () => {
+    const { db, actor } = database();
+    const env = fakeEnv(db);
+    delete env.META_SOCIAL_PAGE_TOKEN;
+    const request = vi.fn();
+    vi.stubGlobal("fetch", request);
+    const result = await inspectNativeConnection(env, "facebook", actor);
+    expect(result).toMatchObject({ connected: false, error: "token_missing" });
+    expect(request).not.toHaveBeenCalled();
+    expect(
+      (await readNativeCalendar(db)).accounts.find((a) => a.provider === "facebook"),
+    ).toMatchObject({ status: "degraded", lastSyncedAt: null });
+  });
+  it("keeps verification separate from calendar imports, skips old posts and preserves successful imports on failure", async () => {
+    const { db, sql, actor } = database();
+    const env = fakeEnv(db);
+    let broken = false;
+    const responses = vi.fn(async (url: URL, init: RequestInit) => {
+      expect(init.method).toBe("GET");
+      if (url.pathname.endsWith("/me")) return Response.json({ id: "1154774271054604" });
+      if (url.pathname.endsWith("/debug_token"))
+        return Response.json({
+          data: {
+            is_valid: true,
+            scopes: ["pages_manage_posts", "pages_show_list", "pages_read_engagement"],
+          },
+        });
+      if (url.pathname.endsWith("/published_posts"))
+        return Response.json(
+          broken
+            ? {}
+            : {
+                data: [
+                  { id: "123", message: "Demo", created_time: new Date().toISOString() },
+                  { id: "124", created_time: "2020-01-01T00:00:00Z" },
+                ],
+              },
+        );
+      if (url.pathname.endsWith("/scheduled_posts")) return Response.json({ data: [] });
+      throw new Error("Unexpected request");
+    });
+    vi.stubGlobal("fetch", responses);
+    expect((await inspectNativeConnection(env, "facebook", actor)).connected).toBe(true);
+    const connection = () =>
+      sql
+        .prepare(
+          "SELECT last_synced_at,error_code FROM social_api_connections WHERE account_id='social_facebook_page'",
+        )
+        .get();
+    expect(connection()?.last_synced_at).toBeNull();
+    for (let i = 0; i < 2; i++)
+      expect(await syncNativeCalendar(env, "facebook", actor)).toEqual({
+        published: 1,
+        scheduled: 0,
+      });
+    const last = connection()?.last_synced_at;
+    expect(last).toBeTruthy();
+    expect(
+      sql
+        .prepare("SELECT COUNT(*) AS n FROM social_posts WHERE external_post_id IN ('123','124')")
+        .get()?.n,
+    ).toBe(1);
+    broken = true;
+    await expect(syncNativeCalendar(env, "facebook", actor)).rejects.toThrow(
+      "provider_response_unreadable",
+    );
+    expect(connection()).toMatchObject({
+      last_synced_at: last,
+      error_code: "provider_response_unreadable",
+    });
+  });
   it("rejects unsafe and unsupported placements", () => {
     const example = draft();
     expect(

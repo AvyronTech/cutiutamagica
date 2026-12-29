@@ -1,4 +1,5 @@
-import { defaultReportDays } from "@/admin/admin-preferences";
+import { useWorkspaceActive } from "@/admin/workspace-activity";
+import type { AnalyticsDays } from "@/lib/analytics-report";
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -71,14 +72,23 @@ const qty = (n: number) => formatCount(n) + (n === 1 ? " comandă" : " comenzi")
 type Metric = keyof BillingAmounts;
 type Range = { days: number; endDay?: string };
 
-export default function BillingActivity() {
+export default function BillingActivity({
+  days,
+  currency,
+  onChange,
+}: {
+  days: AnalyticsDays;
+  currency: string;
+  onChange: (input: { days: AnalyticsDays; currency: string }) => void;
+}) {
   const load = useServerFn(getAdminBillingActivity);
-  const [range, setRange] = useState<Range>(() => ({ days: defaultReportDays() }));
+  const [custom, setCustom] = useState<Range | null>(null);
+  const range = custom ?? { days };
   const [editing, setEditing] = useState(false);
   const [channel, setChannel] = useState("all");
   const [route, setRoute] = useState<PaymentRoute | "all">("all");
   const [metric, setMetric] = useState<Metric>("ordered");
-  const [currency, setCurrency] = useState("RON");
+
   const [cumulative, setCumulative] = useState(false);
   const [overlay, setOverlay] = useState(true);
   const today = utcDay(Date.now());
@@ -86,7 +96,9 @@ export default function BillingActivity() {
   const [to, setTo] = useState(today);
   const duration = 1 + (Date.parse(to) - Date.parse(from)) / billingDayMs;
   const valid = duration >= 1 && duration <= 90 && from >= "2000-01-01" && to <= today;
+  const queryActive = useWorkspaceActive();
   const query = useQuery({
+    enabled: queryActive,
     queryKey: ["admin", "billing-activity", range, today],
     queryFn: () => load({ data: range }),
     staleTime: 45_000,
@@ -94,12 +106,14 @@ export default function BillingActivity() {
   const data = query.data;
   const codes = [
     ...new Set([
+      "RON",
+      "EUR",
+      currency,
       ...(data?.rows ?? []).map((r) => r.currency),
       ...(data?.transfers ?? []).map((r) => r.currency),
     ]),
   ].sort();
-  if (!codes.length) codes.push("RON");
-  const code = codes.includes(currency) ? currency : codes[0];
+  const code = currency;
   const report = useMemo(
     () =>
       data
@@ -113,7 +127,8 @@ export default function BillingActivity() {
   };
   const clear = () => selectChannel("all");
   const apply = (next: Range) => {
-    setRange(next);
+    setCustom(next.endDay ? next : null);
+    if (!next.endDay) onChange({ days: next.days as AnalyticsDays, currency });
     setEditing(false);
     if (channel !== "all" && !["website", "emag", "trendyol"].includes(channel)) clear();
   };
@@ -173,6 +188,7 @@ export default function BillingActivity() {
         <div>
           <h2 className="text-lg font-semibold text-white">Comenzi și încasări</h2>
           <p className="mt-1 text-xs text-slate-400">
+            {custom && "Interval propriu · "}
             {data
               ? formatDay(data.period.startDay) + " – " + formatDay(data.period.endDay) + " · UTC"
               : "După data comenzii"}
@@ -213,7 +229,7 @@ export default function BillingActivity() {
             className={control}
             value={code}
             onChange={(e) => {
-              setCurrency(e.target.value);
+              onChange({ days, currency: e.target.value });
               clear();
             }}
           >

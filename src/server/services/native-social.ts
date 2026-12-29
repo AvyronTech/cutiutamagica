@@ -182,14 +182,8 @@ export async function inspectNativeConnection(
         : ["post", "story", "reel", "video", "carousel"];
     await env.DB.batch([
       env.DB.prepare(
-        "UPDATE social_accounts SET external_account_id=?,capabilities_json=?,status='active',last_synced_at=?,updated_at=? WHERE id=?",
-      ).bind(
-        account.accountId,
-        JSON.stringify(formats),
-        now,
-        now,
-        officialSocial[channel].accountId,
-      ),
+        "UPDATE social_accounts SET external_account_id=?,capabilities_json=?,status='active',updated_at=? WHERE id=?",
+      ).bind(account.accountId, JSON.stringify(formats), now, officialSocial[channel].accountId),
       env.DB.prepare(
         "UPDATE social_api_connections SET status='active',verified_at=?,expires_at=?,error_code=NULL,scopes_json=?,app_id=? WHERE account_id=?",
       ).bind(
@@ -658,6 +652,23 @@ export async function syncNativeCalendar(
   channel: NativeChannel,
   actor: string | null,
 ) {
+  try {
+    return await importCalendarEntries(env, channel, actor);
+  } catch (error) {
+    const code = error instanceof SocialProviderError ? error.code : "calendar_sync_failed";
+    await env.DB.prepare(
+      "UPDATE social_api_connections SET error_code=? WHERE account_id=? AND status='active'",
+    )
+      .bind(code, officialSocial[channel].accountId)
+      .run();
+    throw error;
+  }
+}
+async function importCalendarEntries(
+  env: CommerceEnv,
+  channel: NativeChannel,
+  actor: string | null,
+) {
   const connection = await verifyConnection(env, channel);
   const account = await env.DB.prepare(
     "SELECT c.status,a.external_account_id AS id FROM social_accounts a JOIN social_api_connections c ON c.account_id=a.id WHERE a.id=?",
@@ -677,7 +688,8 @@ export async function syncNativeCalendar(
     fields,
     limit: "25",
   });
-  const entries = Array.isArray(data.data) ? data.data : [];
+  if (!Array.isArray(data.data)) throw new SocialProviderError("provider_response_unreadable");
+  const entries = data.data;
   const schedules =
     channel === "facebook"
       ? await graph(channel, connection.token, `${external}/scheduled_posts`, {
@@ -685,8 +697,11 @@ export async function syncNativeCalendar(
           limit: "25",
         })
       : null;
+  if (schedules && !Array.isArray(schedules.data))
+    throw new SocialProviderError("provider_response_unreadable");
   const scheduled = Array.isArray(schedules?.data) ? schedules.data : [];
   const now = new Date().toISOString();
+  const counts = { published: 0, scheduled: 0 };
   const statements: D1PreparedStatement[] = [];
   for (const [items, state] of [
     [entries, "published"],
@@ -708,6 +723,7 @@ export async function syncNativeCalendar(
       const date = new Date(timestamp).toISOString();
       const caption = String(entry.caption ?? entry.message ?? entry.text ?? "").slice(0, 8000);
       if (state === "published" && timestamp < Date.now() - 30 * 86_400_000) continue;
+      counts[state]++;
       const local = `social_remote_${channel}_${remote}`;
       const permalink = String(entry.permalink ?? entry.permalink_url ?? "");
       const mediaType = String(entry.media_type ?? "");
@@ -771,7 +787,7 @@ export async function syncNativeCalendar(
     ).bind(now, officialSocial[channel].accountId),
     activity(env.DB, actor, "social.native_calendar_import", channel, now),
   ]);
-  return { published: entries.length, scheduled: scheduled.length };
+  return counts;
 }
 
 export async function readNativeCalendar(db: D1Database) {
@@ -817,7 +833,7 @@ export async function readNativeCalendar(db: D1Database) {
 export async function enqueueNativeCalendarSync(env: CommerceEnv) {
   const threshold = new Date(Date.now() - 24 * 3600_000).toISOString();
   const rows = await env.DB.prepare(
-    `SELECT a.provider AS channel FROM social_api_connections c JOIN social_accounts a ON a.id=c.account_id WHERE c.status='active' AND (c.sync_attempt_at IS NULL OR c.sync_attempt_at<?) AND (c.last_synced_at IS NULL OR c.last_synced_at<?) LIMIT 3`,
+    `SELECT a.provider AS channel FROM social_api_connections c JOIN social_accounts a ON a.id=c.account_id WHERE c.status='active' AND (c.expires_at IS NULL OR c.expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')) AND (c.sync_attempt_at IS NULL OR c.sync_attempt_at<?) AND (c.last_synced_at IS NULL OR c.last_synced_at<?) LIMIT 3`,
   )
     .bind(threshold, threshold)
     .all<{ channel: NativeChannel }>();
@@ -835,18 +851,15 @@ export async function processNativeCalendarSync(env: CommerceEnv, channel: Nativ
     threshold = new Date(Date.now() - 24 * 3600_000).toISOString();
   const account = officialSocial[channel].accountId;
   const claim = await env.DB.prepare(
-    "UPDATE social_api_connections SET sync_attempt_at=? WHERE account_id=? AND status='active' AND (sync_attempt_at IS NULL OR sync_attempt_at<?) AND (last_synced_at IS NULL OR last_synced_at<?)",
+    "UPDATE social_api_connections SET sync_attempt_at=? WHERE account_id=? AND status='active' AND (expires_at IS NULL OR expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')) AND (sync_attempt_at IS NULL OR sync_attempt_at<?) AND (last_synced_at IS NULL OR last_synced_at<?)",
   )
     .bind(now, account, threshold, threshold)
     .run();
   if (!claim.meta.changes) return;
   try {
     await syncNativeCalendar(env, channel, null);
-  } catch (error) {
-    const code = error instanceof SocialProviderError ? error.code : "calendar_sync_failed";
-    await env.DB.prepare("UPDATE social_api_connections SET error_code=? WHERE account_id=?")
-      .bind(code, account)
-      .run();
+  } catch {
+    // The failed attempt is recorded by syncNativeCalendar. Keep the existing daily retry window.
   }
 }
 

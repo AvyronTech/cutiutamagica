@@ -1,3 +1,4 @@
+import { useWorkspaceActive } from "@/admin/workspace-activity";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -8,7 +9,9 @@ export default function DispatchNoticePanel({ orderId }: { orderId?: string }) {
   const load = useServerFn(getDispatchNotices);
   const open = useServerFn(openDispatchNotice);
   const [opening, setOpening] = useState<string | null>(null);
+  const queryActive = useWorkspaceActive();
   const query = useQuery({
+    enabled: queryActive,
     queryKey: ["admin", "dispatch-notices", orderId],
     queryFn: () => load({ data: { orderId } }),
     staleTime: 0,
