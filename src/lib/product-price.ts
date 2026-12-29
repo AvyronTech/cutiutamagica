@@ -23,7 +23,7 @@ export type QuantityPromotion = { unitPrice: number; minQuantity: number };
 
 /** Preview only. Checkout revalidates the current catalog and eligible cart quantity. */
 export function productSelectionPrice(
-  product: Pick<Product, "price" | "originalPrice">,
+  product: Pick<Product, "price" | "originalPrice"> & Partial<Pick<Product, "bundleRules" | "id">>,
   quantity = 1,
   promotion?: QuantityPromotion | null,
   bundleEligible = true,
@@ -38,7 +38,14 @@ export function productSelectionPrice(
     qty >= promotion.minQuantity
       ? Math.round(promotion.unitPrice * 100)
       : baseUnit;
-  const bundle = magicBundlePrice(baseUnit, qty, promoUnit, bundleEligible);
+  const bundle = magicBundlePrice(
+    baseUnit,
+    qty,
+    promoUnit,
+    bundleEligible,
+    product.bundleRules,
+    product.id,
+  );
   const unitBani = bundle.unitBani;
   const currentBani = unitBani * qty;
   const referenceBani = referencePriceBani(product) * qty;

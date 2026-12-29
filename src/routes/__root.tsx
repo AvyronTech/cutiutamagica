@@ -398,6 +398,25 @@ function storefrontBackFallback(pathname: string) {
   return { fallbackTo: "/", fallbackLabel: "Înapoi acasă" };
 }
 
+const RedirectNewsletter = lazy(() => import("@/components/site/NewsletterPreference"));
+function AfterSignIn() {
+  const [requested, setRequested] = useState(false);
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem("cm:newsletter-invite") === "1") {
+        sessionStorage.removeItem("cm:newsletter-invite");
+        setRequested(true);
+      }
+    } catch {
+      /* Optional preference. */
+    }
+  }, []);
+  return requested ? (
+    <Suspense fallback={null}>
+      <RedirectNewsletter />
+    </Suspense>
+  ) : null;
+}
 function RootComponent() {
   const { pricing } = Route.useLoaderData();
   const { queryClient } = Route.useRouteContext();
@@ -436,6 +455,9 @@ function RootComponent() {
             {showStoreWidgets && <FloatingContacts />}
             {isChrome ? (
               <main id="continut-principal" tabIndex={-1} className="min-h-[60vh]">
+                {!isAccountPage && pathname !== "/comanda" && pathname !== "/cos" && (
+                  <AfterSignIn key={pathname} />
+                )}
                 <Outlet />
               </main>
             ) : (

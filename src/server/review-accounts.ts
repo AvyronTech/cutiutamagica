@@ -1,3 +1,5 @@
+import { preferenceAction } from "@/lib/newsletter";
+import { savePreference, newsletterPreference } from "./services/newsletter";
 import { enqueueOrderEmails } from "@/server/queue/order-email";
 import { reviewFailure } from "./review-error";
 import { safeErrorMetadata } from "./security/logging";
@@ -927,6 +929,28 @@ export async function handleReviewAccount(request: Request, env: Env): Promise<R
       return await startFacebookOAuth(request, customerEnv);
     if (path === facebookCallback && request.method === "GET")
       return await finishFacebookOAuth(request, customerEnv);
+    if (path === "/api/v1/reviewer/newsletter") {
+      if (request.method !== "GET" && request.method !== "POST")
+        throw reviewFailure("Metodă nepermisă.", 405);
+      if (request.method === "POST") sameOrigin(request);
+      const account = await currentReviewer(request, env);
+      if (!account) throw reviewFailure("Conectează-te pentru a gestiona newsletterul.", 401);
+      if (request.method === "GET")
+        return reviewJson({ data: await newsletterPreference(env.DB, account.id) });
+      const parsed = preferenceAction.safeParse(await boundedJson(request, 2000));
+      if (!parsed.success || parsed.data.accountId !== account.id)
+        throw reviewFailure("Verifică sesiunea contului.", 400);
+      await reviewRate(env, ["newsletter:" + account.id], 30);
+      return reviewJson({
+        data: await savePreference(
+          env.DB,
+          account.id,
+          parsed.data.action,
+          parsed.data.revision,
+          await digest(account.email.trim().toLowerCase()),
+        ),
+      });
+    }
     if (path === "/api/v1/reviewer" && request.method === "GET")
       return reviewJson({ data: await currentReviewer(request, env) });
     if (request.method !== "POST") throw reviewFailure("Metodă nepermisă.", 405);

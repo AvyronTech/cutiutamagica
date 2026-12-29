@@ -8,13 +8,15 @@ export const getStorePricing = createServerFn({ method: "GET" }).handler(() =>
       { localMediaPreview },
       { readCartFragrance },
       { readExtraMagic },
+      { activeBundles },
     ] = await Promise.all([
       import("@/server/db/catalog.repository"),
       import("@/server/media-policy"),
       import("@/server/services/cart-fragrance"),
       import("@/server/services/cart-extra-magic"),
+      import("@/server/services/bundle-offers"),
     ]);
-    const [catalog, promotion, fragrance, extras] = await Promise.all([
+    const [catalog, promotion, fragrance, extras, bundles] = await Promise.all([
       listStorefrontCatalog(env.DB, localMediaPreview(env)),
       env.DB.prepare(
         `SELECT p.value,CAST(pr.value_json AS INTEGER) AS min_quantity FROM promotions p
@@ -25,9 +27,11 @@ export const getStorePricing = createServerFn({ method: "GET" }).handler(() =>
       ).first<{ value: number; min_quantity: number }>(),
       readCartFragrance(env.DB),
       readExtraMagic(env.DB),
+      activeBundles(env.DB),
     ]);
     return {
       catalog,
+      bundles,
       extras: extras.map(({ id, name, price, physical, available, stock, bodies }) => ({
         id,
         name,

@@ -163,3 +163,31 @@ it("keeps individual greeting card designs when merging lines and dropping remov
     ]),
   );
 });
+it("checks per-model fixed, exact and percent prices without stacking or free units", async () => {
+  const { defaultBundles, bundleRule, bundleState, bucharestDay } = await import("./bundle-offers");
+  const rule = bundleRule.parse({
+    ...defaultBundles[0],
+    id: crypto.randomUUID(),
+    product: "kitten",
+    type: "unit",
+    value: 7000,
+    start: "2026-03-29",
+    end: "2026-03-30",
+  });
+  expect(bucharestDay(new Date("2026-03-28T22:30:00Z"))).toBe(rule.start);
+  expect(bundleState(rule, "2026-03-30")).toBe("Activă");
+  expect(bundleState(rule, "2026-03-31")).toBe("Expirată");
+  expect(bundleState(rule, "2026-03-28")).toBe("Programată");
+  expect(magicBundlePrice(11900, 3, null, true, [...defaultBundles, rule], "kitten").unitBani).toBe(
+    7000,
+  );
+  expect(
+    magicBundlePrice(11900, 3, null, true, [...defaultBundles, rule], "sunshine").unitBani,
+  ).toBe(10115);
+  expect(magicBundlePrice(11900, 3, null, false, [rule], "kitten").unitBani).toBe(11900);
+  expect(
+    magicBundlePrice(11900, 3, null, true, [{ ...rule, type: "fixed", value: 11900 }], "kitten")
+      .unitBani,
+  ).toBe(11900);
+  expect(bundleRule.safeParse({ ...rule, type: "percent", value: 100 }).success).toBe(false);
+});

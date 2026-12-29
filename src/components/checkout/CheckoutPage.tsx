@@ -1951,7 +1951,7 @@ export function CheckoutPage({ workshop }: { workshop?: WorkshopCheckout } = {})
                 {totals.discount > 0 && (
                   <div className="flex justify-between text-emerald-700 dark:text-emerald-300">
                     <span>
-                      {totals.bundleDiscount > 0 ? "Magic Duo / Magic Trio" : "Ofertă de cantitate"}
+                      {totals.bundleDiscount > 0 ? totals.bundleLabel : "Ofertă de cantitate"}
                     </span>
                     <span>−{money(totals.discount)}</span>
                   </div>

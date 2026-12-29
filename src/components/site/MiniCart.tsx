@@ -255,7 +255,7 @@ export function MiniCart({
                   <div className="mb-2 flex items-center justify-between text-sm text-emerald-800">
                     <span>
                       {totals.bundleDiscount > 0
-                        ? "Magic Duo / Magic Trio"
+                        ? totals.bundleLabel
                         : storeText("Ofertă de cantitate")}
                     </span>
                     <span>−{money(Math.round(totals.discount * 100))}</span>

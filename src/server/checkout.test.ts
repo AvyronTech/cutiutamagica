@@ -5980,3 +5980,132 @@ describe("operational order margin and attention", () => {
     expect((await searchAdminOrders(env.DB, filters)).orders).toHaveLength(0);
   });
 });
+
+describe("Dashboard offers and newsletter", () => {
+  it("propagates same-model offers to quotes, placement and audit with optimistic locking", async () => {
+    const { writeBundle, activeBundles } = await import("./services/bundle-offers");
+    const { defaultBundles } = await import("@/lib/bundle-offers");
+    const body = input();
+    body.items[0].quantity = 2;
+    const rule = { ...defaultBundles[0], value: 20, product: "hp-keeper", name: "Duo atelier" };
+    expect(await checkoutSubtotal(env.DB, body.items)).toBe(25020);
+    await expect(
+      writeBundle(env.DB, "test-admin", {
+        rule: { ...rule, type: "fixed", value: 13900 },
+        version: 0,
+      }),
+    ).rejects.toThrow("preț pozitiv");
+    await expect(
+      writeBundle(env.DB, "test-admin", { rule: { ...rule, product: "fairy" }, version: 0 }),
+    ).rejects.toThrow("model activ");
+    await writeBundle(env.DB, "test-admin", { rule, version: 0 });
+    await expect(writeBundle(env.DB, "test-admin", { rule, version: 0 })).rejects.toThrow(
+      "modificate",
+    );
+    expect(await checkoutSubtotal(env.DB, body.items)).toBe(22240);
+    await createWebsiteOrder(env.DB, body);
+    expect(
+      sqlite
+        .prepare(
+          "SELECT line_total_bani total,json_extract(personalization_json,'$.magicCart.bundleName') name FROM order_items LIMIT 1",
+        )
+        .get(),
+    ).toMatchObject({ total: 22240, name: rule.name });
+    await writeBundle(env.DB, "test-admin", { rule: { ...rule, enabled: false }, version: 1 });
+    expect(await checkoutSubtotal(env.DB, body.items)).toBe(27800);
+    await writeBundle(env.DB, "test-admin", {
+      rule: { ...rule, id: crypto.randomUUID(), name: "Special", type: "fixed", value: 1234 },
+      version: 2,
+    });
+    expect(await checkoutSubtotal(env.DB, body.items)).toBe(25332);
+    expect(await activeBundles(env.DB)).toHaveLength(2);
+    expect(
+      sqlite.prepare("SELECT count(*) n FROM audit_log WHERE entity_type='bundle_offer'").get()?.n,
+    ).toBe(3);
+  });
+  it("keeps authenticated decisions separate, repeat-safe, revocable and searchable", async () => {
+    const { handleReviewAccount, ensureCommerceCustomer } = await import("./review-accounts");
+    const { subscribers } = await import("./services/newsletter");
+    const account = { id: "account-member", email: "test@example.test", displayName: "Ana Test" };
+    sqlite.exec(
+      "INSERT INTO review_accounts(id,email,display_name,password_hash,password_salt) VALUES('account-member','test@example.test','Ana Test','unused','unused')",
+    );
+    await ensureCommerceCustomer(env as Env, account);
+    const token = "a".repeat(64);
+    sqlite
+      .prepare(
+        "INSERT INTO review_sessions(token_hash,account_id,expires_at) VALUES(?,'account-member',?)",
+      )
+      .run(await digest(token), Math.floor(Date.now() / 1000) + 3600);
+    const path = "/api/v1/reviewer/newsletter";
+    const call = async (body?: unknown) => {
+      const r = request(path, body, body ? "POST" : "GET");
+      r.headers.set("cookie", "cm_reviewer=" + token);
+      const response = await handleReviewAccount(r, env as Env);
+      return {
+        code: response!.status,
+        ...((await response!.json()) as { data: import("@/lib/newsletter").Preference }),
+      };
+    };
+    const decision = (action: string, revision = "") =>
+      call({ action, accountId: account.id, revision });
+    expect((await handleReviewAccount(request(path, undefined, "GET"), env as Env))?.status).toBe(
+      401,
+    );
+    expect((await call()).data.prompt).toBe(true);
+    expect((await call({ action: "subscribe", accountId: "other", revision: "" })).code).toBe(400);
+    const deferred = await decision("later");
+    expect(deferred.data.prompt).toBe(false);
+    expect(sqlite.prepare("SELECT count(*) n FROM newsletter_subscribers").get()?.n).toBe(0);
+    const granted = await decision("subscribe", deferred.data.revision);
+    expect(granted.data.status).toBe("active");
+    await decision("subscribe", deferred.data.revision);
+    const list = await subscribers(env.DB, { filter: "active", search: "TEST@", page: 1 });
+    expect(list.count).toBe(1);
+    expect(list.rows[0].policy).toBe("newsletter-v1");
+    expect((await decision("unsubscribe", granted.data.revision)).data.status).toBe("unsubscribed");
+    expect((await decision("subscribe", deferred.data.revision)).data.status).toBe("unsubscribed");
+    expect(
+      sqlite.prepare("SELECT count(*) n FROM consent_events WHERE purpose='newsletter'").get()?.n,
+    ).toBe(2);
+    const withdrawn = (await call()).data;
+    expect(withdrawn.prompt).toBe(false);
+    expect((await decision("subscribe", withdrawn.revision)).data.status).toBe("active");
+    expect(sqlite.prepare("SELECT count(*) n FROM newsletter_subscribers").get()?.n).toBe(1);
+    sqlite.exec("UPDATE newsletter_subscribers SET status='complained'");
+    expect((await decision("subscribe")).code).toBe(409);
+    expect((await subscribers(env.DB, { filter: "blocked", search: "", page: 1 })).count).toBe(1);
+  });
+  it("retains a refusal, separates pending requests and records confirmation only after opt-in", async () => {
+    const { ensureCommerceCustomer } = await import("./review-accounts");
+    const { subscribers, savePreference, newsletterPreference } =
+      await import("./services/newsletter");
+    const account = { id: "new", email: "new@example.test", displayName: "Test Client" };
+    sqlite.exec(
+      "INSERT INTO review_accounts(id,email,display_name,password_hash,password_salt) VALUES('new','new@example.test','Test Client','unused','unused')",
+    );
+    await ensureCommerceCustomer(env as Env, account);
+    const hash = await digest(account.email);
+    await savePreference(env.DB, account.id, "decline", "", hash);
+    expect(await newsletterPreference(env.DB, account.id)).toMatchObject({
+      prompt: false,
+      status: "none",
+    });
+    expect(sqlite.prepare("SELECT count(*) n FROM newsletter_subscribers").get()?.n).toBe(0);
+    sqlite.exec(
+      "INSERT INTO newsletter_subscribers(id,email,email_normalized,status,source,confirmation_token_hash) VALUES ('req','new@example.test','new@example.test','pending','form','hash')",
+    );
+    const pending = await newsletterPreference(env.DB, account.id);
+    expect(pending.status).toBe("pending");
+    expect((await subscribers(env.DB, { filter: "active", search: "", page: 1 })).count).toBe(0);
+    expect((await subscribers(env.DB, { filter: "pending", search: "", page: 1 })).count).toBe(1);
+    await savePreference(env.DB, account.id, "subscribe", pending.revision, hash);
+    expect(
+      sqlite
+        .prepare(
+          "SELECT status,confirmation_token_hash token FROM newsletter_subscribers WHERE id='req'",
+        )
+        .get(),
+    ).toMatchObject({ status: "active", token: null });
+  });
+});

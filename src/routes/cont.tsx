@@ -1,3 +1,4 @@
+import { NewsletterPreference } from "@/components/site/NewsletterPreference";
 import { SavedWorkshop } from "@/components/workshop/SavedWorkshop";
 import { createFileRoute, Link, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -522,6 +523,11 @@ function CustomerAccount() {
           </Link>
         </div>
       </header>
+      <NewsletterPreference
+        key={account.data.id}
+        account={account.data}
+        profile={section === "profil"}
+      />
 
       {error && (
         <p className="personalization-error" role="alert">

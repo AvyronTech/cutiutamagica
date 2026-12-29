@@ -87,6 +87,7 @@ type ShopCtx = {
     extraMagic: number;
     productsTotal: number;
     bundleDiscount: number;
+    bundleLabel: string;
     legacyDiscount: number;
     referenceSubtotal: number;
     baseSubtotal: number;
@@ -128,7 +129,11 @@ export function ShopProvider({
   });
   const catalogError = !pricing && isError && !isFetching;
   const catalogPending = !pricing && !catalogError;
-  const products = useMemo(() => catalogProducts(pricing?.catalog ?? []), [pricing?.catalog]);
+  const products = useMemo<Product[]>(
+    () =>
+      catalogProducts(pricing?.catalog ?? []).map((p) => ({ ...p, bundleRules: pricing?.bundles })),
+    [pricing?.catalog, pricing?.bundles],
+  );
   const [cart, setCart] = useState<CartItem[]>([]);
   const cartRef = useRef<CartItem[]>([]);
   const updateCart = useCallback((next: CartItem[] | ((current: CartItem[]) => CartItem[])) => {
@@ -336,6 +341,8 @@ export function ShopProvider({
           ? Math.round(promotion.unitPrice * 100)
           : null,
         !item.workshop,
+        item.product.bundleRules,
+        item.product.id,
       ),
     );
     const analyticsCartItems = itemsDetailed.map((item, index) => ({
@@ -361,6 +368,7 @@ export function ShopProvider({
       extraMagic: extrasBani / 100,
       fragrance: fragranceBani / 100,
       productsTotal: subtotalBani / 100,
+      bundleLabel: [...new Set(linePrices.map((l) => l.bundleName).filter(Boolean))].join(" · "),
       bundleDiscount: linePrices.reduce((sum, line) => sum + line.bundleDiscountBani, 0) / 100,
       legacyDiscount: linePrices.reduce((sum, line) => sum + line.legacyDiscountBani, 0) / 100,
       referenceSubtotal: referenceBani / 100,
@@ -538,6 +546,9 @@ export function ShopProvider({
           promotion && eligibleQty + added >= promotion.minQuantity
             ? Math.round(promotion.unitPrice * 100)
             : null,
+          true,
+          product.bundleRules,
+          product.id,
         ).unitBani;
         trackGrowthEvent("add_to_cart", {
           productSlug: product.id,

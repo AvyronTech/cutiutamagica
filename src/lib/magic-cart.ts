@@ -1,30 +1,44 @@
+import { defaultBundles, unitForRule, type BundleRule } from "./bundle-offers";
 import { z } from "zod";
 import { MAGIC_CARD_ID, unitCardSchema, type UnitCard } from "./magic-card-order";
-/** Permanent same-model pricing, shared by storefront, quotes and order placement. All values are RON bani. */
+/** Configurable same-model pricing, shared by storefront, quotes and order placement. All values are RON bani. */
 export const ATELIER_FRAGRANCE_BANI = 1_500;
 export function magicBundlePrice(
   baseUnitBani: number,
   quantity: number,
   offerUnitBani?: number | null,
   eligible = true,
+  rules: readonly BundleRule[] = defaultBundles,
+  slug?: string,
 ) {
   const base = Math.max(0, Math.round(baseUnitBani));
-  const percent = eligible && quantity >= 3 ? 15 : eligible && quantity === 2 ? 10 : 0;
-  const bundleUnit = Math.round((base * (100 - percent)) / 100);
+  let winner: BundleRule | undefined;
+  let bundleUnit = base;
+  if (eligible)
+    for (const rule of rules) {
+      if (
+        !rule.enabled ||
+        (rule.product && rule.product !== slug) ||
+        quantity < rule.min ||
+        (rule.id === "duo" && quantity !== 2)
+      )
+        continue;
+      const unit = unitForRule(base, rule);
+      if (unit < bundleUnit) {
+        winner = rule;
+        bundleUnit = unit;
+      }
+    }
   const offer =
     eligible && offerUnitBani != null && Number.isFinite(offerUnitBani) && offerUnitBani >= 0
       ? Math.round(offerUnitBani)
       : base;
   const unitBani = Math.min(base, bundleUnit, offer);
-  const bundle =
-    percent && unitBani === bundleUnit && bundleUnit < base
-      ? percent === 10
-        ? "duo"
-        : "trio"
-      : null;
+  const bundle = unitBani === bundleUnit ? (winner?.id ?? null) : null;
   return {
     unitBani,
-    percent: bundle ? percent : 0,
+    percent: bundle && winner?.type === "percent" ? winner.value : 0,
+    bundleName: bundle ? winner?.name : null,
     bundle,
     discountBani: (base - unitBani) * quantity,
     bundleDiscountBani: bundle ? (base - unitBani) * quantity : 0,

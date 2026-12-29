@@ -1027,7 +1027,11 @@ describe("growth and commerce integration", () => {
     const collect = vi
       .spyOn(await import("./services/oblio-payment-sync"), "syncPaidInvoiceCollection")
       .mockResolvedValue(undefined);
-    const runtime = { DB: db, APP_ENV: "production" } as unknown as CommerceEnv;
+    const runtime = {
+      DB: db,
+      PUBLIC_SITE_URL: "https://shop.test",
+      APP_ENV: "production",
+    } as unknown as CommerceEnv;
     try {
       await expect(
         issueInvoiceForOrder(
@@ -1088,6 +1092,8 @@ describe("growth and commerce integration", () => {
         await deliverAutomaticInvoiceEmail(runtime, "manual-invoice");
         expect(email).toHaveBeenCalledTimes(1);
         expect(email.mock.calls[0][1].to).toBe("buyer@example.test");
+        expect(email.mock.calls[0][1].html).toContain("https://shop.test/");
+        expect(email.mock.calls[0][1].text).toContain("Deschide factura");
       } finally {
         email.mockRestore();
         link.mockRestore();
@@ -1174,7 +1180,11 @@ describe("growth and commerce integration", () => {
       const spv = vi.spyOn(oblio, "readOblioSpvStatus").mockResolvedValue(1);
       try {
         await registerInvoiceCandidates(db);
-        const runtime = { DB: db, APP_ENV: "production" } as unknown as CommerceEnv;
+        const runtime = {
+          DB: db,
+          PUBLIC_SITE_URL: "https://shop.test",
+          APP_ENV: "production",
+        } as unknown as CommerceEnv;
         await processAutomaticInvoice(runtime, "fiscal-delivery");
         await processAutomaticInvoice(runtime, "fiscal-delivery");
         expect(

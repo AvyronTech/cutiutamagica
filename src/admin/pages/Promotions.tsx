@@ -1,3 +1,5 @@
+import BundleOffers from "./BundleOffers";
+import { bundleState } from "@/lib/bundle-offers";
 import { useContext, useState, type FormEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -5,7 +7,7 @@ import { ChevronDown, Search, Tag } from "lucide-react";
 import { toast } from "sonner";
 import { AdminAccessContext } from "@/admin/access-context";
 import { refreshCatalogWorkflows } from "@/admin/catalog-sync";
-import { getPromotionsAdmin, saveProductPrice } from "@/lib/promotions.functions";
+import { getPromotionsAdmin, saveProductPrice, saveBundleOffer } from "@/lib/promotions.functions";
 
 import { magicBundlePrice } from "@/lib/magic-cart";
 const field =
@@ -15,6 +17,7 @@ const button =
 const money = new Intl.NumberFormat("ro-RO", { style: "currency", currency: "RON" });
 const amount = (bani: number) => money.format(bani / 100);
 type Price = {
+  slug: string;
   id: string;
   name: string;
   sku: string;
@@ -129,6 +132,7 @@ export default function Promotions() {
   const load = useServerFn(getPromotionsAdmin);
 
   const client = useQueryClient();
+  const saveBundle = useServerFn(saveBundleOffer);
   const canEdit = useContext(AdminAccessContext).includes("promotions.write");
   const [search, setSearch] = useState("");
   const [onlyReduced, setOnlyReduced] = useState(false);
@@ -139,12 +143,16 @@ export default function Promotions() {
   };
   const prices = (query.data?.prices ?? []).map((row): Price => ({
     id: String(row.id),
+    slug: String(row.slug),
     name: String(row.name),
     sku: String(row.sku),
     price: Number(row.price_bani),
     reference: row.compare_at_bani === null ? null : Number(row.compare_at_bani),
     evidence: String(row.evidence ?? ""),
   }));
+  const active = query.data?.rules.filter(
+    (rule) => bundleState(rule, query.data!.today) === "Activă",
+  );
   const reduced = (row: Price) => row.reference !== null && row.reference > row.price;
   const clean = (text: string) =>
     text.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("ro-RO").trim();
@@ -171,29 +179,19 @@ export default function Promotions() {
           </button>
         </p>
       )}
-      <div className="grid gap-3 sm:grid-cols-2" aria-label="Pachete în coș">
-        {([2, 3] as const).map((q) => (
-          <article
-            key={q}
-            className={
-              q === 2
-                ? "rounded-2xl border border-cyan-300/25 bg-cyan-400/5 p-4 text-cyan-200"
-                : "rounded-2xl border border-violet-300/25 bg-violet-400/5 p-4 text-violet-200"
-            }
-          >
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="font-semibold text-white">{q === 2 ? "Magic Duo" : "Magic Trio"}</h2>
-              <strong className="text-2xl tabular-nums">
-                −{magicBundlePrice(100, q).percent}%
-              </strong>
-            </div>
-            <p className="mt-1 text-sm text-slate-300">
-              {q === 2 ? "2 cutiuțe identice" : "3 sau mai multe cutiuțe identice"} · reducere pe
-              bucată
-            </p>
-          </article>
-        ))}
-      </div>
+      {query.data && (
+        <BundleOffers
+          rules={query.data.rules}
+          version={query.data.version}
+          today={query.data.today}
+          models={prices}
+          canEdit={canEdit}
+          save={async (data) => {
+            await saveBundle({ data });
+            await refresh();
+          }}
+        />
+      )}
       {query.data && (
         <section aria-labelledby="promo-products" className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -237,10 +235,16 @@ export default function Promotions() {
                     <span className="block text-sm font-semibold text-white">{row.name}</span>
                     <span className="block text-xs text-slate-400">{row.sku}</span>
                     <span className="mt-1 block text-xs font-normal tabular-nums text-slate-300">
-                      Duo (2 buc.) · {amount(magicBundlePrice(row.price, 2).unitBani * 2)}{" "}
+                      2 buc. ·{" "}
+                      {amount(
+                        magicBundlePrice(row.price, 2, null, true, active, row.slug).unitBani * 2,
+                      )}{" "}
                       <span className="hidden sm:inline"> / </span>
                       <span className="block sm:inline">
-                        Trio (3 buc.) · {amount(magicBundlePrice(row.price, 3).unitBani * 3)}
+                        3 buc. ·{" "}
+                        {amount(
+                          magicBundlePrice(row.price, 3, null, true, active, row.slug).unitBani * 3,
+                        )}
                       </span>
                     </span>
                   </span>
